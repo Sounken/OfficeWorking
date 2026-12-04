@@ -107,7 +107,7 @@ function agentDesigne(prenom: string): Agent {
 function detaillerFiche(fiche: Partial<Agent>): string {
   const lignes = [
     fiche.role === undefined ? null : `Rôle : ${fiche.role}`,
-    fiche.description === undefined ? null : `Quand faire appel à lui : ${fiche.description}`,
+    fiche.description === undefined ? null : `Quand faire appel à cet agent : ${fiche.description}`,
     fiche.modele === undefined ? null : `Modèle : ${fiche.modele}`,
     fiche.teinte === undefined ? null : `Teinte : ${fiche.teinte}`,
     fiche.consignes === undefined ? null : `Consignes :\n${fiche.consignes}`
@@ -122,7 +122,7 @@ function presenterAgent(agent: Agent): string {
   const chef = agent.estChef ? ", chef d'équipe" : ''
   return [
     `- ${agent.nom}${chef} : ${agent.role}, modèle ${agent.modele}, teinte ${agent.teinte}.`,
-    `  Quand faire appel à lui : ${agent.description}`,
+    `  Quand faire appel à cet agent : ${agent.description}`,
     `  En ce moment : ${enCeMoment}.`
   ].join('\n')
 }
@@ -206,7 +206,7 @@ export function serveurEquipe(
       description: z
         .string()
         .min(1)
-        .describe('Quand faire appel à lui, en une phrase : sert à distribuer les missions.'),
+        .describe('Quand faire appel à cet agent, en une phrase : sert à distribuer les missions.'),
       consignes: z.string().min(1).describe(CONSEIL_CONSIGNES),
       modele: MODELE,
       teinte: TEINTE

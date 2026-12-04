@@ -17,6 +17,24 @@ stagiaire ou un alternant. Le reste à faire est dans `docs/reste-a-faire.md`.
 
 Pas de compte de test : l'application utilise la connexion Claude Code du poste.
 
+**Depuis PowerShell, pas Git Bash** : Git Bash fait échouer Vitest sur ce poste et transforme
+une route comme `/bureau` en chemin Windows.
+
+### Vérifier en vrai
+
+Hors version installée, quatre variables d'environnement pilotent l'application
+(`src/main/index.ts`) :
+
+| Variable | Effet |
+|---|---|
+| `OFFICEWORKING_DONNEES` | dossier de données de remplacement, pour ne pas toucher aux vraies |
+| `OFFICEWORKING_ROUTE` | écran ouvert au lancement, par exemple `/bureau` |
+| `OFFICEWORKING_CAPTURE` | fichier PNG écrit après 4 s, puis l'application se ferme |
+| `OFFICEWORKING_SCENARIO` | script joué dans la fenêtre (il a `window.bureau`) ; `console.log('SCENARIO_FIN')` ferme l'application, après la capture si elle est demandée |
+
+Après `npx electron-vite build`, lancer `npx electron .`. Un scénario qui appelle
+`fils.envoyer` lance un vrai tour d'agent : il consomme l'abonnement.
+
 ## Architecture
 
 Electron, monté avec electron-vite. Les dépendances vont dans un seul sens :
@@ -50,6 +68,19 @@ interface → passerelle → moteur.
   aucune.
 - **La fenêtre n'a ni Node ni `ipcRenderer`** : isolation du contexte, bac à sable, pas de
   contenu distant.
+
+## Choix de sécurité à confirmer par Damien
+
+Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa part :
+
+- **Changer l'équipe demande l'accord** (motif `equipe`) : quand le chef d'équipe crée ou
+  modifie un agent, Damien lit la fiche avant qu'elle soit enregistrée. Les consignes d'un agent
+  valent pour toutes ses séances : un texte piégé lu dans un projet ne doit pas pouvoir s'y
+  installer.
+- **Une mission qui modifie l'interface se confirme au départ** : c'est Damien, pas le chef
+  d'équipe, qui dit qu'un changement d'interface a été demandé.
+- **Dans le doute, l'accord est demandé** : une commande que les règles ne savent pas lire
+  (`src/main/accords/regles.ts`) est traitée comme une suppression possible.
 
 ## Décisions de Damien (04/12/2026)
 

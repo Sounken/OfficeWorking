@@ -366,10 +366,8 @@ function analyserMotsSansPrefixes(
   if (contexte.dialecte === 'powershell' && premier.cite && !appelIndirect) return constats
 
   const nom = nomDeCommande(premier.valeur)
-  const ligneDeEnv = nom === 'env' ? ligneDecoupeeParEnv(args) : null
-  if (ligneDeEnv !== null) {
-    return [...constats, ...analyserImbrique(ligneDeEnv, 'bash', contexte)]
-  }
+  const ligneDeEnv = nom === 'env' ? constatsDeEnvDecoupe(args, contexte) : null
+  if (ligneDeEnv) return [...constats, ...ligneDeEnv]
   const apresEnveloppe = sansEnveloppe(nom, args)
   if (apresEnveloppe) return [...constats, ...analyserMots(apresEnveloppe, contexte)]
   const imbriques = constatsDUneCommandeImbriquee(nom, args, contexte)
@@ -388,11 +386,16 @@ function analyserMotsSansPrefixes(
 
 // ---------- Enveloppes et commandes imbriquées ----------
 
+const OPTIONS_ENV_A_VALEUR = ['-u', '-C', '-a', '-P', '--unset', '--chdir', '--argv0']
+/** Options de `env` sans valeur à part : courtes groupées, valeur collée, ou longues connues. */
+const OPTION_ENV_CONNUE =
+  /^(?:-[i0v]*|-[i0v]*[uCaP].+|--(?:ignore-environment|null|debug|list-signal-handling|(?:block|default|ignore)-signal(?:=.*)?|(?:unset|chdir|argv0)=.*))$/
+
 /** Commandes qui en lancent une autre, avec leurs options qui prennent une valeur. */
 const ENVELOPPES = new Map<string, readonly string[]>([
   ['sudo', ['-u', '-g', '-h', '-p', '-C', '-D', '-r', '-t', '-U', '--user', '--group']],
   ['doas', ['-u', '-C']],
-  ['env', ['-u', '-C', '--unset', '--chdir']],
+  ['env', OPTIONS_ENV_A_VALEUR],
   ['nohup', []],
   ['time', ['-f', '-o']],
   ['nice', ['-n']],
@@ -449,25 +452,35 @@ function sansEnveloppe(nom: string, args: Mot[]): Mot[] | null {
 }
 
 /** `env -S "rm a"`, `env -iS"rm a"`, `env --split-string="rm a"` : la valeur est une ligne de
- *  commande que `env` découpe puis lance. `null` si `env` n'est pas appelé ainsi. */
-function ligneDecoupeeParEnv(args: Mot[]): string | null {
+ *  commande que `env` découpe puis lance, et une option inconnue fait douter de ce qui est
+ *  lancé. `null` quand `env` lance simplement la commande qui suit ses options. */
+function constatsDeEnvDecoupe(args: Mot[], contexte: Contexte): Constat[] | null {
   for (let i = 0; i < args.length; i++) {
     const valeur = args[i].valeur
+    if (/^\w+=/.test(valeur)) continue
+    if (valeur === '--' || !valeur.startsWith('-')) return null
     const suite = args.slice(i + 1).map((m) => m.valeur)
-    if (valeur === '--split-string') return suite.join(' ')
+    if (valeur === '--split-string') return constatsDUneLigneDeEnv(suite, contexte)
     if (valeur.startsWith('--split-string=')) {
-      return [valeur.slice('--split-string='.length), ...suite].join(' ')
+      return constatsDUneLigneDeEnv([valeur.slice('--split-string='.length), ...suite], contexte)
     }
-    // Option courte, seule ou groupée (`-iS`). Derrière `u` ou `C`, « S » est leur valeur.
-    const collee = /^-[^-uC]*S(.*)$/.exec(valeur)
-    if (collee) return [collee[1], ...suite].join(' ').trim()
-    if (valeur === '--' || !(valeur.startsWith('-') || /^\w+=/.test(valeur))) return null
-    if (valeur === '-u' || valeur === '-C' || valeur === '--unset' || valeur === '--chdir') i++
+    const collee = /^-[i0v]*S(.*)$/.exec(valeur)
+    if (collee) return constatsDUneLigneDeEnv([collee[1], ...suite], contexte)
+    if (OPTIONS_ENV_A_VALEUR.includes(valeur)) i++
+    else if (!OPTION_ENV_CONNUE.test(valeur)) return [DOUTE_COMMANDE_ILLISIBLE]
   }
   return null
 }
 
-const SHELLS_POSIX = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'git-bash'])
+/** `env -S` découpe sa ligne à sa façon : `\_`, `\t`, `\n`… y séparent les mots. Tout autre
+ *  échappement et toute variable `${…}` donnent un texte qu'on ne sait pas lire. */
+function constatsDUneLigneDeEnv(morceaux: string[], contexte: Contexte): Constat[] {
+  const ligne = morceaux.join(' ').replace(/\\[_tnvfr]/g, ' ')
+  if (ligne.includes('\\') || ligne.includes('${')) return [DOUTE_COMMANDE_ILLISIBLE]
+  return analyserImbrique(ligne.trim(), 'bash', contexte)
+}
+
+const SHELLS_POSIX = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'git-bash'])
 /** Options de powershell.exe et pwsh qui prennent une valeur (noms longs ou alias). */
 const OPTIONS_POWERSHELL_A_VALEUR = [
   'executionpolicy',
@@ -489,8 +502,9 @@ const OPTIONS_POWERSHELL_A_VALEUR = [
   'settingsfile',
   'custompipename'
 ]
-/** Options d'un shell POSIX qui prennent une valeur. */
-const OPTIONS_SHELL_A_VALEUR = new Set(['-o', '+o', '-O', '+O', '--rcfile', '--init-file'])
+/** Options longues d'un shell POSIX qui prennent une valeur. */
+const OPTIONS_LONGUES_DE_SHELL_A_VALEUR = new Set(['--rcfile', '--init-file'])
+const OPTION_C_DE_SHELL = /^-[a-zA-Z]*c[a-zA-Z]*$/
 const OPTIONS_SSH_A_VALEUR = new Set([
   '-b',
   '-B',
@@ -525,6 +539,14 @@ function constatsDUneCommandeImbriquee(
 ): Constat[] | null {
   const valeurs = args.map((m) => m.valeur)
 
+  if (nom === 'fish') {
+    // fish exécute un texte derrière `-c`, `-C`, `--command=` ou `--init-command=` : plutôt
+    // que de suivre ses options, on lit chacun de ses mots comme un texte possible.
+    return valeurs.flatMap((valeur) =>
+      analyserImbrique(valeur.replace(/^--?[\w-]+=/, ''), 'bash', contexte)
+    )
+  }
+
   if (SHELLS_POSIX.has(nom)) {
     // Le shell lit ses options jusqu'au premier mot qui n'en est pas une : avec `-c` (ou `-lc`,
     // `-xc`), ce mot est le texte à exécuter, même derrière d'autres options ou `--`
@@ -538,14 +560,22 @@ function constatsDUneCommandeImbriquee(
         break
       }
       if (!/^[-+]./.test(valeur)) break
-      if (OPTIONS_SHELL_A_VALEUR.has(valeur)) i++
-      else if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(valeur)) avecTexte = true
+      if (OPTIONS_LONGUES_DE_SHELL_A_VALEUR.has(valeur)) i++
+      if (!/^[-+][a-zA-Z]+$/.test(valeur)) continue
+      if (OPTION_C_DE_SHELL.test(valeur)) avecTexte = true
+      // Chaque `o` ou `O` d'un groupe prend le mot suivant pour valeur : `-xo pipefail`.
+      i += valeur.match(/[oO]/g)?.length ?? 0
     }
-    if (!avecTexte) return null
-    const texte = valeurs[i]
-    return texte === undefined
+    if (avecTexte) {
+      const texte = valeurs[i]
+      return texte === undefined
+        ? [DOUTE_COMMANDE_ILLISIBLE]
+        : analyserImbrique(texte, 'bash', contexte)
+    }
+    // Un `-c` que cette lecture n'a pas rattaché à un texte : dans le doute, on demande.
+    return valeurs.some((valeur) => OPTION_C_DE_SHELL.test(valeur))
       ? [DOUTE_COMMANDE_ILLISIBLE]
-      : analyserImbrique(texte, 'bash', contexte)
+      : null
   }
 
   if (nom === 'powershell' || nom === 'pwsh') return constatsPowerShellImbrique(valeurs, contexte)

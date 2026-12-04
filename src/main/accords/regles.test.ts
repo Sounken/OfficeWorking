@@ -270,7 +270,13 @@ describe('commandes enchaînées : chaque maillon compte', () => {
     'env DEBUG=1 --split-string "rm a"',
     'cmd //c "del a.txt"',
     'cmd /s /c "del a.txt"',
-    'cmd /cdel a.txt'
+    'cmd /cdel a.txt',
+    'bash -xo pipefail -c "rm a"',
+    'bash -co pipefail "rm a"',
+    "env -S 'rm\\_-rf\\_dist'",
+    'env --argv0 x rm a',
+    'fish -C "rm a"',
+    'fish --command="rm a"'
   ])('Bash « %s »', (texte) => {
     expect(motif('Bash', texte)).toBe('suppression')
   })
@@ -298,10 +304,12 @@ describe('commandes enchaînées : chaque maillon compte', () => {
 
 describe('un shell ou env qui ne lance pas un texte', () => {
   it.each([
-    'bash script.sh -c "rm a"',
     'bash -x script.sh',
+    'bash -o pipefail script.sh',
     'env -u S npm test',
-    'env -C src npm test'
+    'env -C src npm test',
+    'env -i DEBUG=1 npm test',
+    'fish script.fish'
   ])('Bash « %s » ne demande rien', (texte) => {
     expect(motif('Bash', texte)).toBeNull()
   })
@@ -314,6 +322,10 @@ describe('doute : refuser par défaut', () => {
     ['Bash', '$(echo rm) a'],
     ['Bash', 'bash -c "$COMMANDE"'],
     ['Bash', 'bash -c'],
+    ['Bash', 'bash script.sh -c "rm a"'],
+    ['Bash', "env -S 'r\\x6d a'"],
+    ['Bash', "env -S 'rm ${HOME}'"],
+    ['Bash', 'env --option-inconnue npm test'],
     ['PowerShell', '& $outil a'],
     ['PowerShell', '& (Get-Command rm) a'],
     ['PowerShell', 'Invoke-Expression $texte'],

@@ -148,10 +148,7 @@ export interface Mission {
  *  familles qui ne partent jamais sans lui ; `regle_du_poste` couvre ce qu'un garde-fou du
  *  poste soumet à accord, et toute écriture ou commande quand le mode d'accord est `demander`. */
 export type MotifAccord =
-  | 'suppression'
-  | 'base_de_donnees'
-  | 'interface_hors_mission'
-  | 'regle_du_poste'
+  'suppression' | 'base_de_donnees' | 'interface_hors_mission' | 'regle_du_poste'
 
 export interface DemandeAccord {
   id: string

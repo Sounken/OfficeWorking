@@ -161,6 +161,10 @@ function ContenuImport({ onFermer }: { onFermer(): void }): React.JSX.Element {
             {erreur}
           </p>
         )}
+        <p className="text-petite text-texte-doux">
+          Importer un dossier, c&apos;est lui faire confiance : ses réglages Claude Code (CLAUDE.md,
+          hooks) s&apos;appliquent aux agents qui y travaillent.
+        </p>
       </div>
       <DialogFooter className="justify-between">
         <p className="text-libelle text-texte-doux">Le dossier n&apos;est pas dans la liste ?</p>

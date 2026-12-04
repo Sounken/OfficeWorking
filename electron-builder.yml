@@ -5,12 +5,16 @@ directories:
 files:
   - '!**/.vscode/*'
   - '!src/*'
+  - '!out-*/*'
+  - '!{docs,equipe}/*'
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
 asarUnpack:
   - resources/**
+  # L'exécutable de Claude Code ne se lance pas depuis l'archive : voir seance.ts.
+  - node_modules/@anthropic-ai/claude-agent-sdk-*/**
 win:
   executableName: officeworking
 nsis:

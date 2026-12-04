@@ -6,6 +6,8 @@ import {
   type SDKAssistantMessageError,
   type SDKMessage
 } from '@anthropic-ai/claude-agent-sdk'
+import { app } from 'electron'
+import { join } from 'path'
 import type { Action, EtatAction } from '@shared/contrat'
 import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
 import { motifSensible } from '../accords/regles'
@@ -149,6 +151,21 @@ const refuserTout: CanUseTool = async () => ({
   message: "Cet outil n'est pas disponible dans une discussion : réponds avec ce que tu sais."
 })
 
+/** Dans l'application installée, le code vit dans une archive d'où un exécutable ne se lance
+ *  pas : celui de Claude Code en est sorti à l'empaquetage (`asarUnpack`), et on le désigne
+ *  là. En développement, le SDK le trouve seul. */
+function executableClaudeCode(): string | undefined {
+  if (!app.isPackaged) return undefined
+  return join(
+    process.resourcesPath,
+    'app.asar.unpacked',
+    'node_modules',
+    '@anthropic-ai',
+    `claude-agent-sdk-${process.platform}-${process.arch}`,
+    process.platform === 'win32' ? 'claude.exe' : 'claude'
+  )
+}
+
 function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortController): Options {
   const consignes = composerConsignes(
     demande.agent,
@@ -156,8 +173,10 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     demande.profil,
     demande.consignesDuTour
   )
+  const executable = executableClaudeCode()
   const communes: Options = {
     cwd: demande.projet.chemin,
+    ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
     model: demande.agent.modele,
     includePartialMessages: true,
     abortController: arret,

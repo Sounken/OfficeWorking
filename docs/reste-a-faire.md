@@ -20,7 +20,12 @@ Vérifié en rejouant un vrai tour d'agent dans l'application, sur un projet d'e
 ## En cours
 
 - Écrans de la deuxième vague : salons, missions et demandes d'accord ; équipe, bases de
-  données, réglages ; tableau de bord.
+  données, réglages ; tableau de bord. **Interrompus le 04/12/2026** à la demande de Damien
+  (consommation). Le travail inachevé est sur la branche `dev/vague-2-en-cours` : il ne compile
+  pas (la modale « Nouveau salon » manque), rien n'y est vérifié ni relu. Sur `dev/lot-1`, ces
+  cinq écrans sont des pages vides et les demandes d'accord ne s'affichent pas.
+- Pour reprendre : repartir de `dev/vague-2-en-cours`, finir écran par écran, vérifier chacun
+  par une capture, puis fusionner dans `dev/lot-1`.
 
 ## À faire
 

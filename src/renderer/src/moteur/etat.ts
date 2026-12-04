@@ -1,4 +1,15 @@
-import type { Action, Agent, EtatAgent, Evenement, Fil, Message, Projet } from '@shared/contrat'
+import type {
+  Action,
+  Agent,
+  DemandeAccord,
+  EtatAgent,
+  Evenement,
+  Fil,
+  Message,
+  Mission,
+  Projet,
+  Reglages
+} from '@shared/contrat'
 
 /** Ce que l'interface sait du moteur. Tenu à jour par les événements, sans aucune requête. */
 export interface EtatMoteur {
@@ -14,6 +25,12 @@ export interface EtatMoteur {
   messages: Record<string, Message[]>
   /** Échec du chargement des messages d'un fil, en une phrase. */
   erreursMessages: Record<string, string>
+  missions: Mission[]
+  /** Demandes d'accord qui attendent la réponse de l'utilisateur. */
+  accords: DemandeAccord[]
+  reglages: Reglages
+  /** Augmente à chaque tour compté : ce qui affiche la consommation la relit quand il change. */
+  versionConsommation: number
 }
 
 export const ETAT_INITIAL: EtatMoteur = {
@@ -24,7 +41,17 @@ export const ETAT_INITIAL: EtatMoteur = {
   projets: [],
   fils: [],
   messages: {},
-  erreursMessages: {}
+  erreursMessages: {},
+  missions: [],
+  accords: [],
+  // Remplacés par les réglages du moteur avant le premier affichage d'un écran.
+  reglages: {
+    nomUtilisateur: '',
+    modeAccord: 'tout_sauf_sensible',
+    budgetToursParDefaut: 0,
+    plafondLignesLecture: 0
+  },
+  versionConsommation: 0
 }
 
 export type ActionMoteur =
@@ -34,6 +61,9 @@ export type ActionMoteur =
       etats: Record<string, EtatAgent>
       projets: Projet[]
       fils: Fil[]
+      missions: Mission[]
+      accords: DemandeAccord[]
+      reglages: Reglages
     }
   | { type: 'chargement_echoue'; message: string }
   | { type: 'chargement_relance' }
@@ -44,6 +74,7 @@ export type ActionMoteur =
   | { type: 'fil_retire'; filId: string }
   | { type: 'messages_charges'; filId: string; messages: Message[] }
   | { type: 'messages_en_echec'; filId: string; message: string }
+  | { type: 'reglages_enregistres'; reglages: Reglages }
 
 export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteur {
   switch (action.type) {
@@ -55,7 +86,10 @@ export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteu
         equipe: action.equipe,
         etats: action.etats,
         projets: action.projets,
-        fils: action.fils
+        fils: action.fils,
+        missions: action.missions,
+        accords: action.accords,
+        reglages: action.reglages
       }
     case 'chargement_echoue':
       return { ...etat, chargement: 'erreur', erreurChargement: action.message }
@@ -82,6 +116,8 @@ export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteu
         ...etat,
         erreursMessages: { ...etat.erreursMessages, [action.filId]: action.message }
       }
+    case 'reglages_enregistres':
+      return { ...etat, reglages: action.reglages }
   }
 }
 
@@ -117,12 +153,14 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
         texte: evenement.texte,
         coutUsd: evenement.coutUsd
       }))
-    // Missions, accords et consommation : pas encore affichés par l'interface.
     case 'mission_modifiee':
+      return { ...etat, missions: remplacerOuAjouter(etat.missions, evenement.mission) }
     case 'accord_demande':
+      return { ...etat, accords: remplacerOuAjouter(etat.accords, evenement.demande) }
     case 'accord_resolu':
+      return { ...etat, accords: etat.accords.filter((d) => d.id !== evenement.demandeId) }
     case 'consommation_modifiee':
-      return etat
+      return { ...etat, versionConsommation: etat.versionConsommation + 1 }
   }
 }
 

@@ -5,8 +5,8 @@ import { ContexteMoteur, type Moteur } from './contexte'
 import { ETAT_INITIAL, reduireMoteur } from './etat'
 
 /** Charge l'état du moteur et le tient à jour par ses événements. À poser une fois, au-dessus
- *  de toute l'interface. Pour suivre un nouveau domaine (missions, accords…) : ajouter son
- *  chargement ici, ses champs à `EtatMoteur` et ses événements à `appliquerEvenement`. */
+ *  de toute l'interface. Pour suivre un nouveau domaine : ajouter son chargement ici, ses
+ *  champs à `EtatMoteur` et ses événements à `appliquerEvenement`. */
 export function FournisseurMoteur({ children }: { children: ReactNode }): React.JSX.Element {
   const [etat, envoyer] = useReducer(reduireMoteur, ETAT_INITIAL)
   const [actions] = useState(() => creerActions(envoyer))
@@ -23,10 +23,15 @@ export function FournisseurMoteur({ children }: { children: ReactNode }): React.
       window.bureau.equipe.lister(),
       window.bureau.equipe.etats(),
       window.bureau.projets.lister(),
-      window.bureau.fils.lister()
+      window.bureau.fils.lister(),
+      window.bureau.missions.lister(),
+      window.bureau.accords.enAttente(),
+      window.bureau.reglages.lire()
     ]).then(
-      ([equipe, etats, projets, fils]) => {
-        if (actif) envoyer({ type: 'charge', equipe, etats, projets, fils })
+      ([equipe, etats, projets, fils, missions, accords, reglages]) => {
+        if (actif) {
+          envoyer({ type: 'charge', equipe, etats, projets, fils, missions, accords, reglages })
+        }
       },
       (erreur: unknown) => {
         if (actif) envoyer({ type: 'chargement_echoue', message: messageErreur(erreur) })

@@ -29,7 +29,7 @@ const LIBELLES: Record<ActiviteAgent, string> = {
   libre: 'libre',
   travaille: 'travaille',
   en_reunion: 'en réunion',
-  attend_accord: 'attend ton accord'
+  attend_accord: 'attend votre accord'
 }
 
 /** « Développeuse React » devient « développeuse React », mais « DBA » reste « DBA ». */

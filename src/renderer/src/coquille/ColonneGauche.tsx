@@ -2,6 +2,7 @@ import { NavLink } from 'react-router'
 import { Building2 } from 'lucide-react'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { BlocConsommation } from './BlocConsommation'
 import { BlocEquipe } from './BlocEquipe'
 import { MENU } from './menu'
 import { SectionProjets } from './SectionProjets'
@@ -48,6 +49,7 @@ export function ColonneGauche(): React.JSX.Element {
       {chargement === 'pret' && (
         <>
           <SectionProjets />
+          <BlocConsommation />
           <BlocEquipe />
         </>
       )}

@@ -1,5 +1,5 @@
 import type { Dispatch } from 'react'
-import type { Fil, Projet } from '@shared/contrat'
+import type { Agent, Fil, Projet, Reglages, ReponseAccord } from '@shared/contrat'
 import { messageErreur } from '@renderer/lib/erreurs'
 import type { ActionMoteur } from './etat'
 
@@ -15,9 +15,21 @@ export interface ActionsMoteur {
   importerProjet(chemin?: string): Promise<Projet | null>
   retirerProjet(projetId: string): Promise<void>
   creerFilDirect(projetId: string, agentId: string, sessionClaudeId?: string): Promise<Fil>
+  creerSalon(
+    projetId: string,
+    titre: string,
+    participants: string[],
+    budgetTours: number
+  ): Promise<Fil>
   supprimerFil(filId: string): Promise<void>
   envoyer(filId: string, texte: string): Promise<void>
   interrompre(filId: string): Promise<void>
+  interrompreMission(missionId: string): Promise<void>
+  repondreAccord(demandeId: string, reponse: ReponseAccord): Promise<void>
+  /** Crée l'agent si son identifiant est inconnu, le modifie sinon. */
+  enregistrerAgent(agent: Agent): Promise<Agent>
+  supprimerAgent(agentId: string): Promise<void>
+  ecrireReglages(reglages: Reglages): Promise<Reglages>
 }
 
 export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
@@ -55,12 +67,30 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
       return fil
     },
 
+    async creerSalon(projetId, titre, participants, budgetTours) {
+      const fil = await window.bureau.fils.creerSalon(projetId, titre, participants, budgetTours)
+      envoyer({ type: 'fil_enregistre', fil })
+      return fil
+    },
+
     async supprimerFil(filId) {
       await window.bureau.fils.supprimer(filId)
       envoyer({ type: 'fil_retire', filId })
     },
 
     envoyer: (filId, texte) => window.bureau.fils.envoyer(filId, texte),
-    interrompre: (filId) => window.bureau.fils.interrompre(filId)
+    interrompre: (filId) => window.bureau.fils.interrompre(filId),
+
+    // Missions, accords et équipe : l'état suit par les événements du moteur.
+    interrompreMission: (missionId) => window.bureau.missions.interrompre(missionId),
+    repondreAccord: (demandeId, reponse) => window.bureau.accords.repondre(demandeId, reponse),
+    enregistrerAgent: (agent) => window.bureau.equipe.enregistrer(agent),
+    supprimerAgent: (agentId) => window.bureau.equipe.supprimer(agentId),
+
+    async ecrireReglages(reglages) {
+      const enregistres = await window.bureau.reglages.ecrire(reglages)
+      envoyer({ type: 'reglages_enregistres', reglages: enregistres })
+      return enregistres
+    }
   }
 }

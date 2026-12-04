@@ -20,20 +20,24 @@ const routeInitiale = app.isPackaged ? undefined : process.env['OFFICEWORKING_RO
 const fichierScenario = app.isPackaged ? undefined : process.env['OFFICEWORKING_SCENARIO']
 if (donneesDeRemplacement) app.setPath('userData', donneesDeRemplacement)
 
+async function capturer(fenetre: BrowserWindow, fichier: string): Promise<void> {
+  const image = await fenetre.webContents.capturePage()
+  writeFileSync(fichier, image.toPNG())
+}
+
 function capturerPuisQuitter(fenetre: BrowserWindow, fichier: string): void {
   fenetre.webContents.once('did-finish-load', () => {
-    setTimeout(async () => {
-      const image = await fenetre.webContents.capturePage()
-      writeFileSync(fichier, image.toPNG())
-      app.quit()
-    }, DELAI_CAPTURE_MS)
+    setTimeout(() => void capturer(fenetre, fichier).then(() => app.quit()), DELAI_CAPTURE_MS)
   })
 }
 
 function jouerScenario(fenetre: BrowserWindow, fichier: string): void {
   fenetre.webContents.on('console-message', (evenement) => {
     console.log(evenement.message)
-    if (evenement.message === FIN_DE_SCENARIO) app.quit()
+    if (evenement.message !== FIN_DE_SCENARIO) return
+    // Avec une capture demandée, le scénario prépare l'écran et la capture le photographie.
+    if (fichierCapture) void capturer(fenetre, fichierCapture).then(() => app.quit())
+    else app.quit()
   })
   fenetre.webContents.once('did-finish-load', () => {
     void fenetre.webContents.executeJavaScript(readFileSync(fichier, 'utf8'))
@@ -66,8 +70,8 @@ function ouvrirFenetre(): void {
   })
   fenetre.webContents.on('will-navigate', (evenement) => evenement.preventDefault())
 
-  if (fichierCapture) capturerPuisQuitter(fenetre, fichierCapture)
   if (fichierScenario) jouerScenario(fenetre, fichierScenario)
+  else if (fichierCapture) capturerPuisQuitter(fenetre, fichierCapture)
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     const ancre = routeInitiale ? '#' + routeInitiale : ''

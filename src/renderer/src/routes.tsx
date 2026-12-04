@@ -1,6 +1,11 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { Coquille } from './coquille/Coquille'
 import { Accueil } from './pages/Accueil'
+import { PageBureau } from './pages/PageBureau'
+import { PageConnexions } from './pages/connexions/PageConnexions'
+import { PageEquipe } from './pages/equipe/PageEquipe'
+import { PageReglages } from './pages/reglages/PageReglages'
+import { PageTableauDeBord } from './pages/tableau-de-bord/PageTableauDeBord'
 import { PageFil } from './pages/fil/PageFil'
 
 /** Les écrans de l'application, tous dans la coquille. Ajouter un écran : une route ici, et
@@ -11,6 +16,11 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Accueil /> },
       { path: 'fil/:filId', element: <PageFil /> },
+      { path: 'bureau', element: <PageBureau /> },
+      { path: 'equipe', element: <PageEquipe /> },
+      { path: 'tableau-de-bord', element: <PageTableauDeBord /> },
+      { path: 'connexions', element: <PageConnexions /> },
+      { path: 'reglages', element: <PageReglages /> },
       { path: '*', element: <Navigate to="/" replace /> }
     ]
   }

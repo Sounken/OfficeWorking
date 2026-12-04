@@ -540,11 +540,9 @@ function constatsDUneCommandeImbriquee(
   const valeurs = args.map((m) => m.valeur)
 
   if (nom === 'fish') {
-    // fish exécute un texte derrière `-c`, `-C`, `--command=` ou `--init-command=` : plutôt
-    // que de suivre ses options, on lit chacun de ses mots comme un texte possible.
-    return valeurs.flatMap((valeur) =>
-      analyserImbrique(valeur.replace(/^--?[\w-]+=/, ''), 'bash', contexte)
-    )
+    // fish exécute un texte derrière `-c`, `-C`, `--command` ou `--init-command`, collé ou non
+    // à l'option : dès qu'il reçoit une option, on demande plutôt que de suivre sa syntaxe.
+    return valeurs.some((valeur) => valeur.startsWith('-')) ? [DOUTE_COMMANDE_ILLISIBLE] : null
   }
 
   if (SHELLS_POSIX.has(nom)) {

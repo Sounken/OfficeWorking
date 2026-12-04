@@ -3,6 +3,7 @@ import { Outlet } from 'react-router'
 import { PlugZap } from 'lucide-react'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { Button } from '@renderer/components/ui/button'
+import { DemandesAccord } from '@renderer/accords/DemandesAccord'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { ColonneGauche } from './ColonneGauche'
 import { ModalesCoquille } from './ModalesCoquille'
@@ -58,6 +59,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         </aside>
       )}
       {chargement === 'pret' && <ModalesCoquille />}
+      {chargement === 'pret' && <DemandesAccord />}
     </div>
   )
 }

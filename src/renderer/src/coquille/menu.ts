@@ -1,4 +1,12 @@
-import { House, type LucideIcon } from 'lucide-react'
+import {
+  Armchair,
+  Database,
+  Gauge,
+  House,
+  Settings,
+  UsersRound,
+  type LucideIcon
+} from 'lucide-react'
 
 export interface EntreeMenu {
   /** Route de la rubrique ; l'entrée reste allumée sur ses sous-pages. */
@@ -9,4 +17,11 @@ export interface EntreeMenu {
 
 /** Rubriques de la colonne de gauche, dans l'ordre d'affichage. Ajouter une rubrique : une
  *  ligne ici, et sa route dans `routes.tsx`. */
-export const MENU: EntreeMenu[] = [{ chemin: '/', libelle: 'Accueil', icone: House }]
+export const MENU: EntreeMenu[] = [
+  { chemin: '/', libelle: 'Accueil', icone: House },
+  { chemin: '/bureau', libelle: 'Bureau', icone: Armchair },
+  { chemin: '/equipe', libelle: 'Équipe', icone: UsersRound },
+  { chemin: '/tableau-de-bord', libelle: 'Tableau de bord', icone: Gauge },
+  { chemin: '/connexions', libelle: 'Bases de données', icone: Database },
+  { chemin: '/reglages', libelle: 'Réglages', icone: Settings }
+]

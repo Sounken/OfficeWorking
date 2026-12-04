@@ -276,7 +276,8 @@ describe('commandes enchaînées : chaque maillon compte', () => {
     "env -S 'rm\\_-rf\\_dist'",
     'env --argv0 x rm a',
     'fish -C "rm a"',
-    'fish --command="rm a"'
+    'fish --command="rm a"',
+    'fish -c"rm a"'
   ])('Bash « %s »', (texte) => {
     expect(motif('Bash', texte)).toBe('suppression')
   })

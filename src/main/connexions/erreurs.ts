@@ -19,6 +19,9 @@ interface ErreurPilote {
   message: string
 }
 
+/** Le serveur présente un certificat qu'aucune autorité connue du poste ne garantit. */
+const CERTIFICAT_NON_VERIFIE = /self[- ]signed|unable to verify|certificate chain|cert_/i
+
 /** Négociation TLS refusée : cas typique d'un SQL Server 2014 non mis à jour. */
 const ECHEC_CHIFFREMENT = /ssl|tls|certificate|handshake|unsupported protocol/i
 
@@ -46,6 +49,11 @@ export function traduireErreurPilote(
           `L'instance nommée de la connexion ${connexion} est introuvable : vérifiez son nom et le service SQL Server Browser du serveur.`
         )
       case 'ESOCKET':
+        if (CERTIFICAT_NON_VERIFIE.test(erreur.message)) {
+          return new ErreurConnexion(
+            `Le certificat du serveur de la connexion ${connexion} n'a pas pu être vérifié : cochez « Accepter un certificat non vérifié » si ce serveur est bien le vôtre.`
+          )
+        }
         return ECHEC_CHIFFREMENT.test(erreur.message)
           ? new ErreurConnexion(
               `Le chiffrement de l'échange avec le serveur de la connexion ${connexion} a échoué : décochez « Chiffrer l'échange » pour un serveur ancien.`

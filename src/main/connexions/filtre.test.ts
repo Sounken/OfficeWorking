@@ -327,4 +327,26 @@ describe('verifierLecture : texte non fermé ou inattendu', () => {
   it('examine aussi les morceaux ASCII d’un mot accentué', () => {
     expect(raison('SELECT 1 éDELETE FROM t')).toContain('DELETE')
   })
+
+  // SQL Server coupe un nombre collé à un mot : « SELECT 1DELETE FROM t » exécute un SELECT
+  // puis un DELETE.
+  it.each([
+    ['SELECT 1DELETE FROM t', 'DELETE'],
+    ['SELECT 0x1UPDATE t SET a = 1', 'UPDATE'],
+    ['SELECT 1e5DROP TABLE t', 'DROP'],
+    ['SELECT $DELETE FROM t', 'DELETE'],
+    ['SELECT $1EXEC dbo.Purger', 'EXEC']
+  ])('refuse une instruction collée à un nombre : %s', (requete, mot) => {
+    expect(raison(requete)).toBe(`L'instruction ${mot} n'est pas autorisée : lecture seule.`)
+  })
+
+  it('refuse un second SELECT collé à un nombre', () => {
+    expect(raison('SELECT 1SELECT 2')).toBe(
+      'La requête contient plusieurs instructions : une seule instruction SELECT est autorisée.'
+    )
+  })
+
+  it('admet un alias collé à un nombre', () => {
+    expect(verifierLecture('SELECT 1a, 0x1F, $action FROM t')).toEqual({ autorisee: true })
+  })
 })

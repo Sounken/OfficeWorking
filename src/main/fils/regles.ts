@@ -17,6 +17,20 @@ export function titreDepuisTexte(texte: string): string {
   return `${coupe.trimEnd()}…`
 }
 
+/** Ce que lit l'agent d'un fil relancé par des retours de mission arrivés pendant qu'il
+ *  travaillait : tous dans un seul tour, dans leur ordre d'arrivée. */
+export function regrouperRetours(retours: readonly string[]): string {
+  if (retours.length === 0) throw new Error('Aucun retour de mission à transmettre.')
+  const entete =
+    retours.length === 1
+      ? "Retour de mission (message de l'application, pas de l'utilisateur)."
+      : `${retours.length} retours de mission, dans leur ordre d'arrivée (messages de l'application, pas de l'utilisateur).`
+  return [
+    `${entete} Vérifie ce qui est annoncé, puis rends compte à l'utilisateur.`,
+    ...retours
+  ].join('\n\n---\n\n')
+}
+
 export type SalonValide =
   { valide: true; titre: string; participants: string[] } | { valide: false; erreur: string }
 

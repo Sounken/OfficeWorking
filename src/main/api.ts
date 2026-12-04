@@ -1,0 +1,21 @@
+import type { Api } from '@shared/contrat'
+import { serviceAccords } from './accords/accords'
+import { serviceConnexions } from './connexions/connexions'
+import { serviceEquipe } from './equipe/equipe'
+import { serviceFils } from './fils/fils'
+import { serviceMissions } from './missions/missions'
+import { serviceProjets } from './projets/projets'
+import { serviceReglages } from './reglages/reglages'
+import { serviceTableauDeBord } from './tableau-de-bord/tableau-de-bord'
+
+/** Les services du moteur, tels que le contrat les expose à la fenêtre. */
+export const api: Api = {
+  projets: serviceProjets,
+  equipe: serviceEquipe,
+  fils: serviceFils,
+  missions: serviceMissions,
+  accords: serviceAccords,
+  connexions: serviceConnexions,
+  tableauDeBord: serviceTableauDeBord,
+  reglages: serviceReglages
+}

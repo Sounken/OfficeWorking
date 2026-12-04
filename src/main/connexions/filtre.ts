@@ -258,15 +258,27 @@ function chercherMotInterdit(jetons: Jeton[]): string | null {
     if (jeton.type !== 'mot') continue
     if (estProcedureSysteme(jeton.texte)) return messageProcedure(jeton.texte)
 
-    // Un mot qui mêle lettres accentuées et lettres ASCII est aussi examiné par morceaux ASCII :
-    // si SQL Server coupait le mot ailleurs que ce filtre, un mot-clé ne passerait pas inaperçu.
-    const morceaux = [jeton.majuscules, ...(jeton.majuscules.match(/[A-Z0-9_@#$]+/g) ?? [])]
-    for (const morceau of new Set(morceaux)) {
+    for (const morceau of lecturesPossibles(jeton.majuscules)) {
+      // Un SELECT caché dans un mot (« 1SELECT ») ouvrirait une seconde instruction.
+      if (morceau === 'SELECT' && morceau !== jeton.majuscules) return REFUS_PLUSIEURS
       const message = motInterdit(morceau, jetons, i)
       if (message !== null) return message
     }
   }
   return null
+}
+
+/** Les mots que SQL Server pourrait lire dans ce qui est ici un seul mot. Un nombre collé à un
+ *  mot se coupe en deux : « 1DELETE », « 0x1UPDATE » ou « $DELETE » se lisent comme un nombre
+ *  suivi d'une instruction, d'où l'examen de chaque fin de mot qui commence par un chiffre ou
+ *  par $. Un mot qui mêle lettres accentuées et ASCII est aussi examiné par morceaux ASCII,
+ *  au cas où SQL Server le couperait ailleurs que ce filtre. */
+function lecturesPossibles(mot: string): Set<string> {
+  const lectures = new Set([mot, ...(mot.match(/[A-Z0-9_@#$]+/g) ?? [])])
+  if (/^[\p{N}$]/u.test(mot)) {
+    for (let debut = 1; debut < mot.length; debut++) lectures.add(mot.slice(debut))
+  }
+  return lectures
 }
 
 function motInterdit(mot: string, jetons: Jeton[], position: number): string | null {

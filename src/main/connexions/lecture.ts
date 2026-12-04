@@ -115,9 +115,9 @@ function configuration(
       // Annonce une lecture seule : un groupe de disponibilité l'envoie vers un secondaire.
       readOnlyIntent: true,
       encrypt: connexion.chiffrerEchange,
-      // Les serveurs internes ont des certificats auto-signés, qu'aucune autorité ne vérifie :
-      // l'échange reste chiffré, mais l'identité du serveur n'est pas contrôlée.
-      trustServerCertificate: true,
+      // Refus par défaut : l'identité du serveur est vérifiée, sauf si l'utilisateur a choisi
+      // pour cette connexion d'accepter un certificat que le poste ne sait pas vérifier.
+      trustServerCertificate: connexion.accepterCertificatInconnu,
       instanceName: adresse.instance ?? undefined,
       appName: NOM_APPLICATION
     }

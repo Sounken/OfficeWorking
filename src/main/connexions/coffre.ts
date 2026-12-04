@@ -25,6 +25,7 @@ const schemaSaisie = z.object({
   base: z.string().nullable(),
   utilisateur: z.string(),
   chiffrerEchange: z.boolean(),
+  accepterCertificatInconnu: z.boolean(),
   motDePasse: z.string()
 })
 
@@ -49,7 +50,7 @@ export function trouverConnexionParNom(nom: string): ConnexionBase | null {
 export function enregistrerConnexion(saisie: SaisieConnexion): ConnexionBase {
   const lue = schemaSaisie.safeParse(saisie)
   if (!lue.success) throw new Error('La saisie de connexion reçue de la fenêtre est mal formée.')
-  const { id, motDePasse, chiffrerEchange } = lue.data
+  const { id, motDePasse, chiffrerEchange, accepterCertificatInconnu } = lue.data
 
   const nom = lue.data.nom.trim()
   const serveur = lue.data.serveur.trim()
@@ -89,6 +90,7 @@ export function enregistrerConnexion(saisie: SaisieConnexion): ConnexionBase {
     base,
     utilisateur,
     chiffrerEchange,
+    accepterCertificatInconnu,
     motDePasseChiffre
   }
   const autres = connexions.filter((c) => c.id !== connexion.id)
@@ -140,7 +142,8 @@ function versPublique(connexion: ConnexionChiffree): ConnexionBase {
     serveur: connexion.serveur,
     base: connexion.base,
     utilisateur: connexion.utilisateur,
-    chiffrerEchange: connexion.chiffrerEchange
+    chiffrerEchange: connexion.chiffrerEchange,
+    accepterCertificatInconnu: connexion.accepterCertificatInconnu
   }
 }
 

@@ -43,6 +43,13 @@ describe('traduireErreurPilote', () => {
     expect(message).toContain("décochez « Chiffrer l'échange »")
   })
 
+  it('reconnaît un certificat que le poste ne sait pas vérifier', () => {
+    const message = phrase(
+      erreurPilote('ConnectionError', 'ESOCKET', 'self-signed certificate in certificate chain')
+    )
+    expect(message).toContain('cochez « Accepter un certificat non vérifié »')
+  })
+
   it('traduit le délai de requête dépassé', () => {
     expect(phrase(erreurPilote('RequestError', 'ETIMEOUT'))).toBe(
       'La requête a dépassé le délai de 30 secondes : affinez-la.'

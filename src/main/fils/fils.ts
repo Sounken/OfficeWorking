@@ -1,48 +1,28 @@
-import { randomUUID } from 'crypto'
 import { getSessionInfo, getSessionMessages } from '@anthropic-ai/claude-agent-sdk'
-import type { Agent, Api, Auteur, Fil, Message, Projet, TypeFil } from '@shared/contrat'
+import type { Api, Auteur, Fil, Message, Projet } from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
 import { diffuser } from '../noyau/diffusion'
-import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import { projetParId } from '../projets/registre'
 import { conduireSalon, oublierSalon } from '../salons/salons'
-import { outilsDuTour } from '../seance/outils'
-import { executerTour } from '../seance/seance'
+import { interrompreTour, lancerTour, oublierFil, toursEnCours } from './conduite'
 import { echangeDepuisSession } from './historique'
 import {
   enregistrerMessagesRepris,
   messagesDuFil,
-  ouvrirMessage,
   publierMessage,
   supprimerMessagesDuFil
 } from './messages'
+import {
+  definirSessionDuFil,
+  enregistrerFil,
+  filParId,
+  listerFils,
+  nouveauFil,
+  retirerFil
+} from './registre'
 import { TITRE_NOUVEAU_FIL, titreDepuisTexte, validerSalon } from './regles'
 
-/** La session Claude Code de chaque fil direct est gardée à part des fils : l'interface n'en a
- *  pas l'usage, elle ne lui est jamais envoyée. */
-interface DonneesFils {
-  fils: Fil[]
-  sessions: Record<string, string>
-}
-
-/** Un seul tour à la fois par fil : le contrôleur du tour en cours, pour l'interrompre. */
-const toursEnCours = new Map<string, AbortController>()
-
-function fichierFils(): string {
-  return cheminDonnees('fils.json')
-}
-
-function lireDonnees(): DonneesFils {
-  return lireJson<DonneesFils>(fichierFils(), { fils: [], sessions: {} })
-}
-
-export function listerFils(): Fil[] {
-  return lireDonnees().fils.sort((a, b) => b.modifieLe.localeCompare(a.modifieLe))
-}
-
-export function filParId(filId: string): Fil | undefined {
-  return lireDonnees().fils.find((fil) => fil.id === filId)
-}
+export { definirSessionDuFil, filParId, listerFils, sessionDuFil } from './registre'
 
 function filExistant(filId: string): Fil {
   const fil = filParId(filId)
@@ -54,51 +34,6 @@ function projetExistant(projetId: string): Projet {
   const projet = projetParId(projetId)
   if (!projet) throw new Error("Ce projet n'est plus importé dans l'application.")
   return projet
-}
-
-export function sessionDuFil(filId: string): string | null {
-  return lireDonnees().sessions[filId] ?? null
-}
-
-export function definirSessionDuFil(filId: string, sessionId: string): void {
-  const donnees = lireDonnees()
-  if (!donnees.fils.some((fil) => fil.id === filId)) {
-    throw new Error(`Le fil ${filId} n'existe pas : sa session ne peut pas être enregistrée.`)
-  }
-  donnees.sessions[filId] = sessionId
-  ecrireJson(fichierFils(), donnees)
-}
-
-/** Enregistre le fil créé ou modifié, date la modification et l'annonce à l'interface. */
-function enregistrerFil(fil: Fil): Fil {
-  const donnees = lireDonnees()
-  const misAJour: Fil = { ...fil, modifieLe: new Date().toISOString() }
-  const rang = donnees.fils.findIndex((existant) => existant.id === fil.id)
-  if (rang === -1) donnees.fils.push(misAJour)
-  else donnees.fils[rang] = misAJour
-  ecrireJson(fichierFils(), donnees)
-  diffuser({ type: 'fil_modifie', fil: misAJour })
-  return misAJour
-}
-
-function nouveauFil(
-  type: TypeFil,
-  projetId: string,
-  titre: string,
-  participants: string[],
-  budgetTours: number
-): Fil {
-  const maintenant = new Date().toISOString()
-  return {
-    id: randomUUID(),
-    type,
-    projetId,
-    titre,
-    participants,
-    budgetTours,
-    creeLe: maintenant,
-    modifieLe: maintenant
-  }
 }
 
 async function creerDirect(
@@ -161,62 +96,14 @@ function noterMessageDeLUtilisateur(fil: Fil, texte: string): void {
   enregistrerFil({ ...fil, titre })
 }
 
-/** Lance le tour de l'agent sans l'attendre : sa réponse arrive par les événements du message. */
-function lancerTour(filId: string, agent: Agent, projet: Projet, texte: string): void {
-  const controleur = new AbortController()
-  toursEnCours.set(filId, controleur)
-  const redaction = ouvrirMessage(filId, { type: 'agent', agentId: agent.id })
-
-  // Passer par `then` range aussi une exception levée en préparant le tour dans le `catch`.
-  void Promise.resolve()
-    .then(() =>
-      executerTour({
-        agent,
-        equipe: listerEquipe(),
-        projet,
-        profil: 'travail',
-        texte,
-        sessionClaudeId: sessionDuFil(filId),
-        filId,
-        missionId: null,
-        interfaceAutorisee: false,
-        outils: outilsDuTour({ agent, projet, filId }),
-        consignesDuTour: null,
-        signal: controleur.signal,
-        surTexte: (ajout) => redaction.ajouterTexte(ajout),
-        surAction: (action) => redaction.noterAction(action)
-      })
-    )
-    .then((resultat) => {
-      if (!filParId(filId)) return // supprimé pendant le tour : il n'y a plus rien à mettre à jour
-      if (resultat.sessionClaudeId) definirSessionDuFil(filId, resultat.sessionClaudeId)
-      const texteFinal =
-        resultat.etat === 'erreur'
-          ? (resultat.erreur ?? `Le tour de ${agent.nom} a échoué sans explication.`)
-          : resultat.texte
-      redaction.terminer(resultat.etat, texteFinal, resultat.coutUsd)
-    })
-    .catch((erreur: unknown) => {
-      // Repli : une anomalie ne doit pas laisser le message « en cours » pour toujours. Le
-      // message porte l'échec pour l'utilisateur ; la pile part dans le journal du moteur.
-      console.error(erreur)
-      redaction.terminer(
-        'erreur',
-        `Le tour de ${agent.nom} s'est arrêté sur une erreur inattendue.`,
-        null
-      )
-    })
-    .finally(() => {
-      if (toursEnCours.get(filId) === controleur) toursEnCours.delete(filId)
-    })
-}
-
+/** Un fil de mission est un fil direct comme un autre : l'utilisateur y parle ensuite à
+ *  l'agent avec les règles habituelles, hors mission. */
 function envoyerDansUnFilDirect(fil: Fil, texte: string): void {
   const agent = agentParId(fil.participants[0] ?? '')
   if (!agent) throw new Error("L'agent de ce fil ne fait plus partie de l'équipe.")
   const projet = projetExistant(fil.projetId)
   noterMessageDeLUtilisateur(fil, texte)
-  lancerTour(fil.id, agent, projet, texte)
+  lancerTour({ filId: fil.id, agent, projet, texte, mission: null })
 }
 
 /** Lance la discussion du salon sans l'attendre : le modérateur et les invités répondent par
@@ -261,12 +148,8 @@ async function envoyer(filId: string, texte: string): Promise<void> {
 function supprimerFil(filId: string): void {
   // Un identifiant inconnu ne touche à rien : il sert aussi à nommer le journal des messages.
   if (!filParId(filId)) return
-  toursEnCours.get(filId)?.abort()
-  toursEnCours.delete(filId)
-  const donnees = lireDonnees()
-  donnees.fils = donnees.fils.filter((fil) => fil.id !== filId)
-  delete donnees.sessions[filId]
-  ecrireJson(fichierFils(), donnees)
+  oublierFil(filId)
+  retirerFil(filId)
   supprimerMessagesDuFil(filId)
   oublierSalon(filId)
   diffuser({ type: 'fil_supprime', filId })
@@ -274,7 +157,7 @@ function supprimerFil(filId: string): void {
 
 /** Appelé quand un projet est retiré : ses fils et leurs messages partent avec lui. */
 export function supprimerFilsDuProjet(projetId: string): void {
-  for (const fil of lireDonnees().fils) {
+  for (const fil of listerFils()) {
     if (fil.projetId === projetId) supprimerFil(fil.id)
   }
 }
@@ -290,7 +173,7 @@ export const serviceFils: Api['fils'] = {
   },
   envoyer,
   async interrompre(filId) {
-    toursEnCours.get(filId)?.abort()
+    interrompreTour(filId)
   },
   async supprimer(filId) {
     supprimerFil(filId)

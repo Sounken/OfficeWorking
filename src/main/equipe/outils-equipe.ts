@@ -1,0 +1,333 @@
+import {
+  createSdkMcpServer,
+  tool,
+  type McpSdkServerConfigWithInstance
+} from '@anthropic-ai/claude-agent-sdk'
+import { z } from 'zod'
+import {
+  MODELES_AGENT,
+  TEINTES_AGENT,
+  type ActiviteAgent,
+  type Agent,
+  type Mission,
+  type Projet
+} from '@shared/contrat'
+import { demanderAccord } from '../accords/accords'
+import { enregistrerAgent, listerEquipe, supprimerAgent } from './equipe'
+import { etatDe } from './etats'
+import { designerAgent, identifiantDepuisPrenom } from './prenoms'
+import { erreurSuppression } from './validation'
+
+// Outils de l'équipe offerts aux agents : interroger un collègue, et pour le chef d'équipe,
+// confier une mission et tenir l'équipe. Ce qui lance un tour (mission, question) passe par
+// `ActionsEquipe`, fourni par celui qui mène les tours : ce module ne connaît pas les fils.
+
+export interface ContexteEquipe {
+  agent: Agent
+  projet: Projet
+  filId: string | null
+}
+
+export interface DemandeMission {
+  agentId: string
+  titre: string
+  consigne: string
+  toucheInterface: boolean
+}
+
+export interface ActionsEquipe {
+  /** Lance la mission sans attendre sa fin. Lève une erreur en une phrase si elle ne peut pas partir. */
+  confierMission(demande: DemandeMission): Mission
+  /** Pose la question au collègue et rend sa réponse. */
+  demanderAUnCollegue(agentId: string, question: string): Promise<string>
+}
+
+/** Un collègue met deux ou trois minutes à répondre ; une suppression attend la réponse de
+ *  l'utilisateur. Au-delà, l'appel échoue et Claude Code l'annule. */
+const DELAI_OUTIL_MS = 15 * 60_000
+
+const LIBELLES_ACTIVITE: Record<ActiviteAgent, string> = {
+  libre: 'libre',
+  travaille: 'au travail',
+  en_reunion: 'en discussion',
+  attend_accord: "attend l'accord de l'utilisateur"
+}
+
+type ReponseOutil = { content: { type: 'text'; text: string }[]; isError?: true }
+
+function reponse(texte: string): ReponseOutil {
+  return { content: [{ type: 'text', text: texte }] }
+}
+
+function reponseEnErreur(texte: string): ReponseOutil {
+  return { content: [{ type: 'text', text: texte }], isError: true }
+}
+
+/** Frontière avec l'agent : une action refusée lève une erreur en une phrase, que l'agent
+ *  reçoit comme une erreur d'outil, comme le ferait le serveur MCP lui-même. */
+async function repondre(action: () => Promise<string> | string): Promise<ReponseOutil> {
+  try {
+    return reponse(await action())
+  } catch (erreur) {
+    if (erreur instanceof Error) return reponseEnErreur(erreur.message)
+    throw erreur
+  }
+}
+
+/** Le SDK type `extra` en `unknown` ; à l'exécution, le serveur MCP y passe le `signal` de
+ *  l'appel, annulé quand Claude Code annule l'appel ou que la séance se ferme. */
+function signalDeLAppel(extra: unknown): AbortSignal {
+  if (
+    typeof extra === 'object' &&
+    extra !== null &&
+    'signal' in extra &&
+    extra.signal instanceof AbortSignal
+  ) {
+    return extra.signal
+  }
+  return new AbortController().signal
+}
+
+/** Un champ facultatif non fourni ne doit pas écraser la valeur de la fiche par `undefined`. */
+function sansChampsAbsents<T extends object>(champs: T): Partial<T> {
+  return Object.fromEntries(
+    Object.entries(champs).filter(([, valeur]) => valeur !== undefined)
+  ) as Partial<T>
+}
+
+function agentDesigne(prenom: string): Agent {
+  const designe = designerAgent(prenom, listerEquipe())
+  if (!designe.agent) throw new Error(designe.erreur)
+  return designe.agent
+}
+
+function presenterAgent(agent: Agent): string {
+  const etat = etatDe(agent.id)
+  const activite = LIBELLES_ACTIVITE[etat.activite]
+  const enCeMoment = etat.detail ? `${activite} (${etat.detail})` : activite
+  const chef = agent.estChef ? ", chef d'équipe" : ''
+  return [
+    `- ${agent.nom}${chef} : ${agent.role}, modèle ${agent.modele}, teinte ${agent.teinte}.`,
+    `  Quand faire appel à lui : ${agent.description}`,
+    `  En ce moment : ${enCeMoment}.`
+  ].join('\n')
+}
+
+const PRENOM = z.string().min(1).describe('Prénom du collègue, par exemple « Léa ».')
+const MODELE = z
+  .enum(MODELES_AGENT)
+  .describe('opus pour tout agent qui écrit ou relit du code ; sonnet sinon.')
+const TEINTE = z.enum(TEINTES_AGENT).describe('Couleur du personnage dans le bureau.')
+
+const CONSEIL_CONSIGNES =
+  "Les consignes décrivent un fonctionnement et une manière de réagir (méthode, exigences, ton, forme du compte rendu), en Markdown. Un agent n'a aucune mémoire : n'y mets ni historique, ni état d'un projet, ni tâche en cours."
+
+export function serveurEquipe(
+  contexte: ContexteEquipe,
+  actions: ActionsEquipe
+): McpSdkServerConfigWithInstance {
+  const moi = contexte.agent
+
+  const demanderAUnCollegue = tool(
+    'demander_a_un_collegue',
+    "Pose une question à un collègue et attend sa réponse (quelques minutes au plus) : savoir si un travail est fini, obtenir un avis de spécialiste, une information sur le projet. Le collègue répond en lecture seule, sans rien modifier, et ne voit pas ce fil : la question doit se suffire à elle-même. Ce n'est pas une mission : pour lui faire faire un travail, passe par le chef d'équipe.",
+    {
+      collegue: PRENOM,
+      question: z
+        .string()
+        .min(1)
+        .describe('La question, complète : le collègue ne connaît que ce texte et le projet.')
+    },
+    async ({ collegue, question }) =>
+      repondre(async () => {
+        const agent = agentDesigne(collegue)
+        if (agent.id === moi.id) throw new Error('Tu ne peux pas te poser une question à toi-même.')
+        return actions.demanderAUnCollegue(agent.id, question)
+      })
+  )
+
+  const outils = [demanderAUnCollegue]
+  if (!moi.estChef) {
+    return createSdkMcpServer({
+      name: 'equipe',
+      version: '1.0.0',
+      alwaysLoad: true,
+      timeout: DELAI_OUTIL_MS,
+      tools: outils
+    })
+  }
+
+  const listerEquipeOutil = tool(
+    'lister_equipe',
+    "Liste l'équipe : prénom, rôle, quand faire appel à chacun, modèle, teinte, et ce que chacun fait en ce moment.",
+    {},
+    async () => repondre(() => listerEquipe().map(presenterAgent).join('\n')),
+    { annotations: { readOnlyHint: true } }
+  )
+
+  const creerAgent = tool(
+    'creer_agent',
+    [
+      "Ajoute un agent à l'équipe, à la demande de l'utilisateur.",
+      CONSEIL_CONSIGNES,
+      `Modèle : ${MODELES_AGENT.join(' ou ')}, rien d'autre ; opus pour tout agent qui écrit ou relit du code.`,
+      `Teinte : ${TEINTES_AGENT.join(', ')} ; de préférence une teinte peu portée dans l'équipe.`
+    ].join(' '),
+    {
+      prenom: z
+        .string()
+        .min(1)
+        .describe("Prénom, sans espace : il sert à interpeller l'agent avec « @Prénom »."),
+      role: z.string().min(1).describe('Métier, en quelques mots : « Développeuse React ».'),
+      description: z
+        .string()
+        .min(1)
+        .describe('Quand faire appel à lui, en une phrase : sert à distribuer les missions.'),
+      consignes: z.string().min(1).describe(CONSEIL_CONSIGNES),
+      modele: MODELE,
+      teinte: TEINTE
+    },
+    async ({ prenom, role, description, consignes, modele, teinte }) =>
+      repondre(() => {
+        const id = identifiantDepuisPrenom(prenom)
+        if (id === '') {
+          throw new Error(
+            `Le prénom « ${prenom} » ne donne aucun identifiant : il doit contenir des lettres latines.`
+          )
+        }
+        const homonyme = listerEquipe().find((membre) => membre.id === id)
+        if (homonyme) {
+          throw new Error(
+            `L'identifiant « ${id} » est déjà celui de ${homonyme.nom} : choisis un autre prénom.`
+          )
+        }
+        const agent = enregistrerAgent({
+          id,
+          nom: prenom,
+          role,
+          description,
+          consignes,
+          modele,
+          teinte,
+          estChef: false
+        })
+        return `${agent.nom} rejoint l'équipe : ${agent.role}, modèle ${agent.modele}.`
+      })
+  )
+
+  const modifierAgent = tool(
+    'modifier_agent',
+    [
+      "Modifie un agent de l'équipe, à la demande de l'utilisateur : seuls les champs fournis changent. Le prénom ne change pas.",
+      CONSEIL_CONSIGNES,
+      `Modèle : ${MODELES_AGENT.join(' ou ')}, rien d'autre ; opus pour tout agent qui écrit ou relit du code.`
+    ].join(' '),
+    {
+      agent: PRENOM,
+      role: z.string().min(1).optional(),
+      description: z.string().min(1).optional(),
+      consignes: z
+        .string()
+        .min(1)
+        .optional()
+        .describe('Remplacent les consignes actuelles en entier.'),
+      modele: MODELE.optional(),
+      teinte: TEINTE.optional()
+    },
+    async ({ agent: prenom, ...champs }) =>
+      repondre(() => {
+        const agent = agentDesigne(prenom)
+        const changement = sansChampsAbsents(champs)
+        if (Object.keys(changement).length === 0) {
+          throw new Error(
+            `Rien à modifier : indique au moins un champ à changer pour ${agent.nom}.`
+          )
+        }
+        // `estChef` reste celui de la fiche : personne ne se nomme ni ne se destitue ici.
+        const modifie = enregistrerAgent({ ...agent, ...changement, estChef: agent.estChef })
+        return `${modifie.nom} est modifié : ${Object.keys(changement).join(', ')}.`
+      })
+  )
+
+  const supprimerAgentOutil = tool(
+    'supprimer_agent',
+    "Retire un agent de l'équipe, à la demande de l'utilisateur. L'utilisateur doit donner son accord : l'appel attend sa réponse.",
+    { agent: PRENOM },
+    async ({ agent: prenom }, extra) =>
+      repondre(async () => {
+        const agent = agentDesigne(prenom)
+        const impossible = erreurSuppression(agent.id, listerEquipe())
+        if (impossible) throw new Error(impossible)
+        const resume = `Retirer ${agent.nom} de l'équipe`
+        const accord = await demanderAccord(
+          {
+            agentId: moi.id,
+            projetId: contexte.projet.id,
+            filId: contexte.filId,
+            missionId: null
+          },
+          {
+            motif: 'suppression',
+            resume,
+            detail: `Fiche ${agent.id}.md : ${agent.nom}, ${agent.role}`
+          },
+          signalDeLAppel(extra)
+        )
+        if (accord === 'refuser') {
+          throw new Error(
+            `L'utilisateur a refusé : ${agent.nom} reste dans l'équipe. Ne le retire par aucun autre moyen.`
+          )
+        }
+        supprimerAgent(agent.id)
+        return `${agent.nom} ne fait plus partie de l'équipe.`
+      }),
+    { annotations: { destructiveHint: true } }
+  )
+
+  const confierMission = tool(
+    'confier_mission',
+    [
+      "Confie une mission à un collègue : un travail autonome, mené dans son propre fil, que l'utilisateur peut suivre.",
+      "Le collègue n'a aucune mémoire et ne voit pas ce fil : la consigne doit porter tout le contexte, le résultat attendu et la façon de le vérifier.",
+      "touche_interface : vrai seulement si l'utilisateur a demandé un changement d'interface ; sinon, toute écriture dans un fichier d'interface demandera son accord.",
+      "La mission part en arrière-plan et son compte rendu reviendra dans ce fil, qui te rendra la main : inutile d'attendre ni de relancer. Plusieurs missions peuvent tourner en même temps."
+    ].join(' '),
+    {
+      agent: PRENOM,
+      titre: z.string().min(1).describe('Titre court de la mission, qui nomme aussi son fil.'),
+      consigne: z
+        .string()
+        .min(1)
+        .describe('Consigne complète : contexte, résultat attendu, vérification attendue.'),
+      touche_interface: z
+        .boolean()
+        .describe("Vrai seulement si l'utilisateur a demandé un changement d'interface.")
+    },
+    async ({ agent: prenom, titre, consigne, touche_interface }) =>
+      repondre(() => {
+        const agent = agentDesigne(prenom)
+        const mission = actions.confierMission({
+          agentId: agent.id,
+          titre,
+          consigne,
+          toucheInterface: touche_interface
+        })
+        return `Mission « ${mission.titre} » confiée à ${agent.nom}. Son compte rendu reviendra dans ce fil.`
+      })
+  )
+
+  return createSdkMcpServer({
+    name: 'equipe',
+    version: '1.0.0',
+    alwaysLoad: true,
+    timeout: DELAI_OUTIL_MS,
+    tools: [
+      ...outils,
+      listerEquipeOutil,
+      creerAgent,
+      modifierAgent,
+      supprimerAgentOutil,
+      confierMission
+    ]
+  })
+}

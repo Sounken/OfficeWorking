@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest'
 import type { Agent } from '@shared/contrat'
-import { titreDepuisTexte, validerSalon } from './regles'
+import { regrouperRetours, titreDepuisTexte, validerSalon } from './regles'
+
+describe('retours de mission regroupés pour relancer un fil', () => {
+  it('garde l’ordre d’arrivée, après une consigne pour l’agent', () => {
+    const texte = regrouperRetours(['Mission « A » livrée.', 'Mission « B » en échec.'])
+    const parties = texte.split('\n\n---\n\n')
+    expect(parties).toHaveLength(3)
+    expect(parties[0]).toContain('2 retours de mission')
+    expect(parties.slice(1)).toEqual(['Mission « A » livrée.', 'Mission « B » en échec.'])
+  })
+
+  it('annonce un retour seul au singulier', () => {
+    expect(regrouperRetours(['Mission « A » livrée.'])).toMatch(/^Retour de mission/)
+  })
+
+  it('refuse une file vide', () => {
+    expect(() => regrouperRetours([])).toThrow()
+  })
+})
 
 describe('titre d’un fil', () => {
   it('garde un texte court tel quel, sur une ligne', () => {

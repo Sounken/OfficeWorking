@@ -182,6 +182,9 @@ export interface ConnexionBase {
   utilisateur: string
   /** Chiffrer l'échange avec le serveur (à décocher pour un serveur ancien qui le refuse). */
   chiffrerEchange: boolean
+  /** Accepter un certificat que le poste ne sait pas vérifier (auto-signé, cas courant d'un
+   *  serveur interne). Décoché, la connexion échoue si l'identité du serveur n'est pas prouvée. */
+  accepterCertificatInconnu: boolean
 }
 
 export interface SaisieConnexion extends Omit<ConnexionBase, 'id'> {

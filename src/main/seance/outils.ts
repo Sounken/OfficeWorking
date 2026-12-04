@@ -1,15 +1,21 @@
 import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-sdk'
-import type { Agent, Projet } from '@shared/contrat'
+import type { Agent } from '@shared/contrat'
+import { serveurBases } from '../connexions/outil'
+import { serveurEquipe, type ActionsEquipe, type ContexteEquipe } from '../equipe/outils-equipe'
 
-export interface ContexteOutils {
-  agent: Agent
-  projet: Projet
-  filId: string | null
+type Outils = Record<string, McpSdkServerConfigWithInstance>
+
+/** Outils de l'application pour un tour de travail : lire une base, solliciter l'équipe.
+ *  `actions` vient de celui qui mène le tour : confier une mission, c'est lancer un autre
+ *  tour, et seul le meneur des tours sait le faire. */
+export function outilsDeTravail(contexte: ContexteEquipe, actions: ActionsEquipe): Outils {
+  return {
+    bases: serveurBases(contexte.agent.id),
+    equipe: serveurEquipe(contexte, actions)
+  }
 }
 
-/** Outils de l'application offerts à un agent pour un tour de travail. */
-export function outilsDuTour(
-  _contexte: ContexteOutils
-): Record<string, McpSdkServerConfigWithInstance> {
-  return {}
+/** Outils de l'application pour une discussion : lire une base, rien de plus. */
+export function outilsDeDiscussion(agent: Agent): Outils {
+  return { bases: serveurBases(agent.id) }
 }

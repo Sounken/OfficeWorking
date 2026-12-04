@@ -1,16 +1,23 @@
 import { app, shell, BrowserWindow } from 'electron'
-import { writeFileSync } from 'fs'
+import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
+import { api } from './api'
+import { brancherApi } from './ipc'
 
-// Hors version installée, deux variables servent à vérifier un écran sans toucher aux vraies
-// données : OFFICEWORKING_DONNEES (dossier de données de remplacement) et
-// OFFICEWORKING_CAPTURE (fichier PNG à écrire, puis l'application se ferme) avec
-// OFFICEWORKING_ROUTE (écran à ouvrir, par exemple « /bureau »).
+// Hors version installée, quelques variables servent à vérifier l'application sans toucher
+// aux vraies données : OFFICEWORKING_DONNEES (dossier de données de remplacement),
+// OFFICEWORKING_ROUTE (écran à ouvrir, par exemple « /bureau »), OFFICEWORKING_CAPTURE
+// (fichier PNG à écrire, puis l'application se ferme) et OFFICEWORKING_SCENARIO (script
+// joué dans la fenêtre pour rejouer un cas réel ; ce qu'il écrit dans la console ressort
+// dans le terminal).
 const DELAI_CAPTURE_MS = 4000
+/** Ligne que le scénario écrit dans la console pour fermer l'application. */
+const FIN_DE_SCENARIO = 'SCENARIO_FIN'
 const donneesDeRemplacement = app.isPackaged ? undefined : process.env['OFFICEWORKING_DONNEES']
 const fichierCapture = app.isPackaged ? undefined : process.env['OFFICEWORKING_CAPTURE']
 const routeInitiale = app.isPackaged ? undefined : process.env['OFFICEWORKING_ROUTE']
+const fichierScenario = app.isPackaged ? undefined : process.env['OFFICEWORKING_SCENARIO']
 if (donneesDeRemplacement) app.setPath('userData', donneesDeRemplacement)
 
 function capturerPuisQuitter(fenetre: BrowserWindow, fichier: string): void {
@@ -20,6 +27,16 @@ function capturerPuisQuitter(fenetre: BrowserWindow, fichier: string): void {
       writeFileSync(fichier, image.toPNG())
       app.quit()
     }, DELAI_CAPTURE_MS)
+  })
+}
+
+function jouerScenario(fenetre: BrowserWindow, fichier: string): void {
+  fenetre.webContents.on('console-message', (evenement) => {
+    console.log(evenement.message)
+    if (evenement.message === FIN_DE_SCENARIO) app.quit()
+  })
+  fenetre.webContents.once('did-finish-load', () => {
+    void fenetre.webContents.executeJavaScript(readFileSync(fichier, 'utf8'))
   })
 }
 
@@ -50,6 +67,7 @@ function ouvrirFenetre(): void {
   fenetre.webContents.on('will-navigate', (evenement) => evenement.preventDefault())
 
   if (fichierCapture) capturerPuisQuitter(fenetre, fichierCapture)
+  if (fichierScenario) jouerScenario(fenetre, fichierScenario)
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     const ancre = routeInitiale ? '#' + routeInitiale : ''
@@ -62,6 +80,7 @@ function ouvrirFenetre(): void {
 app.whenReady().then(() => {
   electronApp.setAppUserModelId('fr.officeworking')
   app.on('browser-window-created', (_, fenetre) => optimizer.watchWindowShortcuts(fenetre))
+  brancherApi(api)
   ouvrirFenetre()
 })
 

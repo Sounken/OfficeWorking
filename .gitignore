@@ -1,0 +1,23 @@
+# Réglages et identifiants locaux : ils ne quittent pas le poste.
+local.env
+local.env.*
+!local.env.exemple
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+
+# Sorties de compilation et dépendances
+node_modules/
+out/
+dist/
+.eslintcache
+*.log*
+
+# Postes de travail
+*.user
+.vs/
+~$*
+.DS_Store

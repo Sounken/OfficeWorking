@@ -1,0 +1,150 @@
+/* Thème Tailwind v4 + shadcn/ui des applications de la Clinique Saint-Hilaire.
+
+   À copier avec jetons.css dans `frontend/src/styles/`, puis à importer depuis main.tsx à
+   la place de l'index.css écrit par `shadcn init` (le bloc :root et le bloc .dark qu'il
+   génère sont remplacés par ce fichier).
+
+   Aucune valeur de couleur ici : tout renvoie à jetons.css, seule source des teintes. Un
+   projet qui veut une nuance de plus l'ajoute d'abord aux jetons. */
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "./jetons.css";
+
+/* Thème clair uniquement : les variantes dark: des composants shadcn ne s'appliquent qu'à
+   une classe .dark, jamais posée, et non au mode sombre du système. */
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn calcule certains écarts à partir de --radius : on lui donne le petit rayon, celui
+   des contrôles. */
+:root {
+  --radius: var(--rayon-petit);
+}
+
+/* `inline` : les utilitaires reprennent le renvoi var(...) tel quel, si bien qu'une
+   valeur changée dans jetons.css se propage sans rien recompiler ici. */
+@theme inline {
+  --font-sans: var(--police);
+  --font-heading: var(--police);
+
+  /* ---------- Jetons de la clinique, en utilitaires ----------
+     bg-fond-page, text-texte-doux, bg-succes-fond, text-danger-texte… */
+  --color-fond-page: var(--fond-page);
+  --color-surface: var(--surface);
+  --color-bordure: var(--bordure);
+  --color-bordure-forte: var(--bordure-forte);
+  --color-bordure-ligne: var(--bordure-ligne);
+  --color-fond-survol: var(--fond-survol);
+  --color-texte: var(--texte);
+  --color-texte-doux: var(--texte-doux);
+  --color-texte-pale: var(--texte-pale);
+  --color-vert: var(--vert);
+  --color-vert-fonce: var(--vert-fonce);
+  --color-anis: var(--anis);
+  --color-vert-voile: var(--vert-voile);
+  --color-sur-vert: var(--sur-vert);
+
+  --color-succes-fond: var(--succes-fond);
+  --color-succes-point: var(--succes-point);
+  --color-succes-texte: var(--succes-texte);
+  --color-neutre-fond: var(--neutre-fond);
+  --color-neutre-point: var(--neutre-point);
+  --color-neutre-texte: var(--neutre-texte);
+  --color-information-fond: var(--information-fond);
+  --color-information-point: var(--information-point);
+  --color-information-texte: var(--information-texte);
+  --color-attention-fond: var(--attention-fond);
+  --color-attention-point: var(--attention-point);
+  --color-attention-texte: var(--attention-texte);
+  --color-danger-fond: var(--danger-fond);
+  --color-danger-point: var(--danger-point);
+  --color-danger-texte: var(--danger-texte);
+
+  /* ---------- Noms attendus par les composants shadcn ---------- */
+  --color-background: var(--fond-page);
+  --color-foreground: var(--texte);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--texte);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--texte);
+  --color-primary: var(--vert);
+  --color-primary-foreground: var(--sur-vert);
+  --color-secondary: var(--fond-page);
+  --color-secondary-foreground: var(--texte);
+  --color-muted: var(--fond-page);
+  --color-muted-foreground: var(--texte-doux);
+  /* shadcn prend « accent » pour le survol des menus et des boutons discrets : un gris,
+     comme la maquette, pour que le vert reste réservé à l'élément choisi. */
+  --color-accent: var(--fond-page);
+  --color-accent-foreground: var(--texte);
+  --color-destructive: var(--danger-texte);
+  --color-destructive-foreground: var(--surface);
+  --color-border: var(--bordure);
+  --color-input: var(--bordure);
+  --color-ring: var(--vert);
+
+  /* Graphiques : le vert anis d'abord, puis les points de statut, pour qu'une catégorie
+     garde la même couleur d'un écran à l'autre. */
+  --color-chart-1: var(--anis);
+  --color-chart-2: var(--information-point);
+  --color-chart-3: var(--attention-point);
+  --color-chart-4: var(--danger-point);
+  --color-chart-5: var(--neutre-point);
+
+  --color-sidebar: var(--surface);
+  --color-sidebar-foreground: var(--texte-doux);
+  --color-sidebar-primary: var(--vert);
+  --color-sidebar-primary-foreground: var(--sur-vert);
+  /* Élément actif du menu : voile vert et texte vert foncé, seul couple vert sur fond
+     teinté qui tienne 4,5:1. */
+  --color-sidebar-accent: var(--vert-voile);
+  --color-sidebar-accent-foreground: var(--vert-fonce);
+  --color-sidebar-border: var(--bordure);
+  --color-sidebar-ring: var(--vert);
+
+  /* ---------- Rayons ----------
+     shadcn dérive normalement ses rayons de --radius par multiplication, ce qui donne
+     6,4 px aux boutons et jusqu'à 20 px aux grands blocs. On fixe les paliers sur les deux
+     rayons du thème : 8 px pour les contrôles, 12 px pour tout ce qui est une carte, et
+     jamais au-delà. */
+  --radius-sm: calc(var(--rayon-petit) - 2px);
+  --radius-md: var(--rayon-petit);
+  --radius-lg: var(--rayon);
+  --radius-xl: var(--rayon);
+  --radius-2xl: var(--rayon);
+  --radius-3xl: var(--rayon);
+  --radius-4xl: var(--rayon);
+
+  /* ---------- Mouvement ---------- */
+  --ease-out: var(--courbe-sortie);
+  /* animate-ouverture-modale remplace, sur DialogContent, les classes zoom-in-95 de
+     shadcn : son échelle de départ est 0,95 et le thème veut 0,96. */
+  --animate-ouverture-modale: ouverture-modale var(--duree-modale) var(--courbe-sortie) both;
+  --animate-fondu: fondu var(--duree-fondu) ease both;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-size: var(--taille-texte);
+    line-height: var(--interligne);
+    /* Chiffres de même largeur : les colonnes de nombres s'alignent et un compteur qui
+       change ne fait pas bouger son voisin. */
+    font-variant-numeric: tabular-nums;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--vert-voile);
+    color: var(--texte);
+  }
+}

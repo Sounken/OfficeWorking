@@ -1,0 +1,41 @@
+import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-sdk'
+import type { Action, Agent, Projet } from '@shared/contrat'
+
+/** Ce qu'un agent a sous la main pendant un tour, du plus large au plus léger.
+ *  `travail` : tous les outils de Claude Code, avec les règles et les hooks du poste.
+ *  `discussion` : lecture seule du projet, pour en parler dans un salon.
+ *  `moderation` : aucun outil hors ceux de l'application, contexte minimal : une décision
+ *  de modérateur coûte ainsi cent fois moins de contexte qu'un tour de travail. */
+export type ProfilTour = 'travail' | 'discussion' | 'moderation'
+
+export interface DemandeTour {
+  agent: Agent
+  /** L'équipe entière : chaque agent sait ainsi qui interpeller. */
+  equipe: Agent[]
+  projet: Projet
+  profil: ProfilTour
+  texte: string
+  /** Session Claude Code à reprendre ; `null` pour en ouvrir une. */
+  sessionClaudeId: string | null
+  filId: string | null
+  missionId: string | null
+  /** Vrai : l'agent écrit dans les fichiers d'interface sans demander l'accord. */
+  interfaceAutorisee: boolean
+  /** Outils de l'application offerts pendant ce tour : serveurs en processus, par nom. */
+  outils: Record<string, McpSdkServerConfigWithInstance>
+  /** Consignes propres à ce tour, ajoutées à celles de l'agent (règles du salon, mission). */
+  consignesDuTour: string | null
+  signal: AbortSignal
+  surTexte(ajout: string): void
+  surAction(action: Action): void
+}
+
+export interface ResultatTour {
+  etat: 'termine' | 'interrompu' | 'erreur'
+  texte: string
+  /** Session à reprendre au tour suivant ; `null` si elle n'a pas pu s'ouvrir. */
+  sessionClaudeId: string | null
+  coutUsd: number
+  /** En cas d'erreur : ce qui s'est passé, en une phrase. */
+  erreur: string | null
+}

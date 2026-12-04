@@ -1,0 +1,218 @@
+/* Jetons visuels des applications de la Clinique Saint-Hilaire.
+
+   Source de vérité du thème : theme.css (Tailwind) et apercu.html ne font que s'y brancher.
+   Les valeurs viennent de la maquette validée par Damien à l'atelier du 23/11/2026
+   (dépôt custom-agent, `git show c550145:docs/atelier-design/tour-2.html`) et des règles
+   de conventions/design.md. Changer une valeur ici la change partout.
+
+   CSS pur, sans Tailwind, pour qu'une page autonome ou un document imprimé puisse
+   l'utiliser tel quel. */
+
+:root {
+  /* Thème clair, et rien d'autre : le mode sombre est exclu par les règles de design.
+     Le déclarer empêche aussi le navigateur d'assombrir de lui-même les contrôles natifs. */
+  color-scheme: light;
+
+  /* ---------- Socle ----------
+     L'interface est grise : la couleur reste rare pour garder son sens (statut, catégorie,
+     élément choisi). Les cartes blanches se détachent du fond par une bordure à peine plus
+     foncée qu'elles, pas par une ombre. */
+  --fond-page: #f5f6f4;
+  --surface: #ffffff;
+  --bordure: #e3e6e0;
+  --bordure-forte: #d3d8cf; /* survol d'un contrôle en contour */
+  --bordure-ligne: #f0f2ee; /* entre deux lignes de tableau : plus discret que la bordure de carte */
+  --fond-survol: #fafbf9;
+
+  /* Trois gris de texte pour hiérarchiser sans couleur : la valeur en noir, le libellé en
+     gris, l'en-tête de colonne et l'indication de saisie plus pâles encore.
+     Le gris pâle de la maquette (#9aa094) n'atteignait que 2,7:1 : il est foncé à #73786e
+     (4,5:1 sur la surface). Sur le fond de page il tombe sous 4,5:1, d'où sa réserve. */
+  --texte: #1c1f1a;      /* 16,7:1 sur la surface */
+  --texte-doux: #6b7066; /* 5,1:1 sur la surface, 4,7:1 sur le fond de page */
+  --texte-pale: #73786e; /* 4,5:1, sur la surface blanche uniquement */
+
+  /* ---------- Les deux verts de la clinique ----------
+     Ils n'ont pas le même rôle parce qu'ils n'ont pas le même contraste. */
+  --vert: #2f8635;       /* ce qui se lit ou se clique : 4,6:1 sur la surface, blanc dessus 4,6:1 */
+  --vert-fonce: #297a2f; /* survol du bouton plein, et texte vert posé sur un fond teinté :
+                            #2f8635 n'y tient plus 4,5:1 (4,1:1 sur le voile vert, 4,2:1 sur
+                            le fond de page), celui-ci si (4,8:1 et 4,9:1) */
+  --anis: #72ae2d;       /* aplats et graphiques seulement : 2,7:1, jamais un texte ni un bouton */
+  --vert-voile: #eef6e4; /* fond de l'élément actif d'un menu, d'une sélection */
+  --sur-vert: #ffffff;   /* texte posé sur le vert plein */
+
+  /* ---------- Statuts ----------
+     Nommés par leur sens, pour qu'un projet y range ses propres états : « occupé » ou
+     « terminé » est un succès, « en attente » une information, « bloqué » un danger.
+     Toujours un fond pastel et un point de couleur, jamais un aplat vif : le point porte
+     la couleur, le texte reste lisible. Le point est un repère, jamais seul porteur du
+     sens : un libellé l'accompagne toujours. Contraste du texte sur son fond indiqué. */
+  --succes-fond: #eef6e4;
+  --succes-point: #72ae2d;
+  --succes-texte: #2f6b22;      /* 5,8:1 */
+
+  /* La maquette posait l'état neutre sur du blanc, invisible dans une pastille posée sur
+     une carte : il reçoit le gris des séparateurs, et son texte fonce d'un cran pour
+     garder de la marge (#6b7066 n'y faisait que 4,51:1). */
+  --neutre-fond: #f0f2ee;
+  --neutre-point: #b4bab0;
+  --neutre-texte: #5f645a;      /* 5,4:1 */
+
+  --information-fond: #e8f1fa;
+  --information-point: #5b9bd5;
+  --information-texte: #2c5f8f; /* 5,9:1 */
+
+  --attention-fond: #fbf2e2;
+  --attention-point: #e0a43b;
+  --attention-texte: #8a5a12;   /* 5,3:1 */
+
+  --danger-fond: #fbeaea;
+  --danger-point: #d9706b;
+  --danger-texte: #8e3b37;      /* 6,4:1, et 7,4:1 sur la surface */
+
+  /* ---------- Formes ----------
+     Deux rayons seulement : la carte et ce qu'elle contient. Au-delà de 12 px le rendu
+     devient « grand public », écarté par les règles de design. */
+  --rayon: 12px;        /* cartes, modales, panneaux */
+  --rayon-petit: 8px;   /* boutons, champs, menus */
+
+  /* La seule ombre du thème, pour ce qui flotte au-dessus de la page (modale, menu
+     déroulant). Large et diffuse, elle décolle le calque sans dessiner de contour. */
+  --ombre-calque: 0 24px 60px -24px color-mix(in srgb, var(--texte) 35%, transparent);
+  --voile: color-mix(in srgb, var(--texte) 28%, transparent);
+  --anneau-saisie: 0 0 0 3px color-mix(in srgb, var(--vert) 14%, transparent);
+
+  /* ---------- Texte ----------
+     Inter si elle est installée ou fournie par le projet ; sinon Segoe UI, déjà sur les
+     postes de la clinique, pour qu'une page autonome reste correcte sans réseau. */
+  --police: "Inter Variable", "Inter", system-ui, "Segoe UI", sans-serif;
+  --taille-texte: 14px;
+  --interligne: 1.5;
+  --taille-libelle: 13px;
+  --taille-petite: 12.5px;
+  --taille-entete-colonne: 11px;
+  --taille-titre: 22px;
+  /* Grande valeur d'un indicateur : semi-grasse, ni fine (illisible de loin) ni grasse
+     (criarde à côté du reste). */
+  --taille-valeur: 30px;
+  --graisse-valeur: 600;
+  --graisse-titre: 600;
+  --graisse-moyenne: 500;
+
+  /* ---------- Mouvement ----------
+     Une seule courbe pour tout ce qui entre : rapide au départ, longue à se poser. Les
+     durées sont celles que Damien a validées après avoir trouvé les premières trop vives. */
+  --courbe-sortie: cubic-bezier(0.23, 1, 0.32, 1);
+  --duree-pression: 120ms;  /* bouton qui s'enfonce */
+  --duree-etat: 200ms;      /* couleur de survol, bordure de focus */
+  --duree-fondu: 180ms;     /* voile d'une modale */
+  --duree-modale: 220ms;    /* sous 250 ms : l'ouverture ne doit pas se faire attendre */
+
+  --duree-cascade-page: 320ms;
+  --ecart-cascade-page: 70ms;
+  --glissee-page: 8px;
+
+  --duree-cascade-champs: 260ms;
+  --ecart-cascade-champs: 45ms;
+  --glissee-champs: 6px;
+  /* Les champs attendent que la modale ait commencé à s'ouvrir, sinon ils arrivent
+     avant leur cadre. */
+  --delai-cascade-champs: 60ms;
+}
+
+/* ---------- Animations nommées ----------
+   Les images clés animent `translate` et `scale`, propriétés distinctes de `transform` :
+   un composant qui se positionne déjà par `transform` (centrage d'une modale shadcn) garde
+   sa position pendant l'animation. */
+
+/* Entrée en cascade des cartes d'une page.
+   Le rang se donne par élément (`style="--rang: 2"`, en React `style={{ "--rang": 2 }}`)
+   plutôt que par position dans le parent : les cartes d'une page vivent dans des
+   conteneurs différents (en-tête, rangée d'indicateurs, corps) et la cascade doit
+   pourtant les traverser dans l'ordre de lecture. */
+@keyframes cascade-page {
+  from {
+    opacity: 0;
+    translate: 0 var(--glissee-page);
+  }
+}
+.cascade-page {
+  /* `backwards` : la carte est déjà transparente pendant son délai, sinon elle s'affiche
+     pleine une fraction de seconde puis disparaît pour entrer. */
+  animation: cascade-page var(--duree-cascade-page) var(--courbe-sortie) backwards;
+  animation-delay: calc(var(--rang, 0) * var(--ecart-cascade-page));
+}
+
+/* Cascade des champs d'une modale, d'après ReeducPlanning.
+   À poser sur le corps de la modale : ce sont ses enfants directs qui entrent. Qu'ils
+   soient des groupes de champs quand le formulaire est long : décaler des groupes raconte
+   la structure, décaler onze champs ne raconte rien.
+   Aucun `pointer-events: none` : le premier champ se saisit pendant que les suivants
+   arrivent. Une décoration ne retarde jamais une action. */
+@keyframes cascade-champ {
+  from {
+    opacity: 0;
+    translate: 0 var(--glissee-champs);
+  }
+}
+.cascade-champs > * {
+  animation: cascade-champ var(--duree-cascade-champs) var(--courbe-sortie) backwards;
+  animation-delay: calc(var(--delai-cascade-champs) + var(--rang-champ, 0) * var(--ecart-cascade-champs));
+}
+.cascade-champs > :nth-child(2) { --rang-champ: 1; }
+.cascade-champs > :nth-child(3) { --rang-champ: 2; }
+.cascade-champs > :nth-child(4) { --rang-champ: 3; }
+.cascade-champs > :nth-child(5) { --rang-champ: 4; }
+.cascade-champs > :nth-child(6) { --rang-champ: 5; }
+.cascade-champs > :nth-child(7) { --rang-champ: 6; }
+/* Plafond à la 8e ligne : au-delà, un long formulaire traînerait plus d'une seconde. */
+.cascade-champs > :nth-child(n + 8) { --rang-champ: 7; }
+
+/* Ouverture d'une modale : elle grandit à peine en apparaissant, pour se lire comme un
+   calque qui se pose et non comme une page qui change. */
+@keyframes ouverture-modale {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 4px;
+  }
+}
+.ouverture-modale {
+  animation: ouverture-modale var(--duree-modale) var(--courbe-sortie) both;
+}
+
+@keyframes fondu {
+  from {
+    opacity: 0;
+  }
+}
+.fondu {
+  animation: fondu var(--duree-fondu) ease both;
+}
+
+/* Mouvement réduit : on garde le fondu, qui dit qu'un élément arrive, et on retire tout
+   déplacement. Les éléments d'une cascade apparaissent ensemble, puisque l'écart entre
+   eux n'existait que pour le mouvement. Les images clés redéfinies ici remplacent les
+   précédentes quand la préférence est active. */
+@media (prefers-reduced-motion: reduce) {
+  @keyframes cascade-page {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes cascade-champ {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes ouverture-modale {
+    from {
+      opacity: 0;
+    }
+  }
+  .cascade-page,
+  .cascade-champs > * {
+    animation-delay: 0ms;
+  }
+}

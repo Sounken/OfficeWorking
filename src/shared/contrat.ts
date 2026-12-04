@@ -1,0 +1,372 @@
+// Contrat entre le moteur (processus principal) et l'interface (fenêtre).
+// Le modifier d'abord, puis le code des deux côtés.
+
+// ---------- Équipe ----------
+
+/** Alias de modèle compris par Claude Code. Jamais Haiku : il n'écrit pas de code fiable. */
+export const MODELES_AGENT = ['opus', 'sonnet'] as const
+export type ModeleAgent = (typeof MODELES_AGENT)[number]
+
+/** Teinte du personnage dans le bureau et de son avatar dans les listes. */
+export const TEINTES_AGENT = [
+  'vert',
+  'bleu',
+  'ambre',
+  'corail',
+  'violet',
+  'turquoise',
+  'rose',
+  'ardoise'
+] as const
+export type TeinteAgent = (typeof TEINTES_AGENT)[number]
+
+export interface Agent {
+  /** Identifiant stable, aussi nom du fichier : minuscules, chiffres et tirets. */
+  id: string
+  /** Prénom affiché, utilisé pour l'interpeller : « @Léa ». */
+  nom: string
+  /** Métier, en quelques mots : « Développeuse React ». */
+  role: string
+  /** Quand faire appel à lui, en une phrase : sert au chef d'équipe pour distribuer. */
+  description: string
+  /** Son fonctionnement et sa manière de réagir, en Markdown. */
+  consignes: string
+  modele: ModeleAgent
+  teinte: TeinteAgent
+  /** Le chef d'équipe : modère les salons, confie les missions, relaie les demandes d'accord. */
+  estChef: boolean
+}
+
+export type ActiviteAgent = 'libre' | 'travaille' | 'en_reunion' | 'attend_accord'
+
+export interface EtatAgent {
+  activite: ActiviteAgent
+  /** Fil où il intervient en ce moment, s'il y en a un. */
+  filId: string | null
+  /** Ce qu'il fait, en quelques mots, pour la bulle du bureau : « lit Chat.tsx ». */
+  detail: string | null
+}
+
+// ---------- Projets ----------
+
+export interface Projet {
+  id: string
+  nom: string
+  /** Dossier du projet sur ce poste. */
+  chemin: string
+  ajouteLe: string
+}
+
+/** Dossier où Claude Code a déjà travaillé, proposé à l'import. */
+export interface ProjetDetecte {
+  nom: string
+  chemin: string
+  dernierUsage: string | null
+  nombreSessions: number
+}
+
+/** Conversation Claude Code existante d'un projet, que l'on peut reprendre dans un fil. */
+export interface SessionClaude {
+  id: string
+  resume: string
+  modifieeLe: string
+}
+
+// ---------- Fils de discussion ----------
+
+/** `direct` : l'utilisateur et un agent. `salon` : plusieurs agents, modérés par le chef. */
+export type TypeFil = 'direct' | 'salon'
+
+export interface Fil {
+  id: string
+  type: TypeFil
+  projetId: string
+  titre: string
+  /** Un seul agent pour un fil direct ; pour un salon, les invités (le chef modère d'office). */
+  participants: string[]
+  /** Salon : nombre de prises de parole d'agents avant de rendre la main à l'utilisateur. */
+  budgetTours: number
+  creeLe: string
+  modifieLe: string
+}
+
+export type Auteur =
+  | { type: 'utilisateur' }
+  | { type: 'agent'; agentId: string }
+  /** Information de l'application : mission livrée, limite de tours atteinte… */
+  | { type: 'application' }
+
+export type EtatMessage = 'en_cours' | 'termine' | 'interrompu' | 'erreur'
+
+export type EtatAction = 'en_cours' | 'faite' | 'refusee' | 'en_erreur'
+
+/** Un appel d'outil, résumé en une ligne : « Lit src/main/index.ts ». */
+export interface Action {
+  id: string
+  outil: string
+  resume: string
+  etat: EtatAction
+}
+
+export interface Message {
+  id: string
+  filId: string
+  auteur: Auteur
+  texte: string
+  actions: Action[]
+  etat: EtatMessage
+  date: string
+  /** Coût du tour en dollars, connu à la fin. */
+  coutUsd: number | null
+}
+
+// ---------- Missions ----------
+
+export type EtatMission = 'en_cours' | 'livree' | 'echouee' | 'interrompue'
+
+/** Travail confié par le chef d'équipe à un agent, suivi dans le panneau des missions. */
+export interface Mission {
+  id: string
+  titre: string
+  consigne: string
+  agentId: string
+  projetId: string
+  /** Fil d'où la mission est partie : le compte rendu y revient. */
+  filOrigineId: string
+  /** Faux : toute écriture dans un fichier d'interface demandera l'accord de l'utilisateur. */
+  toucheInterface: boolean
+  etat: EtatMission
+  debut: string
+  fin: string | null
+  compteRendu: string | null
+  coutUsd: number
+}
+
+// ---------- Accords ----------
+
+/** Pourquoi une action attend l'accord de l'utilisateur. Les trois premiers motifs sont les
+ *  familles qui ne partent jamais sans lui ; `regle_du_poste` couvre ce qu'un garde-fou du
+ *  poste soumet à accord, et toute écriture ou commande quand le mode d'accord est `demander`. */
+export type MotifAccord =
+  | 'suppression'
+  | 'base_de_donnees'
+  | 'interface_hors_mission'
+  | 'regle_du_poste'
+
+export interface DemandeAccord {
+  id: string
+  /** L'agent qui veut agir ; la demande est présentée par le chef d'équipe. */
+  agentId: string
+  projetId: string
+  filId: string | null
+  missionId: string | null
+  motif: MotifAccord
+  /** Ce que l'agent veut faire, en une phrase lisible. */
+  resume: string
+  /** La commande ou le chemin exact. */
+  detail: string
+  date: string
+}
+
+/** `autoriser_pour_le_tour` : ne redemande plus pour ce motif jusqu'à la fin du tour. */
+export type ReponseAccord = 'autoriser' | 'autoriser_pour_le_tour' | 'refuser'
+
+// ---------- Connexions aux bases (lecture seule) ----------
+
+/** Ce que l'interface connaît d'une connexion : jamais le mot de passe. */
+export interface ConnexionBase {
+  id: string
+  /** Nom donné par l'utilisateur ; c'est le seul que les agents voient. */
+  nom: string
+  serveur: string
+  base: string | null
+  utilisateur: string
+  /** Chiffrer l'échange avec le serveur (à décocher pour un serveur ancien qui le refuse). */
+  chiffrerEchange: boolean
+}
+
+export interface SaisieConnexion extends Omit<ConnexionBase, 'id'> {
+  /** Identifiant d'une connexion existante à modifier ; absent pour une création. */
+  id?: string
+  /** Vide lors d'une modification : le mot de passe enregistré est conservé. */
+  motDePasse: string
+}
+
+export interface ResultatTest {
+  reussi: boolean
+  /** En cas d'échec : ce qui ne va pas, en une phrase. */
+  message: string
+}
+
+export interface LectureBase {
+  date: string
+  agentId: string
+  connexion: string
+  requete: string
+  nombreLignes: number
+}
+
+// ---------- Tableau de bord ----------
+
+export interface ConsommationAgent {
+  agentId: string
+  coutUsd: number
+  jetons: number
+}
+
+export interface ConsommationModele {
+  modele: string
+  coutUsd: number
+  jetons: number
+}
+
+export interface ConsommationJour {
+  /** Jour au format AAAA-MM-JJ. */
+  jour: string
+  coutUsd: number
+}
+
+export interface SyntheseConsommation {
+  aujourdhui: { coutUsd: number; jetons: number }
+  parAgent: ConsommationAgent[]
+  parModele: ConsommationModele[]
+  septDerniersJours: ConsommationJour[]
+}
+
+/** Part utilisée d'une limite de l'abonnement, quand Claude Code la communique. */
+export interface Quota {
+  libelle: string
+  pourcentage: number
+  remiseAZero: string | null
+}
+
+export interface EtatMachine {
+  nom: string
+  processeurPourcent: number
+  memoirePourcent: number
+  memoireTotaleGo: number
+  disqueLibreGo: number
+}
+
+// ---------- Réglages ----------
+
+/** `tout_sauf_sensible` : tout part sans question, sauf les trois motifs d'accord.
+ *  `demander` : chaque écriture et chaque commande demande l'accord, comme Claude Code. */
+export type ModeAccord = 'tout_sauf_sensible' | 'demander'
+
+export interface Reglages {
+  modeAccord: ModeAccord
+  /** Nombre de prises de parole proposé à la création d'un salon. */
+  budgetToursParDefaut: number
+  /** Nombre de lignes au plus rendues par une lecture de base. */
+  plafondLignesLecture: number
+}
+
+// ---------- Événements du moteur vers l'interface ----------
+
+export type Evenement =
+  | { type: 'message_ajoute'; message: Message }
+  | { type: 'message_texte'; filId: string; messageId: string; ajout: string }
+  | { type: 'message_action'; filId: string; messageId: string; action: Action }
+  | {
+      type: 'message_termine'
+      filId: string
+      messageId: string
+      etat: EtatMessage
+      texte: string
+      coutUsd: number | null
+    }
+  | { type: 'fil_modifie'; fil: Fil }
+  | { type: 'fil_supprime'; filId: string }
+  | { type: 'equipe_modifiee'; equipe: Agent[] }
+  | { type: 'etat_agent'; agentId: string; etat: EtatAgent }
+  | { type: 'mission_modifiee'; mission: Mission }
+  | { type: 'accord_demande'; demande: DemandeAccord }
+  | { type: 'accord_resolu'; demandeId: string }
+  | { type: 'consommation_modifiee' }
+
+// ---------- Appels de l'interface vers le moteur ----------
+
+export interface Api {
+  projets: {
+    lister(): Promise<Projet[]>
+    /** Dossiers connus de Claude Code et pas encore importés. */
+    detecter(): Promise<ProjetDetecte[]>
+    /** Sans chemin, ouvre le choix d'un dossier ; rend `null` si l'utilisateur annule. */
+    importer(chemin?: string): Promise<Projet | null>
+    /** Retire le projet de l'application ; le dossier n'est pas touché. */
+    retirer(projetId: string): Promise<void>
+    sessionsClaude(projetId: string): Promise<SessionClaude[]>
+  }
+  equipe: {
+    lister(): Promise<Agent[]>
+    /** Crée l'agent si son identifiant est inconnu, le modifie sinon. */
+    enregistrer(agent: Agent): Promise<Agent>
+    supprimer(agentId: string): Promise<void>
+    etats(): Promise<Record<string, EtatAgent>>
+  }
+  fils: {
+    lister(): Promise<Fil[]>
+    /** `sessionClaudeId` : reprend une conversation Claude Code existante du projet. */
+    creerDirect(projetId: string, agentId: string, sessionClaudeId?: string): Promise<Fil>
+    creerSalon(
+      projetId: string,
+      titre: string,
+      participants: string[],
+      budgetTours: number
+    ): Promise<Fil>
+    messages(filId: string): Promise<Message[]>
+    envoyer(filId: string, texte: string): Promise<void>
+    interrompre(filId: string): Promise<void>
+    supprimer(filId: string): Promise<void>
+  }
+  missions: {
+    lister(): Promise<Mission[]>
+    interrompre(missionId: string): Promise<void>
+  }
+  accords: {
+    enAttente(): Promise<DemandeAccord[]>
+    repondre(demandeId: string, reponse: ReponseAccord): Promise<void>
+  }
+  connexions: {
+    lister(): Promise<ConnexionBase[]>
+    enregistrer(saisie: SaisieConnexion): Promise<ConnexionBase>
+    supprimer(connexionId: string): Promise<void>
+    tester(connexionId: string): Promise<ResultatTest>
+    journal(): Promise<LectureBase[]>
+  }
+  tableauDeBord: {
+    consommation(): Promise<SyntheseConsommation>
+    quotas(): Promise<Quota[]>
+    machine(): Promise<EtatMachine>
+  }
+  reglages: {
+    lire(): Promise<Reglages>
+    ecrire(reglages: Reglages): Promise<Reglages>
+  }
+}
+
+/** Noms des appels, par domaine : la passerelle et le moteur se construisent à partir d'eux,
+ *  si bien qu'un appel ajouté au contrat et oublié ici ne compile pas. */
+export const APPELS = {
+  projets: ['lister', 'detecter', 'importer', 'retirer', 'sessionsClaude'],
+  equipe: ['lister', 'enregistrer', 'supprimer', 'etats'],
+  fils: ['lister', 'creerDirect', 'creerSalon', 'messages', 'envoyer', 'interrompre', 'supprimer'],
+  missions: ['lister', 'interrompre'],
+  accords: ['enAttente', 'repondre'],
+  connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
+  tableauDeBord: ['consommation', 'quotas', 'machine'],
+  reglages: ['lire', 'ecrire']
+} as const satisfies { [D in keyof Api]: readonly (keyof Api[D])[] }
+
+export const CANAL_EVENEMENT = 'evenement'
+
+export function canalAppel(domaine: string, methode: string): string {
+  return `${domaine}:${methode}`
+}
+
+/** Ce que la passerelle expose à la fenêtre sous `window.bureau`. */
+export interface Passerelle extends Api {
+  /** Rend la fonction qui retire l'écouteur. */
+  surEvenement(ecouteur: (evenement: Evenement) => void): () => void
+}

@@ -147,10 +147,12 @@ export interface Mission {
 // ---------- Accords ----------
 
 /** Pourquoi une action attend l'accord de l'utilisateur. Les trois premiers motifs sont les
- *  familles qui ne partent jamais sans lui ; `regle_du_poste` couvre ce qu'un garde-fou du
- *  poste soumet à accord, et toute écriture ou commande quand le mode d'accord est `demander`. */
+ *  familles qui ne partent jamais sans lui ; `equipe` couvre la création et la modification d'un
+ *  agent par le chef d'équipe, dont les consignes vaudront pour toutes ses séances à venir ;
+ *  `regle_du_poste` couvre ce qu'un garde-fou du poste soumet à accord, et toute écriture ou
+ *  commande quand le mode d'accord est `demander`. */
 export type MotifAccord =
-  'suppression' | 'base_de_donnees' | 'interface_hors_mission' | 'regle_du_poste'
+  'suppression' | 'base_de_donnees' | 'interface_hors_mission' | 'equipe' | 'regle_du_poste'
 
 export interface DemandeAccord {
   id: string

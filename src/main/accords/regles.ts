@@ -31,7 +31,7 @@ export interface AppelOutil {
 }
 
 export interface ActionSensible {
-  motif: Exclude<MotifAccord, 'regle_du_poste'>
+  motif: Exclude<MotifAccord, 'regle_du_poste' | 'equipe'>
   /** Ce que l'agent veut faire, en une phrase pour un lecteur pressé. */
   resume: string
   /** La commande ou le chemin exact. */
@@ -366,6 +366,10 @@ function analyserMotsSansPrefixes(
   if (contexte.dialecte === 'powershell' && premier.cite && !appelIndirect) return constats
 
   const nom = nomDeCommande(premier.valeur)
+  const ligneDeEnv = nom === 'env' ? ligneDecoupeeParEnv(args) : null
+  if (ligneDeEnv !== null) {
+    return [...constats, ...analyserImbrique(ligneDeEnv, 'bash', contexte)]
+  }
   const apresEnveloppe = sansEnveloppe(nom, args)
   if (apresEnveloppe) return [...constats, ...analyserMots(apresEnveloppe, contexte)]
   const imbriques = constatsDUneCommandeImbriquee(nom, args, contexte)
@@ -388,7 +392,7 @@ function analyserMotsSansPrefixes(
 const ENVELOPPES = new Map<string, readonly string[]>([
   ['sudo', ['-u', '-g', '-h', '-p', '-C', '-D', '-r', '-t', '-U', '--user', '--group']],
   ['doas', ['-u', '-C']],
-  ['env', ['-u', '-C', '-S', '--unset', '--chdir']],
+  ['env', ['-u', '-C', '--unset', '--chdir']],
   ['nohup', []],
   ['time', ['-f', '-o']],
   ['nice', ['-n']],
@@ -444,6 +448,25 @@ function sansEnveloppe(nom: string, args: Mot[]): Mot[] | null {
   return reste.slice(i)
 }
 
+/** `env -S "rm a"`, `env -iS"rm a"`, `env --split-string="rm a"` : la valeur est une ligne de
+ *  commande que `env` découpe puis lance. `null` si `env` n'est pas appelé ainsi. */
+function ligneDecoupeeParEnv(args: Mot[]): string | null {
+  for (let i = 0; i < args.length; i++) {
+    const valeur = args[i].valeur
+    const suite = args.slice(i + 1).map((m) => m.valeur)
+    if (valeur === '--split-string') return suite.join(' ')
+    if (valeur.startsWith('--split-string=')) {
+      return [valeur.slice('--split-string='.length), ...suite].join(' ')
+    }
+    // Option courte, seule ou groupée (`-iS`). Derrière `u` ou `C`, « S » est leur valeur.
+    const collee = /^-[^-uC]*S(.*)$/.exec(valeur)
+    if (collee) return [collee[1], ...suite].join(' ').trim()
+    if (valeur === '--' || !(valeur.startsWith('-') || /^\w+=/.test(valeur))) return null
+    if (valeur === '-u' || valeur === '-C' || valeur === '--unset' || valeur === '--chdir') i++
+  }
+  return null
+}
+
 const SHELLS_POSIX = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish', 'git-bash'])
 /** Options de powershell.exe et pwsh qui prennent une valeur (noms longs ou alias). */
 const OPTIONS_POWERSHELL_A_VALEUR = [
@@ -466,6 +489,8 @@ const OPTIONS_POWERSHELL_A_VALEUR = [
   'settingsfile',
   'custompipename'
 ]
+/** Options d'un shell POSIX qui prennent une valeur. */
+const OPTIONS_SHELL_A_VALEUR = new Set(['-o', '+o', '-O', '+O', '--rcfile', '--init-file'])
 const OPTIONS_SSH_A_VALEUR = new Set([
   '-b',
   '-B',
@@ -501,19 +526,37 @@ function constatsDUneCommandeImbriquee(
   const valeurs = args.map((m) => m.valeur)
 
   if (SHELLS_POSIX.has(nom)) {
-    // `-c`, mais aussi `-lc`, `-xc` : l'option groupée qui contient `c`.
-    const i = valeurs.findIndex((v) => /^-[a-zA-Z]*c[a-zA-Z]*$/.test(v))
-    if (i === -1) return null
-    const texte = valeurs[i + 1]
-    return texte === undefined ? [] : analyserImbrique(texte, 'bash', contexte)
+    // Le shell lit ses options jusqu'au premier mot qui n'en est pas une : avec `-c` (ou `-lc`,
+    // `-xc`), ce mot est le texte à exécuter, même derrière d'autres options ou `--`
+    // (`bash -c -x 'rm a'`, `bash -c -- 'rm a'`) ; sans `-c`, c'est un script qu'on ne voit pas.
+    let avecTexte = false
+    let i = 0
+    for (; i < valeurs.length; i++) {
+      const valeur = valeurs[i]
+      if (valeur === '--') {
+        i++
+        break
+      }
+      if (!/^[-+]./.test(valeur)) break
+      if (OPTIONS_SHELL_A_VALEUR.has(valeur)) i++
+      else if (/^-[a-zA-Z]*c[a-zA-Z]*$/.test(valeur)) avecTexte = true
+    }
+    if (!avecTexte) return null
+    const texte = valeurs[i]
+    return texte === undefined
+      ? [DOUTE_COMMANDE_ILLISIBLE]
+      : analyserImbrique(texte, 'bash', contexte)
   }
 
   if (nom === 'powershell' || nom === 'pwsh') return constatsPowerShellImbrique(valeurs, contexte)
 
   if (nom === 'cmd') {
-    const i = valeurs.findIndex((v) => /^\/[ckr]$/i.test(v))
+    // `/c`, `//c` (écrit depuis Git Bash), et le texte collé à l'option : `/cdel a.txt`.
+    const option = /^\/{1,2}[ckr]/i
+    const i = valeurs.findIndex((v) => option.test(v))
     if (i === -1) return null
-    return analyserImbrique(valeurs.slice(i + 1).join(' '), 'cmd', contexte)
+    const colle = valeurs[i].replace(option, '')
+    return analyserImbrique([colle, ...valeurs.slice(i + 1)].join(' ').trim(), 'cmd', contexte)
   }
 
   if (nom === 'invoke-expression' || nom === 'iex') {

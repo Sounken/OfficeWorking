@@ -259,7 +259,18 @@ describe('commandes enchaînées : chaque maillon compte', () => {
     'ssh serveur "rm -rf /tmp/x"',
     'ssh -p 2222 -i cle serveur rm a',
     'wsl rm -rf /mnt/c/x',
-    'bash -c "bash -c \\"rm a\\""'
+    'bash -c "bash -c \\"rm a\\""',
+    'bash -c -- "rm a"',
+    'bash -c -x "rm a"',
+    'bash -o pipefail -c "rm a"',
+    'env -S "rm -rf dist"',
+    'env -i -S "rm a"',
+    'env -iS"rm a"',
+    'env --split-string="rm a"',
+    'env DEBUG=1 --split-string "rm a"',
+    'cmd //c "del a.txt"',
+    'cmd /s /c "del a.txt"',
+    'cmd /cdel a.txt'
   ])('Bash « %s »', (texte) => {
     expect(motif('Bash', texte)).toBe('suppression')
   })
@@ -285,12 +296,24 @@ describe('commandes enchaînées : chaque maillon compte', () => {
   })
 })
 
+describe('un shell ou env qui ne lance pas un texte', () => {
+  it.each([
+    'bash script.sh -c "rm a"',
+    'bash -x script.sh',
+    'env -u S npm test',
+    'env -C src npm test'
+  ])('Bash « %s » ne demande rien', (texte) => {
+    expect(motif('Bash', texte)).toBeNull()
+  })
+})
+
 describe('doute : refuser par défaut', () => {
   it.each([
     ['Bash', '$OUTIL -rf dist'],
     ['Bash', '"$RM" a'],
     ['Bash', '$(echo rm) a'],
     ['Bash', 'bash -c "$COMMANDE"'],
+    ['Bash', 'bash -c'],
     ['PowerShell', '& $outil a'],
     ['PowerShell', '& (Get-Command rm) a'],
     ['PowerShell', 'Invoke-Expression $texte'],

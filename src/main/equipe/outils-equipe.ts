@@ -13,6 +13,7 @@ import {
   type Projet
 } from '@shared/contrat'
 import { demanderAccord } from '../accords/accords'
+import type { ObjetAccord } from '../accords/attente'
 import { enregistrerAgent, listerEquipe, supprimerAgent } from './equipe'
 import { etatDe } from './etats'
 import { designerAgent, identifiantDepuisPrenom } from './prenoms'
@@ -42,8 +43,8 @@ export interface ActionsEquipe {
   demanderAUnCollegue(agentId: string, question: string): Promise<string>
 }
 
-/** Un collègue met deux ou trois minutes à répondre ; une suppression attend la réponse de
- *  l'utilisateur. Au-delà, l'appel échoue et Claude Code l'annule. */
+/** Un collègue met deux ou trois minutes à répondre ; un changement d'équipe ou une mission
+ *  d'interface attend la réponse de l'utilisateur. Au-delà, l'appel échoue et Claude Code l'annule. */
 const DELAI_OUTIL_MS = 15 * 60_000
 
 const LIBELLES_ACTIVITE: Record<ActiviteAgent, string> = {
@@ -101,6 +102,19 @@ function agentDesigne(prenom: string): Agent {
   return designe.agent
 }
 
+/** La fiche telle que l'utilisateur la lit avant de l'accepter : ce sont ces consignes qui
+ *  guideront l'agent dans toutes ses séances. */
+function detaillerFiche(fiche: Partial<Agent>): string {
+  const lignes = [
+    fiche.role === undefined ? null : `Rôle : ${fiche.role}`,
+    fiche.description === undefined ? null : `Quand faire appel à lui : ${fiche.description}`,
+    fiche.modele === undefined ? null : `Modèle : ${fiche.modele}`,
+    fiche.teinte === undefined ? null : `Teinte : ${fiche.teinte}`,
+    fiche.consignes === undefined ? null : `Consignes :\n${fiche.consignes}`
+  ]
+  return lignes.filter((ligne) => ligne !== null).join('\n')
+}
+
 function presenterAgent(agent: Agent): string {
   const etat = etatDe(agent.id)
   const activite = LIBELLES_ACTIVITE[etat.activite]
@@ -127,6 +141,16 @@ export function serveurEquipe(
   actions: ActionsEquipe
 ): McpSdkServerConfigWithInstance {
   const moi = contexte.agent
+
+  /** Ce que le chef d'équipe ne décide pas seul : l'appel attend la réponse de l'utilisateur. */
+  async function accordDeLUtilisateur(objet: ObjetAccord, extra: unknown): Promise<boolean> {
+    const reponse = await demanderAccord(
+      { agentId: moi.id, projetId: contexte.projet.id, filId: contexte.filId, missionId: null },
+      objet,
+      signalDeLAppel(extra)
+    )
+    return reponse !== 'refuser'
+  }
 
   const demanderAUnCollegue = tool(
     'demander_a_un_collegue',
@@ -168,7 +192,7 @@ export function serveurEquipe(
   const creerAgent = tool(
     'creer_agent',
     [
-      "Ajoute un agent à l'équipe, à la demande de l'utilisateur.",
+      "Ajoute un agent à l'équipe, à la demande de l'utilisateur, qui lit la fiche et donne son accord : l'appel attend sa réponse.",
       CONSEIL_CONSIGNES,
       `Modèle : ${MODELES_AGENT.join(' ou ')}, rien d'autre ; opus pour tout agent qui écrit ou relit du code.`,
       `Teinte : ${TEINTES_AGENT.join(', ')} ; de préférence une teinte peu portée dans l'équipe.`
@@ -187,8 +211,8 @@ export function serveurEquipe(
       modele: MODELE,
       teinte: TEINTE
     },
-    async ({ prenom, role, description, consignes, modele, teinte }) =>
-      repondre(() => {
+    async ({ prenom, role, description, consignes, modele, teinte }, extra) =>
+      repondre(async () => {
         const id = identifiantDepuisPrenom(prenom)
         if (id === '') {
           throw new Error(
@@ -201,7 +225,7 @@ export function serveurEquipe(
             `L'identifiant « ${id} » est déjà celui de ${homonyme.nom} : choisis un autre prénom.`
           )
         }
-        const agent = enregistrerAgent({
+        const fiche: Agent = {
           id,
           nom: prenom,
           role,
@@ -210,7 +234,21 @@ export function serveurEquipe(
           modele,
           teinte,
           estChef: false
-        })
+        }
+        const accorde = await accordDeLUtilisateur(
+          {
+            motif: 'equipe',
+            resume: `Ajouter ${prenom} à l'équipe`,
+            detail: detaillerFiche(fiche)
+          },
+          extra
+        )
+        if (!accorde) {
+          throw new Error(
+            `L'utilisateur a refusé : ${prenom} n'est pas ajouté. Demande-lui ce qu'il veut changer à la fiche.`
+          )
+        }
+        const agent = enregistrerAgent(fiche)
         return `${agent.nom} rejoint l'équipe : ${agent.role}, modèle ${agent.modele}.`
       })
   )
@@ -218,7 +256,7 @@ export function serveurEquipe(
   const modifierAgent = tool(
     'modifier_agent',
     [
-      "Modifie un agent de l'équipe, à la demande de l'utilisateur : seuls les champs fournis changent. Le prénom ne change pas.",
+      "Modifie un agent de l'équipe, à la demande de l'utilisateur, qui lit le changement et donne son accord : l'appel attend sa réponse. Seuls les champs fournis changent. Le prénom ne change pas.",
       CONSEIL_CONSIGNES,
       `Modèle : ${MODELES_AGENT.join(' ou ')}, rien d'autre ; opus pour tout agent qui écrit ou relit du code.`
     ].join(' '),
@@ -234,13 +272,26 @@ export function serveurEquipe(
       modele: MODELE.optional(),
       teinte: TEINTE.optional()
     },
-    async ({ agent: prenom, ...champs }) =>
-      repondre(() => {
+    async ({ agent: prenom, ...champs }, extra) =>
+      repondre(async () => {
         const agent = agentDesigne(prenom)
         const changement = sansChampsAbsents(champs)
         if (Object.keys(changement).length === 0) {
           throw new Error(
             `Rien à modifier : indique au moins un champ à changer pour ${agent.nom}.`
+          )
+        }
+        const accorde = await accordDeLUtilisateur(
+          {
+            motif: 'equipe',
+            resume: `Modifier la fiche de ${agent.nom}`,
+            detail: detaillerFiche(changement)
+          },
+          extra
+        )
+        if (!accorde) {
+          throw new Error(
+            `L'utilisateur a refusé : la fiche de ${agent.nom} ne change pas. Ne la modifie par aucun autre moyen.`
           )
         }
         // `estChef` reste celui de la fiche : personne ne se nomme ni ne se destitue ici.
@@ -258,22 +309,15 @@ export function serveurEquipe(
         const agent = agentDesigne(prenom)
         const impossible = erreurSuppression(agent.id, listerEquipe())
         if (impossible) throw new Error(impossible)
-        const resume = `Retirer ${agent.nom} de l'équipe`
-        const accord = await demanderAccord(
-          {
-            agentId: moi.id,
-            projetId: contexte.projet.id,
-            filId: contexte.filId,
-            missionId: null
-          },
+        const accorde = await accordDeLUtilisateur(
           {
             motif: 'suppression',
-            resume,
+            resume: `Retirer ${agent.nom} de l'équipe`,
             detail: `Fiche ${agent.id}.md : ${agent.nom}, ${agent.role}`
           },
-          signalDeLAppel(extra)
+          extra
         )
-        if (accord === 'refuser') {
+        if (!accorde) {
           throw new Error(
             `L'utilisateur a refusé : ${agent.nom} reste dans l'équipe. Ne le retire par aucun autre moyen.`
           )
@@ -289,7 +333,7 @@ export function serveurEquipe(
     [
       "Confie une mission à un collègue : un travail autonome, mené dans son propre fil, que l'utilisateur peut suivre.",
       "Le collègue n'a aucune mémoire et ne voit pas ce fil : la consigne doit porter tout le contexte, le résultat attendu et la façon de le vérifier.",
-      "touche_interface : vrai seulement si l'utilisateur a demandé un changement d'interface ; sinon, toute écriture dans un fichier d'interface demandera son accord.",
+      "touche_interface : vrai seulement si l'utilisateur a demandé un changement d'interface ; il le confirme alors lui-même avant le départ de la mission, et l'appel attend sa réponse. Sinon, toute écriture dans un fichier d'interface demandera son accord.",
       "La mission part en arrière-plan et son compte rendu reviendra dans ce fil, qui te rendra la main : inutile d'attendre ni de relancer. Plusieurs missions peuvent tourner en même temps."
     ].join(' '),
     {
@@ -303,9 +347,26 @@ export function serveurEquipe(
         .boolean()
         .describe("Vrai seulement si l'utilisateur a demandé un changement d'interface.")
     },
-    async ({ agent: prenom, titre, consigne, touche_interface }) =>
-      repondre(() => {
+    async ({ agent: prenom, titre, consigne, touche_interface }, extra) =>
+      repondre(async () => {
         const agent = agentDesigne(prenom)
+        // Dire qu'un changement d'interface a été demandé lève la garde de toute la mission :
+        // seul l'utilisateur peut le confirmer, pas l'agent qui la confie.
+        if (touche_interface) {
+          const accorde = await accordDeLUtilisateur(
+            {
+              motif: 'interface_hors_mission',
+              resume: `Confier à ${agent.nom} une mission qui modifie l'interface`,
+              detail: `${titre}\n\n${consigne}`
+            },
+            extra
+          )
+          if (!accorde) {
+            throw new Error(
+              "L'utilisateur n'a pas confirmé ce changement d'interface : la mission n'est pas partie. Demande-lui ce qu'il veut."
+            )
+          }
+        }
         const mission = actions.confierMission({
           agentId: agent.id,
           titre,

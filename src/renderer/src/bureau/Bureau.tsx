@@ -1,0 +1,280 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import type { ActiviteAgent, Agent, DemandeAccord, EtatAgent } from '@shared/contrat'
+import { COULEURS_TEINTE } from '@shared/teintes'
+import { apparenceAgent, apparencePatron, assurerApparence } from './personnages'
+import {
+  HAUTEUR_PX,
+  LARGEUR_PX,
+  ancrePatron,
+  ancrePersonnage,
+  dessinerFond,
+  dessinerScene
+} from './rendu'
+import { avancer, creerMonde, orateurEnReunion, type EntreeSimulation } from './simulation'
+import { genererDecor, type Atlas } from './sprites'
+
+interface BureauProps {
+  equipe: Agent[]
+  /** Par identifiant d'agent ; absent = libre. */
+  etats: Record<string, EtatAgent>
+  /** Demandes en attente de l'utilisateur. */
+  demandesAccord: DemandeAccord[]
+  /** Étiquette du personnage du patron. */
+  nomUtilisateur: string
+  /** Clic ou Entrée sur un agent. */
+  onChoisirAgent(agentId: string): void
+}
+
+const LIBELLES: Record<ActiviteAgent, string> = {
+  libre: 'libre',
+  travaille: 'travaille',
+  en_reunion: 'en réunion',
+  attend_accord: 'attend ton accord'
+}
+
+/** « Développeuse React » devient « développeuse React », mais « DBA » reste « DBA ». */
+function enMinuscule(role: string): string {
+  if (role.length > 1 && role[1] === role[1].toUpperCase()) return role
+  return role.charAt(0).toLowerCase() + role.slice(1)
+}
+
+/** Activité de l'agent et ce qui la précise : la demande d'accord, ou le détail de son état. */
+function decrire(
+  etat: EtatAgent | undefined,
+  demande: DemandeAccord | undefined
+): { activite: ActiviteAgent; complement: string | null } {
+  const activite = etat?.activite ?? 'libre'
+  const complement =
+    activite === 'attend_accord' ? (demande?.resume ?? null) : (etat?.detail ?? null)
+  return { activite, complement }
+}
+
+/** Vue du bureau en pixel art : chaque agent à son poste, qui se déplace selon ce qu'il fait. */
+export function Bureau({
+  equipe,
+  etats,
+  demandesAccord,
+  nomUtilisateur,
+  onChoisirAgent
+}: BureauProps): React.JSX.Element {
+  const zoneRef = useRef<HTMLDivElement>(null)
+  const canevasRef = useRef<HTMLCanvasElement>(null)
+  const calquesRef = useRef(new Map<string, HTMLElement>())
+  const entreesRef = useRef({ equipe, etats, nomUtilisateur })
+  const [echelle, setEchelle] = useState<{ pixels: number; ratio: number } | null>(null)
+
+  useEffect(() => {
+    entreesRef.current = { equipe, etats, nomUtilisateur }
+  }, [equipe, etats, nomUtilisateur])
+
+  // Plus grand facteur entier qui fait tenir le plan, compté en pixels de l'écran pour que
+  // chaque pixel du dessin reste un carré net, même avec une mise à l'échelle de Windows.
+  useEffect(() => {
+    const zone = zoneRef.current
+    if (!zone) return
+    const mesurer = (): void => {
+      const { width, height } = zone.getBoundingClientRect()
+      const ratio = window.devicePixelRatio || 1
+      const pixels = Math.max(
+        1,
+        Math.floor(Math.min((width * ratio) / LARGEUR_PX, (height * ratio) / HAUTEUR_PX))
+      )
+      setEchelle((avant) =>
+        avant && avant.pixels === pixels && avant.ratio === ratio ? avant : { pixels, ratio }
+      )
+    }
+    const observateur = new ResizeObserver(mesurer)
+    observateur.observe(zone)
+    window.addEventListener('resize', mesurer)
+    return () => {
+      observateur.disconnect()
+      window.removeEventListener('resize', mesurer)
+    }
+  }, [])
+
+  // Boucle d'animation : simulation, dessin, et position des étiquettes. En pause quand la
+  // fenêtre est masquée.
+  useEffect(() => {
+    const canevas = canevasRef.current
+    const ctx = canevas?.getContext('2d')
+    if (!canevas || !ctx) return
+    const atlas: Atlas = new Map()
+    genererDecor(atlas)
+    const fond = dessinerFond(atlas)
+    const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const apparences = new Map<string, string>()
+    const cles = new Map<string, string>()
+    let monde = creerMonde()
+    let requete = 0
+    let precedent: number | null = null
+
+    const image = (instant: number): void => {
+      const dt = precedent === null ? 0 : Math.min(100, instant - precedent)
+      precedent = instant
+      const { equipe, etats, nomUtilisateur } = entreesRef.current
+
+      for (const agent of equipe) {
+        const signature = `${agent.teinte}|${agent.estChef}`
+        if (cles.get(agent.id) === signature) continue
+        const a = apparenceAgent(agent.id, agent.teinte, agent.estChef)
+        assurerApparence(atlas, a)
+        apparences.set(agent.id, a.cle)
+        cles.set(agent.id, signature)
+      }
+      const patron = apparencePatron(nomUtilisateur)
+      assurerApparence(atlas, patron)
+
+      const entree: EntreeSimulation = {
+        equipe: equipe.map((a) => a.id),
+        activites: Object.fromEntries(equipe.map((a) => [a.id, etats[a.id]?.activite ?? 'libre'])),
+        mouvementReduit: mouvementReduit.matches
+      }
+      monde = avancer(monde, entree, dt, Math.random)
+      dessinerScene(ctx, atlas, fond, {
+        monde,
+        entree,
+        apparences,
+        apparencePatron: patron.cle,
+        orateur: orateurEnReunion(monde, entree),
+        maintenant: new Date()
+      })
+
+      for (const p of monde.personnages) {
+        const calque = calquesRef.current.get(p.agentId)
+        if (!calque) continue
+        const ancre = ancrePersonnage(p)
+        calque.style.setProperty('--x', String(ancre.x))
+        calque.style.setProperty('--y', String(ancre.y))
+        calque.dataset.cote = ancre.cote
+        // L'info-bulle passe sous le personnage près du haut du plan, et s'aligne sur lui
+        // près des bords, pour ne jamais sortir du cadre.
+        calque.dataset.infobulle = ancre.y < 70 ? 'dessous' : 'dessus'
+        calque.dataset.bord =
+          ancre.x < 90 ? 'gauche' : ancre.x > LARGEUR_PX - 90 ? 'droite' : 'aucun'
+        calque.dataset.etiquette = ancre.etiquetteDecalee ? 'basse' : 'normale'
+        calque.dataset.place = 'oui'
+      }
+      requete = requestAnimationFrame(image)
+    }
+
+    const demarrer = (): void => {
+      if (requete !== 0 || document.hidden) return
+      precedent = null
+      requete = requestAnimationFrame(image)
+    }
+    const arreter = (): void => {
+      cancelAnimationFrame(requete)
+      requete = 0
+    }
+    const surVisibilite = (): void => (document.hidden ? arreter() : demarrer())
+    document.addEventListener('visibilitychange', surVisibilite)
+    demarrer()
+    return () => {
+      arreter()
+      document.removeEventListener('visibilitychange', surVisibilite)
+    }
+  }, [])
+
+  const facteur = echelle ? echelle.pixels / echelle.ratio : 0
+  const patron = ancrePatron()
+  const styleScene = {
+    width: LARGEUR_PX * facteur,
+    height: HAUTEUR_PX * facteur,
+    '--k': facteur
+  } as CSSProperties
+  const position = (x: number | string, y: number | string): CSSProperties => ({
+    transform: `translate(calc(${x} * var(--k) * 1px), calc(${y} * var(--k) * 1px))`
+  })
+
+  return (
+    <section
+      ref={zoneRef}
+      aria-label="Vue du bureau"
+      className="relative flex size-full min-h-0 items-center justify-center overflow-hidden bg-fond-page"
+    >
+      <div className="relative shrink-0" style={styleScene}>
+        <canvas
+          ref={canevasRef}
+          width={LARGEUR_PX}
+          height={HAUTEUR_PX}
+          aria-hidden
+          className="absolute inset-0 size-full [image-rendering:pixelated]"
+        />
+
+        <div
+          className="pointer-events-none absolute top-0 left-0"
+          style={position(patron.x, patron.y)}
+        >
+          <Etiquette nom={nomUtilisateur} couleur="#3d4a5c" />
+        </div>
+
+        <ul aria-label="Agents" className="absolute inset-0 m-0 list-none p-0">
+          {equipe.map((agent) => {
+            const etat = etats[agent.id]
+            const demande = demandesAccord.find((d) => d.agentId === agent.id)
+            const { activite, complement } = decrire(etat, demande)
+            const libelle = `${agent.nom}, ${enMinuscule(agent.role)}, ${LIBELLES[activite]}${
+              complement ? ` : ${complement}` : ''
+            }`
+            return (
+              <li
+                key={agent.id}
+                ref={(element) => {
+                  if (element) calquesRef.current.set(agent.id, element)
+                  else calquesRef.current.delete(agent.id)
+                }}
+                data-cote="centre"
+                className="group/perso absolute top-0 left-0 opacity-0 transition-opacity duration-(--duree-fondu) focus-within:z-30 hover:z-30 data-[place=oui]:opacity-100"
+                style={position('var(--x, 0)', 'var(--y, 0)')}
+              >
+                {activite === 'travaille' && etat?.detail && (
+                  <span className="absolute bottom-[calc(var(--k)*2px)] left-1/2 max-w-[calc(var(--k)*52px)] -translate-x-1/2 truncate rounded-[6px] border border-bordure bg-surface px-1.5 py-px text-[11px] leading-[15px] text-texte shadow-[0_1px_0_var(--bordure-forte)] select-text group-data-[cote=droite]/perso:left-[calc(var(--k)*5px)] group-data-[cote=droite]/perso:translate-x-0 group-data-[cote=gauche]/perso:right-[calc(var(--k)*5px)] group-data-[cote=gauche]/perso:left-auto group-data-[cote=gauche]/perso:translate-x-0">
+                    {etat.detail}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  aria-label={libelle}
+                  onClick={() => onChoisirAgent(agent.id)}
+                  className="peer absolute top-[calc(var(--k)*-2px)] left-[calc(var(--k)*-7px)] h-[calc(var(--k)*23px)] w-[calc(var(--k)*14px)] rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-vert"
+                />
+                <div className="pointer-events-none absolute top-[calc(var(--k)*21px)] left-0 -translate-x-1/2 group-data-[etiquette=basse]/perso:top-[calc(var(--k)*29px)]">
+                  <Etiquette nom={agent.nom} couleur={COULEURS_TEINTE[agent.teinte].point} />
+                </div>
+                <div
+                  aria-hidden
+                  className="pointer-events-none invisible absolute bottom-[calc(var(--k)*19px)] left-0 z-40 w-max max-w-64 -translate-x-1/2 translate-y-1 group-data-[bord=droite]/perso:right-[calc(var(--k)*-9px)] group-data-[bord=droite]/perso:left-auto group-data-[bord=droite]/perso:translate-x-0 group-data-[bord=gauche]/perso:left-[calc(var(--k)*-9px)] group-data-[bord=gauche]/perso:translate-x-0 group-data-[infobulle=dessous]/perso:top-[calc(var(--k)*30px)] group-data-[infobulle=dessous]/perso:bottom-auto rounded-(--rayon-petit) border border-bordure bg-surface px-3 py-2 text-left opacity-0 shadow-(--ombre-calque) transition-[opacity,translate] duration-(--duree-etat) ease-(--courbe-sortie) peer-hover:visible peer-hover:translate-y-0 peer-hover:opacity-100 peer-focus-visible:visible peer-focus-visible:translate-y-0 peer-focus-visible:opacity-100"
+                >
+                  <p className="m-0 text-[13px] leading-tight font-semibold text-texte">
+                    {agent.nom}
+                  </p>
+                  <p className="m-0 text-(length:--taille-petite) leading-snug text-texte-doux">
+                    {agent.role}
+                  </p>
+                  <p className="m-0 mt-1 text-(length:--taille-petite) leading-snug text-texte">
+                    <span className="font-medium">{LIBELLES[activite]}</span>
+                    {complement && ` : ${complement}`}
+                  </p>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+/** Prénom affiché sous un personnage, avec la pastille de sa teinte. */
+function Etiquette({ nom, couleur }: { nom: string; couleur: string }): React.JSX.Element {
+  return (
+    <span className="pointer-events-auto flex items-center gap-1 rounded-full border border-bordure/80 bg-surface/90 py-px pr-1.5 pl-1 text-[11px] leading-[14px] font-medium whitespace-nowrap text-texte select-text">
+      <span
+        aria-hidden
+        className="size-1.5 shrink-0 rounded-full"
+        style={{ background: couleur }}
+      />
+      {nom}
+    </span>
+  )
+}

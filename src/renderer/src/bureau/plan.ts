@@ -98,7 +98,7 @@ export interface Meuble {
   bloque: boolean
   /** Siège : on peut s'y rendre, mais un trajet évite d'y passer. */
   siege: boolean
-  /** Décalage du dessin, en pixels, par rapport au bas gauche de l'emprise. */
+  /** Décalage du dessin, en pixels : le sprite est centré sur l'emprise, posé sur son bas. */
   dx: number
   dy: number
   /** Ajouté à la profondeur de tri : positif pour passer devant un personnage assis. */
@@ -185,6 +185,8 @@ export interface Place {
   bulle: CoteBulle
   /** Poste concerné : le sien pour `poste`, celui du collègue pour `visite`. */
   poste?: number
+  /** Place collée à une autre : son prénom descend d'un cran pour ne pas chevaucher le voisin. */
+  etiquetteDecalee?: boolean
 }
 
 function place(
@@ -193,7 +195,7 @@ function place(
   y: number,
   posture: Posture,
   direction: Direction,
-  extra: Partial<Pick<Place, 'bulle' | 'poste'>> = {}
+  extra: Partial<Pick<Place, 'bulle' | 'poste' | 'etiquetteDecalee'>> = {}
 ): Place {
   return { id: `${genre}:${x},${y}`, genre, x, y, posture, direction, bulle: 'centre', ...extra }
 }
@@ -208,6 +210,7 @@ const places: Place[] = []
 const ILOTS = [13, 19, 25]
 const RANG_HAUT = 3
 const RANG_BAS = 6
+meubles.push(auSol('tapis:open', 12, 3, 18, 5))
 let numeroPoste = 0
 for (const [rang, x0] of ILOTS.entries()) {
   meubles.push(objet(`bureau:ilot:${rang}`, x0, 4, 4, 2))
@@ -224,8 +227,7 @@ for (const [rang, x0] of ILOTS.entries()) {
     meubles.push(
       objet(vueDeFace ? 'ecran:face' : 'ecran:dos', s.x, 4, 1, 2, {
         bloque: false,
-        dx: 1,
-        dy: vueDeFace ? -7 : -19,
+        dy: vueDeFace ? -11 : -21,
         profondeur: 0.25,
         ecranDuPoste: poste
       })
@@ -242,20 +244,20 @@ for (const x of [11, 17, 23, 29]) {
   meubles.push(auMur('fenetre', x, 1, 2))
   places.push(place('fenetre', x, 2, 'debout', 'haut'))
 }
-meubles.push(auMur('horloge', 20, 1, 2, 9, -12))
-meubles.push(auMur('tableau:1', 14, 1, 2, 4, -9))
-meubles.push(auMur('tableau:2', 26, 1, 2, 4, -9))
+meubles.push(auMur('horloge', 20, 1, 2, 0, -12))
+meubles.push(auMur('tableau:1', 14, 1, 2, 0, -9))
+meubles.push(auMur('tableau:2', 26, 1, 2, 0, -9))
 meubles.push(objet('bibliotheque:1', 31, 2, 2, 1))
 meubles.push(objet('imprimante', 31, 5, 2, 1))
 meubles.push(objet('plante:haute', 32, 8, 1, 1))
 meubles.push(objet('plante:buisson', 11, 9, 1, 1))
-meubles.push(objet('poubelle', 17, 7, 1, 1, { dx: 4 }))
-meubles.push(objet('poubelle', 23, 7, 1, 1, { dx: 4 }))
+meubles.push(objet('poubelle', 17, 7, 1, 1))
+meubles.push(objet('poubelle', 23, 7, 1, 1))
 
 // Bureau du patron.
 meubles.push(auSol('tapis:patron', 2, 3, 7, 6))
 meubles.push(auMur('fenetre:large', 4, 1, 3))
-meubles.push(auMur('diplome', 7, 1, 1, 3, -9))
+meubles.push(auMur('diplome', 7, 1, 1, 0, -9))
 meubles.push(objet('bibliotheque:2', 1, 2, 2, 1))
 meubles.push(objet('meuble-bas', 8, 2, 2, 1))
 meubles.push(objet('fauteuil-patron', 5, 3, 1, 1, { bloque: false, siege: true, profondeur: -0.5 }))
@@ -263,7 +265,7 @@ meubles.push(objet('bureau:patron', 3, 4, 5, 2))
 meubles.push(...chaise('visiteur', 4, 6, 'haut'))
 meubles.push(...chaise('visiteur', 6, 6, 'haut'))
 meubles.push(objet('plante:haute', 1, 9, 1, 1))
-meubles.push(objet('lampadaire', 9, 9, 1, 1, { dx: 4 }))
+meubles.push(objet('lampadaire', 9, 9, 1, 1))
 export const PLACE_PATRON = place('patron', 5, 3, 'assis', 'bas')
 places.push(PLACE_PATRON)
 // File d'attente devant le bureau : le premier arrivé au centre, les suivants de part et
@@ -284,7 +286,7 @@ for (const [x, y] of [
 
 // Salle de réunion.
 meubles.push(auMur('tableau-blanc', 3, 11, 4, 0, -1))
-meubles.push(auMur('tableau:3', 8, 11, 1, 1, -2))
+meubles.push(auMur('tableau:3', 8, 11, 1, 0, -2))
 meubles.push(objet('table-reunion', 3, 14, 5, 3))
 meubles.push(objet('plante:haute', 1, 18, 1, 1))
 meubles.push(objet('plante:buisson', 9, 12, 1, 1))
@@ -321,7 +323,7 @@ meubles.push(objet('cuisine', 23, 11, 5, 1))
 meubles.push(objet('frigo', 28, 11, 1, 1))
 meubles.push(objet('distributeur', 30, 11, 2, 1))
 meubles.push(objet('plante:haute', 32, 11, 1, 1))
-meubles.push(auMur('tableau:4', 24, 10, 2, 2, -3))
+meubles.push(auMur('tableau:4', 24, 10, 2, 0, -3))
 places.push(place('bibliotheque', 15, 12, 'debout', 'haut'))
 places.push(place('fontaine', 22, 12, 'debout', 'haut'))
 places.push(place('cafe', 24, 12, 'debout', 'haut'))
@@ -331,10 +333,16 @@ places.push(place('distributeur', 30, 12, 'debout', 'haut'))
 meubles.push(auSol('tapis:detente', 15, 13, 6, 5))
 meubles.push(objet('canape', 16, 14, 3, 1, { bloque: false, siege: true, profondeur: -0.5 }))
 meubles.push(objet('table-basse', 16, 16, 3, 1))
-meubles.push(objet('fauteuil:droite', 15, 16, 1, 1, { bloque: false, siege: true, profondeur: -0.5 }))
-meubles.push(objet('fauteuil:gauche', 19, 16, 1, 1, { bloque: false, siege: true, profondeur: -0.5 }))
-meubles.push(objet('lampadaire', 20, 13, 1, 1, { dx: 4 }))
-for (const x of [16, 17, 18]) places.push(place('detente', x, 14, 'assis', 'bas'))
+meubles.push(
+  objet('fauteuil:droite', 15, 16, 1, 1, { bloque: false, siege: true, profondeur: -0.5 })
+)
+meubles.push(
+  objet('fauteuil:gauche', 19, 16, 1, 1, { bloque: false, siege: true, profondeur: -0.5 })
+)
+meubles.push(objet('lampadaire', 20, 13, 1, 1))
+for (const x of [16, 17, 18]) {
+  places.push(place('detente', x, 14, 'assis', 'bas', { etiquetteDecalee: x === 17 }))
+}
 places.push(place('detente', 15, 16, 'assis', 'droite'))
 places.push(place('detente', 19, 16, 'assis', 'gauche'))
 
@@ -346,22 +354,25 @@ for (const [x, y, direction] of [
   [26, 16, 'haut']
 ] as const) {
   meubles.push(...chaise('tabouret', x, y, direction))
-  places.push(place('detente', x, y, 'assis', direction))
+  places.push(place('detente', x, y, 'assis', direction, { etiquetteDecalee: x === 26 }))
 }
+meubles.push(objet('babyfoot', 28, 16, 3, 1))
+meubles.push(objet('portemanteau', 11, 12, 1, 1))
+meubles.push(objet('plante:haute', 13, 15, 1, 1))
 meubles.push(objet('cartons', 32, 17, 1, 2))
 meubles.push(objet('cartons:petit', 31, 18, 1, 1))
 meubles.push(objet('plante:buisson', 14, 18, 1, 1))
 meubles.push(objet('plante:haute', 23, 18, 1, 1))
-for (const [x, y] of [
-  [22, 15],
-  [29, 15],
-  [21, 17],
-  [28, 17],
-  [24, 17],
-  [30, 13],
-  [26, 13]
-]) {
-  places.push(place('detente_debout', x, y, 'debout', 'bas'))
+for (const [x, y, direction] of [
+  [22, 15, 'bas'],
+  [27, 16, 'droite'],
+  [31, 16, 'gauche'],
+  [21, 17, 'bas'],
+  [24, 17, 'bas'],
+  [30, 13, 'bas'],
+  [31, 14, 'bas']
+] as const) {
+  places.push(place('detente_debout', x, y, 'debout', direction))
 }
 
 export const MEUBLES: readonly Meuble[] = meubles

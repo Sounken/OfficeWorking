@@ -6,7 +6,7 @@ import { cn } from '@renderer/lib/utils'
 
 // D'après le bouton shadcn/ui (new-york), aux couleurs, rayons et durées du thème.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,scale] duration-(--duree-etat) ease-out outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert active:scale-[0.97] active:duration-(--duree-pression) disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,scale] duration-(--duree-etat) ease-out select-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-vert active:scale-[0.97] active:duration-(--duree-pression) disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -59,4 +59,4 @@ function Button({
   )
 }
 
-export { Button, buttonVariants }
+export { Button }

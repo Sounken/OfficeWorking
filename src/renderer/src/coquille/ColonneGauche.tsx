@@ -11,7 +11,7 @@ export function ColonneGauche(): React.JSX.Element {
   const { chargement } = useMoteur()
 
   return (
-    <nav aria-label="Navigation principale" className="flex w-[272px] shrink-0 flex-col">
+    <nav aria-label="Navigation principale" className="flex w-[288px] shrink-0 flex-col">
       <div className="flex h-14 shrink-0 items-center gap-2.5 px-5">
         <span
           aria-hidden="true"

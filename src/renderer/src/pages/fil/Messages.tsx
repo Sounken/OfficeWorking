@@ -1,0 +1,134 @@
+import type { Agent, EtatAgent, Message } from '@shared/contrat'
+import { AvatarAgent } from '@renderer/components/AvatarAgent'
+import { PastilleStatut } from '@renderer/components/PastilleStatut'
+import { TexteRiche } from '@renderer/components/TexteRiche'
+import { dateComplete, horodatage } from '@renderer/lib/dates'
+import { formaterCout } from '@renderer/lib/format'
+import { JournalActions } from './JournalActions'
+import { LigneTravail } from './LigneTravail'
+
+const AGENT_RETIRE: Pick<Agent, 'nom' | 'teinte'> = { nom: 'Agent retiré', teinte: 'ardoise' }
+
+function Heure({ iso, maintenant }: { iso: string; maintenant: number }): React.JSX.Element {
+  return (
+    <time
+      dateTime={iso}
+      title={dateComplete(iso)}
+      className="text-petite text-texte-pale tabular-nums"
+    >
+      {horodatage(iso, maintenant)}
+    </time>
+  )
+}
+
+export function MessageUtilisateur({
+  message,
+  maintenant
+}: {
+  message: Message
+  maintenant: number
+}): React.JSX.Element {
+  return (
+    <article aria-label="Votre message" className="cascade-page flex flex-col items-end">
+      <div className="max-w-[82%] rounded-lg bg-fond-page px-4 py-2.5 leading-relaxed whitespace-pre-wrap text-texte normal-nums [overflow-wrap:anywhere]">
+        {message.texte}
+      </div>
+      <span className="mt-1 mr-1">
+        <Heure iso={message.date} maintenant={maintenant} />
+      </span>
+    </article>
+  )
+}
+
+export function MessageApplication({
+  message,
+  maintenant
+}: {
+  message: Message
+  maintenant: number
+}): React.JSX.Element {
+  return (
+    <aside
+      aria-label="Message de l'application"
+      className="cascade-page flex items-center gap-3 text-petite text-texte-pale"
+    >
+      <span aria-hidden="true" className="h-px flex-1 bg-bordure-ligne" />
+      <p className="max-w-[70%] text-center text-pretty">
+        {message.texte} · <Heure iso={message.date} maintenant={maintenant} />
+      </p>
+      <span aria-hidden="true" className="h-px flex-1 bg-bordure-ligne" />
+    </aside>
+  )
+}
+
+interface ProprietesMessageAgent {
+  message: Message
+  agent: Agent | undefined
+  /** État de l'agent quand il est occupé dans ce fil, pour la ligne de travail. */
+  etatDansLeFil: EtatAgent | null
+  maintenant: number
+}
+
+export function MessageAgent({
+  message,
+  agent,
+  etatDansLeFil,
+  maintenant
+}: ProprietesMessageAgent): React.JSX.Element {
+  const auteur = agent ?? AGENT_RETIRE
+  const enCours = message.etat === 'en_cours'
+
+  return (
+    <article aria-label={`Réponse de ${auteur.nom}`} className="cascade-page flex gap-3">
+      <AvatarAgent agent={auteur} taille={28} className="mt-px" />
+      <div className="min-w-0 flex-1">
+        <header className="flex h-7 items-baseline gap-2 pt-1">
+          <span className="font-semibold text-texte">{auteur.nom}</span>
+          <Heure iso={message.date} maintenant={maintenant} />
+          {message.coutUsd !== null && (
+            <span className="text-petite text-texte-pale" title="Coût de ce tour">
+              · {formaterCout(message.coutUsd)}
+            </span>
+          )}
+        </header>
+
+        {message.actions.length > 0 && (
+          <JournalActions actions={message.actions} enCours={enCours} />
+        )}
+        {message.texte && <TexteRiche texte={message.texte} className="mt-1" />}
+
+        {enCours && (
+          <LigneTravail
+            nom={auteur.nom}
+            etat={sansDetailRedondant(
+              etatDansLeFil ?? { activite: 'travaille', filId: message.filId, detail: null },
+              message
+            )}
+          />
+        )}
+        {message.etat === 'interrompu' && (
+          <p className="mt-2.5 flex items-center gap-2">
+            <PastilleStatut ton="attention">Interrompue</PastilleStatut>
+            <span className="text-petite text-texte-doux">
+              La réponse s&apos;est arrêtée avant la fin.
+            </span>
+          </p>
+        )}
+        {message.etat === 'erreur' && (
+          <p className="mt-2.5 flex items-center gap-2">
+            <PastilleStatut ton="danger">Erreur</PastilleStatut>
+            <span className="text-petite text-texte-doux">La réponse n&apos;a pas pu aboutir.</span>
+          </p>
+        )}
+      </div>
+    </article>
+  )
+}
+
+/** Le détail de l'agent répète souvent l'action en cours, déjà affichée juste au-dessus. */
+function sansDetailRedondant(etat: EtatAgent, message: Message): EtatAgent {
+  const enCours = message.actions.findLast((action) => action.etat === 'en_cours')
+  const repete =
+    enCours?.resume.toLocaleLowerCase('fr-FR') === etat.detail?.toLocaleLowerCase('fr-FR')
+  return repete ? { ...etat, detail: null } : etat
+}

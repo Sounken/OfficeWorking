@@ -51,7 +51,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5 rounded-lg border border-bordure bg-surface p-6 shadow-calque outline-none data-[state=open]:animate-ouverture-modale data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-150 sm:max-w-md',
+          'fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5 rounded-lg border border-bordure bg-surface p-6 normal-nums shadow-calque outline-none data-[state=open]:animate-ouverture-modale data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-150 sm:max-w-md',
           className
         )}
         {...props}
@@ -60,7 +60,10 @@ function AlertDialogContent({
   )
 }
 
-function AlertDialogHeader({ className, ...props }: React.ComponentProps<'div'>): React.JSX.Element {
+function AlertDialogHeader({
+  className,
+  ...props
+}: React.ComponentProps<'div'>): React.JSX.Element {
   return (
     <div
       data-slot="alert-dialog-header"
@@ -70,7 +73,10 @@ function AlertDialogHeader({ className, ...props }: React.ComponentProps<'div'>)
   )
 }
 
-function AlertDialogFooter({ className, ...props }: React.ComponentProps<'div'>): React.JSX.Element {
+function AlertDialogFooter({
+  className,
+  ...props
+}: React.ComponentProps<'div'>): React.JSX.Element {
   return (
     <div
       data-slot="alert-dialog-footer"

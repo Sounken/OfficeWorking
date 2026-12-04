@@ -28,7 +28,9 @@ export function useModales(): Modales {
     projetId: parametres.get('projet'),
     ouvrirImport: () => setParametres({ modale: 'importer' }),
     ouvrirNouveauFil: (projetId) =>
-      setParametres(projetId ? { modale: 'nouveau-fil', projet: projetId } : { modale: 'nouveau-fil' }),
+      setParametres(
+        projetId ? { modale: 'nouveau-fil', projet: projetId } : { modale: 'nouveau-fil' }
+      ),
     fermer: () => setParametres({}, { replace: true })
   }
 }

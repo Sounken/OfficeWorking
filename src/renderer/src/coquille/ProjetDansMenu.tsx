@@ -110,7 +110,12 @@ export function ProjetDansMenu({
           {fils.length > 0 ? (
             <ul className="mt-px space-y-px">
               {fils.map((fil) => (
-                <LigneFil key={fil.id} fil={fil} maintenant={maintenant} ouvert={fil.id === filOuvert} />
+                <LigneFil
+                  key={fil.id}
+                  fil={fil}
+                  maintenant={maintenant}
+                  ouvert={fil.id === filOuvert}
+                />
               ))}
             </ul>
           ) : (

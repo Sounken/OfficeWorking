@@ -20,7 +20,10 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
   const { chargement, erreurChargement, recharger } = useMoteur()
 
   return (
-    <div className="flex h-screen overflow-hidden bg-fond-page text-texte">
+    // Chiffres proportionnels par défaut : avec Inter, les chiffres tabulaires du thème
+    // élargissent aussi le trait d'union (« custom - agent »). Les heures, coûts et compteurs
+    // repassent en tabulaires là où ils s'alignent.
+    <div className="flex h-screen overflow-hidden bg-fond-page text-texte normal-nums">
       <button
         type="button"
         onClick={() => document.getElementById(ID_CONTENU)?.focus()}

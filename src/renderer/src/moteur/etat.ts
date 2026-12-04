@@ -71,14 +71,12 @@ export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteu
       return { ...etat, fils: remplacerOuAjouter(etat.fils, action.fil) }
     case 'fil_retire':
       return retirerFil(etat, action.filId)
-    case 'messages_charges': {
-      const { [action.filId]: _ignore, ...erreursMessages } = etat.erreursMessages
+    case 'messages_charges':
       return {
         ...etat,
         messages: { ...etat.messages, [action.filId]: action.messages },
-        erreursMessages
+        erreursMessages: sans(etat.erreursMessages, action.filId)
       }
-    }
     case 'messages_en_echec':
       return {
         ...etat,
@@ -158,8 +156,17 @@ function modifierMessage(
 }
 
 function retirerFil(etat: EtatMoteur, filId: string): EtatMoteur {
-  const { [filId]: _messages, ...messages } = etat.messages
-  return { ...etat, fils: etat.fils.filter((fil) => fil.id !== filId), messages }
+  return {
+    ...etat,
+    fils: etat.fils.filter((fil) => fil.id !== filId),
+    messages: sans(etat.messages, filId)
+  }
+}
+
+function sans<T>(dictionnaire: Record<string, T>, cle: string): Record<string, T> {
+  const copie = { ...dictionnaire }
+  delete copie[cle]
+  return copie
 }
 
 function retirerProjet(etat: EtatMoteur, projetId: string): EtatMoteur {

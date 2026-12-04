@@ -1,0 +1,166 @@
+/* Rendu du Markdown des agents (TexteRiche.tsx). Des titres plus petits que ceux d'une page :
+   ils structurent une réponse, ils ne la dominent pas. */
+
+/* Chiffres proportionnels dans la prose : les chiffres tabulaires du thème élargissent aussi le
+   trait d'union d'Inter (« Vas - y »). */
+.texte-riche {
+  font-variant-numeric: normal;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  color: var(--texte);
+}
+.texte-riche > :first-child {
+  margin-top: 0;
+}
+.texte-riche > :last-child {
+  margin-bottom: 0;
+}
+
+.texte-riche p {
+  margin: 0.65em 0;
+}
+
+.texte-riche h1,
+.texte-riche h2,
+.texte-riche h3,
+.texte-riche h4,
+.texte-riche h5,
+.texte-riche h6 {
+  margin: 1.25em 0 0.45em;
+  font-weight: var(--graisse-titre);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.texte-riche h1 {
+  font-size: 17px;
+}
+.texte-riche h2 {
+  font-size: 15.5px;
+}
+.texte-riche h3,
+.texte-riche h4,
+.texte-riche h5,
+.texte-riche h6 {
+  font-size: var(--taille-texte);
+}
+
+.texte-riche ul,
+.texte-riche ol {
+  margin: 0.6em 0;
+  padding-left: 1.35em;
+}
+.texte-riche ul {
+  list-style: disc;
+}
+.texte-riche ol {
+  list-style: decimal;
+}
+.texte-riche li + li {
+  margin-top: 0.3em;
+}
+.texte-riche li > ul,
+.texte-riche li > ol {
+  margin: 0.3em 0;
+}
+.texte-riche li::marker {
+  color: var(--texte-pale);
+}
+/* Listes de tâches (GFM) : la case remplace la puce. */
+.texte-riche li:has(> input[type='checkbox']) {
+  list-style: none;
+  margin-left: -1.35em;
+}
+.texte-riche input[type='checkbox'] {
+  margin-right: 0.5em;
+  accent-color: var(--vert);
+  vertical-align: -1px;
+}
+
+.texte-riche strong {
+  font-weight: 600;
+}
+
+.texte-riche a {
+  color: var(--vert);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--vert) 40%, transparent);
+  text-underline-offset: 2px;
+  transition: text-decoration-color var(--duree-etat) ease;
+}
+.texte-riche a:hover {
+  text-decoration-color: currentColor;
+}
+.texte-riche a:focus-visible {
+  outline: 2px solid var(--vert);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.texte-riche code {
+  font-family: var(--police-code);
+  font-size: var(--taille-code);
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--bordure-ligne);
+  border-radius: 4px;
+  background: var(--fond-page);
+}
+
+.texte-riche pre {
+  margin: 0.85em 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-petit);
+  background: var(--fond-page);
+  line-height: 1.55;
+}
+.texte-riche pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+/* Le tableau défile dans son cadre plutôt que d'élargir la conversation. */
+.texte-riche .tableau {
+  margin: 0.85em 0;
+  overflow-x: auto;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-petit);
+}
+.texte-riche table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--taille-libelle);
+  overflow-wrap: normal;
+}
+.texte-riche th {
+  text-align: left;
+  font-weight: var(--graisse-moyenne);
+  color: var(--texte-doux);
+  background: var(--fond-page);
+  white-space: nowrap;
+}
+.texte-riche th,
+.texte-riche td {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--bordure-ligne);
+}
+.texte-riche tr:last-child td {
+  border-bottom: 0;
+}
+
+.texte-riche blockquote {
+  margin: 0.85em 0;
+  padding: 8px 14px;
+  border-radius: var(--rayon-petit);
+  background: var(--fond-page);
+  color: var(--texte-doux);
+}
+
+.texte-riche hr {
+  margin: 1.25em 0;
+  border: 0;
+  border-top: 1px solid var(--bordure);
+}

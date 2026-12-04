@@ -1,0 +1,300 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
+import { ChevronRight, CircleAlert, FolderPlus } from 'lucide-react'
+import type { SessionClaude } from '@shared/contrat'
+import { AvatarAgent } from '@renderer/components/AvatarAgent'
+import { EtatVide } from '@renderer/components/EtatVide'
+import { Button } from '@renderer/components/ui/button'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
+} from '@renderer/components/ui/dialog'
+import { dateRelative, useMaintenant } from '@renderer/lib/dates'
+import { messageErreur } from '@renderer/lib/erreurs'
+import { cn } from '@renderer/lib/utils'
+import { useMoteur } from '@renderer/moteur/contexte'
+import { useModales } from './useModales'
+
+interface ProprietesModaleNouveauFil {
+  ouverte: boolean
+  /** Projet choisi d'avance (bouton « + » d'un projet) ; sinon, la modale le demande. */
+  projetImpose: string | null
+  onFermer(): void
+}
+
+export function ModaleNouveauFil({
+  ouverte,
+  projetImpose,
+  onFermer
+}: ProprietesModaleNouveauFil): React.JSX.Element {
+  return (
+    <Dialog open={ouverte} onOpenChange={(valeur) => !valeur && onFermer()}>
+      <DialogContent className="flex flex-col sm:max-w-[720px]">
+        <ContenuNouveauFil key={projetImpose} projetImpose={projetImpose} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+// Choix d'une option dans une liste de cartes : le bouton radio natif, masqué, garde le
+// clavier (flèches) et la lecture d'écran ; la carte montre l'état et le focus.
+const CARTE_OPTION =
+  'flex cursor-pointer rounded-lg border border-bordure bg-surface transition-colors duration-(--duree-etat) hover:border-bordure-forte has-checked:border-vert has-checked:bg-vert-voile has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-vert'
+
+/** Monté à chaque ouverture : les choix repartent de zéro. */
+function ContenuNouveauFil({ projetImpose }: { projetImpose: string | null }): React.JSX.Element {
+  const { projets, equipe, actions } = useMoteur()
+  const modales = useModales()
+  const navigate = useNavigate()
+  const [projetId, setProjetId] = useState(projetImpose ?? projets[0]?.id ?? '')
+  const [agentId, setAgentId] = useState<string | null>(null)
+  const [reprise, setReprise] = useState(false)
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const [enCours, setEnCours] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+  const projet = projets.find((candidat) => candidat.id === projetId)
+
+  if (!projet) {
+    return (
+      <>
+        <DialogHeader className="sr-only">
+          <DialogTitle>Nouveau fil</DialogTitle>
+          <DialogDescription>Aucun projet importé.</DialogDescription>
+        </DialogHeader>
+        <EtatVide
+          className="py-6"
+          icone={FolderPlus}
+          titre="Importez d'abord un projet."
+          description="Un fil se rattache toujours à un projet : c'est dans son dossier que l'agent travaille."
+          action={<Button onClick={modales.ouvrirImport}>Importer un projet</Button>}
+        />
+      </>
+    )
+  }
+
+  function choisirProjet(id: string): void {
+    setProjetId(id)
+    setSessionId(null)
+  }
+
+  function basculerReprise(): void {
+    setReprise(!reprise)
+    setSessionId(null)
+  }
+
+  async function creer(evenement: FormEvent): Promise<void> {
+    evenement.preventDefault()
+    if (!agentId) return
+    setEnCours(true)
+    setErreur(null)
+    try {
+      const fil = await actions.creerFilDirect(projetId, agentId, sessionId ?? undefined)
+      navigate(`/fil/${fil.id}`)
+    } catch (e) {
+      setErreur(messageErreur(e))
+      setEnCours(false)
+    }
+  }
+
+  return (
+    <form onSubmit={creer} className="flex min-h-0 flex-col gap-5">
+      <DialogHeader>
+        <DialogTitle>Nouveau fil</DialogTitle>
+        <DialogDescription>
+          {projetImpose ? (
+            <>
+              Dans <span className="font-medium text-texte">{projet.nom}</span>. Choisissez
+              l&apos;agent avec qui travailler.
+            </>
+          ) : (
+            "Choisissez le projet, puis l'agent avec qui travailler."
+          )}
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="cascade-champs -mx-1 flex min-h-0 flex-col gap-5 overflow-y-auto px-1 py-0.5">
+        {!projetImpose && projets.length > 1 && (
+          <fieldset>
+            <legend className="mb-2 text-libelle font-medium text-texte">Projet</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {projets.map((candidat) => (
+                <label
+                  key={candidat.id}
+                  className={cn(CARTE_OPTION, 'h-8 items-center rounded-md px-3 text-libelle')}
+                >
+                  <input
+                    type="radio"
+                    name="projet"
+                    className="sr-only"
+                    checked={candidat.id === projetId}
+                    onChange={() => choisirProjet(candidat.id)}
+                  />
+                  {candidat.nom}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        <fieldset>
+          <legend className="mb-2 text-libelle font-medium text-texte">Agent</legend>
+          <div className="grid grid-cols-2 gap-2">
+            {equipe.map((agent) => (
+              <label key={agent.id} className={cn(CARTE_OPTION, 'items-start gap-3 p-3')}>
+                <input
+                  type="radio"
+                  name="agent"
+                  className="sr-only"
+                  checked={agent.id === agentId}
+                  onChange={() => setAgentId(agent.id)}
+                />
+                <AvatarAgent agent={agent} taille={34} />
+                <span className="min-w-0 leading-snug">
+                  <span className="block font-medium text-texte">{agent.nom}</span>
+                  <span className="block text-petite text-texte-doux">{agent.role}</span>
+                  <span className="mt-1 line-clamp-2 text-petite text-texte-doux">
+                    {agent.description}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div>
+          <button
+            type="button"
+            aria-expanded={reprise}
+            aria-controls="sessions-claude"
+            onClick={basculerReprise}
+            className="flex items-center gap-1.5 rounded-md text-libelle text-texte-doux transition-colors duration-(--duree-etat) hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+          >
+            <ChevronRight
+              aria-hidden="true"
+              className={cn(
+                'size-3.5 transition-transform duration-(--duree-etat) ease-out',
+                reprise && 'rotate-90'
+              )}
+            />
+            Reprendre une conversation Claude Code de ce projet
+          </button>
+          {reprise && (
+            <ListeSessions
+              key={projetId}
+              projetId={projetId}
+              sessionId={sessionId}
+              onChoisir={setSessionId}
+            />
+          )}
+        </div>
+
+        {erreur && (
+          <p role="alert" className="flex items-start gap-2 text-libelle text-danger-texte">
+            <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
+            {erreur}
+          </p>
+        )}
+      </div>
+
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button type="button" variant="outline">
+            Annuler
+          </Button>
+        </DialogClose>
+        <Button type="submit" disabled={!agentId || enCours}>
+          {enCours ? 'Ouverture…' : 'Ouvrir le fil'}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}
+
+type Sessions =
+  | { etat: 'chargement' }
+  | { etat: 'pret'; sessions: SessionClaude[] }
+  | { etat: 'erreur'; message: string }
+
+interface ProprietesListeSessions {
+  projetId: string
+  /** `null` : nouvelle conversation. */
+  sessionId: string | null
+  onChoisir(sessionId: string | null): void
+}
+
+/** Conversations Claude Code du projet. Remonté à chaque changement de projet. */
+function ListeSessions({
+  projetId,
+  sessionId,
+  onChoisir
+}: ProprietesListeSessions): React.JSX.Element {
+  const maintenant = useMaintenant()
+  const [sessions, setSessions] = useState<Sessions>({ etat: 'chargement' })
+
+  useEffect(() => {
+    let actif = true
+    window.bureau.projets.sessionsClaude(projetId).then(
+      (liste) => actif && setSessions({ etat: 'pret', sessions: liste }),
+      (e: unknown) => actif && setSessions({ etat: 'erreur', message: messageErreur(e) })
+    )
+    return () => {
+      actif = false
+    }
+  }, [projetId])
+
+  return (
+    <div id="sessions-claude" className="fondu mt-2.5">
+      {sessions.etat === 'chargement' && (
+        <p className="text-libelle text-texte-pale">Recherche des conversations…</p>
+      )}
+      {sessions.etat === 'erreur' && (
+        <p className="text-libelle text-danger-texte">{sessions.message}</p>
+      )}
+      {sessions.etat === 'pret' && sessions.sessions.length === 0 && (
+        <p className="text-libelle text-texte-doux">
+          Aucune conversation Claude Code dans ce projet.
+        </p>
+      )}
+      {sessions.etat === 'pret' && sessions.sessions.length > 0 && (
+        <fieldset>
+          <legend className="sr-only">Conversation à reprendre</legend>
+          {/* Six lignes visibles, les suivantes défilent dans le bloc. */}
+          <div className="max-h-[264px] divide-y divide-bordure-ligne overflow-y-auto rounded-lg border border-bordure">
+            {[null, ...sessions.sessions].map((session) => (
+              <label
+                key={session?.id ?? 'nouvelle'}
+                className="flex h-11 cursor-pointer items-center gap-3 px-3.5 transition-colors duration-(--duree-etat) hover:bg-fond-survol has-checked:bg-vert-voile has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-vert"
+              >
+                <input
+                  type="radio"
+                  name="session"
+                  className="size-3.5 shrink-0 accent-(--vert)"
+                  checked={(session?.id ?? null) === sessionId}
+                  onChange={() => onChoisir(session?.id ?? null)}
+                />
+                <span
+                  className={cn(
+                    'min-w-0 flex-1 truncate text-libelle',
+                    session ? 'text-texte' : 'text-texte-doux'
+                  )}
+                >
+                  {session ? session.resume : 'Nouvelle conversation'}
+                </span>
+                {session && (
+                  <span className="shrink-0 text-petite text-texte-doux">
+                    {dateRelative(session.modifieeLe, maintenant)}
+                  </span>
+                )}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+    </div>
+  )
+}

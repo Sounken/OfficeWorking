@@ -1,0 +1,68 @@
+import { Fragment, useEffect } from 'react'
+import { Link, useParams } from 'react-router'
+import { MessageSquareOff } from 'lucide-react'
+import { EtatVide } from '@renderer/components/EtatVide'
+import { Button } from '@renderer/components/ui/button'
+import { useMoteur } from '@renderer/moteur/contexte'
+import { agentDuFil, etatDe, occupeDansLeFil, tourEnCours } from '@renderer/moteur/selecteurs'
+import { EnTeteFil } from './EnTeteFil'
+import { FilMessages } from './FilMessages'
+import { Saisie } from './Saisie'
+
+/** Route `/fil/:filId` : la conversation avec un agent. */
+export function PageFil(): React.JSX.Element {
+  const { filId = '' } = useParams()
+  const { fils, equipe, projets, etats, messages, erreursMessages, actions } = useMoteur()
+
+  // À chaque ouverture : les messages gardés en mémoire s'affichent tout de suite, puis
+  // l'instantané du moteur les remplace.
+  useEffect(() => {
+    void actions.chargerMessages(filId)
+  }, [filId, actions])
+
+  const fil = fils.find((candidat) => candidat.id === filId)
+  if (!fil) {
+    return (
+      <EtatVide
+        className="flex-1"
+        icone={MessageSquareOff}
+        titre="Ce fil n'existe plus."
+        description="Il a été supprimé, ou son projet a été retiré de l'application."
+        action={
+          <Button variant="outline" asChild>
+            <Link to="/">Retour à l&apos;accueil</Link>
+          </Button>
+        }
+      />
+    )
+  }
+
+  const agent = agentDuFil(equipe, fil)
+  const etat = etatDe(etats, agent?.id)
+  const liste = messages[filId]
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <EnTeteFil
+        fil={fil}
+        agent={agent}
+        projet={projets.find((p) => p.id === fil.projetId)}
+        etat={etat}
+      />
+      {/* Remontés à chaque fil : défilement, brouillon et erreur sont ceux du fil ouvert. */}
+      <Fragment key={filId}>
+        <FilMessages
+          messages={liste}
+          erreur={erreursMessages[filId]}
+          agent={agent}
+          etatDansLeFil={occupeDansLeFil(etat, filId) ? etat : null}
+        />
+        <Saisie
+          filId={filId}
+          nomAgent={agent?.nom ?? "l'agent"}
+          tourEnCours={tourEnCours(liste ?? [], etat, filId)}
+        />
+      </Fragment>
+    </div>
+  )
+}

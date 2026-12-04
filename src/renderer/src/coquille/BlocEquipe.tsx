@@ -30,17 +30,26 @@ export function BlocEquipe(): React.JSX.Element | null {
             : `${compter(occupes, 'occupé', 'occupés')} sur ${equipe.length}`}
         </p>
       </div>
-      <ul className="mt-2.5 flex flex-wrap gap-2">
+      <ul className="mt-2.5 grid grid-cols-8 justify-items-start gap-1">
         {equipe.map((agent) => {
           const etat = etatDe(etats, agent.id)
           return (
             <li key={agent.id} className="flex">
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <AvatarAgent agent={agent} taille={28} activite={etat.activite} />
+                  <span className="inline-flex">
+                    {/* Le point n'apparaît que pour un agent occupé : huit points gris
+                        « libre » ne diraient rien. */}
+                    <AvatarAgent
+                      agent={agent}
+                      taille={24}
+                      activite={etat.activite === 'libre' ? undefined : etat.activite}
+                    />
+                    {etat.activite === 'libre' && <span className="sr-only">, libre</span>}
+                  </span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <span className="font-medium">{agent.nom}</span>, {agent.role.toLowerCase()}
+                  <span className="font-medium">{agent.nom}</span> · {agent.role}
                   <br />
                   {LIBELLES_ACTIVITE[etat.activite]}
                   {etat.detail && ` : ${etat.detail}`}

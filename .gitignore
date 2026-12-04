@@ -21,3 +21,4 @@ dist/
 .vs/
 ~$*
 .DS_Store
+*.tsbuildinfo

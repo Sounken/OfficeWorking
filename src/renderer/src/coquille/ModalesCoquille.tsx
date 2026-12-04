@@ -1,0 +1,18 @@
+import { ModaleImportProjet } from './ModaleImportProjet'
+import { ModaleNouveauFil } from './ModaleNouveauFil'
+import { useModales } from './useModales'
+
+/** Les modales ouvertes par l'adresse (voir `useModales`). */
+export function ModalesCoquille(): React.JSX.Element {
+  const modales = useModales()
+  return (
+    <>
+      <ModaleImportProjet ouverte={modales.ouverte === 'importer'} onFermer={modales.fermer} />
+      <ModaleNouveauFil
+        ouverte={modales.ouverte === 'nouveau-fil'}
+        projetImpose={modales.projetId}
+        onFermer={modales.fermer}
+      />
+    </>
+  )
+}

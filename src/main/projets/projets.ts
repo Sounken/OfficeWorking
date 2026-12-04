@@ -1,0 +1,114 @@
+import { randomUUID } from 'crypto'
+import { statSync } from 'fs'
+import { basename, resolve } from 'path'
+import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron'
+import { listSessions } from '@anthropic-ai/claude-agent-sdk'
+import type { Api, Projet, ProjetDetecte, SessionClaude } from '@shared/contrat'
+import { supprimerFilsDuProjet } from '../fils/fils'
+import { cleDeDossier, enregistrerProjets, listerProjets, projetParId } from './registre'
+
+export { listerProjets, projetParId }
+
+/** Rend `null` si l'utilisateur annule. */
+async function choisirDossier(): Promise<string | null> {
+  const options: OpenDialogOptions = {
+    title: 'Importer un projet',
+    properties: ['openDirectory']
+  }
+  const fenetre = BrowserWindow.getFocusedWindow()
+  const choix = fenetre
+    ? await dialog.showOpenDialog(fenetre, options)
+    : await dialog.showOpenDialog(options)
+  return choix.canceled ? null : (choix.filePaths[0] ?? null)
+}
+
+function erreurDeDossier(dossier: string): string | null {
+  const infos = statSync(dossier, { throwIfNoEntry: false })
+  if (!infos) return `Le dossier « ${dossier} » n'existe pas.`
+  if (!infos.isDirectory()) return `« ${dossier} » est un fichier, pas un dossier.`
+  return null
+}
+
+async function importer(chemin?: string): Promise<Projet | null> {
+  if (chemin !== undefined && chemin.trim() === '') {
+    throw new Error('Indiquez le dossier du projet à importer.')
+  }
+  const choisi = chemin ?? (await choisirDossier())
+  if (choisi === null) return null
+
+  const dossier = resolve(choisi)
+  const erreur = erreurDeDossier(dossier)
+  if (erreur) throw new Error(erreur)
+
+  const projets = listerProjets()
+  const existant = projets.find((projet) => cleDeDossier(projet.chemin) === cleDeDossier(dossier))
+  if (existant) return existant
+
+  const projet: Projet = {
+    id: randomUUID(),
+    // La racine d'un disque (« C:\ ») n'a pas de nom de dossier : son chemin en tient lieu.
+    nom: basename(dossier) || dossier,
+    chemin: dossier,
+    ajouteLe: new Date().toISOString()
+  }
+  enregistrerProjets([...projets, projet])
+  return projet
+}
+
+/** Dossiers où Claude Code a déjà travaillé, encore présents et pas encore importés. */
+async function detecter(): Promise<ProjetDetecte[]> {
+  const importes = new Set(listerProjets().map((projet) => cleDeDossier(projet.chemin)))
+  const parDossier = new Map<string, { chemin: string; dernierUsage: number; nombre: number }>()
+  for (const session of await listSessions()) {
+    if (!session.cwd) continue
+    const cle = cleDeDossier(session.cwd)
+    const connu = parDossier.get(cle)
+    if (connu) {
+      connu.nombre += 1
+      connu.dernierUsage = Math.max(connu.dernierUsage, session.lastModified)
+    } else {
+      parDossier.set(cle, {
+        chemin: resolve(session.cwd),
+        dernierUsage: session.lastModified,
+        nombre: 1
+      })
+    }
+  }
+  return [...parDossier]
+    .filter(([cle, dossier]) => !importes.has(cle) && erreurDeDossier(dossier.chemin) === null)
+    .map(([, dossier]) => dossier)
+    .sort((a, b) => b.dernierUsage - a.dernierUsage)
+    .map((dossier) => ({
+      nom: basename(dossier.chemin) || dossier.chemin,
+      chemin: dossier.chemin,
+      dernierUsage: new Date(dossier.dernierUsage).toISOString(),
+      nombreSessions: dossier.nombre
+    }))
+}
+
+async function sessionsClaude(projetId: string): Promise<SessionClaude[]> {
+  const projet = projetParId(projetId)
+  if (!projet) throw new Error("Ce projet n'est plus importé dans l'application.")
+  const sessions = await listSessions({ dir: projet.chemin })
+  return sessions
+    .sort((a, b) => b.lastModified - a.lastModified)
+    .map((session) => ({
+      id: session.sessionId,
+      resume: session.summary,
+      modifieeLe: new Date(session.lastModified).toISOString()
+    }))
+}
+
+export const serviceProjets: Api['projets'] = {
+  async lister() {
+    return listerProjets()
+  },
+  detecter,
+  importer,
+  /** Le dossier du projet n'est jamais touché : seules les données de l'application partent. */
+  async retirer(projetId) {
+    supprimerFilsDuProjet(projetId)
+    enregistrerProjets(listerProjets().filter((projet) => projet.id !== projetId))
+  },
+  sessionsClaude
+}

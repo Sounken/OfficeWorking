@@ -1,0 +1,139 @@
+import { useState } from 'react'
+import { useMatch, useNavigate } from 'react-router'
+import { ChevronRight, Ellipsis, FolderMinus, MessageSquarePlus, Plus } from 'lucide-react'
+import type { Fil, Projet } from '@shared/contrat'
+import { Confirmation } from '@renderer/components/Confirmation'
+import { Button } from '@renderer/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@renderer/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
+import { cn } from '@renderer/lib/utils'
+import { useMoteur } from '@renderer/moteur/contexte'
+import { LigneFil } from './LigneFil'
+import { useModales } from './useModales'
+
+interface ProprietesProjetDansMenu {
+  projet: Projet
+  /** Les fils du projet, déjà triés. */
+  fils: Fil[]
+  maintenant: number
+}
+
+export function ProjetDansMenu({
+  projet,
+  fils,
+  maintenant
+}: ProprietesProjetDansMenu): React.JSX.Element {
+  const { actions } = useMoteur()
+  const modales = useModales()
+  const navigate = useNavigate()
+  const filOuvert = useMatch('/fil/:filId')?.params.filId
+  const [deplie, setDeplie] = useState(true)
+  const [confirmation, setConfirmation] = useState(false)
+  const idListe = `fils-${projet.id}`
+
+  async function retirer(): Promise<void> {
+    const ouvertIci = fils.some((fil) => fil.id === filOuvert)
+    await actions.retirerProjet(projet.id)
+    if (ouvertIci) navigate('/')
+  }
+
+  return (
+    <li className="mt-0.5">
+      <div className="group/projet flex h-8 items-center rounded-md transition-colors duration-(--duree-etat) hover:bg-fond-survol-page">
+        <button
+          type="button"
+          aria-expanded={deplie}
+          aria-controls={idListe}
+          onClick={() => setDeplie(!deplie)}
+          title={projet.chemin}
+          className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md pl-1.5 text-left text-libelle font-medium text-texte focus-visible:outline-2 focus-visible:outline-vert"
+        >
+          <ChevronRight
+            aria-hidden="true"
+            className={cn(
+              'size-3.5 shrink-0 text-texte-doux transition-transform duration-(--duree-etat) ease-out',
+              deplie && 'rotate-90'
+            )}
+            strokeWidth={2}
+          />
+          <span className="truncate">{projet.nom}</span>
+        </button>
+        <div className="flex items-center gap-0.5 pr-1 opacity-0 transition-opacity duration-(--duree-etat) group-focus-within/projet:opacity-100 group-hover/projet:opacity-100 has-data-[state=open]:opacity-100">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="hover:bg-surface"
+                aria-label={`Nouveau fil dans ${projet.nom}`}
+                onClick={() => modales.ouvrirNouveauFil(projet.id)}
+              >
+                <Plus strokeWidth={1.75} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Nouveau fil</TooltipContent>
+          </Tooltip>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="hover:bg-surface data-[state=open]:bg-surface"
+                aria-label={`Actions du projet ${projet.nom}`}
+              >
+                <Ellipsis strokeWidth={1.75} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onSelect={() => modales.ouvrirNouveauFil(projet.id)}>
+                <MessageSquarePlus strokeWidth={1.75} />
+                Nouveau fil
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={() => setConfirmation(true)}>
+                <FolderMinus strokeWidth={1.75} />
+                Retirer le projet
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+
+      {deplie && (
+        <div id={idListe} className="fondu">
+          {fils.length > 0 ? (
+            <ul className="mt-px space-y-px">
+              {fils.map((fil) => (
+                <LigneFil key={fil.id} fil={fil} maintenant={maintenant} ouvert={fil.id === filOuvert} />
+              ))}
+            </ul>
+          ) : (
+            <button
+              type="button"
+              onClick={() => modales.ouvrirNouveauFil(projet.id)}
+              className="mt-px flex h-8 w-full items-center gap-2 rounded-md pl-6 text-left text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol-page hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+            >
+              <Plus aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+              Ouvrir un premier fil
+            </button>
+          )}
+        </div>
+      )}
+
+      <Confirmation
+        ouverte={confirmation}
+        onOuvertureChange={setConfirmation}
+        titre={`Retirer le projet « ${projet.nom} » ?`}
+        description="Le projet et ses fils disparaissent de l'application. Le dossier et ses fichiers restent sur le disque, sans changement."
+        libelleAction="Retirer le projet"
+        onConfirmer={retirer}
+      />
+    </li>
+  )
+}

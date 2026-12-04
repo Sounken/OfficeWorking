@@ -1,0 +1,103 @@
+import { readdirSync, readFileSync } from 'fs'
+import { join } from 'path'
+import { describe, expect, it } from 'vitest'
+import type { Agent } from '@shared/contrat'
+import { ecrireFiche, lireFiche } from './fiche'
+
+const hugo: Agent = {
+  id: 'hugo',
+  nom: 'Hugo',
+  role: 'Développeur .NET',
+  description: 'Développe les API en C#.',
+  consignes: '## Ton fonctionnement\n\n- Tu lis le code avant d’écrire.',
+  modele: 'opus',
+  teinte: 'bleu',
+  estChef: false
+}
+
+describe('fiche d’agent', () => {
+  it('relit à l’identique ce qu’elle écrit', () => {
+    expect(lireFiche('hugo.md', ecrireFiche(hugo))).toEqual(hugo)
+    const chef = { ...hugo, estChef: true }
+    expect(lireFiche('hugo.md', ecrireFiche(chef))).toEqual(chef)
+  })
+
+  it('garde les deux-points, guillemets, dièses et barres obliques inverses d’une valeur', () => {
+    const agent = {
+      ...hugo,
+      role: 'Dev: back "senior"',
+      description: "Dit « bonjour » : l'API #1 en C:\\Projets, puis true"
+    }
+    expect(lireFiche('hugo.md', ecrireFiche(agent))).toEqual(agent)
+  })
+
+  it('lit les guillemets simples, les commentaires, la marque d’ordre des octets et les fins de ligne Windows', () => {
+    const marqueDOrdre = String.fromCharCode(0xfeff)
+    const contenu =
+      marqueDOrdre +
+      [
+        '---',
+        'name: hugo',
+        "description: 'L''API, côté serveur'",
+        'model: opus # le plus fiable',
+        'prenom: Hugo',
+        'role: Développeur',
+        'teinte: bleu',
+        'tools: Read, Grep',
+        '---',
+        '',
+        'Consignes.'
+      ].join('\r\n')
+    expect(lireFiche('hugo.md', contenu)).toMatchObject({
+      description: "L'API, côté serveur",
+      modele: 'opus',
+      consignes: 'Consignes.',
+      estChef: false
+    })
+  })
+
+  it('refuse une fiche sans en-tête', () => {
+    expect(() => lireFiche('hugo.md', 'Consignes seules')).toThrow(
+      'Le fichier « hugo.md » ne commence pas par une ligne « --- ».'
+    )
+  })
+
+  it('nomme le fichier et la clé manquante', () => {
+    const contenu = ecrireFiche(hugo).replace('prenom: Hugo\n', '')
+    expect(() => lireFiche('hugo.md', contenu)).toThrow(
+      "Le fichier « hugo.md » n'a pas de valeur pour la clé « prenom »."
+    )
+  })
+
+  it('nomme le fichier et la clé dont la valeur est inconnue', () => {
+    const contenu = ecrireFiche(hugo).replace('model: opus', 'model: haiku')
+    expect(() => lireFiche('hugo.md', contenu)).toThrow(
+      /La clé « model » du fichier « hugo\.md » vaut « haiku »/
+    )
+  })
+
+  it('refuse des guillemets mal fermés, une ligne illisible et un name qui n’est pas le fichier', () => {
+    const fiche = ecrireFiche(hugo)
+    expect(() => lireFiche('hugo.md', fiche.replace('prenom: Hugo', 'prenom: "Hugo'))).toThrow(
+      /« prenom » du fichier « hugo\.md » a des guillemets mal fermés/
+    )
+    expect(() => lireFiche('hugo.md', fiche.replace('prenom: Hugo', 'Hugo'))).toThrow(
+      /La ligne 5 du fichier « hugo\.md »/
+    )
+    expect(() => lireFiche('leo.md', fiche)).toThrow(/doit reprendre le nom du fichier, « leo »/)
+  })
+})
+
+describe('équipe de départ', () => {
+  const dossier = join(__dirname, '../../../equipe')
+  const equipe = readdirSync(dossier)
+    .filter((fichier) => fichier.endsWith('.md'))
+    .map((fichier) => lireFiche(fichier, readFileSync(join(dossier, fichier), 'utf8')))
+
+  it('se lit sans erreur, avec un seul chef et des prénoms et teintes distincts', () => {
+    expect(equipe).toHaveLength(8)
+    expect(equipe.filter((agent) => agent.estChef).map((agent) => agent.id)).toEqual(['claude'])
+    expect(new Set(equipe.map((agent) => agent.nom)).size).toBe(8)
+    expect(new Set(equipe.map((agent) => agent.teinte)).size).toBe(8)
+  })
+})

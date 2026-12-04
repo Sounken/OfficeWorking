@@ -1,0 +1,171 @@
+import type { Action, Agent, EtatAgent, Evenement, Fil, Message, Projet } from '@shared/contrat'
+
+/** Ce que l'interface sait du moteur. Tenu à jour par les événements, sans aucune requête. */
+export interface EtatMoteur {
+  chargement: 'en_cours' | 'pret' | 'erreur'
+  /** Échec du chargement initial, en une phrase. */
+  erreurChargement: string | null
+  equipe: Agent[]
+  etats: Record<string, EtatAgent>
+  projets: Projet[]
+  fils: Fil[]
+  /** Messages des fils déjà ouverts. Un fil absent n'est pas chargé : ses événements sont
+   *  ignorés, puisque `fils.messages` les rendra à son ouverture. */
+  messages: Record<string, Message[]>
+  /** Échec du chargement des messages d'un fil, en une phrase. */
+  erreursMessages: Record<string, string>
+}
+
+export const ETAT_INITIAL: EtatMoteur = {
+  chargement: 'en_cours',
+  erreurChargement: null,
+  equipe: [],
+  etats: {},
+  projets: [],
+  fils: [],
+  messages: {},
+  erreursMessages: {}
+}
+
+export type ActionMoteur =
+  | {
+      type: 'charge'
+      equipe: Agent[]
+      etats: Record<string, EtatAgent>
+      projets: Projet[]
+      fils: Fil[]
+    }
+  | { type: 'chargement_echoue'; message: string }
+  | { type: 'chargement_relance' }
+  | { type: 'evenement'; evenement: Evenement }
+  | { type: 'projet_ajoute'; projet: Projet }
+  | { type: 'projet_retire'; projetId: string }
+  | { type: 'fil_enregistre'; fil: Fil }
+  | { type: 'fil_retire'; filId: string }
+  | { type: 'messages_charges'; filId: string; messages: Message[] }
+  | { type: 'messages_en_echec'; filId: string; message: string }
+
+export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteur {
+  switch (action.type) {
+    case 'charge':
+      return {
+        ...etat,
+        chargement: 'pret',
+        erreurChargement: null,
+        equipe: action.equipe,
+        etats: action.etats,
+        projets: action.projets,
+        fils: action.fils
+      }
+    case 'chargement_echoue':
+      return { ...etat, chargement: 'erreur', erreurChargement: action.message }
+    case 'chargement_relance':
+      return { ...etat, chargement: 'en_cours', erreurChargement: null }
+    case 'evenement':
+      return appliquerEvenement(etat, action.evenement)
+    case 'projet_ajoute':
+      return { ...etat, projets: remplacerOuAjouter(etat.projets, action.projet) }
+    case 'projet_retire':
+      return retirerProjet(etat, action.projetId)
+    case 'fil_enregistre':
+      return { ...etat, fils: remplacerOuAjouter(etat.fils, action.fil) }
+    case 'fil_retire':
+      return retirerFil(etat, action.filId)
+    case 'messages_charges': {
+      const { [action.filId]: _ignore, ...erreursMessages } = etat.erreursMessages
+      return {
+        ...etat,
+        messages: { ...etat.messages, [action.filId]: action.messages },
+        erreursMessages
+      }
+    }
+    case 'messages_en_echec':
+      return {
+        ...etat,
+        erreursMessages: { ...etat.erreursMessages, [action.filId]: action.message }
+      }
+  }
+}
+
+function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur {
+  switch (evenement.type) {
+    case 'equipe_modifiee':
+      return { ...etat, equipe: evenement.equipe }
+    case 'etat_agent':
+      return { ...etat, etats: { ...etat.etats, [evenement.agentId]: evenement.etat } }
+    case 'fil_modifie':
+      return { ...etat, fils: remplacerOuAjouter(etat.fils, evenement.fil) }
+    case 'fil_supprime':
+      return retirerFil(etat, evenement.filId)
+    case 'message_ajoute':
+      return modifierMessages(etat, evenement.message.filId, (messages) =>
+        remplacerOuAjouter(messages, evenement.message)
+      )
+    case 'message_texte':
+      return modifierMessage(etat, evenement.filId, evenement.messageId, (message) => ({
+        ...message,
+        texte: message.texte + evenement.ajout
+      }))
+    case 'message_action':
+      return modifierMessage(etat, evenement.filId, evenement.messageId, (message) => ({
+        ...message,
+        actions: remplacerOuAjouter<Action>(message.actions, evenement.action)
+      }))
+    case 'message_termine':
+      // Le texte final fait foi : il remplace ce que les ajouts successifs ont construit.
+      return modifierMessage(etat, evenement.filId, evenement.messageId, (message) => ({
+        ...message,
+        etat: evenement.etat,
+        texte: evenement.texte,
+        coutUsd: evenement.coutUsd
+      }))
+    // Missions, accords et consommation : pas encore affichés par l'interface.
+    case 'mission_modifiee':
+    case 'accord_demande':
+    case 'accord_resolu':
+    case 'consommation_modifiee':
+      return etat
+  }
+}
+
+function remplacerOuAjouter<T extends { id: string }>(liste: T[], element: T): T[] {
+  const index = liste.findIndex((existant) => existant.id === element.id)
+  if (index === -1) return [...liste, element]
+  return liste.map((existant, i) => (i === index ? element : existant))
+}
+
+function modifierMessages(
+  etat: EtatMoteur,
+  filId: string,
+  modifier: (messages: Message[]) => Message[]
+): EtatMoteur {
+  const messages = etat.messages[filId]
+  if (!messages) return etat
+  return { ...etat, messages: { ...etat.messages, [filId]: modifier(messages) } }
+}
+
+function modifierMessage(
+  etat: EtatMoteur,
+  filId: string,
+  messageId: string,
+  modifier: (message: Message) => Message
+): EtatMoteur {
+  const messages = etat.messages[filId]
+  if (!messages?.some((message) => message.id === messageId)) return etat
+  return modifierMessages(etat, filId, (liste) =>
+    liste.map((message) => (message.id === messageId ? modifier(message) : message))
+  )
+}
+
+function retirerFil(etat: EtatMoteur, filId: string): EtatMoteur {
+  const { [filId]: _messages, ...messages } = etat.messages
+  return { ...etat, fils: etat.fils.filter((fil) => fil.id !== filId), messages }
+}
+
+function retirerProjet(etat: EtatMoteur, projetId: string): EtatMoteur {
+  const filsRetires = etat.fils.filter((fil) => fil.projetId === projetId).map((fil) => fil.id)
+  return filsRetires.reduce(retirerFil, {
+    ...etat,
+    projets: etat.projets.filter((projet) => projet.id !== projetId)
+  })
+}

@@ -1,0 +1,369 @@
+import {
+  query,
+  type CanUseTool,
+  type HookCallback,
+  type Options,
+  type SDKAssistantMessageError,
+  type SDKMessage
+} from '@anthropic-ai/claude-agent-sdk'
+import type { Action, EtatAction } from '@shared/contrat'
+import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
+import { motifSensible } from '../accords/regles'
+import { occuper, type OccupationEnCours } from '../equipe/etats'
+import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
+import { lireReglages } from '../reglages/reglages'
+import { enregistrerTour } from '../tableau-de-bord/consommation'
+import { noterQuota } from '../tableau-de-bord/quotas'
+import { composerConsignes } from './consignes'
+import { partDuTour, type Cumul } from './cumul'
+import { detaillerAction, resumerAction } from './resume-action'
+import type { DemandeTour, ResultatTour } from './types'
+
+// Seul module qui parle au Claude Agent SDK. Un tour = une question posée à un agent dans
+// une session Claude Code, jusqu'à sa réponse finale.
+
+const OUTILS_DE_LECTURE = ['Read', 'Grep', 'Glob']
+/** Un modérateur décide en un ou deux appels d'outil : au-delà, il tourne en rond. */
+const ETAPES_MAX_MODERATION = 6
+/** Les règles et les garde-fous du poste (CLAUDE.md, hooks) s'appliquent à chaque séance. */
+const REGLAGES_DU_POSTE: Options['settingSources'] = ['user', 'project', 'local']
+const SEPARATEUR_DE_BLOCS = '\n\n'
+
+const PHRASES_ERREUR: Partial<Record<SDKAssistantMessageError, string>> = {
+  authentication_failed:
+    "Claude Code n'est pas connecté sur ce poste : lance « claude » dans un terminal et connecte-toi.",
+  oauth_org_not_allowed: "Ce compte Claude n'est pas autorisé pour cette organisation.",
+  account_on_hold: 'Le compte Claude est suspendu.',
+  billing_error: 'Le compte Claude refuse la demande pour une raison de facturation.',
+  rate_limit:
+    "La limite d'utilisation de l'abonnement Claude est atteinte : réessaie après sa remise à zéro.",
+  overloaded: 'Le service Claude est surchargé : réessaie dans un instant.',
+  model_not_found: "Le modèle de cet agent n'est pas disponible avec ce compte.",
+  server_error: 'Le service Claude a répondu par une erreur : réessaie dans un instant.'
+}
+
+interface SuiviTour {
+  interfaceAutorisee: boolean
+  texte: string
+  sessionClaudeId: string | null
+  actions: Map<string, Action>
+  /** Appels d'outil que l'utilisateur a refusés : leur action s'affiche « refusée ». */
+  refuses: Set<string>
+  erreurClaude: SDKAssistantMessageError | null
+}
+
+function estObjet(valeur: unknown): valeur is Record<string, unknown> {
+  return typeof valeur === 'object' && valeur !== null && !Array.isArray(valeur)
+}
+
+function fichierDesCumuls(): string {
+  return cheminDonnees('cumuls-seances.json')
+}
+
+/** Enregistre ce que le tour a consommé, à partir du cumul annoncé pour la session. */
+function compterLeTour(demande: DemandeTour, sessionId: string, total: Cumul): number {
+  const cumuls = lireJson<Record<string, Cumul>>(fichierDesCumuls(), {})
+  const part = partDuTour(total, cumuls[sessionId] ?? null, demande.sessionClaudeId !== null)
+  ecrireJson(fichierDesCumuls(), { ...cumuls, [sessionId]: total })
+  enregistrerTour({
+    date: new Date().toISOString(),
+    agentId: demande.agent.id,
+    projetId: demande.projet.id,
+    filId: demande.filId,
+    coutUsd: part.coutUsd,
+    modeles: Object.entries(part.modeles).map(([modele, consommation]) => ({
+      modele,
+      ...consommation
+    }))
+  })
+  return part.coutUsd
+}
+
+/** L'action sensible part en demande d'accord même si un réglage du poste l'autorisait
+ *  d'avance : un hook passe avant les règles d'autorisation. */
+function garderLesActionsSensibles(suivi: SuiviTour): HookCallback {
+  return async (entree) => {
+    if (entree.hook_event_name !== 'PreToolUse' || !estObjet(entree.tool_input)) return {}
+    const sensible = motifSensible(
+      { outil: entree.tool_name, entree: entree.tool_input },
+      suivi.interfaceAutorisee
+    )
+    if (!sensible) return {}
+    return {
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'ask',
+        permissionDecisionReason: sensible.resume
+      }
+    }
+  }
+}
+
+/** Décide de chaque appel d'outil que Claude Code soumet à accord. */
+function arbitrer(demande: DemandeTour, suivi: SuiviTour): CanUseTool {
+  const contexte: ContexteAccord = {
+    agentId: demande.agent.id,
+    projetId: demande.projet.id,
+    filId: demande.filId,
+    missionId: demande.missionId
+  }
+  return async (outil, entree, options) => {
+    const autoriser = { behavior: 'allow', updatedInput: entree } as const
+    const sensible = motifSensible({ outil, entree }, suivi.interfaceAutorisee)
+    // Sans motif sensible, une raison donnée par Claude Code signale qu'un garde-fou du
+    // poste a lui-même soumis l'action à accord : elle ne part jamais d'office.
+    const regleDuPoste: ObjetAccord | null = options.decisionReason
+      ? {
+          motif: 'regle_du_poste',
+          resume: options.decisionReason,
+          detail: detaillerAction(entree)
+        }
+      : null
+    const objet: ObjetAccord | null =
+      sensible ??
+      regleDuPoste ??
+      (lireReglages().modeAccord === 'demander'
+        ? {
+            motif: 'regle_du_poste',
+            resume: resumerAction(outil, entree, demande.projet.chemin),
+            detail: detaillerAction(entree)
+          }
+        : null)
+    if (!objet) return autoriser
+
+    const reponse = await demanderAccord(contexte, objet, options.signal)
+    if (reponse === 'refuser') {
+      suivi.refuses.add(options.toolUseID)
+      return {
+        behavior: 'deny',
+        message: `L'utilisateur a refusé cette action (${objet.resume}). Ne la tente par aucun autre moyen : continue sans elle, ou dis ce qui reste bloqué.`
+      }
+    }
+    if (reponse === 'autoriser_pour_le_tour') suivi.interfaceAutorisee = true
+    return autoriser
+  }
+}
+
+const refuserTout: CanUseTool = async () => ({
+  behavior: 'deny',
+  message: "Cet outil n'est pas disponible dans une discussion : réponds avec ce que tu sais."
+})
+
+function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortController): Options {
+  const consignes = composerConsignes(
+    demande.agent,
+    demande.equipe,
+    demande.profil,
+    demande.consignesDuTour
+  )
+  const communes: Options = {
+    cwd: demande.projet.chemin,
+    model: demande.agent.modele,
+    includePartialMessages: true,
+    abortController: arret,
+    // Seuls les outils de l'application : les connecteurs du compte n'ont rien à faire ici.
+    strictMcpConfig: true,
+    mcpServers: demande.outils,
+    allowedTools: Object.keys(demande.outils).map((serveur) => `mcp__${serveur}__*`),
+    // L'agent pose ses questions dans sa réponse : le fil est la seule fenêtre de dialogue.
+    disallowedTools: ['AskUserQuestion'],
+    ...(demande.sessionClaudeId ? { resume: demande.sessionClaudeId } : {})
+  }
+  const consignesClaudeCode = {
+    type: 'preset',
+    preset: 'claude_code',
+    append: consignes
+  } as const
+
+  switch (demande.profil) {
+    case 'travail':
+      return {
+        ...communes,
+        settingSources: REGLAGES_DU_POSTE,
+        systemPrompt: consignesClaudeCode,
+        permissionMode: 'default',
+        hooks: { PreToolUse: [{ hooks: [garderLesActionsSensibles(suivi)] }] },
+        canUseTool: arbitrer(demande, suivi)
+      }
+    case 'discussion':
+      return {
+        ...communes,
+        settingSources: REGLAGES_DU_POSTE,
+        systemPrompt: consignesClaudeCode,
+        tools: OUTILS_DE_LECTURE,
+        canUseTool: refuserTout
+      }
+    case 'moderation':
+      return {
+        ...communes,
+        settingSources: [],
+        systemPrompt: consignes,
+        tools: [],
+        maxTurns: ETAPES_MAX_MODERATION,
+        canUseTool: refuserTout
+      }
+  }
+}
+
+function noterAction(
+  demande: DemandeTour,
+  suivi: SuiviTour,
+  id: string,
+  changement: Pick<Action, 'etat'> & Partial<Action>
+): void {
+  const connue = suivi.actions.get(id)
+  if (!connue && !changement.outil) return
+  const action: Action = { id, outil: '', resume: '', ...connue, ...changement }
+  suivi.actions.set(id, action)
+  demande.surAction(action)
+}
+
+function suivreLeMessage(
+  message: SDKMessage,
+  demande: DemandeTour,
+  suivi: SuiviTour,
+  occupation: OccupationEnCours
+): void {
+  if (message.type === 'system' && message.subtype === 'init') {
+    suivi.sessionClaudeId = message.session_id
+    return
+  }
+  if (message.type === 'rate_limit_event') {
+    noterQuota(message.rate_limit_info)
+    return
+  }
+  // Le texte affiché est celui de l'agent lui-même, pas celui d'un sous-agent qu'il lance.
+  if (message.type === 'stream_event' && message.parent_tool_use_id === null) {
+    const evenement = message.event
+    const debutDeTexte =
+      evenement.type === 'content_block_start' && evenement.content_block.type === 'text'
+    const ajout =
+      debutDeTexte && suivi.texte !== '' && !suivi.texte.endsWith(SEPARATEUR_DE_BLOCS)
+        ? SEPARATEUR_DE_BLOCS
+        : evenement.type === 'content_block_delta' && evenement.delta.type === 'text_delta'
+          ? evenement.delta.text
+          : ''
+    if (ajout === '') return
+    suivi.texte += ajout
+    demande.surTexte(ajout)
+    return
+  }
+  if (message.type === 'assistant') {
+    if (message.error) suivi.erreurClaude = message.error
+    for (const bloc of message.message.content) {
+      if (bloc.type !== 'tool_use' || !estObjet(bloc.input)) continue
+      const resume = resumerAction(bloc.name, bloc.input, demande.projet.chemin)
+      noterAction(demande, suivi, bloc.id, { outil: bloc.name, resume, etat: 'en_cours' })
+      occupation.preciser(resume)
+    }
+    return
+  }
+  if (message.type === 'user' && Array.isArray(message.message.content)) {
+    for (const bloc of message.message.content) {
+      if (bloc.type !== 'tool_result') continue
+      const etat: EtatAction = suivi.refuses.has(bloc.tool_use_id)
+        ? 'refusee'
+        : bloc.is_error
+          ? 'en_erreur'
+          : 'faite'
+      noterAction(demande, suivi, bloc.tool_use_id, { etat })
+    }
+  }
+}
+
+function totalAnnonce(message: Extract<SDKMessage, { type: 'result' }>): Cumul {
+  return {
+    coutUsd: message.total_cost_usd,
+    modeles: Object.fromEntries(
+      Object.entries(message.modelUsage).map(([modele, usage]) => [
+        modele,
+        {
+          jetons:
+            usage.inputTokens +
+            usage.outputTokens +
+            usage.cacheReadInputTokens +
+            usage.cacheCreationInputTokens,
+          coutUsd: usage.costUSD
+        }
+      ])
+    )
+  }
+}
+
+function phraseDErreur(message: Extract<SDKMessage, { type: 'result' }>, suivi: SuiviTour): string {
+  const connue = suivi.erreurClaude ? PHRASES_ERREUR[suivi.erreurClaude] : undefined
+  if (connue) return connue
+  if (message.subtype === 'error_max_turns')
+    return "L'agent a atteint le nombre maximal d'étapes sans conclure."
+  if (message.subtype !== 'success' && message.errors.length > 0)
+    return `Le tour s'est arrêté sur une erreur : ${message.errors[0]}`
+  return "Le tour s'est arrêté sur une erreur de Claude Code."
+}
+
+/** Pose une question à un agent et suit sa réponse jusqu'au bout.
+ *  Un tour qui échoue ou qu'on interrompt est un résultat, pas une exception. */
+export async function executerTour(demande: DemandeTour): Promise<ResultatTour> {
+  const suivi: SuiviTour = {
+    interfaceAutorisee: demande.interfaceAutorisee,
+    texte: '',
+    sessionClaudeId: demande.sessionClaudeId,
+    actions: new Map(),
+    refuses: new Set(),
+    erreurClaude: null
+  }
+  const arret = new AbortController()
+  const arreter = (): void => arret.abort()
+  if (demande.signal.aborted) arreter()
+  demande.signal.addEventListener('abort', arreter, { once: true })
+
+  const occupation = occuper(
+    demande.agent.id,
+    demande.profil === 'travail' ? 'travaille' : 'en_reunion',
+    demande.filId
+  )
+  const rendre = (resultat: Pick<ResultatTour, 'etat' | 'erreur' | 'coutUsd'>): ResultatTour => ({
+    ...resultat,
+    texte: suivi.texte,
+    sessionClaudeId: suivi.sessionClaudeId
+  })
+
+  try {
+    const reponse = query({
+      prompt: demande.texte,
+      options: optionsDuTour(demande, suivi, arret)
+    })
+    for await (const message of reponse) {
+      if (message.type !== 'result') {
+        suivreLeMessage(message, demande, suivi, occupation)
+        continue
+      }
+      suivi.sessionClaudeId = message.session_id
+      const coutUsd = compterLeTour(demande, message.session_id, totalAnnonce(message))
+      if (demande.signal.aborted) return rendre({ etat: 'interrompu', erreur: null, coutUsd })
+      if (message.subtype === 'success' && !message.is_error) {
+        if (suivi.texte === '') suivi.texte = message.result
+        return rendre({ etat: 'termine', erreur: null, coutUsd })
+      }
+      return rendre({ etat: 'erreur', erreur: phraseDErreur(message, suivi), coutUsd })
+    }
+    return rendre({
+      etat: 'erreur',
+      erreur: "Claude Code s'est arrêté sans donner de réponse.",
+      coutUsd: 0
+    })
+  } catch (erreur) {
+    // Repli réel : l'échec de la séance devient un message lisible dans le fil. Une
+    // interruption demandée sort aussi par ici, le SDK la signale par une exception.
+    if (demande.signal.aborted) return rendre({ etat: 'interrompu', erreur: null, coutUsd: 0 })
+    console.error('Séance en échec', erreur)
+    const detail = erreur instanceof Error ? erreur.message : String(erreur)
+    return rendre({
+      etat: 'erreur',
+      erreur: `Claude Code n'a pas pu mener ce tour : ${detail}`,
+      coutUsd: 0
+    })
+  } finally {
+    demande.signal.removeEventListener('abort', arreter)
+    occupation.liberer()
+  }
+}

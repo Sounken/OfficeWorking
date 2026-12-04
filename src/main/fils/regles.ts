@@ -1,0 +1,50 @@
+import type { Agent } from '@shared/contrat'
+import { erreurBudgetTours } from '../reglages/bornes'
+
+export const TITRE_NOUVEAU_FIL = 'Nouveau fil'
+
+const LONGUEUR_TITRE = 60
+/** En deçà, couper au dernier mot laisserait un titre trop court : on coupe dans le mot. */
+const LONGUEUR_MIN_COUPE_AU_MOT = 30
+
+/** Titre d'un fil tiré d'un texte : son début sur une ligne, coupé à un mot, 60 caractères au plus. */
+export function titreDepuisTexte(texte: string): string {
+  const surUneLigne = texte.replace(/\s+/g, ' ').trim()
+  if (surUneLigne.length <= LONGUEUR_TITRE) return surUneLigne
+  const debut = surUneLigne.slice(0, LONGUEUR_TITRE - 1)
+  const dernierEspace = debut.lastIndexOf(' ')
+  const coupe = dernierEspace >= LONGUEUR_MIN_COUPE_AU_MOT ? debut.slice(0, dernierEspace) : debut
+  return `${coupe.trimEnd()}…`
+}
+
+export type SalonValide =
+  { valide: true; titre: string; participants: string[] } | { valide: false; erreur: string }
+
+/** Vérifie la création d'un salon. Le chef d'équipe est retiré des invités : il modère d'office. */
+export function validerSalon(
+  titre: string,
+  participants: string[],
+  budgetTours: number,
+  equipe: Agent[]
+): SalonValide {
+  const titrePropre = titre.trim()
+  if (titrePropre === '') return { valide: false, erreur: 'Le salon doit avoir un titre.' }
+
+  const inconnu = participants.find((id) => !equipe.some((agent) => agent.id === id))
+  if (inconnu !== undefined) {
+    return { valide: false, erreur: `L'agent « ${inconnu} » n'existe pas dans l'équipe.` }
+  }
+  const invites = [...new Set(participants)].filter(
+    (id) => !equipe.some((agent) => agent.id === id && agent.estChef)
+  )
+  if (invites.length < 2) {
+    return {
+      valide: false,
+      erreur: "Un salon réunit au moins deux agents, en plus du chef d'équipe."
+    }
+  }
+
+  const erreurBudget = erreurBudgetTours(budgetTours)
+  if (erreurBudget) return { valide: false, erreur: erreurBudget }
+  return { valide: true, titre: titrePropre, participants: invites }
+}

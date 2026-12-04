@@ -133,6 +133,8 @@ export interface Mission {
   projetId: string
   /** Fil d'où la mission est partie : le compte rendu y revient. */
   filOrigineId: string
+  /** Fil où l'agent mène la mission : on y suit son travail et on peut lui répondre. */
+  filId: string
   /** Faux : toute écriture dans un fichier d'interface demandera l'accord de l'utilisateur. */
   toucheInterface: boolean
   etat: EtatMission
@@ -252,6 +254,8 @@ export interface EtatMachine {
 export type ModeAccord = 'tout_sauf_sensible' | 'demander'
 
 export interface Reglages {
+  /** Nom affiché de l'utilisateur, sous son personnage dans le bureau. */
+  nomUtilisateur: string
   modeAccord: ModeAccord
   /** Nombre de prises de parole proposé à la création d'un salon. */
   budgetToursParDefaut: number

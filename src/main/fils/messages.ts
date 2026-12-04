@@ -1,0 +1,112 @@
+import { randomUUID } from 'crypto'
+import { rmSync } from 'fs'
+import type { Action, Auteur, EtatMessage, Message } from '@shared/contrat'
+import { diffuser } from '../noyau/diffusion'
+import { ajouterLigne, cheminDonnees, lireLignes } from '../noyau/stockage'
+
+// Un fil garde ses messages terminés dans un journal (un message par ligne). Un message d'agent
+// en cours de rédaction reste en mémoire : il change à chaque morceau de texte, et il n'est
+// écrit qu'une fois, terminé.
+
+const enRedaction = new Map<string, Message>()
+
+function journalDuFil(filId: string): string {
+  return cheminDonnees('fils', `${filId}.jsonl`)
+}
+
+function nouveauMessage(filId: string, auteur: Auteur, texte: string, etat: EtatMessage): Message {
+  return {
+    id: randomUUID(),
+    filId,
+    auteur,
+    texte,
+    actions: [],
+    etat,
+    date: new Date().toISOString(),
+    coutUsd: null
+  }
+}
+
+/** Message complet d'un coup : celui de l'utilisateur, ou une information de l'application. */
+export function publierMessage(filId: string, auteur: Auteur, texte: string): Message {
+  const message = nouveauMessage(filId, auteur, texte, 'termine')
+  ajouterLigne(journalDuFil(filId), message)
+  diffuser({ type: 'message_ajoute', message })
+  return message
+}
+
+/** Messages repris d'une conversation Claude Code, écrits sans être annoncés : le fil est neuf. */
+export function enregistrerMessagesRepris(
+  filId: string,
+  repris: { auteur: Auteur; texte: string }[],
+  date: string
+): void {
+  for (const { auteur, texte } of repris) {
+    ajouterLigne(journalDuFil(filId), { ...nouveauMessage(filId, auteur, texte, 'termine'), date })
+  }
+}
+
+export interface RedactionMessage {
+  readonly messageId: string
+  ajouterTexte(ajout: string): void
+  /** Ajoute l'action, ou la met à jour si une action de même `id` existe déjà. */
+  noterAction(action: Action): void
+  terminer(etat: Exclude<EtatMessage, 'en_cours'>, texte: string, coutUsd: number | null): void
+}
+
+/** Ouvre le message d'un agent qui répond ; il s'écrit au fil de la réponse. */
+export function ouvrirMessage(filId: string, auteur: Auteur): RedactionMessage {
+  const message = nouveauMessage(filId, auteur, '', 'en_cours')
+  enRedaction.set(message.id, message)
+  diffuser({ type: 'message_ajoute', message })
+
+  let termine = false
+  // Le fil a pu être supprimé pendant la réponse : ce qui arrive ensuite n'a plus où aller.
+  const filSupprime = (): boolean => enRedaction.get(message.id) !== message
+  const verifierOuvert = (): void => {
+    if (termine) throw new Error(`Le message ${message.id} est déjà terminé.`)
+  }
+
+  return {
+    messageId: message.id,
+
+    ajouterTexte(ajout) {
+      verifierOuvert()
+      if (filSupprime()) return
+      message.texte += ajout
+      diffuser({ type: 'message_texte', filId, messageId: message.id, ajout })
+    },
+
+    noterAction(action) {
+      verifierOuvert()
+      if (filSupprime()) return
+      const rang = message.actions.findIndex((existante) => existante.id === action.id)
+      if (rang === -1) message.actions.push({ ...action })
+      else message.actions[rang] = { ...action }
+      diffuser({ type: 'message_action', filId, messageId: message.id, action })
+    },
+
+    terminer(etat, texte, coutUsd) {
+      verifierOuvert()
+      termine = true
+      if (filSupprime()) return
+      enRedaction.delete(message.id)
+      Object.assign(message, { etat, texte, coutUsd })
+      ajouterLigne(journalDuFil(filId), message)
+      diffuser({ type: 'message_termine', filId, messageId: message.id, etat, texte, coutUsd })
+    }
+  }
+}
+
+/** Messages du fil dans l'ordre : les terminés, puis ceux en cours de rédaction. */
+export function messagesDuFil(filId: string): Message[] {
+  const enCours = [...enRedaction.values()].filter((message) => message.filId === filId)
+  return [...lireLignes<Message>(journalDuFil(filId)), ...structuredClone(enCours)]
+}
+
+export function supprimerMessagesDuFil(filId: string): void {
+  for (const [id, message] of enRedaction) {
+    if (message.filId === filId) enRedaction.delete(id)
+  }
+  rmSync(journalDuFil(filId), { force: true })
+}

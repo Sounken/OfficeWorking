@@ -27,6 +27,20 @@
 @theme inline {
   --font-sans: var(--police);
   --font-heading: var(--police);
+  --font-mono: var(--police-code);
+
+  /* Tailles du thème en utilitaires : text-libelle, text-petite, text-entete, text-titre,
+     text-code. Déclarées aussi dans lib/utils.ts pour que `cn` ne les prenne pas pour des
+     couleurs. */
+  --text-libelle: var(--taille-libelle);
+  --text-petite: var(--taille-petite);
+  --text-entete: var(--taille-entete-colonne);
+  --text-titre: var(--taille-titre);
+  --text-code: var(--taille-code);
+
+  --shadow-calque: var(--ombre-calque);
+  --color-voile: var(--voile);
+  --color-fond-survol-page: var(--fond-survol-page);
 
   /* ---------- Jetons de la clinique, en utilitaires ----------
      bg-fond-page, text-texte-doux, bg-succes-fond, text-danger-texte… */

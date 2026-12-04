@@ -1,0 +1,36 @@
+import type { ModeAccord, Reglages } from '@shared/contrat'
+
+export const BUDGET_TOURS_MIN = 2
+export const BUDGET_TOURS_MAX = 30
+export const PLAFOND_LIGNES_MIN = 10
+export const PLAFOND_LIGNES_MAX = 5000
+const LONGUEUR_NOM_MAX = 30
+
+const MODES_ACCORD: readonly ModeAccord[] = ['tout_sauf_sensible', 'demander']
+
+function estEntierEntre(valeur: number, min: number, max: number): boolean {
+  return Number.isInteger(valeur) && valeur >= min && valeur <= max
+}
+
+/** Partagé par les réglages et la création d'un salon : les deux bornent le même nombre. */
+export function erreurBudgetTours(budgetTours: number): string | null {
+  return estEntierEntre(budgetTours, BUDGET_TOURS_MIN, BUDGET_TOURS_MAX)
+    ? null
+    : `Le nombre de prises de parole d'un salon doit être un entier entre ${BUDGET_TOURS_MIN} et ${BUDGET_TOURS_MAX}.`
+}
+
+export function erreurReglages(reglages: Reglages): string | null {
+  const nom = reglages.nomUtilisateur.trim()
+  if (nom === '' || nom.length > LONGUEUR_NOM_MAX) {
+    return `Le nom affiché doit compter entre 1 et ${LONGUEUR_NOM_MAX} caractères.`
+  }
+  if (!MODES_ACCORD.includes(reglages.modeAccord)) {
+    return `Le mode d'accord « ${String(reglages.modeAccord)} » n'existe pas.`
+  }
+  const erreurBudget = erreurBudgetTours(reglages.budgetToursParDefaut)
+  if (erreurBudget) return erreurBudget
+  if (!estEntierEntre(reglages.plafondLignesLecture, PLAFOND_LIGNES_MIN, PLAFOND_LIGNES_MAX)) {
+    return `Le plafond de lignes d'une lecture de base doit être un entier entre ${PLAFOND_LIGNES_MIN} et ${PLAFOND_LIGNES_MAX}.`
+  }
+  return null
+}

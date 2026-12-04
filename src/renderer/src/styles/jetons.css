@@ -23,6 +23,9 @@
   --bordure-forte: #d3d8cf; /* survol d'un contrôle en contour */
   --bordure-ligne: #f0f2ee; /* entre deux lignes de tableau : plus discret que la bordure de carte */
   --fond-survol: #fafbf9;
+  /* Survol d'un élément posé sur le fond de page (colonne de navigation) : plus foncé que
+     le fond, il ne peut pas l'être davantage sans faire tomber le texte doux sous 4,5:1. */
+  --fond-survol-page: #f0f2ee;
 
   /* Trois gris de texte pour hiérarchiser sans couleur : la valeur en noir, le libellé en
      gris, l'en-tête de colonne et l'indication de saisie plus pâles encore.
@@ -93,6 +96,9 @@
   --taille-petite: 12.5px;
   --taille-entete-colonne: 11px;
   --taille-titre: 22px;
+  /* Code, chemins et commandes : Cascadia est livrée avec Windows 11, Consolas avant elle. */
+  --police-code: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+  --taille-code: 12.5px;
   /* Grande valeur d'un indicateur : semi-grasse, ni fine (illisible de loin) ni grasse
      (criarde à côté du reste). */
   --taille-valeur: 30px;
@@ -191,6 +197,17 @@
   animation: fondu var(--duree-fondu) ease both;
 }
 
+/* Activité en cours (un agent qui travaille) : un point qui respire, lent, pour se voir du
+   coin de l'œil sans attirer le regard. */
+@keyframes respiration {
+  50% {
+    opacity: 0.3;
+  }
+}
+.respiration {
+  animation: respiration 1.8s ease-in-out infinite;
+}
+
 /* Mouvement réduit : on garde le fondu, qui dit qu'un élément arrive, et on retire tout
    déplacement. Les éléments d'une cascade apparaissent ensemble, puisque l'écart entre
    eux n'existait que pour le mouvement. Les images clés redéfinies ici remplacent les
@@ -214,5 +231,9 @@
   .cascade-page,
   .cascade-champs > * {
     animation-delay: 0ms;
+  }
+  /* L'état reste dit par le libellé qui accompagne le point. */
+  .respiration {
+    animation: none;
   }
 }

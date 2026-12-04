@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import type { Agent } from '@shared/contrat'
+import { titreDepuisTexte, validerSalon } from './regles'
+
+describe('titre d’un fil', () => {
+  it('garde un texte court tel quel, sur une ligne', () => {
+    expect(titreDepuisTexte('  Corrige le\nbouton   Enregistrer ')).toBe(
+      'Corrige le bouton Enregistrer'
+    )
+  })
+
+  it('coupe un texte long au dernier mot, 60 caractères au plus', () => {
+    const titre = titreDepuisTexte(
+      'Peux-tu regarder pourquoi la liste des patients ne se met plus à jour après un import ?'
+    )
+    expect(titre).toBe('Peux-tu regarder pourquoi la liste des patients ne se met…')
+    expect(titre.length).toBeLessThanOrEqual(60)
+  })
+
+  it('coupe dans le mot quand le premier mot est trop long pour couper avant', () => {
+    const titre = titreDepuisTexte(`Voir ${'x'.repeat(100)}`)
+    expect(titre).toHaveLength(60)
+    expect(titre.endsWith('…')).toBe(true)
+  })
+})
+
+function agent(id: string, estChef = false): Agent {
+  return {
+    id,
+    nom: id,
+    role: 'Rôle',
+    description: 'Description.',
+    consignes: '',
+    modele: 'opus',
+    teinte: 'vert',
+    estChef
+  }
+}
+
+describe('création d’un salon', () => {
+  const equipe = [agent('claude', true), agent('hugo'), agent('lea'), agent('tom')]
+
+  it('retire le chef et les doublons des invités', () => {
+    expect(validerSalon(' Revue ', ['claude', 'hugo', 'lea', 'hugo'], 8, equipe)).toEqual({
+      valide: true,
+      titre: 'Revue',
+      participants: ['hugo', 'lea']
+    })
+  })
+
+  it('demande deux invités en plus du chef', () => {
+    expect(validerSalon('Revue', ['claude', 'hugo'], 8, equipe)).toMatchObject({ valide: false })
+  })
+
+  it('refuse un agent inconnu, un titre vide et un budget hors bornes', () => {
+    expect(validerSalon('Revue', ['hugo', 'paul'], 8, equipe)).toEqual({
+      valide: false,
+      erreur: "L'agent « paul » n'existe pas dans l'équipe."
+    })
+    expect(validerSalon('  ', ['hugo', 'lea'], 8, equipe)).toMatchObject({ valide: false })
+    expect(validerSalon('Revue', ['hugo', 'lea'], 31, equipe)).toMatchObject({ valide: false })
+    expect(validerSalon('Revue', ['hugo', 'lea'], 2.5, equipe)).toMatchObject({ valide: false })
+  })
+})

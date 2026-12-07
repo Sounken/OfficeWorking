@@ -664,13 +664,13 @@ function ilot(c: Crayon, alea: () => number, claviers: readonly number[]): void 
 }
 
 function bureaux(atlas: Atlas): void {
-  for (let rang = 0; rang < 3; rang++) {
+  for (let rang = 0; rang < 4; rang++) {
     const alea = hasard(400 + rang)
     ajouter(atlas, `bureau:ilot:${rang}`, 2 * BUREAU_PX, 32, (c) => ilot(c, alea, [0, 1]))
   }
   const aleaCompta = hasard(410)
   ajouter(atlas, 'bureau:ilot:compta', 2 * BUREAU_PX, 32, (c) => ilot(c, aleaCompta, [0]))
-  for (let rang = 0; rang < 2; rang++) {
+  for (let rang = 0; rang < 4; rang++) {
     const alea = hasard(420 + rang)
     ajouter(atlas, `bureau:seul:${rang}`, BUREAU_PX, 32, (c) => {
       plateau(c, BUREAU_PX, [2, BUREAU_PX - 4])
@@ -822,15 +822,6 @@ export function appareilsCuisine(c: Crayon): void {
   c.r(5, 11, 3, 3, '#f29e38')
   c.r(8, 11, 3, 3, '#d9473c')
   c.r(10, 12, 3, 2, '#8cc04a')
-}
-
-/** Revues, tablette et tasse sur la table basse. */
-export function accessoiresTableBasse(c: Crayon): void {
-  c.boite(9, 3, 8, 5, '#e8e1d4', '#8b8178')
-  c.r(10, 5, 5, 1, '#d0453c')
-  c.boite(13, 4, 8, 4, '#9fd3e8', '#5d7f92')
-  c.boite(30, 3, 5, 5, '#f4efe6', CONTOUR)
-  c.r(31, 4, 3, 1, '#6b3e22')
 }
 
 /** Petit vase fleuri au milieu de la table bistrot. */
@@ -1131,6 +1122,50 @@ function store(atlas: Atlas): void {
   })
 }
 
+/** Ce qui fait communiquer le bureau avec le reste de l'immeuble : l'ascenseur du couloir
+ *  d'entrée, la cage d'escalier, les toilettes. */
+function circulations(atlas: Atlas): void {
+  ajouter(atlas, 'ascenseur', 32, 26, (c) => {
+    c.boite(2, 0, 28, 26, '#c9ccd1', CONTOUR)
+    c.r(4, 4, 12, 22, '#a7adb5')
+    c.r(16, 4, 12, 22, '#9aa1a9')
+    c.r(15, 4, 1, 22, '#5d6168')
+    c.r(5, 5, 1, 20, '#c4c9cf')
+    c.r(17, 5, 1, 20, '#b5bbc2')
+    // Voyant d'étage au-dessus des portes, bouton d'appel à droite.
+    c.r(11, 1, 10, 2, '#2b2530')
+    c.p(14, 1, '#f2a33a')
+    c.p(17, 1, '#f2a33a')
+    c.boite(30, 11, 2, 5, '#8d959d', CONTOUR)
+    c.p(30, 13, '#f2c14e')
+  })
+
+  // Deux volées de marches qui montent vers le mur du fond, de part et d'autre d'un jour central.
+  const MARCHES = 10
+  const HAUTEUR_MARCHE = 8
+  ajouter(atlas, 'escalier', 96, MARCHES * HAUTEUR_MARCHE, (c) => {
+    c.r(0, 0, 96, MARCHES * HAUTEUR_MARCHE, CONTOUR)
+    for (let i = 0; i < MARCHES; i++) {
+      const y = i * HAUTEUR_MARCHE
+      const giron = melanger('#efe4cc', '#b9ab94', i / MARCHES)
+      for (const x of [2, 52]) {
+        c.r(x, y + 1, 42, HAUTEUR_MARCHE - 3, giron)
+        c.r(x, y + HAUTEUR_MARCHE - 2, 42, 1, assombrir(giron, 0.25))
+      }
+    }
+    c.r(45, 0, 6, MARCHES * HAUTEUR_MARCHE, DESSUS_MUR)
+    for (const x of [1, 44, 51, 94]) c.r(x, 0, 1, MARCHES * HAUTEUR_MARCHE, '#6b4a33')
+  })
+
+  ajouter(atlas, 'wc', 16, 16, (c) => {
+    c.boite(2, 0, 12, 6, '#f4f6f8', CONTOUR)
+    c.r(3, 1, 10, 1, '#ffffff')
+    c.boite(3, 5, 10, 11, '#f4f6f8', CONTOUR)
+    c.r(5, 7, 6, 7, '#cfd8de')
+    c.r(6, 8, 4, 5, '#9fd3e8')
+  })
+}
+
 function bulles(atlas: Atlas): void {
   ajouter(atlas, 'bulle:attente', 11, 15, (c) => {
     c.modele(
@@ -1219,5 +1254,6 @@ export function genererDecor(atlas: Atlas): void {
   bibliothequesEtRangements(atlas)
   comptoirAccueil(atlas)
   store(atlas)
+  circulations(atlas)
   bulles(atlas)
 }

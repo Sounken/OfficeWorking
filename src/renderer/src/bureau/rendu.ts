@@ -4,6 +4,7 @@ import type { ActiviteAgent } from '@shared/contrat'
 import {
   COLONNE_ANNEXE,
   COLONNE_CUISINE,
+  COLONNE_PAUSE,
   HAUTEUR,
   LARGEUR,
   LIGNE_CLOISON,
@@ -61,10 +62,10 @@ const SOLS_DESSINES: Partial<Record<Sol, string>> = {
   porte: 'moquette'
 }
 
-/** Teinte d'un pan de mur : la cuisine et la salle de pause ont la leur. */
+/** Teinte d'un pan de mur : la cuisine, les toilettes et la salle de pause ont la leur. */
 function zoneDuMur(x: number, y: number): string {
-  const salleDePause = x >= COLONNE_CUISINE && y < LIGNE_CLOISON
-  const cuisine = x >= COLONNE_CUISINE && x < COLONNE_ANNEXE
+  const salleDePause = x >= COLONNE_PAUSE && y < LIGNE_CLOISON
+  const cuisine = x >= COLONNE_CUISINE && x < COLONNE_ANNEXE && y >= LIGNE_CLOISON
   return salleDePause || cuisine ? 'cuisine' : 'bureau'
 }
 
@@ -80,6 +81,7 @@ export function dessinerFond(atlas: Atlas): HTMLCanvasElement {
   for (let y = 0; y < HAUTEUR; y++) {
     for (let x = 0; x < LARGEUR; x++) {
       const sol = solEn(x, y)
+      if (sol === 'vide') continue
       const px = x * TUILE
       const py = y * TUILE
       const nomSol = SOLS_DESSINES[sol]

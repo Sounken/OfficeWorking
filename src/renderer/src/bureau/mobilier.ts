@@ -6,7 +6,6 @@
 import urlPlanche from './planches/roguelikeIndoor_transparent.png'
 import {
   accessoiresReunion,
-  accessoiresTableBasse,
   ajouter,
   appareilsCuisine,
   creerToile,
@@ -40,12 +39,6 @@ const TUILES = {
   tableOvale: [
     [3, 0],
     [4, 0]
-  ],
-  /** Table droite de trois tuiles : extrémité gauche, milieu, extrémité droite. */
-  tableDroite: [
-    [0, 0],
-    [1, 0],
-    [2, 0]
   ],
   /** Plan de travail de la cuisine, de gauche à droite : bout, tiroirs, bouteilles, évier, bout. */
   planDeTravail: [
@@ -91,10 +84,6 @@ function ajouterMobilier(atlas: Atlas, planche: HTMLImageElement): void {
   ajouter(atlas, 'table-bistrot', 32, 16, (c) => {
     c.ctx.drawImage(rangee(planche, TUILES.tableOvale), 0, 0)
     vaseBistrot(c)
-  })
-  ajouter(atlas, 'table-basse', 48, 16, (c) => {
-    c.ctx.drawImage(rangee(planche, TUILES.tableDroite), 0, 0)
-    accessoiresTableBasse(c)
   })
   ajouter(atlas, 'cuisine', 80, 30, (c) => {
     c.ctx.drawImage(rangee(planche, TUILES.planDeTravail), 0, 30 - COTE)

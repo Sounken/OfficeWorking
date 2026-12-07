@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Lits du service — Chirurgie orthopédique</title>
+<style>
+/* Jetons recopiés de jetons.css (seulement ceux que la page emploie). */
+:root {
+  color-scheme: light;
+
+  --fond-page: #f5f6f4;
+  --surface: #ffffff;
+  --bordure: #e3e6e0;
+  --bordure-forte: #d3d8cf;
+  --bordure-ligne: #f0f2ee;
+  --fond-survol: #fafbf9;
+  --fond-survol-page: #f0f2ee;
+
+  --texte: #1c1f1a;
+  --texte-doux: #6b7066;
+  --texte-pale: #73786e;
+
+  --vert: #2f8635;
+  --vert-fonce: #297a2f;
+  --vert-voile: #eef6e4;
+  --sur-vert: #ffffff;
+
+  --succes-fond: #eef6e4;
+  --succes-point: #72ae2d;
+  --succes-texte: #2f6b22;
+  --information-fond: #e8f1fa;
+  --information-point: #5b9bd5;
+  --information-texte: #2c5f8f;
+  --attention-fond: #fbf2e2;
+  --attention-point: #e0a43b;
+  --attention-texte: #8a5a12;
+  --danger-fond: #fbeaea;
+  --danger-point: #d9706b;
+  --danger-texte: #8e3b37;
+
+  --rayon: 12px;
+  --rayon-petit: 8px;
+  --ombre-calque: 0 24px 60px -24px color-mix(in srgb, var(--texte) 35%, transparent);
+  --voile: color-mix(in srgb, var(--texte) 28%, transparent);
+  --anneau-saisie: 0 0 0 3px color-mix(in srgb, var(--vert) 14%, transparent);
+
+  --police: 'Inter Variable', 'Inter', system-ui, 'Segoe UI', sans-serif;
+  --taille-texte: 14px;
+  --interligne: 1.5;
+  --taille-libelle: 13px;
+  --taille-petite: 12.5px;
+  --taille-entete-colonne: 11px;
+  --taille-titre: 22px;
+  --taille-valeur: 30px;
+  --graisse-valeur: 600;
+  --graisse-titre: 600;
+  --graisse-moyenne: 500;
+
+  --courbe-sortie: cubic-bezier(0.23, 1, 0.32, 1);
+  --duree-pression: 120ms;
+  --duree-etat: 200ms;
+  --duree-fondu: 180ms;
+  --duree-modale: 220ms;
+  --duree-cascade-page: 320ms;
+  --ecart-cascade-page: 70ms;
+  --glissee-page: 8px;
+  --duree-cascade-champs: 260ms;
+  --ecart-cascade-champs: 45ms;
+  --glissee-champs: 6px;
+  --delai-cascade-champs: 60ms;
+}
+
+/* ---------- Animations (jetons.css) ---------- */
+@keyframes cascade-page { from { opacity: 0; translate: 0 var(--glissee-page); } }
+.cascade-page {
+  animation: cascade-page var(--duree-cascade-page) var(--courbe-sortie) backwards;
+  animation-delay: calc(var(--rang, 0) * var(--ecart-cascade-page));
+}
+@keyframes cascade-champ { from { opacity: 0; translate: 0 var(--glissee-champs); } }
+.cascade-champs > * {
+  animation: cascade-champ var(--duree-cascade-champs) var(--courbe-sortie) backwards;
+  animation-delay: calc(var(--delai-cascade-champs) + var(--rang-champ, 0) * var(--ecart-cascade-champs));
+}
+.cascade-champs > :nth-child(2) { --rang-champ: 1; }
+.cascade-champs > :nth-child(3) { --rang-champ: 2; }
+.cascade-champs > :nth-child(4) { --rang-champ: 3; }
+@keyframes ouverture-modale { from { opacity: 0; scale: 0.96; translate: 0 4px; } }
+.ouverture-modale { animation: ouverture-modale var(--duree-modale) var(--courbe-sortie) both; }
+@keyframes fondu { from { opacity: 0; } }
+.fondu { animation: fondu var(--duree-fondu) ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes cascade-page { from { opacity: 0; } }
+  @keyframes cascade-champ { from { opacity: 0; } }
+  @keyframes ouverture-modale { from { opacity: 0; } }
+  .cascade-page, .cascade-champs > * { animation-delay: 0ms; }
+  .bouton:active { scale: none; }
+}
+
+/* ---------- Socle ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--fond-page);
+  color: var(--texte);
+  font: var(--taille-texte) / var(--interligne) var(--police);
+}
+h1, h2, p { margin: 0; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* L'essentiel tient dans la fenêtre : la liste défile dans son propre bloc. */
+.page {
+  height: 100dvh;
+  min-height: 640px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.carte { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); }
+
+/* ---------- En-tête ---------- */
+.entete { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.entete h1 { font-size: var(--taille-titre); font-weight: var(--graisse-titre); line-height: 1.2; }
+.sous-titre { color: var(--texte-doux); font-size: var(--taille-libelle); }
+.confirmation:empty { display: none; }
+.confirmation > span {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 12px; border-radius: var(--rayon-petit);
+  background: var(--succes-fond); color: var(--succes-texte);
+  font-size: var(--taille-libelle); font-weight: var(--graisse-moyenne);
+}
+
+/* ---------- Pastilles de statut ---------- */
+.statut-libre { --fond: var(--information-fond); --point: var(--information-point); --texte-statut: var(--information-texte); }
+.statut-occupe { --fond: var(--succes-fond); --point: var(--succes-point); --texte-statut: var(--succes-texte); }
+.statut-nettoyage { --fond: var(--attention-fond); --point: var(--attention-point); --texte-statut: var(--attention-texte); }
+.statut-bloque { --fond: var(--danger-fond); --point: var(--danger-point); --texte-statut: var(--danger-texte); }
+.pastille {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 10px 2px 8px; border-radius: var(--rayon-petit);
+  background: var(--fond); color: var(--texte-statut);
+  font-size: var(--taille-petite); font-weight: var(--graisse-moyenne); line-height: 20px;
+}
+.point { width: 8px; height: 8px; border-radius: 50%; background: var(--point); flex: none; }
+
+/* ---------- Compteurs ---------- */
+.compteurs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.compteur { padding: 16px 20px; display: grid; gap: 10px; justify-items: start; }
+.valeur {
+  font-size: var(--taille-valeur); font-weight: var(--graisse-valeur);
+  line-height: 1; font-variant-numeric: tabular-nums;
+}
+.unite { margin-left: 2px; color: var(--texte-doux); font-size: var(--taille-libelle); }
+
+/* ---------- Liste ---------- */
+.liste { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.barre {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--bordure);
+}
+.filtre { display: flex; flex-wrap: wrap; gap: 4px; }
+.filtre button {
+  height: 34px; padding: 0 12px;
+  border: 1px solid transparent; border-radius: var(--rayon-petit);
+  background: transparent; color: var(--texte-doux);
+  font: inherit; font-size: var(--taille-libelle); font-weight: var(--graisse-moyenne);
+  cursor: pointer;
+  transition: background-color var(--duree-etat) var(--courbe-sortie), color var(--duree-etat) var(--courbe-sortie);
+}
+.filtre button:hover { background: var(--fond-survol-page); color: var(--texte); }
+.filtre button[aria-pressed="true"] { background: var(--vert-voile); color: var(--vert-fonce); }
+
+.outils { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.nombre { color: var(--texte-doux); font-size: var(--taille-libelle); font-variant-numeric: tabular-nums; }
+.recherche { position: relative; }
+.recherche svg {
+  position: absolute; left: 11px; top: 50%; translate: 0 -50%;
+  width: 16px; height: 16px; fill: none; stroke: var(--texte-pale); stroke-width: 1.5;
+  stroke-linecap: round; pointer-events: none;
+}
+.recherche input { width: 260px; max-width: 100%; padding-left: 34px; }
+
+.defilement { flex: 1; min-height: 0; overflow: auto; }
+.defilement:focus-visible { outline: 2px solid var(--vert); outline-offset: -2px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; }
+thead th {
+  position: sticky; top: 0; z-index: 1;
+  padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--bordure);
+  color: var(--texte-pale); text-align: left; white-space: nowrap;
+  font-size: var(--taille-entete-colonne); font-weight: var(--graisse-moyenne);
+  letter-spacing: 0.05em; text-transform: uppercase;
+}
+tbody th, tbody td {
+  padding: 9px 16px; border-bottom: 1px solid var(--bordure-ligne);
+  text-align: left; font-weight: 400; vertical-align: middle;
+}
+tbody th { font-weight: var(--graisse-titre); font-variant-numeric: tabular-nums; }
+tbody tr:hover > * { background: var(--fond-survol); }
+tbody tr:focus-visible { outline: 2px solid var(--vert); outline-offset: -2px; }
+.doux { color: var(--texte-doux); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.action { text-align: right; }
+.aucun { padding: 56px 16px; text-align: center; color: var(--texte-doux); }
+.aucun strong { display: block; color: var(--texte); font-weight: var(--graisse-titre); margin-bottom: 2px; }
+
+/* ---------- Boutons et champs ---------- */
+.bouton {
+  height: 34px; padding: 0 14px;
+  border: 1px solid var(--bordure-forte); border-radius: var(--rayon-petit);
+  background: var(--surface); color: var(--texte);
+  font: inherit; font-size: var(--taille-libelle); font-weight: var(--graisse-moyenne);
+  cursor: pointer;
+  transition: background-color var(--duree-etat) var(--courbe-sortie), border-color var(--duree-etat) var(--courbe-sortie),
+              scale var(--duree-pression) var(--courbe-sortie);
+}
+.bouton:hover { background: var(--fond-survol); border-color: var(--texte-pale); }
+.bouton:active { scale: 0.97; }
+.bouton-vert { color: var(--vert); }
+.bouton-plein { background: var(--vert); border-color: var(--vert); color: var(--sur-vert); }
+.bouton-plein:hover { background: var(--vert-fonce); border-color: var(--vert-fonce); }
+.bouton:focus-visible, .filtre button:focus-visible { outline: 2px solid var(--vert); outline-offset: 2px; }
+
+input {
+  width: 100%; height: 38px; padding: 0 12px;
+  border: 1px solid var(--bordure-forte); border-radius: var(--rayon-petit);
+  background: var(--surface); color: var(--texte); font: inherit;
+  transition: border-color var(--duree-etat) var(--courbe-sortie), box-shadow var(--duree-etat) var(--courbe-sortie);
+}
+input:focus { outline: 2px solid transparent; border-color: var(--vert); box-shadow: var(--anneau-saisie); }
+input[aria-invalid="true"] { border-color: var(--danger-point); }
+input::placeholder { color: var(--texte-pale); }
+
+/* ---------- Modale ---------- */
+dialog {
+  width: min(440px, calc(100vw - 32px)); padding: 0;
+  border: 1px solid var(--bordure); border-radius: var(--rayon);
+  background: var(--surface); color: var(--texte); box-shadow: var(--ombre-calque);
+}
+dialog::backdrop { background: var(--voile); animation: fondu var(--duree-fondu) ease both; }
+dialog form { display: grid; gap: 16px; padding: 24px; }
+dialog h2 { font-size: 17px; font-weight: var(--graisse-titre); line-height: 1.3; }
+.champ label { display: block; margin-bottom: 6px; color: var(--texte-doux); font-size: var(--taille-libelle); font-weight: var(--graisse-moyenne); }
+.erreur { margin-top: 6px; color: var(--danger-texte); font-size: var(--taille-libelle); }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+@media (max-width: 720px) {
+  .page { padding: 16px; }
+  .compteurs { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="entete">
+    <div>
+      <h1>Lits du service</h1>
+      <p class="sous-titre" id="sous-titre"></p>
+    </div>
+    <p class="confirmation" id="confirmation" role="status"></p>
+  </header>
+
+  <main style="display: contents">
+    <section class="compteurs" id="compteurs" aria-labelledby="titre-compteurs">
+      <h2 class="sr-only" id="titre-compteurs">Lits par statut</h2>
+    </section>
+
+    <section class="carte liste cascade-page" style="--rang: 4" aria-labelledby="titre-liste">
+      <h2 class="sr-only" id="titre-liste">Liste des lits</h2>
+      <div class="barre">
+        <div class="filtre" id="filtre" role="group" aria-label="Filtrer par statut"></div>
+        <div class="outils">
+          <p class="nombre" id="nombre" aria-live="polite"></p>
+          <div class="recherche">
+            <label class="sr-only" for="recherche">Rechercher un lit ou un patient</label>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.75"/><path d="m10.5 10.5 3.25 3.25"/></svg>
+            <input id="recherche" type="search" data-test="recherche" placeholder="Lit ou patient" autocomplete="off">
+          </div>
+        </div>
+      </div>
+      <div class="defilement" id="defilement" role="region" aria-label="Lits du service" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Lit</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Patient</th>
+              <th scope="col">Naissance</th>
+              <th scope="col">Entrée</th>
+              <th scope="col">Remarque</th>
+              <th scope="col"><span class="sr-only">Action</span></th>
+            </tr>
+          </thead>
+          <tbody id="corps"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<template id="modele-modale">
+  <dialog class="ouverture-modale" data-test="modale" aria-labelledby="modale-titre">
+    <form class="cascade-champs" novalidate>
+      <h2 id="modale-titre"></h2>
+      <div class="champ">
+        <label for="champ-nom">Nom et prénom</label>
+        <input id="champ-nom" type="text" data-test="champ-nom" autocomplete="off" aria-required="true" autofocus>
+      </div>
+      <div class="champ">
+        <label for="champ-naissance">Date de naissance</label>
+        <input id="champ-naissance" type="date" data-test="champ-naissance" aria-required="true">
+      </div>
+      <div class="actions">
+        <button type="button" class="bouton" data-action="annuler">Annuler</button>
+        <button type="submit" class="bouton bouton-plein" data-test="valider-affectation">Affecter</button>
+      </div>
+    </form>
+  </dialog>
+</template>
+
+<script>
+const SERVICE = "Chirurgie orthopédique, 2e étage";
+const DATE_DU_JOUR = "2026-12-07";
+
+const LITS = [
+  { numero: "201", statut: "occupe", patient: { nom: "Hélène Garnier", naissance: "1948-03-12", entree: "2026-12-03" }, remarque: null },
+  { numero: "202", statut: "libre", patient: null, remarque: null },
+  { numero: "203", statut: "occupe", patient: { nom: "Benoît Lefèvre", naissance: "1956-07-21", entree: "2026-12-04" }, remarque: null },
+  { numero: "204", statut: "nettoyage", patient: null, remarque: null },
+  { numero: "205", statut: "occupe", patient: { nom: "Zoé Mercier", naissance: "1991-11-02", entree: "2026-12-06" }, remarque: null },
+  { numero: "206", statut: "libre", patient: null, remarque: null },
+  { numero: "207", statut: "bloque", patient: null, remarque: "Prise d’oxygène en réparation" },
+  { numero: "208", statut: "occupe", patient: { nom: "Jérôme Caron", naissance: "1962-01-30", entree: "2026-12-01" }, remarque: null },
+  { numero: "209", statut: "occupe", patient: { nom: "Maëlle Robin", naissance: "1979-05-17", entree: "2026-12-05" }, remarque: null },
+  { numero: "210", statut: "libre", patient: null, remarque: null },
+  { numero: "211", statut: "nettoyage", patient: null, remarque: null },
+  { numero: "212", statut: "occupe", patient: { nom: "André Fontaine", naissance: "1940-09-08", entree: "2026-11-29" }, remarque: null },
+  { numero: "213", statut: "libre", patient: null, remarque: null },
+  { numero: "214", statut: "occupe", patient: { nom: "Françoise Dubreuil", naissance: "1951-02-14", entree: "2026-12-02" }, remarque: null },
+  { numero: "215", statut: "libre", patient: null, remarque: null },
+  { numero: "216", statut: "occupe", patient: { nom: "Noël Barbier", naissance: "1969-12-25", entree: "2026-12-06" }, remarque: null },
+  { numero: "217", statut: "bloque", patient: null, remarque: "Infiltration au plafond" },
+  { numero: "218", statut: "occupe", patient: { nom: "Inès Perrin", naissance: "1985-06-03", entree: "2026-12-04" }, remarque: null },
+  { numero: "219", statut: "nettoyage", patient: null, remarque: null },
+  { numero: "220", statut: "libre", patient: null, remarque: null },
+  { numero: "221", statut: "occupe", patient: { nom: "Gaël Morin", naissance: "1973-08-19", entree: "2026-12-03" }, remarque: null },
+  { numero: "222", statut: "occupe", patient: { nom: "Léa Chevalier", naissance: "1998-04-27", entree: "2026-12-06" }, remarque: null },
+  { numero: "223", statut: "libre", patient: null, remarque: null },
+  { numero: "224", statut: "occupe", patient: { nom: "Raphaël Gauthier", naissance: "1958-10-11", entree: "2026-12-02" }, remarque: null },
+  { numero: "225", statut: "bloque", patient: null, remarque: "Lit électrique en panne" },
+  { numero: "226", statut: "libre", patient: null, remarque: null },
+  { numero: "227", statut: "occupe", patient: { nom: "Agnès Lemaire", naissance: "1946-07-01", entree: "2026-11-30" }, remarque: null },
+  { numero: "228", statut: "nettoyage", patient: null, remarque: null },
+  { numero: "229", statut: "libre", patient: null, remarque: null },
+  { numero: "230", statut: "occupe", patient: { nom: "Céline Roux", naissance: "1988-03-09", entree: "2026-12-05" }, remarque: null },
+];
+
+const STATUTS = {
+  libre: "Libre",
+  occupe: "Occupé",
+  nettoyage: "Nettoyage",
+  bloque: "Bloqué",
+};
+const ANNEE_MINIMALE = 1900;
+const RANG_MAXIMAL_CASCADE = 8; // au-delà, une longue liste traînerait
+
+const el = (balise, attributs = {}, ...enfants) => {
+  const noeud = document.createElement(balise);
+  for (const [nom, valeur] of Object.entries(attributs)) {
+    if (valeur !== null && valeur !== undefined) noeud.setAttribute(nom, valeur);
+  }
+  noeud.append(...enfants);
+  return noeud;
+};
+
+// Minuscules et sans accents : « helene » trouve « Hélène ».
+const normaliser = (texte) => texte.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+const dateFrancaise = (iso) => iso.split("-").reverse().join("/");
+const cleDate = (annee, mois, jour) => annee * 10000 + mois * 100 + jour;
+
+function dateLocaleIso() {
+  const maintenant = new Date();
+  const deuxChiffres = (n) => String(n).padStart(2, "0");
+  return `${maintenant.getFullYear()}-${deuxChiffres(maintenant.getMonth() + 1)}-${deuxChiffres(maintenant.getDate())}`;
+}
+
+const pastille = (statut) =>
+  el("span", { class: `pastille statut-${statut}` }, el("span", { class: "point", "aria-hidden": "true" }), STATUTS[statut]);
+
+/* ---------- Page ---------- */
+const compteurs = document.getElementById("compteurs");
+const filtreBoutons = document.getElementById("filtre");
+const champRecherche = document.getElementById("recherche");
+const nombre = document.getElementById("nombre");
+const defilement = document.getElementById("defilement");
+const corps = document.getElementById("corps");
+const confirmation = document.getElementById("confirmation");
+const modeleModale = document.getElementById("modele-modale");
+
+let filtre = "tous";
+
+{
+  const [annee, mois, jour] = DATE_DU_JOUR.split("-").map(Number);
+  const jourLong = new Date(annee, mois - 1, jour).toLocaleDateString("fr-FR", {
+    weekday: "long", day: "numeric", month: "long", year: "numeric",
+  });
+  document.getElementById("sous-titre").textContent = `${SERVICE} · ${jourLong}`;
+}
+
+for (const [rang, statut] of Object.keys(STATUTS).entries()) {
+  compteurs.append(
+    el("div", { class: "carte compteur cascade-page", style: `--rang: ${rang}` },
+      pastille(statut),
+      el("p", {},
+        el("span", { class: "valeur", "data-test": `compteur-${statut}` }),
+        el("span", { class: "unite" })))
+  );
+}
+
+for (const [valeur, libelle] of [["tous", "Tous"], ...Object.entries(STATUTS)]) {
+  filtreBoutons.append(
+    el("button", {
+      type: "button", "data-test": "filtre-statut", "data-statut": valeur,
+      "aria-pressed": String(valeur === filtre),
+    }, libelle)
+  );
+}
+
+function afficherCompteurs() {
+  for (const statut of Object.keys(STATUTS)) {
+    const total = LITS.filter((lit) => lit.statut === statut).length;
+    const valeur = compteurs.querySelector(`[data-test="compteur-${statut}"]`);
+    valeur.textContent = total;
+    valeur.nextElementSibling.textContent = total > 1 ? "lits" : "lit";
+  }
+}
+
+function ligne(lit, rang) {
+  const patient = lit.patient;
+  const tr = el("tr", {
+    "data-test": "lit", "data-lit": lit.numero, "data-statut": lit.statut, tabindex: "-1",
+    class: rang === null ? null : "cascade-page",
+    style: rang === null ? null : `--rang: ${rang}`,
+  });
+  tr.append(
+    el("th", { scope: "row" }, lit.numero),
+    el("td", {}, pastille(lit.statut)),
+    el("td", {}, patient?.nom ?? ""),
+    el("td", { class: "doux" }, patient ? dateFrancaise(patient.naissance) : ""),
+    el("td", { class: "doux" }, patient ? dateFrancaise(patient.entree) : ""),
+    el("td", { class: "doux" }, lit.remarque ?? ""),
+    el("td", { class: "action" },
+      ...(lit.statut === "libre"
+        ? [el("button", {
+            type: "button", class: "bouton bouton-vert", "data-test": "affecter",
+            "aria-label": `Affecter un patient au lit ${lit.numero}`,
+          }, "Affecter")]
+        : []))
+  );
+  return tr;
+}
+
+function correspond(lit, recherche) {
+  return normaliser(lit.numero).includes(recherche) || (lit.patient !== null && normaliser(lit.patient.nom).includes(recherche));
+}
+
+// `decalage` : rang de départ de la cascade ; null = pas d'animation (frappe dans la recherche).
+function afficherListe({ decalage = null } = {}) {
+  const recherche = normaliser(champRecherche.value);
+  const visibles = LITS.filter((lit) => (filtre === "tous" || lit.statut === filtre) && (recherche === "" || correspond(lit, recherche)));
+
+  corps.replaceChildren(...visibles.map((lit, i) =>
+    ligne(lit, decalage === null ? null : decalage + Math.min(i, RANG_MAXIMAL_CASCADE))));
+
+  defilement.querySelector('[data-test="aucun-resultat"]')?.remove();
+  if (visibles.length === 0) {
+    defilement.append(
+      el("div", { class: "aucun", "data-test": "aucun-resultat" },
+        el("strong", {}, "Aucun lit ne correspond."),
+        "Modifiez le filtre ou la recherche."));
+  }
+  const pluriel = visibles.length > 1 ? "s" : "";
+  nombre.textContent = `${visibles.length} lit${pluriel} affiché${pluriel} sur ${LITS.length}`;
+}
+
+filtreBoutons.addEventListener("click", (evenement) => {
+  const bouton = evenement.target.closest("button");
+  if (!bouton || bouton.dataset.statut === filtre) return;
+  filtre = bouton.dataset.statut;
+  for (const autre of filtreBoutons.children) autre.setAttribute("aria-pressed", String(autre === bouton));
+  afficherListe({ decalage: 0 });
+});
+
+champRecherche.addEventListener("input", () => afficherListe());
+
+corps.addEventListener("click", (evenement) => {
+  const bouton = evenement.target.closest('[data-test="affecter"]');
+  if (!bouton) return;
+  const numero = bouton.closest("tr").dataset.lit;
+  ouvrirModale(LITS.find((lit) => lit.numero === numero));
+});
+
+/* ---------- Affectation ---------- */
+function messageNom(nom) {
+  return [...nom.replace(/\s/g, "")].length >= 2
+    ? null
+    : "Le champ « Nom et prénom » doit contenir au moins 2 caractères, espaces non comptés.";
+}
+
+// `valeur` est vide tant que la date n'est pas saisie en entier.
+function messageNaissance(valeur) {
+  const morceaux = /^(\d{4,})-(\d{2})-(\d{2})$/.exec(valeur);
+  if (!morceaux) return "Renseignez la « Date de naissance » : jour, mois et année.";
+  const [annee, mois, jour] = morceaux.slice(1).map(Number);
+  const [anneeJour, moisJour, jourJour] = dateLocaleIso().split("-").map(Number);
+  if (cleDate(annee, mois, jour) > cleDate(anneeJour, moisJour, jourJour)) return "La « Date de naissance » ne peut pas être dans le futur.";
+  if (annee < ANNEE_MINIMALE) return `La « Date de naissance » ne peut pas être antérieure à ${ANNEE_MINIMALE}.`;
+  return null;
+}
+
+function poserErreur(champ, message) {
+  champ.parentElement.querySelector(".erreur")?.remove();
+  champ.removeAttribute("aria-describedby");
+  champ.removeAttribute("aria-invalid");
+  if (message === null) return;
+  const identifiant = `${champ.id}-erreur`;
+  champ.parentElement.append(el("p", { class: "erreur", id: identifiant, role: "alert", "data-test": "erreur" }, message));
+  champ.setAttribute("aria-describedby", identifiant);
+  champ.setAttribute("aria-invalid", "true");
+}
+
+function confirmer(texte) {
+  confirmation.replaceChildren(el("span", { class: "fondu" }, texte));
+}
+
+function ouvrirModale(lit) {
+  const modale = modeleModale.content.firstElementChild.cloneNode(true);
+  const champNom = modale.querySelector('[data-test="champ-nom"]');
+  const champNaissance = modale.querySelector('[data-test="champ-naissance"]');
+  modale.querySelector("h2").textContent = `Affecter un patient au lit ${lit.numero}`;
+
+  for (const champ of [champNom, champNaissance]) champ.addEventListener("input", () => poserErreur(champ, null));
+  // La modale n'existe dans la page que pendant qu'elle est ouverte. Échap la ferme nativement :
+  // l'événement `close` la retire alors ; les autres fermetures la retirent elles-mêmes.
+  const fermer = () => {
+    modale.close();
+    modale.remove();
+  };
+  modale.querySelector('[data-action="annuler"]').addEventListener("click", fermer);
+  modale.addEventListener("close", () => modale.remove());
+
+  modale.querySelector("form").addEventListener("submit", (evenement) => {
+    evenement.preventDefault();
+    const nom = champNom.value.trim().replace(/\s+/g, " ");
+    const erreurs = [
+      [champNom, messageNom(nom)],
+      [champNaissance, messageNaissance(champNaissance.value)],
+    ];
+    for (const [champ, message] of erreurs) poserErreur(champ, message);
+    const premiere = erreurs.find(([, message]) => message !== null);
+    if (premiere) {
+      premiere[0].focus();
+      return;
+    }
+
+    lit.statut = "occupe";
+    lit.patient = { nom, naissance: champNaissance.value, entree: dateLocaleIso() };
+    fermer();
+    afficherCompteurs();
+    afficherListe();
+    confirmer(`Patient affecté au lit ${lit.numero} : ${nom}.`);
+    // Le bouton qui a ouvert la modale a disparu : le focus va sur la ligne, ou sur le filtre si le filtre l'écarte.
+    (corps.querySelector(`[data-lit="${lit.numero}"]`)
+      ?? filtreBoutons.querySelector('[aria-pressed="true"]')).focus();
+  });
+
+  document.body.append(modale);
+  modale.showModal();
+}
+
+afficherCompteurs();
+afficherListe({ decalage: 5 });
+</script>
+</body>
+</html>

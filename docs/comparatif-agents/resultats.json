@@ -534,6 +534,339 @@
         "total": 25
       },
       "dossierTemporaire": "comparatif-corriger-defauts-Bjmwjc"
+    },
+    {
+      "tache": "interface",
+      "reglage": "opus-eleve",
+      "modele": "opus",
+      "effort": "high",
+      "simulation": false,
+      "debut": "2026-12-07T10:50:48.586Z",
+      "fin": "2026-12-07T10:56:58.011Z",
+      "dureeMs": 369425,
+      "dureeApiMs": 344136,
+      "etapes": 8,
+      "coutUsd": 1.6033262,
+      "jetons": {
+        "claude-haiku-5-5": {
+          "entree": 2655,
+          "sortie": 19,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.000275
+        },
+        "claude-opus-5-5": {
+          "entree": 14,
+          "sortie": 41468,
+          "lectureCache": 622576,
+          "ecritureCache": 81140,
+          "coutUsd": 1.6030512
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:50:55.816Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.85,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.5,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:56:04.009Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.86,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.51,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:56:12.643Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.87,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.51,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "erreur": "Contrôles automatiques pas encore écrits."
+      },
+      "interface": {
+        "page": "comparatif-agents/interface/opus-eleve/index.html",
+        "capture": "comparatif-agents/interface/opus-eleve/ecran.png",
+        "erreurCapture": null,
+        "lignes": 862
+      },
+      "dossierTemporaire": "comparatif-interface-BCqRHA"
+    },
+    {
+      "tache": "interface",
+      "reglage": "opus-leger",
+      "modele": "opus",
+      "effort": "low",
+      "simulation": false,
+      "debut": "2026-12-07T10:57:00.200Z",
+      "fin": "2026-12-07T10:58:26.162Z",
+      "dureeMs": 85962,
+      "dureeApiMs": 76692,
+      "etapes": 4,
+      "coutUsd": 0.6647074999999999,
+      "jetons": {
+        "claude-haiku-5-5": {
+          "entree": 2655,
+          "sortie": 264,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.0003975
+        },
+        "claude-opus-5-5": {
+          "entree": 10,
+          "sortie": 10524,
+          "lectureCache": 322670,
+          "ecritureCache": 48657,
+          "coutUsd": 0.6643099999999998
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:57:06.075Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.87,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.51,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "erreur": "Contrôles automatiques pas encore écrits."
+      },
+      "interface": {
+        "page": "comparatif-agents/interface/opus-leger/index.html",
+        "capture": "comparatif-agents/interface/opus-leger/ecran.png",
+        "erreurCapture": null,
+        "lignes": 349
+      },
+      "dossierTemporaire": "comparatif-interface-rejFpI"
+    },
+    {
+      "tache": "interface",
+      "reglage": "sonnet-eleve",
+      "modele": "sonnet",
+      "effort": "high",
+      "simulation": false,
+      "debut": "2026-12-07T10:58:28.175Z",
+      "fin": "2026-12-07T11:03:51.855Z",
+      "dureeMs": 323680,
+      "dureeApiMs": 298312,
+      "etapes": 14,
+      "coutUsd": 0.9242308,
+      "jetons": {
+        "claude-haiku-5-5": {
+          "entree": 2655,
+          "sortie": 19,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.000275
+        },
+        "claude-sonnet-5-5": {
+          "entree": 24,
+          "sortie": 45324,
+          "lectureCache": 1276918,
+          "ecritureCache": 85744,
+          "coutUsd": 0.9239558
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:58:34.634Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.87,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.51,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T11:02:08.912Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.88,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.51,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "erreur": "Contrôles automatiques pas encore écrits."
+      },
+      "interface": {
+        "page": "comparatif-agents/interface/sonnet-eleve/index.html",
+        "capture": "comparatif-agents/interface/sonnet-eleve/ecran.png",
+        "erreurCapture": null,
+        "lignes": 592
+      },
+      "dossierTemporaire": "comparatif-interface-5hxf8S"
+    },
+    {
+      "tache": "interface",
+      "reglage": "sonnet-moyen",
+      "modele": "sonnet",
+      "effort": "medium",
+      "simulation": false,
+      "debut": "2026-12-07T11:03:53.890Z",
+      "fin": "2026-12-07T11:06:15.954Z",
+      "dureeMs": 142064,
+      "dureeApiMs": 132405,
+      "etapes": 6,
+      "coutUsd": 0.4697473,
+      "jetons": {
+        "claude-haiku-5-5": {
+          "entree": 2655,
+          "sortie": 19,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.000275
+        },
+        "claude-sonnet-5-5": {
+          "entree": 10,
+          "sortie": 19920,
+          "lectureCache": 338803,
+          "ecritureCache": 59093,
+          "coutUsd": 0.4694723
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T11:04:00.933Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.88,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.51,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "erreur": "Contrôles automatiques pas encore écrits."
+      },
+      "interface": {
+        "page": "comparatif-agents/interface/sonnet-moyen/index.html",
+        "capture": "comparatif-agents/interface/sonnet-moyen/ecran.png",
+        "erreurCapture": null,
+        "lignes": 504
+      },
+      "dossierTemporaire": "comparatif-interface-76tm7r"
     }
   ]
 }

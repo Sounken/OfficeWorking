@@ -9,7 +9,7 @@ import { cn } from '@renderer/lib/utils'
 import { useProprietesBureau } from './useProprietesBureau'
 
 const ROUTE_BUREAU = '/bureau'
-const LARGEUR_INCRUSTATION_PX = 320
+const LARGEUR_INCRUSTATION_PX = 400
 /** En deçà, un appui sur la scène est un clic qui ouvre le bureau, pas le début d'un glisser. */
 const SEUIL_GLISSER_PX = 4
 const TRANSITION_RANGEMENT = 'translate var(--duree-modale) var(--courbe-sortie)'

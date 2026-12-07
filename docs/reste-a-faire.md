@@ -38,10 +38,16 @@ Reste de ce lot :
 | 3 | Vue du bureau en incrustation pendant qu'on navigue ailleurs | fait et fusionné, vérifié par capture ; le glisser à la vraie souris et la continuité de la simulation (agents en mouvement) sont à voir en vrai |
 | 4 | Mobilier du bureau tiré d'un pack d'images libre (CC0) | fait en partie et fusionné : tables, chaises de réunion, cuisine et meubles bas viennent du pack Kenney « Roguelike Indoor » (CC0) ; bureaux, écrans, chaises à roulettes, canapé et le reste restent dessinés par le code, faute de pack CC0 de bureau dans cet angle de vue |
 | 5 | Épingler l'application à la barre des tâches (aujourd'hui, c'est Electron qui s'épingle) | en cours : il faut la version installée (`npm run build:win`, installeur dans `dist/`) ; lancée par `npm run dev`, c'est toujours Electron |
-| 6 | Plan du bureau à la façon de l'open space de The Office | en cours, branche `lot-3/plan-office` (copie de travail `.claude/worktrees/plan-office`) ; ensuite, refaire l'installeur |
+| 6 | Plan du bureau à la façon de l'open space de The Office | fait et fusionné, vérifié par capture (page, miniature, réunion) : accueil, bureau du directeur, salle de réunion, trois îlots, comptabilité, cuisine, salle de pause, annexe ; 18 postes ; ni nom ni logo de la série |
 
-Pour reprendre : relire chaque branche, la vérifier par capture, la fusionner dans `dev/lot-2`,
-puis retirer la copie de travail (d'abord la jonction `node_modules`, par `cmd /c rmdir`).
+Reste de ce lot :
+
+- Voir en vrai : le glisser de l'incrustation à la souris, les déplacements des agents dans le
+  nouveau plan (vérifiés par les tests seulement), l'épinglage de la version installée.
+- Le plan plus large s'affiche à une échelle non entière dans la fenêtre par défaut (pixels un
+  peu moins nets) : choix du sous-agent pour occuper la place, à confirmer par Damien.
+- Mobilier de bureau en images : aucun pack CC0 ne convient ; il faudrait accepter un pack avec
+  citation de l'auteur ou hors du dépôt.
 
 ## Fait et vérifié en vrai
 

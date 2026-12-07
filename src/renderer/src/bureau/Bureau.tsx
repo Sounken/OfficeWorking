@@ -10,6 +10,7 @@ import {
   dessinerFond,
   dessinerScene
 } from './rendu'
+import { chargerMobilier } from './mobilier'
 import { avancer, orateurEnReunion, type EntreeSimulation, type Monde } from './simulation'
 import { genererDecor, type Atlas } from './sprites'
 import { cn } from '@renderer/lib/utils'
@@ -111,6 +112,9 @@ export function Bureau({
     const atlas: Atlas = new Map()
     genererDecor(atlas)
     const fond = dessinerFond(atlas)
+    // Le mobilier du pack n'est fait que d'objets, dessinés à chaque image : ils apparaissent
+    // dès que leur planche est décodée, sans redessiner le fond.
+    void chargerMobilier(atlas)
     const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)')
     const apparences = new Map<string, string>()
     const cles = new Map<string, string>()

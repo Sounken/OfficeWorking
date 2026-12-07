@@ -19,7 +19,8 @@ export function composerConsignes(
   equipe: Agent[],
   profil: ProfilTour,
   consignesDuTour: string | null,
-  /** Les textes que la fiche de l'agent cite comme connaissances, chacun avec son titre. */
+  /** Les textes que la fiche de l'agent cite comme connaissances, joints tels quels : chaque
+   *  texte commence par son propre titre. */
   connaissances: string[]
 ): string {
   const parties = [

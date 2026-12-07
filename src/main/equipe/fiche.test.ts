@@ -107,4 +107,13 @@ describe('équipe de départ', () => {
     expect(new Set(equipe.map((agent) => agent.nom)).size).toBe(equipe.length)
     expect(new Set(equipe.map((agent) => agent.teinte)).size).toBe(equipe.length)
   })
+
+  it('ne cite que des connaissances qui existent dans le dépôt', () => {
+    const disponibles = readdirSync(join(dossier, 'connaissances')).map((fichier) =>
+      fichier.replace(/\.md$/, '')
+    )
+    const citees = equipe.flatMap((agent) => agent.connaissances)
+    expect(citees).toContain('clinique')
+    expect(citees.filter((nom) => !disponibles.includes(nom))).toEqual([])
+  })
 })

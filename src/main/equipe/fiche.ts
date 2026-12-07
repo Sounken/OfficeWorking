@@ -12,8 +12,9 @@ import {
 // Une fiche d'agent suit le format des sous-agents de Claude Code : un en-tête entre deux lignes
 // « --- », une clé par ligne, puis les consignes en Markdown. `name`, `description` et `model`
 // sont les clés de Claude Code ; `prenom`, `role`, `effort`, `teinte`, `chef` et `connaissances`
-// (noms séparés par des virgules) sont propres à l'application. L'en-tête est un sous-ensemble de YAML (une valeur par ligne), lu à la main
-// pour éviter une dépendance ; une clé inconnue (`tools`, `color`…) est ignorée.
+// (noms séparés par des virgules) sont propres à l'application. L'en-tête est un sous-ensemble
+// de YAML (une valeur par ligne), lu à la main pour éviter une dépendance ; une clé inconnue
+// (`tools`, `color`…) est ignorée.
 
 const DELIMITEUR = '---'
 const LIGNE_CLE = /^([A-Za-z_][\w-]*)\s*:(.*)$/

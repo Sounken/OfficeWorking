@@ -80,9 +80,17 @@ Reste de ce lot :
 - La fiche de la clinique dans le dépôt ne nomme ni serveur, ni adresse, ni produit de sécurité.
   Pour en dire plus aux deux agents, compléter la copie installée, hors de Git :
   `<données de l'application>\connaissances\clinique.md`.
-- Une équipe déjà installée ne reçoit ni Ryan ni le nouveau Dwight : les créer dans la page
-  Équipe, ou vider le dossier `equipe` des données de l'application pour repartir de l'équipe de
-  départ.
+- Une équipe déjà installée ne reçoit ni Ryan ni le nouveau Dwight. Pour les avoir : vider le
+  dossier `equipe` des données de l'application (elle repart de l'équipe de départ), ou y copier
+  `ryan.md` et `dwight.md` du dépôt. Créer Ryan dans la page Équipe ne suffit pas : la page ne
+  sait pas joindre une connaissance, il faut ajouter `connaissances: clinique` à la main dans
+  la fiche installée.
+- La page Équipe ne montre pas quelles connaissances reçoit un agent.
+- `equipe/claude.md`, la fiche du chef d'équipe, est lue par Claude Code comme le `CLAUDE.md` du
+  dossier `equipe/` (Windows ne distingue pas les majuscules) : une session qui développe
+  OfficeWorking et lit un fichier de `equipe/` reçoit « Tu es Claude, chef d'équipe… Tu ne codes
+  pas toi-même ». À corriger en renommant la fiche (l'identifiant `claude` sert dans le code et
+  dans les données installées : à faire avec une reprise).
 - La présence du texte de la clinique dans un vrai tour d'agent n'est pas vérifiée (seulement
   dans le moteur construit).
 - Refaire l'installeur (`npm run build:win`) : il date d'avant le lot 4.

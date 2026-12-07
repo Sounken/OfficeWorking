@@ -9,7 +9,7 @@ import { erreurAgent, erreurSuppression, normaliserAgent } from './validation'
 
 // L'équipe de départ vit dans le dépôt (`equipe/`) et part dans le build du moteur : elle est
 // copiée dans les données de l'application au premier lancement, puis chaque fiche y est
-// modifiable. Les fiches sont relues à chaque appel : huit petits fichiers, et une fiche
+// modifiable. Les fiches sont relues à chaque appel : quelques petits fichiers, et une fiche
 // retouchée à la main est prise en compte sans relancer l'application.
 const EQUIPE_DE_DEPART = import.meta.glob<string>('../../../equipe/*.md', {
   query: '?raw',

@@ -10,7 +10,8 @@ import { app } from 'electron'
 import { join } from 'path'
 import type { Action, EtatAction } from '@shared/contrat'
 import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
-import { motifSensible } from '../accords/regles'
+import { refusDossierDeDonnees, type DossierDeDonnees } from '../accords/dossier-donnees'
+import { motifSensible, OUTILS_HORS_APPLICATION } from '../accords/regles'
 import { occuper, type OccupationEnCours } from '../equipe/etats'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import { lireReglages } from '../reglages/reglages'
@@ -81,15 +82,36 @@ function compterLeTour(demande: DemandeTour, sessionId: string, total: Cumul): n
   return part.coutUsd
 }
 
+/** Le dossier de données de l'application, et ce qui permet de le reconnaître dans une
+ *  commande. `userData` vaut le dossier de remplacement quand il est donné (`index.ts`). */
+function dossierDeDonnees(): DossierDeDonnees {
+  return {
+    chemin: app.getPath('userData'),
+    appData: app.getPath('appData'),
+    home: app.getPath('home')
+  }
+}
+
 /** L'action sensible part en demande d'accord même si un réglage du poste l'autorisait
- *  d'avance : un hook passe avant les règles d'autorisation. */
+ *  d'avance : un hook passe avant les règles d'autorisation. Il voit aussi les lectures, que
+ *  Claude Code autorise d'office sans passer par `arbitrer` : le refus du dossier de données
+ *  se place donc ici. */
 function garderLesActionsSensibles(suivi: SuiviTour): HookCallback {
+  const dossier = dossierDeDonnees()
   return async (entree) => {
     if (entree.hook_event_name !== 'PreToolUse' || !estObjet(entree.tool_input)) return {}
-    const sensible = motifSensible(
-      { outil: entree.tool_name, entree: entree.tool_input },
-      suivi.interfaceAutorisee
-    )
+    const appel = { outil: entree.tool_name, entree: entree.tool_input }
+    const refus = refusDossierDeDonnees(appel, dossier)
+    if (refus) {
+      return {
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'deny',
+          permissionDecisionReason: refus
+        }
+      }
+    }
+    const sensible = motifSensible(appel, suivi.interfaceAutorisee)
     if (!sensible) return {}
     return {
       hookSpecificOutput: {
@@ -190,7 +212,7 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     mcpServers: demande.outils,
     allowedTools: Object.keys(demande.outils).map((serveur) => `mcp__${serveur}__*`),
     // L'agent pose ses questions dans sa réponse : le fil est la seule fenêtre de dialogue.
-    disallowedTools: ['AskUserQuestion'],
+    disallowedTools: ['AskUserQuestion', ...OUTILS_HORS_APPLICATION],
     ...(demande.sessionClaudeId ? { resume: demande.sessionClaudeId } : {})
   }
   const consignesClaudeCode = {
@@ -215,6 +237,8 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
         settingSources: REGLAGES_DU_POSTE,
         systemPrompt: consignesClaudeCode,
         tools: OUTILS_DE_LECTURE,
+        // Les lectures partent sans `canUseTool` : seul le hook peut refuser le dossier de données.
+        hooks: { PreToolUse: [{ hooks: [garderLesActionsSensibles(suivi)] }] },
         canUseTool: refuserTout
       }
     case 'moderation':

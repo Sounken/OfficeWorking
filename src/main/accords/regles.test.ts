@@ -1,5 +1,11 @@
+import { BUILTIN_TOOL_NAMES } from '@anthropic-ai/claude-agent-sdk'
 import { describe, expect, it } from 'vitest'
-import { motifSensible, type ActionSensible } from './regles'
+import {
+  motifSensible,
+  OUTILS_HORS_APPLICATION,
+  OUTILS_SANS_EFFET,
+  type ActionSensible
+} from './regles'
 
 type Outil = 'Bash' | 'PowerShell'
 
@@ -530,6 +536,94 @@ describe('interface hors mission', () => {
 
   it('les outils de lecture passent', () => {
     expect(motifSensible({ outil: 'Read', entree: { file_path: 'src/App.tsx' } }, false)).toBeNull()
+  })
+})
+
+describe('outils intégrés que les règles ne connaissent pas', () => {
+  it('Monitor lance une commande sans passer par Bash : l’accord est demandé', () => {
+    const action = motifSensible(
+      { outil: 'Monitor', entree: { command: 'rm -rf C:\\Projets\\x', description: 'x' } },
+      false
+    )
+    expect(action).toMatchObject({
+      motif: 'suppression',
+      resume: "Utiliser l'outil Monitor, que les règles ne connaissent pas"
+    })
+  })
+
+  it('ExitWorktree qui abandonne les modifications demande l’accord', () => {
+    const entree = { action: 'remove', discard_changes: true }
+    expect(motifSensible({ outil: 'ExitWorktree', entree }, false)?.motif).toBe('suppression')
+  })
+
+  it('les listes ne nomment que des outils que le SDK connaît', () => {
+    const connus = new Set<string>(BUILTIN_TOOL_NAMES)
+    expect(
+      [...OUTILS_SANS_EFFET, ...OUTILS_HORS_APPLICATION].filter((o) => !connus.has(o))
+    ).toEqual([])
+  })
+
+  it('tout autre outil intégré du SDK demande l’accord', () => {
+    const passent = BUILTIN_TOOL_NAMES.filter(
+      (outil) =>
+        !OUTILS_SANS_EFFET.has(outil) && motifSensible({ outil, entree: {} }, false) === null
+    )
+    expect(passent).toEqual([])
+  })
+
+  it('un outil au nom inconnu demande l’accord', () => {
+    expect(motifSensible({ outil: 'OutilDuFutur', entree: {} }, false)?.motif).toBe('suppression')
+  })
+
+  it.each([
+    ['Read', { file_path: 'src/a.ts' }],
+    ['Grep', { pattern: 'x' }],
+    ['Glob', { pattern: '**/*.ts' }],
+    ['WebFetch', { url: 'https://exemple.fr', prompt: 'x' }],
+    ['WebSearch', { query: 'x' }],
+    ['TodoWrite', { todos: [] }],
+    ['Agent', { description: 'x', prompt: 'x' }]
+  ])('%s passe sans question', (outil, entree) => {
+    expect(motifSensible({ outil, entree }, false)).toBeNull()
+  })
+})
+
+describe('guillemets typographiques en PowerShell', () => {
+  it.each([
+    '& ‘Remove-Item’ C:\\Projets\\x -Recurse',
+    '& ’Remove-Item’ C:\\Projets\\x -Recurse',
+    '& ‚ri‛ C:\\Projets\\x',
+    '& “Remove-Item” C:\\Projets\\x -Recurse',
+    '& „del” C:\\Projets\\x',
+    'Write-Output ‘a; b’ ; & ’rm’ x'
+  ])('« %s » est une suppression', (texte) => {
+    expect(motif('PowerShell', texte)).toBe('suppression')
+  })
+
+  it('une chaîne typographique seule est affichée, pas lancée', () => {
+    expect(commande('PowerShell', 'Write-Output “Remove-Item x”')).toBeNull()
+    expect(commande('PowerShell', '‘Remove-Item’')).toBeNull()
+  })
+
+  it('en bash, ces caractères ne sont pas des guillemets', () => {
+    expect(commande('Bash', 'echo ‘rm’')).toBeNull()
+  })
+
+  it.each([
+    '& "Rem$x" C:\\Projets\\x',
+    '& «Remove-Item» C:\\Projets\\x',
+    '& "Remove-Item\u200b" x'
+  ])('un appel par & d’un nom qui n’est pas un mot simple demande l’accord : « %s »', (texte) => {
+    expect(motif('PowerShell', texte)).toBe('suppression')
+  })
+
+  it.each([
+    '& "C:\\Program Files\\nodejs\\npm.cmd" install',
+    '& "C:\\Program Files (x86)\\outil\\outil.exe" --version',
+    '& npm run build',
+    '& .\\scripts\\construire.ps1'
+  ])('« %s » passe', (texte) => {
+    expect(commande('PowerShell', texte)).toBeNull()
   })
 })
 

@@ -268,6 +268,23 @@
   animation: ouverture-modale var(--duree-modale) var(--courbe-sortie) both;
 }
 
+/* Calque flottant qui reste à l'écran (l'incrustation du bureau) : même entrée qu'une modale,
+   mais l'animation ne garde rien une fois finie, car le calque se déplace ensuite par
+   `translate`. Sa fermeture refait le chemin inverse, plus vite : ce qui s'en va ne doit pas
+   retenir le regard. */
+.apparition-calque {
+  animation: ouverture-modale var(--duree-modale) var(--courbe-sortie) backwards;
+}
+@keyframes fermeture-calque {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+.fermeture-calque {
+  animation: fermeture-calque var(--duree-fondu) var(--courbe-sortie) forwards;
+}
+
 @keyframes fondu {
   from {
     opacity: 0;
@@ -305,6 +322,11 @@
   }
   @keyframes ouverture-modale {
     from {
+      opacity: 0;
+    }
+  }
+  @keyframes fermeture-calque {
+    to {
       opacity: 0;
     }
   }

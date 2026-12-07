@@ -2,6 +2,7 @@
 name: karim
 description: Spécialiste sécurité. À solliciter pour relire un changement sous l'angle de la sécurité, avant une mise en production.
 model: opus
+effort: high
 prenom: Karim
 role: Sécurité
 teinte: corail

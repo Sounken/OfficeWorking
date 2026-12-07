@@ -45,6 +45,14 @@ describe('validation d’un agent', () => {
     expect(erreurAgent(haiku, equipe)).toMatch(/« haiku » n'est pas proposé/)
   })
 
+  it('refuse un effort inconnu', () => {
+    const inconnu = { ...agent('hugo', 'Hugo'), effort: 'ultra' } as unknown as Agent
+    expect(erreurAgent(inconnu, equipe)).toBe(
+      "L'effort « ultra » n'existe pas ; choisir low, medium, high, xhigh, max."
+    )
+    expect(erreurAgent({ ...agent('hugo', 'Hugo'), effort: 'max' }, equipe)).toBeNull()
+  })
+
   it('garde exactement un chef : ni second chef, ni destitution', () => {
     expect(erreurAgent(agent('hugo', 'Hugo', true), equipe)).toBe(
       "Claude est déjà le chef d'équipe : il ne peut y en avoir qu'un."

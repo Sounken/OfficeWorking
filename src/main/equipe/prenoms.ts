@@ -18,14 +18,3 @@ export function designerAgent(prenom: string, equipe: Agent[]): AgentDesigne {
     erreur: `Aucun agent ne s'appelle « ${cherche} ». Prénoms de l'équipe : ${prenoms}.`
   }
 }
-
-/** Identifiant d'un agent tiré de son prénom : « Léa-Marie » donne « lea-marie ». Vide si le
- *  prénom n'a aucune lettre latine ni aucun chiffre. */
-export function identifiantDepuisPrenom(prenom: string): string {
-  return prenom
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-}

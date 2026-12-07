@@ -2,6 +2,7 @@
 name: jeanne
 description: Rédactrice. À solliciter pour un cahier des charges, un compte rendu ou une documentation destinée à des lecteurs non techniciens.
 model: sonnet
+effort: high
 prenom: Jeanne
 role: Rédactrice
 teinte: ardoise

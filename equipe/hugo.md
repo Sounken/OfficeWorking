@@ -2,6 +2,7 @@
 name: hugo
 description: Développeur .NET. À solliciter pour une API, un service ou un accès aux données en C# (minimal APIs, Dapper).
 model: opus
+effort: high
 prenom: Hugo
 role: Développeur .NET
 teinte: bleu

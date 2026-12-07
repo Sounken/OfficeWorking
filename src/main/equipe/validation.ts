@@ -1,4 +1,4 @@
-import { MODELES_AGENT, TEINTES_AGENT, type Agent } from '@shared/contrat'
+import { EFFORTS_AGENT, MODELES_AGENT, TEINTES_AGENT, type Agent } from '@shared/contrat'
 
 const FORMAT_IDENTIFIANT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
@@ -38,6 +38,9 @@ export function erreurAgent(agent: Agent, equipe: Agent[]): string | null {
   }
   if (!MODELES_AGENT.includes(agent.modele)) {
     return `Le modèle « ${agent.modele} » n'est pas proposé ; choisir ${MODELES_AGENT.join(' ou ')}.`
+  }
+  if (!EFFORTS_AGENT.includes(agent.effort)) {
+    return `L'effort « ${agent.effort} » n'existe pas ; choisir ${EFFORTS_AGENT.join(', ')}.`
   }
   if (!TEINTES_AGENT.includes(agent.teinte)) return `La teinte « ${agent.teinte} » n'existe pas.`
 

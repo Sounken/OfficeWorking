@@ -2,6 +2,7 @@
 name: sarah
 description: Spécialiste SQL Server, en lecture seule. À solliciter pour comprendre une base, écrire une requête de lecture ou expliquer une donnée.
 model: opus
+effort: high
 prenom: Sarah
 role: Spécialiste SQL Server
 teinte: violet

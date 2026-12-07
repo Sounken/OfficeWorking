@@ -6,6 +6,7 @@ import {
 import { z } from 'zod'
 import {
   EFFORT_PAR_DEFAUT,
+  EFFORTS_AGENT,
   MODELES_AGENT,
   TEINTES_AGENT,
   type ActiviteAgent,
@@ -13,11 +14,12 @@ import {
   type Mission,
   type Projet
 } from '@shared/contrat'
+import { identifiantDepuisPrenom } from '@shared/identifiant-agent'
 import { demanderAccord } from '../accords/accords'
 import type { ObjetAccord } from '../accords/attente'
 import { enregistrerAgent, listerEquipe, supprimerAgent } from './equipe'
 import { etatDe } from './etats'
-import { designerAgent, identifiantDepuisPrenom } from './prenoms'
+import { designerAgent } from './prenoms'
 import { erreurSuppression } from './validation'
 
 // Outils de l'équipe offerts aux agents : interroger un collègue, et pour le chef d'équipe,
@@ -110,6 +112,7 @@ function detaillerFiche(fiche: Partial<Agent>): string {
     fiche.role === undefined ? null : `Rôle : ${fiche.role}`,
     fiche.description === undefined ? null : `Quand faire appel à cet agent : ${fiche.description}`,
     fiche.modele === undefined ? null : `Modèle : ${fiche.modele}`,
+    fiche.effort === undefined ? null : `Effort : ${fiche.effort}`,
     fiche.teinte === undefined ? null : `Teinte : ${fiche.teinte}`,
     fiche.consignes === undefined ? null : `Consignes :\n${fiche.consignes}`
   ]
@@ -122,7 +125,7 @@ function presenterAgent(agent: Agent): string {
   const enCeMoment = etat.detail ? `${activite} (${etat.detail})` : activite
   const chef = agent.estChef ? ", chef d'équipe" : ''
   return [
-    `- ${agent.nom}${chef} : ${agent.role}, modèle ${agent.modele}, teinte ${agent.teinte}.`,
+    `- ${agent.nom}${chef} : ${agent.role}, modèle ${agent.modele}, effort ${agent.effort}, teinte ${agent.teinte}.`,
     `  Quand faire appel à cet agent : ${agent.description}`,
     `  En ce moment : ${enCeMoment}.`
   ].join('\n')
@@ -132,6 +135,11 @@ const PRENOM = z.string().min(1).describe('Prénom du collègue, par exemple « 
 const MODELE = z
   .enum(MODELES_AGENT)
   .describe('opus pour tout agent qui écrit ou relit du code ; sonnet sinon.')
+const EFFORT = z
+  .enum(EFFORTS_AGENT)
+  .describe(
+    `Niveau de réflexion, du plus léger au plus poussé. Plus d'effort réfléchit mieux sur une tâche difficile, mais répond plus lentement et consomme plus. ${EFFORT_PAR_DEFAUT} si l'utilisateur n'en dit rien.`
+  )
 const TEINTE = z.enum(TEINTES_AGENT).describe('Couleur du personnage dans le bureau.')
 
 const CONSEIL_CONSIGNES =
@@ -184,7 +192,7 @@ export function serveurEquipe(
 
   const listerEquipeOutil = tool(
     'lister_equipe',
-    "Liste l'équipe : prénom, rôle, quand faire appel à chacun, modèle, teinte, et ce que chacun fait en ce moment.",
+    "Liste l'équipe : prénom, rôle, quand faire appel à chacun, modèle, effort, teinte, et ce que chacun fait en ce moment.",
     {},
     async () => repondre(() => listerEquipe().map(presenterAgent).join('\n')),
     { annotations: { readOnlyHint: true } }
@@ -210,9 +218,10 @@ export function serveurEquipe(
         .describe('Quand faire appel à cet agent, en une phrase : sert à distribuer les missions.'),
       consignes: z.string().min(1).describe(CONSEIL_CONSIGNES),
       modele: MODELE,
+      effort: EFFORT.optional(),
       teinte: TEINTE
     },
-    async ({ prenom, role, description, consignes, modele, teinte }, extra) =>
+    async ({ prenom, role, description, consignes, modele, effort, teinte }, extra) =>
       repondre(async () => {
         const id = identifiantDepuisPrenom(prenom)
         if (id === '') {
@@ -233,7 +242,7 @@ export function serveurEquipe(
           description,
           consignes,
           modele,
-          effort: EFFORT_PAR_DEFAUT,
+          effort: effort ?? EFFORT_PAR_DEFAUT,
           teinte,
           estChef: false
         }
@@ -251,7 +260,7 @@ export function serveurEquipe(
           )
         }
         const agent = enregistrerAgent(fiche)
-        return `${agent.nom} rejoint l'équipe : ${agent.role}, modèle ${agent.modele}.`
+        return `${agent.nom} rejoint l'équipe : ${agent.role}, modèle ${agent.modele}, effort ${agent.effort}.`
       })
   )
 
@@ -272,6 +281,7 @@ export function serveurEquipe(
         .optional()
         .describe('Remplacent les consignes actuelles en entier.'),
       modele: MODELE.optional(),
+      effort: EFFORT.optional(),
       teinte: TEINTE.optional()
     },
     async ({ agent: prenom, ...champs }, extra) =>

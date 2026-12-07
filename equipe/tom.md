@@ -2,6 +2,7 @@
 name: tom
 description: Testeur. À solliciter pour tester une règle métier, rejouer un cas réel ou chercher ce qui casse avant une livraison.
 model: opus
+effort: high
 prenom: Tom
 role: Testeur
 teinte: ambre

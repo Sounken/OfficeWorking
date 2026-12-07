@@ -52,6 +52,9 @@ interface → passerelle → moteur.
 - `src/renderer` : l'interface. React, TypeScript strict, Tailwind, shadcn/ui. Thème de la
   clinique dans `src/renderer/src/styles/` (`jetons.css` est la source des couleurs).
 - `equipe/` : l'équipe de départ, un fichier Markdown par agent, copiée au premier lancement.
+  `equipe/connaissances/` : ce que des agents savent d'avance du lieu (`clinique.md`). La clé
+  `connaissances` d'une fiche joint ces textes aux consignes de l'agent ; la copie installée
+  (`<données>\connaissances\`) se complète hors de Git.
 - Tests : Vitest, à côté du code (`*.test.ts`), sur les règles seulement (accords, filtre de
   lecture SQL, tour de parole, déplacements du bureau, synthèse de consommation).
 
@@ -68,6 +71,8 @@ interface → passerelle → moteur.
   aucune.
 - **La fenêtre n'a ni Node ni `ipcRenderer`** : isolation du contexte, bac à sable, pas de
   contenu distant.
+- **Le dépôt est lisible par d'autres** : aucun nom de serveur, adresse, chemin réseau ni nom de
+  produit de sécurité de la clinique dans un fichier suivi, y compris dans `equipe/`.
 
 ## Choix de sécurité à confirmer par Damien
 
@@ -81,6 +86,16 @@ Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa pa
   d'équipe, qui dit qu'un changement d'interface a été demandé.
 - **Dans le doute, l'accord est demandé** : une commande que les règles ne savent pas lire
   (`src/main/accords/regles.ts`) est traitée comme une suppression possible.
+
+Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
+
+- **Le dossier de données de l'application est interdit aux agents**
+  (`src/main/accords/dossier-donnees.ts`) : il contient les connexions aux bases, les fiches de
+  l'équipe et les réglages des accords. Le refus est net, sans demande d'accord.
+- **Un outil que les règles ne connaissent pas demande l'accord**, et les outils qui agissent
+  hors de l'application (tâches planifiées, déclencheurs distants) sont retirés aux agents.
+- **Un agent ne se donne pas de connaissances** : le chef d'équipe crée un agent sans ; elles se
+  décident dans la fiche, par Damien.
 
 ## Décisions de Damien (04/12/2026)
 
@@ -116,6 +131,14 @@ Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa pa
   (.NET, ex-Hugo), Pam (designer, ex-Inès, à l'accueil), Kelly (rédactrice, ex-Jeanne, à
   l'annexe), Kevin (SQL Server, ex-Sarah, à la comptabilité). Claude, Léa et Tom gardent leur
   prénom. Les rôles et les consignes ne changent pas.
+- **Deux agents pour la sécurité, qui connaissent la clinique** : Dwight devient RSSI
+  (gouvernance, risque, conformité) ; Ryan, son alternant, est l'expert technique (failles,
+  CVE vérifiées dans les sources à jour, jamais de mémoire). Tous deux reçoivent
+  `equipe/connaissances/clinique.md`. Choix de Claude, à confirmer : le prénom Ryan et son
+  personnage, la neuvième teinte « brun ».
+- **Usage dans l'application** : dépense du jour au tarif de l'API dans la colonne, détail par
+  modèle et par agent dans une modale, roue des 5 heures dans la saisie
+  (`src/renderer/src/usage/`).
 - **Mobilier du bureau tiré d'un pack d'images libre**, en licence CC0 puisque les fichiers sont
   dans le dépôt ; les personnages restent dessinés par le code.
 - **Modèles de l'équipe, à l'essai** : effort toujours élevé ; Sonnet pour ceux qui écrivent sur

@@ -53,15 +53,79 @@ Reste de ce lot :
 
 | N° | Demande | État |
 |---|---|---|
-| 1 | Redimensionner l'incrustation du bureau | en cours, branche `lot-4/figures` (copie de travail `.claude/worktrees/figures`) |
-| 2 | Disposition fidèle au plan de la série : accueil à l'entrée, agents répartis par zone | en cours, branche `lot-4/plan-fidele` (copie de travail `.claude/worktrees/plan-fidele`) |
-| 3 | Agents nommés Dwight, Jim, Pam, Kelly, Kevin, avec leurs personnages en pixel | fiches de l'équipe de départ renommées ; personnages en cours, branche `lot-4/figures` |
+| 1 | Redimensionner l'incrustation du bureau | fait et fusionné : poignée, de 240 px à la moitié de la fenêtre, largeur retenue ; à la vraie souris, à voir en vrai |
+| 2 | Disposition fidèle au plan de la série : accueil à l'entrée, agents répartis par zone | fait et fusionné, vérifié par capture : 19 postes, Pam à l'accueil, Jim et Dwight face à face, Kevin à la comptabilité, Kelly à l'annexe |
+| 3 | Agents nommés Dwight, Jim, Pam, Kelly, Kevin, avec leurs personnages en pixel | fait et fusionné, vérifié par capture |
 
-Pour reprendre : relire chaque branche, la vérifier par capture, la fusionner dans `dev/lot-2`
-(le lien entre les deux est `src/renderer/src/bureau/figures.ts`), retirer la copie de travail
-(d'abord la jonction `node_modules`, par `cmd /c rmdir`), puis refaire l'installeur
-(`npm run build:win`). L'équipe déjà installée ne se renomme pas seule : page Équipe.
-La mise à jour automatique n'existe pas : il faudrait un endroit où publier les versions.
+Reste de ce lot :
+
+- Écarts avec le plan de la série : îlots à l'horizontale, salle de pause en ligne, attente en
+  trois fauteuils, bureau cloisonné sans cloison, toilettes sans porte.
+- L'équipe déjà installée ne se renomme pas seule : page Équipe.
+- La mise à jour automatique n'existe pas : il faudrait un endroit où publier les versions.
+
+## Lot 5 — demandes de Damien du 07/12/2026 : usage et sécurité
+
+| N° | Demande | État |
+|---|---|---|
+| 1 | Usage : dépense du jour au tarif de l'API, en petit dans la colonne | fait, vérifié par capture sur des données d'essai |
+| 2 | Détail dans une modale : par modèle, par agent, limites de l'abonnement | fait, vérifié par capture sur des données d'essai (`?modale=usage`) |
+| 3 | Roue du pourcentage des 5 heures dans la saisie d'un fil | fait, vérifié par capture ; l'infobulle et l'avancée pendant un vrai tour sont à voir en vrai |
+| 4 | Dwight devient RSSI (gouvernance) | fait dans l'équipe de départ |
+| 5 | Un alternant en cybersécurité, expert technique, auprès de Dwight | fait : Ryan (prénom choisi par Claude, à confirmer), à côté de Dwight dans le bureau, vérifié par capture |
+| 6 | Une fiche qui explique la clinique aux deux | fait : `equipe/connaissances/clinique.md`, jointe à leurs consignes par la clé `connaissances` de leur fiche |
+
+Reste de ce lot :
+
+- La fiche de la clinique dans le dépôt ne nomme ni serveur, ni adresse, ni produit de sécurité.
+  Pour en dire plus aux deux agents, compléter la copie installée, hors de Git :
+  `<données de l'application>\connaissances\clinique.md`.
+- Une équipe déjà installée ne reçoit ni Ryan ni le nouveau Dwight : les créer dans la page
+  Équipe, ou vider le dossier `equipe` des données de l'application pour repartir de l'équipe de
+  départ.
+- La présence du texte de la clinique dans un vrai tour d'agent n'est pas vérifiée (seulement
+  dans le moteur construit).
+- Refaire l'installeur (`npm run build:win`) : il date d'avant le lot 4.
+
+## Relevé par la revue avant le push du 07/12/2026
+
+Corrigé avant le push : le dossier de données de l'application est interdit aux agents, un outil
+que les règles ne connaissent pas demande l'accord, les guillemets typographiques de PowerShell
+sont lus. Reste, non corrigé :
+
+Moteur
+
+- **La lecture d'une base par l'outil de l'application ne demande jamais l'accord**, alors que
+  « toucher à une base de données » est une des trois familles sensibles. À décider par Damien.
+- Le message d'erreur de SQL Server relayé à l'agent peut nommer le compte et la base
+  (`connexions/erreurs.ts`).
+- En mode « demander », le résumé de la demande d'accord vient de l'agent (`resume-action.ts`).
+- `-WhatIf` lève la demande d'accord pour tout programme, pas seulement les commandes PowerShell.
+- Une fiche d'agent mal formée bloque le chargement de toute l'équipe.
+- La clé qui protège les mots de passe (`Local State`) est lisible par un programme de la
+  session : exposition à vérifier. Proposition : chiffrer ensemble serveur, compte et mot de passe.
+- Outils du SDK à interdire d'office, à vérifier : `Artifact`, `PushNotification`,
+  `SendUserFile`, `SendUserMessage`, `ScheduleWakeup`, `SendMessage`, `EnterWorktree`. Choix à
+  confirmer : `TaskStop`, `Skill` et `SubagentHandback` sont classés sans effet.
+- Le coût d'un tour suppose que `total_cost_usd` est un cumul de la séance (`cumul.ts`) : non vérifié.
+- `APPELS` accepte une méthode oubliée du contrat sans erreur de compilation.
+- Code en double : `reponse` et `reponseEnErreur`, `estObjet`, deux `cheminCourt`. Des échecs
+  attendus sont levés en exception. Un signal de repli n'est jamais annulé (`outils-equipe.ts`).
+
+Interface
+
+- **L'écran des demandes d'accord est vide** (`accords/DemandesAccord.tsx` ne rend rien) : un
+  agent qui demande un accord reste bloqué. À faire en premier dans la deuxième vague.
+- `useModales.fermer` efface tous les paramètres de l'adresse, pas seulement la modale.
+- Le rendu Markdown d'un message se recalcule à chaque morceau reçu.
+- `pieces-en-attente.ts` n'a pas de test. L'horodatage d'un vieux message n'a pas l'année.
+- Banc du comparatif (`scripts/comparatif/`) : lecture possible hors du dossier de la tâche,
+  environnement complet passé aux tests cachés, dossiers temporaires non supprimés.
+
+Divers
+
+- **Le dépôt est lisible sans compte sur le Gitea** : le passer en privé.
+- L'identité Git n'est pas réglée sur le poste : les commits portent le nom du compte Windows.
 
 ## Fait et vérifié en vrai
 
@@ -93,10 +157,12 @@ Vérifié en rejouant un vrai tour d'agent dans l'application, sur un projet d'e
 - Vérifier en vrai, faute de serveur sous la main : une connexion à un SQL Server, la lecture par
   un agent (`mcp__bases__lire`), le chiffrement du mot de passe par Windows sur un vrai compte.
 - Reprise d'une conversation Claude Code existante dans un fil : écrite, pas rejouée en vrai.
-- Premier installeur : `electron-builder`, binaire de Claude Code hors de l'archive `asar`
-  (`pathToClaudeCodeExecutable`), icône de l'application.
-- Dépôt distant (à décider par Damien : Gitea ou GitHub), puis revue de code avant le push.
-- Fiche du projet dans le coffre, tableau Planka.
+- Fusionner `dev/lot-2` dans `dev/lot-1`, puis dans `main`, quand Damien a vu l'application.
+- Tableau Planka du projet (jetons à demander à Damien).
+
+Fait depuis : le premier installeur (`npm run build:win`, dans `dist/`), le dépôt distant sur le
+Gitea (`main`, `dev/lot-1` et `dev/lot-2` poussées après revue ; `dev/vague-2-en-cours` reste
+locale), la fiche du projet dans le coffre.
 
 ## Défauts connus
 
@@ -119,3 +185,7 @@ Vérifié en rejouant un vrai tour d'agent dans l'application, sur un projet d'e
   disque, Prettier attend LF) : un `.gitattributes` avec `* text=auto eol=lf` les ferait taire.
 - `OFFICEWORKING_DONNEES` reçoit un sous-dossier `donnees` : les fiches sont dans
   `<dossier>\donnees\equipe`.
+- Un fichier de réglages illisible (par exemple enregistré avec une marque d'ordre des octets)
+  bloque le démarrage sans message : l'application reste lancée sans fenêtre.
+- L'usage affiché est un équivalent au tarif de l'API, calculé par Claude Code ; avec un
+  abonnement, ce n'est pas une facture.

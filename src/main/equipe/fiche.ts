@@ -11,8 +11,8 @@ import {
 
 // Une fiche d'agent suit le format des sous-agents de Claude Code : un en-tête entre deux lignes
 // « --- », une clé par ligne, puis les consignes en Markdown. `name`, `description` et `model`
-// sont les clés de Claude Code ; `prenom`, `role`, `effort`, `teinte` et `chef` sont propres à
-// l'application. L'en-tête est un sous-ensemble de YAML (une valeur par ligne), lu à la main
+// sont les clés de Claude Code ; `prenom`, `role`, `effort`, `teinte`, `chef` et `connaissances`
+// (noms séparés par des virgules) sont propres à l'application. L'en-tête est un sous-ensemble de YAML (une valeur par ligne), lu à la main
 // pour éviter une dépendance ; une clé inconnue (`tools`, `color`…) est ignorée.
 
 const DELIMITEUR = '---'
@@ -141,7 +141,11 @@ export function lireFiche(fichier: string, contenu: string): Agent {
     modele: parmi<ModeleAgent>(MODELES_AGENT, obligatoire('model'), fichier, 'model'),
     effort: parmi<EffortAgent>(EFFORTS_AGENT, effort, fichier, 'effort'),
     teinte: parmi<TeinteAgent>(TEINTES_AGENT, obligatoire('teinte'), fichier, 'teinte'),
-    estChef: chef === 'true'
+    estChef: chef === 'true',
+    connaissances: (cles.get('connaissances') ?? '')
+      .split(',')
+      .map((nom) => nom.trim())
+      .filter((nom) => nom !== '')
   }
 }
 
@@ -173,7 +177,10 @@ export function ecrireFiche(agent: Agent): string {
     `prenom: ${ecrireValeur(agent.nom)}`,
     `role: ${ecrireValeur(agent.role)}`,
     `teinte: ${agent.teinte}`,
-    ...(agent.estChef ? ['chef: true'] : [])
+    ...(agent.estChef ? ['chef: true'] : []),
+    ...(agent.connaissances.length > 0
+      ? [`connaissances: ${ecrireValeur(agent.connaissances.join(', '))}`]
+      : [])
   ]
   return `${DELIMITEUR}\n${enTete.join('\n')}\n${DELIMITEUR}\n\n${agent.consignes.trim()}\n`
 }

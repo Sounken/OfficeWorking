@@ -23,7 +23,8 @@ export const TEINTES_AGENT = [
   'violet',
   'turquoise',
   'rose',
-  'ardoise'
+  'ardoise',
+  'brun'
 ] as const
 export type TeinteAgent = (typeof TEINTES_AGENT)[number]
 
@@ -43,6 +44,9 @@ export interface Agent {
   teinte: TeinteAgent
   /** Le chef d'équipe : modère les salons, confie les missions, relaie les demandes d'accord. */
   estChef: boolean
+  /** Ce que l'agent sait d'avance du lieu où il travaille : noms des textes joints à ses
+   *  consignes (« clinique »), sans `.md`. */
+  connaissances: string[]
 }
 
 export type ActiviteAgent = 'libre' | 'travaille' | 'en_reunion' | 'attend_accord'

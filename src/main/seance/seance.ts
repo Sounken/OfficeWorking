@@ -12,6 +12,7 @@ import type { Action, EtatAction } from '@shared/contrat'
 import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
 import { refusDossierDeDonnees, type DossierDeDonnees } from '../accords/dossier-donnees'
 import { motifSensible, OUTILS_HORS_APPLICATION } from '../accords/regles'
+import { connaissancesDe } from '../equipe/connaissances'
 import { occuper, type OccupationEnCours } from '../equipe/etats'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import { lireReglages } from '../reglages/reglages'
@@ -193,7 +194,8 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     demande.agent,
     demande.equipe,
     demande.profil,
-    demande.consignesDuTour
+    demande.consignesDuTour,
+    connaissancesDe(demande.agent)
   )
   const executable = executableClaudeCode()
   const communes: Options = {

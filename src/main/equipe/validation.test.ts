@@ -12,7 +12,8 @@ function agent(id: string, nom: string, estChef = false): Agent {
     modele: 'opus',
     effort: 'high',
     teinte: 'vert',
-    estChef
+    estChef,
+    connaissances: []
   }
 }
 
@@ -29,6 +30,14 @@ describe('validation d’un agent', () => {
       expect(erreurAgent(agent(id, 'Hugo'), equipe)).toMatch(
         /minuscules, des chiffres et des tirets/
       )
+    }
+  })
+
+  it('refuse une connaissance dont le nom ne peut pas être un nom de fichier sûr', () => {
+    const averti = { ...agent('hugo', 'Hugo'), connaissances: ['clinique'] }
+    expect(erreurAgent(averti, equipe)).toBeNull()
+    for (const nom of ['../reglages', 'Clinique', 'a/b', '']) {
+      expect(erreurAgent({ ...averti, connaissances: [nom] }, equipe)).toMatch(/La connaissance/)
     }
   })
 

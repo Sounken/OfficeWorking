@@ -22,5 +22,6 @@ export const LIBELLES_TEINTE: Record<TeinteAgent, string> = {
   violet: 'Violet',
   turquoise: 'Turquoise',
   rose: 'Rose',
-  ardoise: 'Ardoise'
+  ardoise: 'Ardoise',
+  brun: 'Brun'
 }

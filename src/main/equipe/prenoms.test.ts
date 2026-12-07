@@ -12,7 +12,8 @@ function agent(id: string, nom: string): Agent {
     modele: 'opus',
     effort: 'high',
     teinte: 'vert',
-    estChef: false
+    estChef: false,
+    connaissances: []
   }
 }
 

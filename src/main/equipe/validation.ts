@@ -2,6 +2,11 @@ import { EFFORTS_AGENT, MODELES_AGENT, TEINTES_AGENT, type Agent } from '@shared
 
 const FORMAT_IDENTIFIANT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+/** Le nom d'une connaissance devient un nom de fichier : même forme qu'un identifiant. */
+export function estNomDeConnaissance(nom: string): boolean {
+  return FORMAT_IDENTIFIANT.test(nom)
+}
+
 /** « Léa », « lea » et « LEA » sont le même prénom : un `@Lea` tapé vite ne doit pas hésiter. */
 function memePrenom(a: string, b: string): boolean {
   return a.localeCompare(b, 'fr', { sensitivity: 'base' }) === 0
@@ -43,6 +48,10 @@ export function erreurAgent(agent: Agent, equipe: Agent[]): string | null {
     return `L'effort « ${agent.effort} » n'existe pas ; choisir ${EFFORTS_AGENT.join(', ')}.`
   }
   if (!TEINTES_AGENT.includes(agent.teinte)) return `La teinte « ${agent.teinte} » n'existe pas.`
+  const nomRefuse = agent.connaissances.find((nom) => !estNomDeConnaissance(nom))
+  if (nomRefuse !== undefined) {
+    return `La connaissance « ${nomRefuse} » ne doit contenir que des minuscules, des chiffres et des tirets.`
+  }
 
   const actuel = equipe.find((membre) => membre.id === agent.id)
   if (actuel?.estChef && !agent.estChef) {

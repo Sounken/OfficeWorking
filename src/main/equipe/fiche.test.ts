@@ -13,7 +13,8 @@ const hugo: Agent = {
   modele: 'opus',
   effort: 'medium',
   teinte: 'bleu',
-  estChef: false
+  estChef: false,
+  connaissances: []
 }
 
 describe('fiche d’agent', () => {
@@ -21,6 +22,9 @@ describe('fiche d’agent', () => {
     expect(lireFiche('hugo.md', ecrireFiche(hugo))).toEqual(hugo)
     const chef = { ...hugo, estChef: true }
     expect(lireFiche('hugo.md', ecrireFiche(chef))).toEqual(chef)
+    const averti = { ...hugo, connaissances: ['clinique', 'reseau-interne'] }
+    expect(ecrireFiche(averti)).toContain('\nconnaissances: clinique, reseau-interne\n')
+    expect(lireFiche('hugo.md', ecrireFiche(averti))).toEqual(averti)
   })
 
   it('garde les deux-points, guillemets, dièses et barres obliques inverses d’une valeur', () => {
@@ -98,9 +102,9 @@ describe('équipe de départ', () => {
     .map((fichier) => lireFiche(fichier, readFileSync(join(dossier, fichier), 'utf8')))
 
   it('se lit sans erreur, avec un seul chef et des prénoms et teintes distincts', () => {
-    expect(equipe).toHaveLength(8)
+    expect(equipe).toHaveLength(9)
     expect(equipe.filter((agent) => agent.estChef).map((agent) => agent.id)).toEqual(['claude'])
-    expect(new Set(equipe.map((agent) => agent.nom)).size).toBe(8)
-    expect(new Set(equipe.map((agent) => agent.teinte)).size).toBe(8)
+    expect(new Set(equipe.map((agent) => agent.nom)).size).toBe(equipe.length)
+    expect(new Set(equipe.map((agent) => agent.teinte)).size).toBe(equipe.length)
   })
 })

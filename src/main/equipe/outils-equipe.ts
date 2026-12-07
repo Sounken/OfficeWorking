@@ -244,7 +244,9 @@ export function serveurEquipe(
           modele,
           effort: effort ?? EFFORT_PAR_DEFAUT,
           teinte,
-          estChef: false
+          estChef: false,
+          // Ce qu'un agent sait du lieu se décide dans sa fiche, pas par un autre agent.
+          connaissances: []
         }
         const accorde = await accordDeLUtilisateur(
           {

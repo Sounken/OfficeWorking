@@ -54,5 +54,10 @@ export const COULEURS_TEINTE: Record<TeinteAgent, CouleursTeinte> = {
     fond: 'light-dark(#eceff3, #3e3a37)',
     point: '#7d8ba0',
     texte: 'light-dark(#47546a, #b2a48c)'
+  },
+  brun: {
+    fond: 'light-dark(#f4ede4, #463a2f)',
+    point: '#a8794f',
+    texte: 'light-dark(#70492a, #e6a26b)'
   }
 }

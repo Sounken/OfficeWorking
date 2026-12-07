@@ -206,6 +206,21 @@ const APPARENCES_FIGURES: Record<Figure, Apparence> = {
     chemise: '#6fa35a',
     silhouette: 'forte',
     robe: false
+  },
+  // Jeune, cheveux noirs courts, gilet bleu nuit sur une chemise claire, cravate fine.
+  ryan: {
+    cle: 'figure-ryan',
+    coiffure: 'court',
+    peau: 1,
+    cheveux: '#2a2324',
+    vetement: '#34405e',
+    pantalon: '#2e2c33',
+    lunettes: false,
+    barbe: false,
+    cravate: '#8a8f9c',
+    chemise: '#eef1f6',
+    silhouette: 'normale',
+    robe: false
   }
 }
 

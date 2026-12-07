@@ -114,7 +114,8 @@ function ContenuFiche({
       id: nouveau.id,
       modele: 'opus',
       effort: EFFORT_PAR_DEFAUT,
-      estChef: false
+      estChef: false,
+      connaissances: []
     }
   }
 

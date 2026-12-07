@@ -18,10 +18,13 @@ export function composerConsignes(
   agent: Agent,
   equipe: Agent[],
   profil: ProfilTour,
-  consignesDuTour: string | null
+  consignesDuTour: string | null,
+  /** Les textes que la fiche de l'agent cite comme connaissances, chacun avec son titre. */
+  connaissances: string[]
 ): string {
   const parties = [
     `# Ton rôle\nTu es ${agent.nom}, ${agent.role}, dans l'équipe d'agents de l'application OfficeWorking. Réponds en français et va droit au but.\n\n${agent.consignes.trim()}`,
+    ...connaissances,
     `# Tes collègues\n${presenterEquipe(equipe, agent)}`
   ]
   if (profil === 'travail') parties.push(`# Règles de l'application\n${REGLES_DE_TRAVAIL}`)

@@ -7,7 +7,7 @@ import { appliquerTheme } from './theme'
 const REGLAGES_PAR_DEFAUT: Reglages = {
   theme: 'systeme',
   nomUtilisateur: userInfo().username,
-  modeAccord: 'tout_sauf_sensible',
+  modeAccord: 'automatique',
   budgetToursParDefaut: 8,
   plafondLignesLecture: 200
 }

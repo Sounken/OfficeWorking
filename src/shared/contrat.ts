@@ -294,9 +294,10 @@ export interface EtatMachine {
 
 // ---------- Réglages ----------
 
-/** `tout_sauf_sensible` : tout part sans question, sauf les trois motifs d'accord.
+/** `automatique` : rien n'est demandé à l'utilisateur.
+ *  `tout_sauf_sensible` : tout part sans question, sauf les motifs d'accord.
  *  `demander` : chaque écriture et chaque commande demande l'accord, comme Claude Code. */
-export type ModeAccord = 'tout_sauf_sensible' | 'demander'
+export type ModeAccord = 'automatique' | 'tout_sauf_sensible' | 'demander'
 
 /** `systeme` : l'application suit le réglage clair ou sombre de Windows. */
 export const THEMES = ['systeme', 'clair', 'sombre'] as const

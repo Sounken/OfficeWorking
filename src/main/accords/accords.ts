@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto'
 import type { Api, ReponseAccord } from '@shared/contrat'
 import { occuper } from '../equipe/etats'
 import { diffuser } from '../noyau/diffusion'
+import { lireReglages } from '../reglages/reglages'
 import { creerRegistreAccords, type ContexteAccord, type ObjetAccord } from './attente'
+import { suiteSelonLeMode } from './mode'
 
 export type { ContexteAccord, ObjetAccord } from './attente'
 
@@ -17,12 +19,14 @@ const registre = creerRegistreAccords({
 })
 
 /** Crée la demande, la diffuse (`accord_demande`), met l'agent en `attend_accord` le temps de
- *  l'attente, et rend la réponse. Un signal annulé vaut refus. */
-export function demanderAccord(
+ *  l'attente, et rend la réponse. Un signal annulé vaut refus. En mode automatique, l'action
+ *  part sans demande. */
+export async function demanderAccord(
   contexte: ContexteAccord,
   objet: ObjetAccord,
   signal: AbortSignal
 ): Promise<ReponseAccord> {
+  if (suiteSelonLeMode(lireReglages().modeAccord, 'application') === 'partir') return 'autoriser'
   return registre.demander(contexte, objet, signal)
 }
 

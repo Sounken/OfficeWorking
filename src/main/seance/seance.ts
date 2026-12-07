@@ -11,6 +11,7 @@ import { join } from 'path'
 import type { Action, EtatAction } from '@shared/contrat'
 import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
 import { refusDossierDeDonnees, type DossierDeDonnees } from '../accords/dossier-donnees'
+import { suiteSelonLeMode } from '../accords/mode'
 import { motifSensible, OUTILS_HORS_APPLICATION } from '../accords/regles'
 import { connaissancesDe } from '../equipe/connaissances'
 import { occuper, type OccupationEnCours } from '../equipe/etats'
@@ -156,6 +157,14 @@ function arbitrer(demande: DemandeTour, suivi: SuiviTour): CanUseTool {
         : null)
     if (!objet) return autoriser
 
+    const origine = !sensible && regleDuPoste ? 'poste' : 'application'
+    if (suiteSelonLeMode(lireReglages().modeAccord, origine) === 'refuser') {
+      suivi.refuses.add(options.toolUseID)
+      return {
+        behavior: 'deny',
+        message: `Une règle du poste soumet cette action à l'accord de l'utilisateur (${objet.resume}), et l'application est réglée pour ne rien lui demander : elle est donc refusée. Ne la tente par aucun autre moyen : continue sans elle, ou dis ce qui reste bloqué.`
+      }
+    }
     const reponse = await demanderAccord(contexte, objet, options.signal)
     if (reponse === 'refuser') {
       suivi.refuses.add(options.toolUseID)

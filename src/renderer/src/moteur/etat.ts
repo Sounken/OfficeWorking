@@ -48,7 +48,7 @@ export const ETAT_INITIAL: EtatMoteur = {
   reglages: {
     theme: 'systeme',
     nomUtilisateur: '',
-    modeAccord: 'tout_sauf_sensible',
+    modeAccord: 'automatique',
     budgetToursParDefaut: 0,
     plafondLignesLecture: 0
   },

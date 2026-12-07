@@ -6,7 +6,7 @@ export const PLAFOND_LIGNES_MIN = 10
 export const PLAFOND_LIGNES_MAX = 5000
 const LONGUEUR_NOM_MAX = 30
 
-const MODES_ACCORD: readonly ModeAccord[] = ['tout_sauf_sensible', 'demander']
+const MODES_ACCORD: readonly ModeAccord[] = ['automatique', 'tout_sauf_sensible', 'demander']
 
 function estEntierEntre(valeur: number, min: number, max: number): boolean {
   return Number.isInteger(valeur) && valeur >= min && valeur <= max

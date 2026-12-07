@@ -188,7 +188,7 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
                 ? 'Déposez les fichiers pour les joindre au message.'
                 : tourEnCours
                   ? "Une réponse est en cours. Vous pouvez préparer la suite, ou l'arrêter."
-                  : 'Entrée pour envoyer, Maj+Entrée pour aller à la ligne, Ctrl+V pour coller une capture.'}
+                  : ''}
             </p>
             {/* Les boutons d'ajout (fichiers, et plus tard la voix) précèdent le bouton plein. */}
             <div className="flex shrink-0 items-center gap-1.5">

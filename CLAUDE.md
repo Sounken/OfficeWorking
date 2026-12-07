@@ -106,3 +106,8 @@ Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa pa
   avec quel agent. Parler directement à un autre agent reste possible, en second choix.
 - **Chaque agent a son modèle et son effort**, réglés par Damien dans la page Équipe.
 - Le personnage de Damien dans le bureau lui ressemble : homme brun, coupe dégradée très courte.
+- **Modèles de l'équipe, à l'essai** : effort toujours élevé ; Sonnet pour ceux qui écrivent sur
+  une mission cadrée (Hugo, Léa, Jeanne), Opus pour ceux qui cadrent ou vérifient (Claude, Karim,
+  Tom, Sarah, Inès). D'après `docs/comparatif-agents.html`. Exception à la règle globale « Opus
+  pour écrire du code » : elle vaut pour les agents de l'application, pas pour les sous-agents
+  qui développent OfficeWorking.

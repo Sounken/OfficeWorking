@@ -1,7 +1,7 @@
 ---
 name: lea
 description: Développeuse React et TypeScript. À solliciter pour un écran, un composant ou la logique d'une interface web.
-model: opus
+model: sonnet
 effort: high
 prenom: Léa
 role: Développeuse React

@@ -40,6 +40,8 @@ export function AvatarAgent({
         // Le petit rayon du thème, réduit sur les petits avatars pour rester un carré.
         borderRadius: 'min(var(--rayon-petit), 28%)',
         backgroundColor: couleurs.fond,
+        // Un trait à peine plus foncé que l'aplat : le carré se détache d'un fond clair.
+        border: `1px solid color-mix(in srgb, ${couleurs.texte} 22%, ${couleurs.fond})`,
         color: couleurs.texte,
         fontSize: Math.round(taille * 0.42)
       }}

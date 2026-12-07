@@ -3,10 +3,11 @@
 // Usage : voir LISEZMOI.md.
 
 import { readFileSync } from 'node:fs'
-import { basename } from 'node:path'
+import { basename, dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { CHEMINS, REGLAGES, TACHES, dossierDeTache } from './banc.mjs'
+import { CHEMINS, REGLAGES, TACHES, dossierDeTache, sortiesDans } from './banc.mjs'
 import { jugerDossier, preparerDossier } from './dossier.mjs'
+import { recueillirInterface } from './interface.mjs'
 import { ecrirePage } from './page.mjs'
 import { ecrireSeances, lireSeances, remplacerSeance } from './resultats.mjs'
 import { mesurerSeance } from './seance.mjs'
@@ -23,7 +24,8 @@ function lireOptions() {
       simulation: { type: 'boolean', default: false },
       refaire: { type: 'boolean', default: false },
       'etapes-max': { type: 'string', default: String(ETAPES_MAX_PAR_DEFAUT) },
-      'minutes-max': { type: 'string', default: String(MINUTES_MAX_PAR_DEFAUT) }
+      'minutes-max': { type: 'string', default: String(MINUTES_MAX_PAR_DEFAUT) },
+      sortie: { type: 'string' }
     }
   })
   const etapesMax = Number(values['etapes-max'])
@@ -40,7 +42,8 @@ function lireOptions() {
     simulation: values.simulation,
     refaire: values.refaire,
     etapesMax,
-    minutesMax
+    minutesMax,
+    sorties: values.sortie === undefined ? CHEMINS : sortiesDans(resolve(values.sortie))
   }
 }
 
@@ -57,12 +60,12 @@ function choisir(liste, demande, inconnu) {
 }
 
 /** Les séances déjà enregistrées, sans jamais mêler du simulé et du réel. */
-function seancesDeDepart(simulation) {
-  const enregistrees = lireSeances()
+function seancesDeDepart(simulation, cheminDesResultats) {
+  const enregistrees = lireSeances(cheminDesResultats)
   if (simulation) {
     if (enregistrees.some((seance) => !seance.simulation)) {
       throw new Error(
-        `${CHEMINS.resultats} contient des résultats réels : la simulation ne les écrasera pas.`
+        `${cheminDesResultats} contient des résultats réels : la simulation ne les écrasera pas.`
       )
     }
     return []
@@ -87,6 +90,30 @@ async function mener({ tache, reglage, options, fenetreSimulee }) {
   return { dossier, mesure }
 }
 
+/** Les contrôles automatiques de l'interface ne sont pas encore écrits : le jugement le dit,
+ *  et la page l'affiche « non mesuré », jamais réussi. */
+const INTERFACE_NON_CONTROLEE = { erreur: 'Contrôles automatiques pas encore écrits.' }
+
+/** Ce que le dossier rendu vaut : les tests cachés, ou la page produite et sa capture. */
+async function juger(tache, reglage, dossier, sorties) {
+  if (tache.jugement === 'tests') return { tests: await jugerDossier(tache.id, dossier) }
+  const recueil = await recueillirInterface({
+    dossier,
+    reglageId: reglage.id,
+    dossierInterface: sorties.interface,
+    dossierPage: dirname(sorties.page)
+  })
+  return { tests: INTERFACE_NON_CONTROLEE, interface: recueil }
+}
+
+function jugementEnClair({ tests, interface: recueil }) {
+  if (recueil === undefined) {
+    return 'total' in tests ? `${tests.reussis}/${tests.total} tests` : tests.erreur
+  }
+  if (recueil.erreur) return recueil.erreur
+  return `${recueil.lignes} lignes, ${recueil.capture ? 'capturée' : recueil.erreurCapture}`
+}
+
 async function lancer() {
   const options = lireOptions()
   if (!options.simulation && process.env.ANTHROPIC_API_KEY) {
@@ -94,7 +121,8 @@ async function lancer() {
       'ANTHROPIC_API_KEY est définie : les séances seraient facturées à l’API et la fenêtre de 5 heures de l’abonnement ne bougerait pas.'
     )
   }
-  let seances = seancesDeDepart(options.simulation)
+  const { sorties } = options
+  let seances = seancesDeDepart(options.simulation, sorties.resultats)
   const fenetreSimulee = options.simulation ? nouvelleFenetreSimulee() : null
   const aMener = options.taches.flatMap((tache) =>
     options.reglages
@@ -116,7 +144,7 @@ async function lancer() {
       // (connexion, limite atteinte) : le banc s'arrête sans l'enregistrer.
       throw new Error(`La séance s’est arrêtée sur une erreur : ${mesure.erreur}`)
     }
-    const tests = await jugerDossier(tache.id, dossier)
+    const jugement = await juger(tache, reglage, dossier, sorties)
     const seance = {
       tache: tache.id,
       reglage: reglage.id,
@@ -124,18 +152,19 @@ async function lancer() {
       effort: reglage.effort,
       simulation: options.simulation,
       ...mesure,
-      tests,
+      ...jugement,
       // Le nom seul : le chemin complet du dossier temporaire porte le nom du compte Windows.
       dossierTemporaire: basename(dossier)
     }
     seances = remplacerSeance(seances, seance)
-    ecrireSeances(seances)
-    ecrirePage(seances)
-    const jugement = 'total' in tests ? `${tests.reussis}/${tests.total} tests` : tests.erreur
-    console.log(`  ${jugement}, ${Math.round(mesure.dureeMs / 1000)} s, ${mesure.issue}`)
+    ecrireSeances(seances, sorties.resultats)
+    ecrirePage(seances, sorties.page)
+    console.log(
+      `  ${jugementEnClair(jugement)}, ${Math.round(mesure.dureeMs / 1000)} s, ${mesure.issue}`
+    )
   }
-  ecrirePage(seances)
-  console.log(`Page : ${CHEMINS.page}`)
+  ecrirePage(seances, sorties.page)
+  console.log(`Page : ${sorties.page}`)
 }
 
 lancer().catch((erreur) => {

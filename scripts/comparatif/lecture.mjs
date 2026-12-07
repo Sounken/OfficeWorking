@@ -90,14 +90,18 @@ function constater(bilans) {
   }
 }
 
-/** Constats par tâche, puis sur l'ensemble des tâches pour les réglages qui les ont toutes. */
+/**
+ * Constats par tâche, puis sur l'ensemble des tâches jugées par des tests, pour les réglages
+ * qui les ont toutes : des tests réussis s'additionnent entre eux, pas avec autre chose.
+ */
 export function lireResultats(seances, parts) {
   const bilansParTache = TACHES.map((tache) =>
     seances
       .filter((seance) => seance.tache === tache.id)
       .map((seance) => bilanDeSeance(seance, parts))
   )
-  const ensemble = REGLAGES.map(({ id }) => bilanDEnsemble(id, bilansParTache)).filter(
+  const bilansDesTests = bilansParTache.filter((_bilans, rang) => TACHES[rang].jugement === 'tests')
+  const ensemble = REGLAGES.map(({ id }) => bilanDEnsemble(id, bilansDesTests)).filter(
     (bilan) => bilan !== null
   )
   return {

@@ -39,17 +39,30 @@ export const REGLAGES = [
   }
 ]
 
+/**
+ * `jugement` dit ce qui juge le dossier rendu : les tests cachés de la tâche, ou, pour
+ * l'interface, la copie de la page produite et sa capture.
+ */
 export const TACHES = [
-  { id: 'regle-metier', titre: 'Règle métier' },
-  { id: 'corriger-defauts', titre: 'Correction de défauts' }
+  { id: 'interface', titre: 'Interface HTML', jugement: 'interface' },
+  { id: 'regle-metier', titre: 'Règle métier', jugement: 'tests' },
+  { id: 'corriger-defauts', titre: 'Correction de défauts', jugement: 'tests' }
 ]
 
-export const CHEMINS = {
-  taches: join(ICI, 'taches'),
-  resultats: join(RACINE, 'docs', 'comparatif-agents', 'resultats.json'),
-  page: join(RACINE, 'docs', 'comparatif-agents.html')
+const DOSSIER_DES_TACHES = join(ICI, 'taches')
+
+/** Les fichiers produits par le banc, sous `racine` : `docs` du dépôt, ou un autre dossier
+ *  pour un essai qui ne doit pas toucher aux vrais résultats. */
+export function sortiesDans(racine) {
+  return {
+    resultats: join(racine, 'comparatif-agents', 'resultats.json'),
+    page: join(racine, 'comparatif-agents.html'),
+    interface: join(racine, 'comparatif-agents', 'interface')
+  }
 }
 
+export const CHEMINS = sortiesDans(join(RACINE, 'docs'))
+
 export function dossierDeTache(tacheId, sousDossier) {
-  return join(CHEMINS.taches, tacheId, sousDossier)
+  return join(DOSSIER_DES_TACHES, tacheId, sousDossier)
 }

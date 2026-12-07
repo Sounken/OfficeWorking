@@ -7,24 +7,22 @@ import { CHEMINS } from './banc.mjs'
 
 const VERSION = 1
 
-export function lireSeances() {
-  if (!existsSync(CHEMINS.resultats)) return []
+export function lireSeances(chemin = CHEMINS.resultats) {
+  if (!existsSync(chemin)) return []
   // Un éditeur Windows peut avoir ajouté une marque d'ordre des octets, que JSON refuse.
-  const contenu = JSON.parse(readFileSync(CHEMINS.resultats, 'utf8').replace(/^\uFEFF/, ''))
+  const contenu = JSON.parse(readFileSync(chemin, 'utf8').replace(/^\uFEFF/, ''))
   if (contenu.version !== VERSION || !Array.isArray(contenu.seances)) {
-    throw new Error(
-      `Le fichier ${CHEMINS.resultats} n'a pas la forme attendue (version ${VERSION}).`
-    )
+    throw new Error(`Le fichier ${chemin} n'a pas la forme attendue (version ${VERSION}).`)
   }
   return contenu.seances
 }
 
-export function ecrireSeances(seances) {
-  mkdirSync(dirname(CHEMINS.resultats), { recursive: true })
-  const provisoire = `${CHEMINS.resultats}.provisoire`
+export function ecrireSeances(seances, chemin = CHEMINS.resultats) {
+  mkdirSync(dirname(chemin), { recursive: true })
+  const provisoire = `${chemin}.provisoire`
   writeFileSync(provisoire, `${JSON.stringify({ version: VERSION, seances }, null, 2)}\n`)
   // Le renommage remplace le fichier d'un coup : jamais de résultats à moitié écrits.
-  renameSync(provisoire, CHEMINS.resultats)
+  renameSync(provisoire, chemin)
 }
 
 /** Les séances, la nouvelle remplaçant celle du même couple tâche × réglage. */

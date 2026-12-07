@@ -338,7 +338,7 @@ ${REGLAGES.map((reglage) => quart(reglage, seances, parts)).join('\n')}
 `
 }
 
-export function ecrirePage(seances) {
-  mkdirSync(dirname(CHEMINS.page), { recursive: true })
-  writeFileSync(CHEMINS.page, rendrePage(seances))
+export function ecrirePage(seances, chemin = CHEMINS.page) {
+  mkdirSync(dirname(chemin), { recursive: true })
+  writeFileSync(chemin, rendrePage(seances))
 }

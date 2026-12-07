@@ -53,8 +53,8 @@ const PROFILS = {
   }
 }
 
-/** La seconde tâche, plus courte, coûte un peu moins. */
-const FACTEUR_DE_TACHE = { 'regle-metier': 1, 'corriger-defauts': 0.8 }
+/** La correction, plus courte, coûte un peu moins ; l'interface, plus longue, davantage. */
+const FACTEUR_DE_TACHE = { interface: 1.3, 'regle-metier': 1, 'corriger-defauts': 0.8 }
 
 const SANS_RELEVE = 'regle-metier/sonnet-moyen'
 const FORME_PREMIER_NIVEAU = 'corriger-defauts/opus-leger'

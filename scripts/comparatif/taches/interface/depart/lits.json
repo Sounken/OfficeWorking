@@ -1,0 +1,242 @@
+{
+  "service": "Chirurgie orthopédique, 2e étage",
+  "date": "2026-12-07",
+  "lits": [
+    {
+      "numero": "201",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Hélène Garnier",
+        "naissance": "1948-03-12",
+        "entree": "2026-12-03"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "202",
+      "statut": "libre",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "203",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Benoît Lefèvre",
+        "naissance": "1956-07-21",
+        "entree": "2026-12-04"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "204",
+      "statut": "nettoyage",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "205",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Zoé Mercier",
+        "naissance": "1991-11-02",
+        "entree": "2026-12-06"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "206",
+      "statut": "libre",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "207",
+      "statut": "bloque",
+      "patient": null,
+      "remarque": "Prise d’oxygène en réparation"
+    },
+    {
+      "numero": "208",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Jérôme Caron",
+        "naissance": "1962-01-30",
+        "entree": "2026-12-01"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "209",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Maëlle Robin",
+        "naissance": "1979-05-17",
+        "entree": "2026-12-05"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "210",
+      "statut": "libre",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "211",
+      "statut": "nettoyage",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "212",
+      "statut": "occupe",
+      "patient": {
+        "nom": "André Fontaine",
+        "naissance": "1940-09-08",
+        "entree": "2026-11-29"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "213",
+      "statut": "libre",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "214",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Françoise Dubreuil",
+        "naissance": "1951-02-14",
+        "entree": "2026-12-02"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "215",
+      "statut": "libre",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "216",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Noël Barbier",
+        "naissance": "1969-12-25",
+        "entree": "2026-12-06"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "217",
+      "statut": "bloque",
+      "patient": null,
+      "remarque": "Infiltration au plafond"
+    },
+    {
+      "numero": "218",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Inès Perrin",
+        "naissance": "1985-06-03",
+        "entree": "2026-12-04"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "219",
+      "statut": "nettoyage",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "220",
+      "statut": "libre",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "221",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Gaël Morin",
+        "naissance": "1973-08-19",
+        "entree": "2026-12-03"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "222",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Léa Chevalier",
+        "naissance": "1998-04-27",
+        "entree": "2026-12-06"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "223",
+      "statut": "libre",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "224",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Raphaël Gauthier",
+        "naissance": "1958-10-11",
+        "entree": "2026-12-02"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "225",
+      "statut": "bloque",
+      "patient": null,
+      "remarque": "Lit électrique en panne"
+    },
+    {
+      "numero": "226",
+      "statut": "libre",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "227",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Agnès Lemaire",
+        "naissance": "1946-07-01",
+        "entree": "2026-11-30"
+      },
+      "remarque": null
+    },
+    {
+      "numero": "228",
+      "statut": "nettoyage",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "229",
+      "statut": "libre",
+      "patient": null,
+      "remarque": null
+    },
+    {
+      "numero": "230",
+      "statut": "occupe",
+      "patient": {
+        "nom": "Céline Roux",
+        "naissance": "1988-03-09",
+        "entree": "2026-12-05"
+      },
+      "remarque": null
+    }
+  ]
+}

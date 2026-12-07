@@ -21,6 +21,7 @@ import { HAUTEUR_PERSONNAGE, nomSprite, type Pose } from './personnages'
 import {
   activiteDe,
   estArrive,
+  paroleDe,
   placeDe,
   postureDe,
   type EntreeSimulation,
@@ -254,6 +255,9 @@ export interface Scene {
   apparencePatron: string
   /** Agent qui parle en réunion, s'il y en a un. */
   orateur: string | null
+  /** Dessine une petite bulle au-dessus de qui parle à un collègue : pour la miniature, où le
+   *  texte de la phrase ne s'affiche pas. */
+  bullesDeParole: boolean
   maintenant: Date
 }
 
@@ -288,10 +292,10 @@ export function dessinerScene(
     let nom = m.sprite
     if (m.ecranDuPoste !== undefined) {
       const allume = postesAllumes.has(m.ecranDuPoste)
+      // Seul l'écran vu de face montre ce qui défile.
       const defile = reduit ? 0 : Math.floor(monde.temps / 450 + m.ecranDuPoste) % 3
-      if (m.sprite === 'ecran:face')
-        nom = allume ? `ecran:face:allume:${defile}` : 'ecran:face:eteint'
-      else nom = allume ? 'ecran:dos:allume' : 'ecran:dos:eteint'
+      if (!allume) nom = `${m.sprite}:eteint`
+      else nom = m.sprite === 'ecran:face' ? `ecran:face:allume:${defile}` : `${m.sprite}:allume`
     }
     const s = atlas.get(nom)
     if (!s) continue
@@ -346,7 +350,10 @@ export function dessinerScene(
     if (activiteDe(entree, p.agentId) === 'attend_accord') {
       const saut = reduit ? 0 : Math.floor((monde.temps + phase(p.agentId)) / 420) % 2
       dessinerSprite(ctx, atlas.get('bulle:attente'), ancre.x - 5, ancre.y - 17 - saut)
-    } else if (p.agentId === scene.orateur) {
+    } else if (
+      p.agentId === scene.orateur ||
+      (scene.bullesDeParole && paroleDe(monde, p.agentId) !== null)
+    ) {
       dessinerSprite(ctx, atlas.get('bulle:parole'), ancre.x - 2, ancre.y - 11)
     }
   }

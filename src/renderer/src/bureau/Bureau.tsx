@@ -11,7 +11,14 @@ import {
   dessinerScene
 } from './rendu'
 import { chargerMobilier } from './mobilier'
-import { avancer, orateurEnReunion, type EntreeSimulation, type Monde } from './simulation'
+import {
+  avancer,
+  orateurEnReunion,
+  paroleDe,
+  type Echange,
+  type EntreeSimulation,
+  type Monde
+} from './simulation'
 import { genererDecor, type Atlas } from './sprites'
 import { cn } from '@renderer/lib/utils'
 
@@ -26,6 +33,8 @@ export interface BureauProps {
   etats: Record<string, EtatAgent>
   /** Demandes en attente de l'utilisateur. */
   demandesAccord: DemandeAccord[]
+  /** Ce que les agents ont à se dire : une mission confiée, un travail rendu. */
+  echanges: readonly Echange[]
   /** Étiquette du personnage du patron. */
   nomUtilisateur: string
   /** Clic ou Entrée sur un agent. */
@@ -75,21 +84,23 @@ export function Bureau({
   equipe,
   etats,
   demandesAccord,
+  echanges,
   nomUtilisateur,
   onChoisirAgent
 }: BureauProps): React.JSX.Element {
   const zoneRef = useRef<HTMLDivElement>(null)
   const canevasRef = useRef<HTMLCanvasElement>(null)
   const calquesRef = useRef(new Map<string, HTMLElement>())
-  const entreesRef = useRef({ equipe, etats })
+  const phrasesRef = useRef(new Map<string, HTMLElement>())
+  const entreesRef = useRef({ equipe, etats, echanges })
   const [{ facteur, surechantillon }, setAffichage] = useState<Affichage>({
     facteur: 0,
     surechantillon: 1
   })
 
   useEffect(() => {
-    entreesRef.current = { equipe, etats }
-  }, [equipe, etats])
+    entreesRef.current = { equipe, etats, echanges }
+  }, [equipe, etats, echanges])
 
   // En page : le plus grand facteur entier qui fait tenir le plan, compté en pixels de l'écran
   // pour que chaque pixel du dessin reste un carré net, même avec une mise à l'échelle de
@@ -143,7 +154,7 @@ export function Bureau({
     const image = (instant: number): void => {
       const dt = precedent === null ? 0 : Math.min(100, instant - precedent)
       precedent = instant
-      const { equipe, etats } = entreesRef.current
+      const { equipe, etats, echanges } = entreesRef.current
 
       for (const agent of equipe) {
         const signature = `${agent.nom}|${agent.teinte}|${agent.estChef}`
@@ -159,7 +170,8 @@ export function Bureau({
       const entree: EntreeSimulation = {
         equipe: equipe.map((a) => ({ id: a.id, prenom: a.nom })),
         activites: Object.fromEntries(equipe.map((a) => [a.id, etats[a.id]?.activite ?? 'libre'])),
-        mouvementReduit: mouvementReduit.matches
+        mouvementReduit: mouvementReduit.matches,
+        echanges
       }
       const monde = avancer(memoireMonde.current, entree, dt, Math.random)
       memoireMonde.current = monde
@@ -171,12 +183,18 @@ export function Bureau({
         apparences,
         apparencePatron: patron.cle,
         orateur: orateurEnReunion(monde, entree),
+        bullesDeParole: presentation === 'miniature',
         maintenant: new Date()
       })
 
       for (const p of monde.personnages) {
         const calque = calquesRef.current.get(p.agentId)
         if (!calque) continue
+        // La phrase s'écrit sans passer par React : elle change au rythme de la simulation.
+        const phrase = paroleDe(monde, p.agentId) ?? ''
+        const bulle = phrasesRef.current.get(p.agentId)
+        if (bulle && bulle.textContent !== phrase) bulle.textContent = phrase
+        calque.dataset.parle = phrase === '' ? 'non' : 'oui'
         const ancre = ancrePersonnage(p)
         calque.style.setProperty('--x', String(ancre.x))
         calque.style.setProperty('--y', String(ancre.y))
@@ -208,7 +226,7 @@ export function Bureau({
       arreter()
       document.removeEventListener('visibilitychange', surVisibilite)
     }
-  }, [memoireMonde])
+  }, [memoireMonde, presentation])
 
   const miniature = presentation === 'miniature'
   const patron = ancrePatron()
@@ -270,14 +288,24 @@ export function Bureau({
                       else calquesRef.current.delete(agent.id)
                     }}
                     data-cote="centre"
-                    className="group/perso absolute top-0 left-0 opacity-0 transition-opacity duration-(--duree-fondu) focus-within:z-30 hover:z-30 data-[place=oui]:opacity-100"
+                    className="group/perso absolute top-0 left-0 opacity-0 transition-opacity duration-(--duree-fondu) focus-within:z-30 hover:z-30 data-[parle=oui]:z-20 data-[place=oui]:opacity-100"
                     style={position('var(--x, 0)', 'var(--y, 0)')}
                   >
+                    {/* Ce qu'il fait ; la phrase qu'il dit à un collègue prend sa place. */}
                     {activite === 'travaille' && etat?.detail && (
-                      <span className="absolute bottom-[calc(var(--k)*2px)] left-1/2 max-w-[calc(var(--k)*52px)] -translate-x-1/2 truncate rounded-[6px] border border-bordure bg-surface px-1.5 py-px text-[11px] leading-[15px] text-texte shadow-[0_1px_0_var(--bordure-forte)] select-text group-data-[cote=droite]/perso:left-[calc(var(--k)*5px)] group-data-[cote=droite]/perso:translate-x-0 group-data-[cote=gauche]/perso:right-[calc(var(--k)*5px)] group-data-[cote=gauche]/perso:left-auto group-data-[cote=gauche]/perso:translate-x-0">
+                      <span className="absolute bottom-[calc(var(--k)*2px)] left-1/2 max-w-[calc(var(--k)*52px)] -translate-x-1/2 truncate rounded-[6px] border border-bordure bg-surface px-1.5 py-px text-[11px] leading-[15px] text-texte shadow-[0_1px_0_var(--bordure-forte)] select-text group-data-[cote=droite]/perso:left-[calc(var(--k)*5px)] group-data-[cote=droite]/perso:translate-x-0 group-data-[cote=gauche]/perso:right-[calc(var(--k)*5px)] group-data-[cote=gauche]/perso:left-auto group-data-[cote=gauche]/perso:translate-x-0 group-data-[parle=oui]/perso:hidden">
                         {etat.detail}
                       </span>
                     )}
+                    <span
+                      ref={(element) => {
+                        if (element) phrasesRef.current.set(agent.id, element)
+                        else phrasesRef.current.delete(agent.id)
+                      }}
+                      aria-hidden
+                      className="pointer-events-none absolute bottom-[calc(var(--k)*2px)] left-0 hidden w-max max-w-44 -translate-x-1/2 rounded-[8px] border border-bordure bg-surface px-2 py-1 text-[11px] leading-[14px] text-texte shadow-[0_1px_0_var(--bordure-forte)] group-data-[parle=oui]/perso:block group-data-[bord=droite]/perso:right-[calc(var(--k)*-9px)] group-data-[bord=droite]/perso:left-auto group-data-[bord=droite]/perso:translate-x-0 group-data-[bord=gauche]/perso:left-[calc(var(--k)*-9px)] group-data-[bord=gauche]/perso:translate-x-0"
+                    />
+
                     <button
                       type="button"
                       aria-label={libelle}

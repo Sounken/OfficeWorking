@@ -97,12 +97,15 @@ describe('postes du plan', () => {
     expect(REPARTITION_DES_POSTES.filter((p) => p.zone === 'accueil')).toHaveLength(1)
   })
 
-  it('fait asseoir Jim et Dwight face à face dans l’îlot des commerciaux', () => {
-    const attribution = attribuerPostes(equipe('Jim', 'Dwight'), REPARTITION_DES_POSTES)
-    const jim = POSTES[attribution.get('agent-0') ?? -1]
-    const dwight = POSTES[attribution.get('agent-1') ?? -1]
-    expect(jim.x).toBe(dwight.x)
-    expect([jim.direction, dwight.direction].sort()).toEqual(['bas', 'haut'])
+  it('fait asseoir Jim et Dwight face à face dans la grappe des commerciaux, Ryan au bout', () => {
+    const attribution = attribuerPostes(equipe('Jim', 'Dwight', 'Ryan'), REPARTITION_DES_POSTES)
+    const [jim, dwight, ryan] = [0, 1, 2].map((i) => POSTES[attribution.get(`agent-${i}`) ?? -1])
+    expect(jim.y).toBe(dwight.y)
+    expect([jim.direction, dwight.direction].sort()).toEqual(['droite', 'gauche'])
+    expect(ryan.direction).toBe('bas')
+    expect(ryan.x).toBeGreaterThan(Math.min(jim.x, dwight.x))
+    expect(ryan.x).toBeLessThan(Math.max(jim.x, dwight.x))
+    expect(ryan.y).toBeLessThan(jim.y)
   })
 
   it('installe une équipe sans figure dans toutes les zones', () => {

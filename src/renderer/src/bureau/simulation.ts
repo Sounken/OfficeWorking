@@ -19,6 +19,7 @@ import {
   type Place
 } from './plan'
 import { attribuerPostes, type MembreEquipe } from './attribution'
+import { petitePhrase, reponseA } from './repliques'
 import { trouverChemin } from './trajet'
 
 /** Vitesse de marche, en cases par seconde : celle de quelqu'un qui traverse un bureau. */
@@ -31,12 +32,48 @@ const DUREE_SORTIE_MS = 7_000
 /** Quand une sortie n'est pas possible tout de suite, nouvel essai après ce délai. */
 const NOUVEL_ESSAI_MS = 5_000
 
+/** Durée d'une phrase à l'écran : un socle, plus le temps de la lire, jusqu'à un plafond. */
+const PAROLE_SOCLE_MS = 2_200
+const PAROLE_PAR_CARACTERE_MS = 45
+const PAROLE_MAXIMUM_MS = 6_000
+/** Silence avant une phrase, et entre une phrase et sa réponse. */
+const SILENCE_MS = 500
+/** Celui qui vient parler à un collègue absent de son poste l'attend ce délai, puis parle. */
+const ATTENTE_DU_COLLEGUE_MS = 3_000
+/** Part des pauses où l'on lâche une petite phrase : le bureau ne bavarde pas sans arrêt. */
+const PART_DES_PAUSES_BAVARDES = 0.6
+/** Un voisin répond s'il se tient à cette distance au plus, en cases. */
+const PORTEE_DE_VOIX = 3
+
 export type Alea = () => number
+
+/** Ce qu'un agent va dire à un autre, à son poste : une tâche confiée, un travail rendu. */
+export interface Echange {
+  id: string
+  /** Celui qui se déplace et parle. */
+  de: string
+  /** Celui qu'il va voir. */
+  vers: string
+  texte: string
+  reponse: string
+}
 
 interface Sortie {
   placeId: string
   /** Fin de la sortie, fixée à l'arrivée sur place. */
   finA: number | null
+  /** Sortie pour parler à un collègue : elle a lieu même si l'agent travaille. */
+  echange?: Echange
+  /** Arrivée sur place, quand il faut y attendre le collègue. */
+  arriveA?: number
+}
+
+/** Phrase affichée au-dessus d'un personnage, de `debut` à `fin`. */
+export interface Parole {
+  agentId: string
+  texte: string
+  debut: number
+  fin: number
 }
 
 export interface Personnage {
@@ -60,6 +97,10 @@ export interface Monde {
   /** Temps écoulé depuis la création du monde, en millisecondes. */
   temps: number
   personnages: Personnage[]
+  /** Phrases en cours ou à venir ; une seule par personnage. */
+  paroles: Parole[]
+  /** Échanges déjà lancés ou écartés : chacun n'a lieu qu'une fois. */
+  echangesPris: string[]
 }
 
 export interface EntreeSimulation {
@@ -69,10 +110,20 @@ export interface EntreeSimulation {
   activites: Readonly<Record<string, ActiviteAgent>>
   /** Préférence « réduire les animations » : chacun est posé directement à sa place. */
   mouvementReduit: boolean
+  /** Ce que les agents ont à se dire. Un échange retiré de la liste est oublié. */
+  echanges?: readonly Echange[]
 }
 
 export function creerMonde(): Monde {
-  return { temps: 0, personnages: [] }
+  return { temps: 0, personnages: [], paroles: [], echangesPris: [] }
+}
+
+/** Ce que dit le personnage en ce moment, ou `null`. */
+export function paroleDe(monde: Monde, agentId: string): string | null {
+  const parole = monde.paroles.find(
+    (q) => q.agentId === agentId && q.debut <= monde.temps && monde.temps < q.fin
+  )
+  return parole?.texte ?? null
 }
 
 export function activiteDe(entree: EntreeSimulation, agentId: string): ActiviteAgent {
@@ -130,12 +181,75 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     personnages.find((c) => posteDe(c)?.poste === visite.poste)
   const disponiblePourUneVisite = (c: Personnage | undefined): c is Personnage =>
     c !== undefined && activiteDe(entree, c.agentId) === 'libre' && auPoste(c)
+  /** Une demande d'accord ou une réunion passe avant tout : on ne s'en éloigne pas. */
+  const retenuAilleurs = (p: Personnage): boolean => {
+    const activite = activiteDe(entree, p.agentId)
+    return activite === 'attend_accord' || activite === 'en_reunion'
+  }
+
+  let paroles = monde.paroles.filter((q) => q.fin > temps)
+  /** Fait dire la phrase au personnage à partir de `debut` ; rend l'instant où elle s'efface. */
+  const dire = (agentId: string, texte: string, debut: number): number => {
+    const duree = Math.min(
+      PAROLE_MAXIMUM_MS,
+      PAROLE_SOCLE_MS + texte.length * PAROLE_PAR_CARACTERE_MS
+    )
+    paroles = [
+      ...paroles.filter((q) => q.agentId !== agentId),
+      { agentId, texte, debut, fin: debut + duree }
+    ]
+    return debut + duree
+  }
+
+  // 0. Ce que les agents ont à se dire : celui qui parle part voir l'autre à son poste, même
+  //    s'il travaille. Un échange à la fois par agent ; les suivants attendent leur tour.
+  const echanges = entree.echanges ?? []
+  const echangesConnus = new Set(echanges.map((e) => e.id))
+  const pris = new Set(monde.echangesPris.filter((id) => echangesConnus.has(id)))
+  const parAgent = new Map(personnages.map((p) => [p.agentId, p]))
+  for (const echange of echanges) {
+    if (pris.has(echange.id)) continue
+    const de = parAgent.get(echange.de)
+    const vers = parAgent.get(echange.vers)
+    const posteDuCollegue = vers ? posteDe(vers) : null
+    const visite = PLACES_VISITE.find((pl) => pl.poste === posteDuCollegue?.poste)
+    const impossible =
+      !de ||
+      !vers ||
+      de === vers ||
+      !posteDuCollegue ||
+      !visite ||
+      !posteDe(de) ||
+      retenuAilleurs(de)
+    if (impossible) {
+      pris.add(echange.id)
+      continue
+    }
+    if (de.sortie?.echange) continue
+    pris.add(echange.id)
+    de.sortie = { placeId: visite.id, finA: null, echange }
+    // Le collègue parti se dégourdir les jambes revient à son poste.
+    if (vers.sortie && !vers.sortie.echange) {
+      vers.sortie = null
+      vers.prochaineSortieA = temps + PAUSE_ENTRE_SORTIES_MS * (1 + alea())
+    }
+  }
+  const attendus = new Set(
+    personnages.flatMap((p) => (p.sortie?.echange ? [p.sortie.echange.vers] : []))
+  )
 
   // 1. Les sorties qui se terminent, ou qui n'ont plus lieu d'être.
   for (const p of personnages) {
     if (!p.sortie) continue
     const sortie = p.sortie
     const finie = sortie.finA !== null && temps >= sortie.finA
+    if (sortie.echange) {
+      if (finie || retenuAilleurs(p)) {
+        p.sortie = null
+        p.prochaineSortieA = temps + PAUSE_ENTRE_SORTIES_MS * (1 + alea())
+      }
+      continue
+    }
     const plusLibre = activiteDe(entree, p.agentId) !== 'libre'
     // Une visite cesse quand le collègue visité n'est plus libre à son poste.
     const visite = PLACE_PAR_ID.get(sortie.placeId)
@@ -184,8 +298,12 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     if (choisie) reservees.set(choisie.id, p.agentId)
   }
 
-  // 3. Les sorties en cours gardent leur place si personne d'autre n'en a besoin.
-  for (const p of personnages) {
+  // 3. Les sorties en cours gardent leur place si personne d'autre n'en a besoin. Celui qui
+  //    vient parler à un collègue passe avant celui qui se promène ; si la place est déjà prise
+  //    par un autre échange, le sien attend son tour.
+  const sortis = personnages.filter((p) => p.sortie)
+  sortis.sort((a, b) => Number(Boolean(b.sortie?.echange)) - Number(Boolean(a.sortie?.echange)))
+  for (const p of sortis) {
     if (!p.sortie) continue
     const place = PLACE_PAR_ID.get(p.sortie.placeId)
     if (place && !reservees.has(place.id)) {
@@ -193,6 +311,7 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
       reservees.set(place.id, p.agentId)
       continue
     }
+    if (p.sortie.echange) pris.delete(p.sortie.echange.id)
     p.sortie = null
     p.prochaineSortieA = temps + NOUVEL_ESSAI_MS
     const poste = posteDe(p)
@@ -209,6 +328,8 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
   let enSortie = libresAvecPoste.filter((p) => p.sortie).length
   for (const p of libresAvecPoste) {
     if (p.sortie || temps < p.prochaineSortieA || !auPoste(p)) continue
+    // Un collègue vient lui parler : il l'attend à son poste.
+    if (attendus.has(p.agentId)) continue
     const possibles = [
       ...PLACES_SORTIE.filter((pl) => !reservees.has(pl.id)),
       ...PLACES_VISITE.filter((pl) => {
@@ -248,16 +369,57 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
       p.chemin = []
     }
     marcher(p, dtMs)
-    if (cible && estArrive(p)) {
-      p.direction = cible.direction
-      if (p.sortie && p.sortie.finA === null) {
-        const facteur = cible.genre === 'fenetre' || cible.genre === 'detente' ? 1.6 : 1
-        p.sortie = { ...p.sortie, finA: temps + DUREE_SORTIE_MS * facteur * (1 + alea()) }
+    if (!cible || !estArrive(p)) continue
+    p.direction = cible.direction
+    if (!p.sortie || p.sortie.finA !== null) continue
+    const echange = p.sortie.echange
+    if (echange) {
+      // Il parle quand le collègue est à son poste, ou après l'avoir attendu un moment.
+      const arriveA = p.sortie.arriveA ?? temps
+      const collegue = parAgent.get(echange.vers)
+      const present = collegue !== undefined && auPoste(collegue)
+      if (!present && temps - arriveA < ATTENTE_DU_COLLEGUE_MS) {
+        p.sortie = { ...p.sortie, arriveA }
+        continue
       }
+      let fin = dire(p.agentId, echange.texte, temps)
+      if (present) fin = dire(echange.vers, echange.reponse, fin + SILENCE_MS)
+      p.sortie = { ...p.sortie, arriveA, finA: fin + SILENCE_MS }
+      continue
     }
+    const facteur = cible.genre === 'fenetre' || cible.genre === 'detente' ? 1.6 : 1
+    let finA = temps + DUREE_SORTIE_MS * facteur * (1 + alea())
+    // Une petite phrase en arrivant, parfois ; le collègue visité ou un voisin lui répond.
+    const phrase = petitePhrase(cible.genre, alea())
+    if (phrase !== null && alea() < PART_DES_PAUSES_BAVARDES) {
+      let fin = dire(p.agentId, phrase, temps + SILENCE_MS)
+      const voisin =
+        cible.genre === 'visite' ? collegueDeLaVisite(cible) : voisinDe(p, personnages, entree)
+      if (voisin) fin = dire(voisin.agentId, reponseA(cible.genre, alea()), fin + SILENCE_MS)
+      finA = Math.max(finA, fin + SILENCE_MS)
+    }
+    p.sortie = { ...p.sortie, finA }
   }
 
-  return { temps, personnages }
+  return { temps, personnages, paroles, echangesPris: [...pris] }
+}
+
+/** Le collègue libre et immobile le plus proche, à portée de voix. */
+function voisinDe(
+  p: Personnage,
+  personnages: readonly Personnage[],
+  entree: EntreeSimulation
+): Personnage | undefined {
+  const ecart = (q: Personnage): number => Math.abs(q.x - p.x) + Math.abs(q.y - p.y)
+  return personnages
+    .filter(
+      (q) =>
+        q !== p &&
+        q.chemin.length === 0 &&
+        activiteDe(entree, q.agentId) === 'libre' &&
+        ecart(q) <= PORTEE_DE_VOIX
+    )
+    .sort((a, b) => ecart(a) - ecart(b))[0]
 }
 
 /** Chemin vers la place ; en pleine marche, il part de la case où le personnage se rendait,

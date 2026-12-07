@@ -577,6 +577,22 @@ function ecrans(atlas: Atlas): void {
   }
   ajouter(atlas, 'ecran:dos:eteint', 14, 11, (c) => coque(c, false))
   ajouter(atlas, 'ecran:dos:allume', 14, 11, (c) => coque(c, true))
+  // Vu de côté : une dalle fine sur son pied. `droite` : l'écran de qui regarde vers la droite,
+  // la dalle tournée vers lui.
+  const profil = (c: Crayon, allume: boolean): void => {
+    c.boite(3, 0, 3, 11, '#3d424e', CONTOUR)
+    c.r(2, 1, 1, 9, allume ? '#9fdcf7' : '#2f3846')
+    if (allume) c.r(1, 3, 1, 5, 'rgba(159, 220, 247, 0.45)')
+    c.r(4, 11, 2, 1, '#555b66')
+    c.r(2, 12, 6, 1, '#3c414b')
+  }
+  for (const [etat, allume] of [
+    ['eteint', false],
+    ['allume', true]
+  ] as const) {
+    ajouter(atlas, `ecran:cote:droite:${etat}`, 8, 13, (c) => profil(c, allume))
+    ajouterMiroir(atlas, `ecran:cote:droite:${etat}`, `ecran:cote:gauche:${etat}`)
+  }
 }
 
 function objetsDeBureau(c: Crayon, x: number, y: number, alea: () => number): void {
@@ -626,55 +642,112 @@ const PLATEAU = {
   pied: '#4d4a50'
 }
 
-/** Plateau de bureau en bois clair vu de dessus, avec son chant avant et ses pieds. */
-function plateau(c: Crayon, l: number, pieds: readonly number[]): void {
-  c.r(0, 0, l, 27, CONTOUR)
-  c.r(1, 1, l - 2, 25, PLATEAU.dessus)
+/** Plateau de bureau en bois clair vu de dessus, de `l` sur `h` pixels, avec son chant avant et
+ *  ses pieds sur les cinq dernières lignes. */
+function plateau(c: Crayon, l: number, h: number, pieds: readonly number[]): void {
+  const chant = h - 6
+  c.r(0, 0, l, chant + 1, CONTOUR)
+  c.r(1, 1, l - 2, chant - 1, PLATEAU.dessus)
   c.r(1, 1, l - 2, 1, PLATEAU.reflet)
-  c.r(0, 26, l, 4, CONTOUR)
-  c.r(1, 26, l - 2, 3, PLATEAU.chant)
-  c.r(1, 26, l - 2, 1, PLATEAU.chantClair)
-  for (const x of pieds) c.r(x, 29, 2, 3, PLATEAU.pied)
+  c.r(0, chant, l, 4, CONTOUR)
+  c.r(1, chant, l - 2, 3, PLATEAU.chant)
+  c.r(1, chant, l - 2, 1, PLATEAU.chantClair)
+  for (const x of pieds) c.r(x, chant + 3, 2, 3, PLATEAU.pied)
 }
 
-/** Clavier et souris d'un poste du rang du bas, devant son écran ; `x` : bord gauche de la case
- *  de la chaise. */
-function clavier(c: Crayon, x: number): void {
-  c.r(x + 1, 21, 11, 3, '#3c3f48')
-  c.r(x + 2, 22, 9, 1, '#5b5f6a')
-  c.r(x + 13, 22, 2, 2, '#d9dbe0')
+/** Joint entre deux bureaux poussés l'un contre l'autre. */
+function joint(c: Crayon, x: number, y: number, l: number, h: number): void {
+  c.r(x, y, l, h, PLATEAU.joint)
 }
 
-/** Largeur d'un bureau d'îlot, en pixels : trois cases, la chaise sur celle du milieu. */
+/** Clavier et souris de qui est assis en bas du plateau, face à son écran ; `x`, `y` : coin haut
+ *  gauche du clavier. */
+function clavier(c: Crayon, x: number, y: number): void {
+  c.r(x, y, 11, 3, '#3c3f48')
+  c.r(x + 1, y + 1, 9, 1, '#5b5f6a')
+  c.r(x + 12, y + 1, 2, 2, '#d9dbe0')
+}
+
+/** Clavier et souris de qui est assis sur le côté du plateau. */
+function clavierDeCote(c: Crayon, x: number, y: number): void {
+  c.r(x, y, 3, 11, '#3c3f48')
+  c.r(x + 1, y + 1, 1, 9, '#5b5f6a')
+  c.r(x, y + 12, 2, 2, '#d9dbe0')
+}
+
+/** Largeur d'un bureau seul, en pixels : trois cases, la chaise sur celle du milieu. */
 const BUREAU_PX = 48
+/** Un bureau en long : on s'y assoit sur le côté. Deux, côte à côte, font la largeur d'une grappe. */
+const BUREAU_EN_LONG_PX = 24
+const GRAPPE_PX = 2 * BUREAU_EN_LONG_PX
 
-/** Îlot de quatre bureaux poussés deux à deux, face à face. `claviers` : les bureaux du rang du
- *  bas occupés (0 à gauche, 1 à droite) ; les autres ne portent que des papiers. */
-function ilot(c: Crayon, alea: () => number, claviers: readonly number[]): void {
-  const l = 2 * BUREAU_PX
-  plateau(c, l, [2, BUREAU_PX - 4, BUREAU_PX + 2, l - 4])
-  c.r(BUREAU_PX - 1, 1, 2, 25, PLATEAU.joint)
-  c.r(1, 12, l - 2, 2, PLATEAU.joint)
-  for (const bureau of claviers) clavier(c, bureau * BUREAU_PX + 16)
-  // Objets personnels sur les cases libres, de part et d'autre des chaises.
-  objetsDeBureau(c, 2 + Math.floor(alea() * 3), 2, alea)
-  objetsDeBureau(c, l - 14 + Math.floor(alea() * 2), 2, alea)
-  objetsDeBureau(c, BUREAU_PX - 14 + Math.floor(alea() * 2), 15, alea)
-  objetsDeBureau(c, BUREAU_PX + 2 + Math.floor(alea() * 3), 15, alea)
+/** Deux bureaux en long, côte à côte, à partir de la ligne `y` : le joint qui les sépare, puis
+ *  le clavier et quelques objets de chacun. `ySiege` : ligne où s'assoient leurs occupants. */
+function bureauxEnLong(
+  c: Crayon,
+  alea: () => number,
+  y: number,
+  bas: number,
+  ySiege: number
+): void {
+  joint(c, BUREAU_EN_LONG_PX - 1, y, 2, bas - y)
+  clavierDeCote(c, 3, ySiege + 1)
+  clavierDeCote(c, GRAPPE_PX - 6, ySiege + 1)
+  objetsDeBureau(c, 4 + Math.floor(alea() * 3), y + 2, alea)
+  objetsDeBureau(c, BUREAU_EN_LONG_PX + 5 + Math.floor(alea() * 3), y + 2, alea)
+  objetsDeBureau(c, 9 + Math.floor(alea() * 2), bas - 9, alea)
+  objetsDeBureau(c, BUREAU_EN_LONG_PX + 3 + Math.floor(alea() * 2), bas - 9, alea)
 }
 
 function bureaux(atlas: Atlas): void {
-  for (let rang = 0; rang < 4; rang++) {
+  // Grappe de trois bureaux : un en travers au bout, deux en long sous lui.
+  const TRAVERS = 28
+  for (let rang = 0; rang < 2; rang++) {
     const alea = hasard(400 + rang)
-    ajouter(atlas, `bureau:ilot:${rang}`, 2 * BUREAU_PX, 32, (c) => ilot(c, alea, [0, 1]))
+    ajouter(atlas, `bureau:grappe:${rang}`, GRAPPE_PX, 80, (c) => {
+      plateau(c, GRAPPE_PX, 80, [2, BUREAU_EN_LONG_PX - 4, BUREAU_EN_LONG_PX + 2, GRAPPE_PX - 4])
+      joint(c, 1, TRAVERS, GRAPPE_PX - 2, 2)
+      objetsDeBureau(c, 3, 15, alea)
+      objetsDeBureau(c, 35, 14, alea)
+      bureauxEnLong(c, alea, TRAVERS + 2, 74, 48)
+    })
   }
-  const aleaCompta = hasard(410)
-  ajouter(atlas, 'bureau:ilot:compta', 2 * BUREAU_PX, 32, (c) => ilot(c, aleaCompta, [0]))
-  for (let rang = 0; rang < 4; rang++) {
+  // Deux bureaux en long seulement.
+  for (let rang = 0; rang < 2; rang++) {
+    const alea = hasard(410 + rang)
+    ajouter(atlas, `bureau:duo:${rang}`, GRAPPE_PX, 48, (c) => {
+      plateau(c, GRAPPE_PX, 48, [2, BUREAU_EN_LONG_PX - 4, BUREAU_EN_LONG_PX + 2, GRAPPE_PX - 4])
+      bureauxEnLong(c, alea, 1, 42, 16)
+    })
+  }
+  // Comptabilité : deux bureaux en travers l'un derrière l'autre, un troisième en long au bout.
+  const aleaCompta = hasard(415)
+  ajouter(atlas, 'bureau:compta', 80, 48, (c) => {
+    plateau(c, 80, 48, [2, BUREAU_PX - 4, BUREAU_PX + 2, 76])
+    joint(c, BUREAU_PX - 1, 1, 2, 41)
+    joint(c, 1, 20, BUREAU_PX - 2, 2)
+    clavier(c, 17, 37)
+    clavierDeCote(c, 74, 17)
+    objetsDeBureau(c, 3, 12, aleaCompta)
+    objetsDeBureau(c, 35, 4, aleaCompta)
+    objetsDeBureau(c, 3, 24, aleaCompta)
+    objetsDeBureau(c, 35, 31, aleaCompta)
+    objetsDeBureau(c, 52, 3, aleaCompta)
+    objetsDeBureau(c, 58, 33, aleaCompta)
+  })
+  // Bureau en long seul, contre un mur.
+  const aleaEnLong = hasard(418)
+  ajouter(atlas, 'bureau:en-long', 32, 48, (c) => {
+    plateau(c, 32, 48, [2, 28])
+    clavierDeCote(c, 3, 17)
+    objetsDeBureau(c, 16, 3, aleaEnLong)
+    objetsDeBureau(c, 14, 33, aleaEnLong)
+  })
+  for (let rang = 0; rang < 3; rang++) {
     const alea = hasard(420 + rang)
     ajouter(atlas, `bureau:seul:${rang}`, BUREAU_PX, 32, (c) => {
-      plateau(c, BUREAU_PX, [2, BUREAU_PX - 4])
-      clavier(c, 16)
+      plateau(c, BUREAU_PX, 32, [2, BUREAU_PX - 4])
+      clavier(c, 17, 21)
       objetsDeBureau(c, 2 + Math.floor(alea() * 3), 2, alea)
       objetsDeBureau(c, 34, 12, alea)
     })
@@ -1068,43 +1141,79 @@ function bibliothequesEtRangements(atlas: Atlas): void {
   })
 }
 
-/** Comptoir d'accueil : une tablette de verre dépoli sur une façade de bois clair, qui court
- *  devant la personne de l'accueil puis remonte en courbe sur sa gauche, vers l'entrée. */
+/** Comptoir d'accueil vu de dessus : un quart d'anneau, qui passe devant la personne de
+ *  l'accueil puis redescend sur sa droite. Le bord extérieur, côté visiteurs, est une tablette
+ *  de verre dépoli ; le reste, un plan de travail en bois clair. */
 const COMPTOIR = {
   verre: '#bcd9c4',
   reflet: '#dcefe1',
   ombre: '#7d9f87',
   facade: '#d1a774',
-  lame: '#b8895a',
   socle: '#8a5f3a'
 }
-const COMPTOIR_L = 64
-/** Hauteur de la façade vue de face, et de combien l'extrémité gauche remonte. */
-const COMPTOIR_FACADE = 18
-const COMPTOIR_COURBE = 12
-/** Abscisse où la courbe rejoint la partie droite du comptoir. */
-const COMPTOIR_FIN_COURBE = 40
+/** Côté du carré où s'inscrit le quart d'anneau, dont le centre est le coin bas gauche : cinq
+ *  cases. */
+const COMPTOIR_COTE = 80
+const COMPTOIR_RAYON = 79
+const COMPTOIR_RAYON_INTERIEUR = 57
+/** Largeur de la tablette de verre, depuis le bord extérieur. */
+const COMPTOIR_TABLETTE = 7
+/** Hauteur du chant visible sous le plan de travail. */
+const COMPTOIR_CHANT = 5
+/** Le comptoir se découpe en bandes, que le plan pose rangée par rangée : chacune passe ainsi
+ *  derrière ou devant un personnage selon la rangée où il se tient. Première ligne et hauteur. */
+const COMPTOIR_BANDES = [
+  ['accueil:haut', 0, 32],
+  ['accueil:milieu', 32, 16],
+  ['accueil:bas', 48, COMPTOIR_COTE + COMPTOIR_CHANT - 48]
+] as const
 
 function comptoirAccueil(atlas: Atlas): void {
-  ajouter(atlas, 'accueil', COMPTOIR_L, COMPTOIR_FACADE + COMPTOIR_COURBE, (c) => {
-    for (let x = 0; x < COMPTOIR_L; x++) {
-      const avancee = 1 - Math.min(x, COMPTOIR_FIN_COURBE) / COMPTOIR_FIN_COURBE
-      const y = Math.round(COMPTOIR_COURBE * (1 - avancee * avancee))
-      const bord = x === 0 || x === COMPTOIR_L - 1
-      c.r(x, y, 1, COMPTOIR_FACADE, CONTOUR)
-      if (bord) continue
-      c.r(x, y + 1, 1, 4, COMPTOIR.verre)
-      c.p(x, y + 1, COMPTOIR.reflet)
-      c.p(x, y + 5, COMPTOIR.ombre)
-      c.r(x, y + 6, 1, COMPTOIR_FACADE - 9, x % 8 === 0 ? COMPTOIR.lame : COMPTOIR.facade)
-      c.r(x, y + COMPTOIR_FACADE - 3, 1, 2, COMPTOIR.socle)
+  const hauteur = COMPTOIR_COTE + COMPTOIR_CHANT
+  const toile = creerToile(COMPTOIR_COTE, hauteur)
+  const c = new Crayon(toile)
+  const rayon = (x: number, y: number): number => Math.hypot(x + 0.5, COMPTOIR_COTE - (y + 0.5))
+  const surLePlan = (x: number, y: number): boolean => {
+    if (x < 0 || y < 0 || x >= COMPTOIR_COTE || y >= COMPTOIR_COTE) return false
+    const r = rayon(x, y)
+    return r >= COMPTOIR_RAYON_INTERIEUR && r <= COMPTOIR_RAYON
+  }
+  for (let y = 0; y < hauteur; y++) {
+    for (let x = 0; x < COMPTOIR_COTE; x++) {
+      if (surLePlan(x, y)) {
+        const auBord =
+          !surLePlan(x - 1, y) ||
+          !surLePlan(x + 1, y) ||
+          !surLePlan(x, y - 1) ||
+          (y < COMPTOIR_COTE - 1 && !surLePlan(x, y + 1))
+        const r = rayon(x, y)
+        if (auBord) c.p(x, y, CONTOUR)
+        else if (r > COMPTOIR_RAYON - 2) c.p(x, y, COMPTOIR.reflet)
+        else if (r > COMPTOIR_RAYON - COMPTOIR_TABLETTE) c.p(x, y, COMPTOIR.verre)
+        else if (r > COMPTOIR_RAYON - COMPTOIR_TABLETTE - 1) c.p(x, y, COMPTOIR.ombre)
+        else c.p(x, y, PLATEAU.dessus)
+        continue
+      }
+      // Le chant : sous un bord du plan tourné vers le bas de l'image.
+      let sous = 0
+      for (let k = 1; k <= COMPTOIR_CHANT && sous === 0; k++) if (surLePlan(x, y - k)) sous = k
+      if (sous === 0) continue
+      c.p(x, y, sous === COMPTOIR_CHANT ? CONTOUR : sous >= 3 ? COMPTOIR.socle : COMPTOIR.facade)
     }
-    // Un registre ouvert et un pot à crayons sur la tablette.
-    c.boite(44, 12, 9, 4, '#fbf8f0', '#8b8178')
-    c.r(48, 12, 1, 4, '#b5aca2')
-    c.boite(56, 11, 4, 5, '#4f6d8a', CONTOUR)
-    c.p(57, 11, '#d0453c')
-  })
+  }
+  // Un registre ouvert et un pot à crayons devant les visiteurs ; le clavier et le téléphone de
+  // la personne de l'accueil sur le bras de droite.
+  c.boite(6, 11, 9, 5, '#fbf8f0', '#8b8178')
+  c.r(10, 11, 1, 5, '#b5aca2')
+  c.boite(22, 14, 4, 5, '#4f6d8a', CONTOUR)
+  c.p(23, 13, '#d0453c')
+  clavierDeCote(c, 55, 50)
+  c.boite(60, 68, 6, 7, '#2f3440', CONTOUR)
+  c.r(61, 69, 2, 5, '#454b58')
+
+  for (const [nom, sy, h] of COMPTOIR_BANDES) {
+    atlas.set(nom, { image: toile, sx: 0, sy, l: COMPTOIR_COTE, h })
+  }
 }
 
 /** Fenêtre intérieure à stores, sur une cloison qui donne sur l'open space. */

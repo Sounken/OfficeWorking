@@ -11,8 +11,8 @@ export type Figure = (typeof FIGURES)[number]
 export const ZONES_DE_POSTE = ['accueil', 'vente', 'comptabilite', 'annexe', 'open-space'] as const
 export type ZoneDePoste = (typeof ZONES_DE_POSTE)[number]
 
-/** Où travaille chaque figure : l'accueil, l'îlot des commerciaux (deux bureaux face à face,
- *  et l'alternant de Dwight au troisième), le coin de la comptabilité, l'annexe. */
+/** Où travaille chaque figure : l'accueil, la grappe des commerciaux (deux bureaux en long, face
+ *  à face, et l'alternant de Dwight au troisième, au bout), le coin de la comptabilité, l'annexe. */
 export const ZONE_DE_FIGURE: Record<Figure, ZoneDePoste> = {
   pam: 'accueil',
   jim: 'vente',

@@ -76,3 +76,16 @@ La tâche `interface` n'a pas de tests cachés : son `depart/` donne les lits (d
 les jetons de couleur de la clinique et le cahier de design ; `solution/index.html` est une page
 de référence, recopiée par la simulation. La capture passe par l'Electron du projet
 (`capture.mjs`), dans une fenêtre cachée qui refuse toute requête réseau.
+
+Elle est jugée de deux façons :
+
+- **Les contrôles** (`controles.mjs`, joués dans la page par `controles-page.mjs`) : 33
+  vérifications sur les compteurs, le filtre, la recherche, la saisie et ses limites, le clavier,
+  le lecteur d'écran et l'injection HTML. Après un changement des contrôles,
+  `node scripts/comparatif/rejuger-interface.mjs` les rejoue sur les pages déjà recueillies, sans
+  mener de séance.
+- **La relecture du code**, à l'aveugle : les quatre pages sont copiées sous les lettres A à D et
+  notées sur cinq critères par un agent qui ne sait pas qui a écrit laquelle. Ses notes sont
+  dans `docs/comparatif-agents/relecture.json`, avec le nombre de lignes de la page relue : une
+  page refaite depuis n'affiche plus sa relecture. La relecture se lance à la main ; elle n'est
+  pas dans le lanceur.

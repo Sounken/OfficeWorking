@@ -637,7 +637,9 @@
         }
       ],
       "tests": {
-        "erreur": "Contrôles automatiques pas encore écrits."
+        "total": 33,
+        "reussis": 33,
+        "echecs": []
       },
       "interface": {
         "page": "comparatif-agents/interface/opus-eleve/index.html",
@@ -703,7 +705,9 @@
         }
       ],
       "tests": {
-        "erreur": "Contrôles automatiques pas encore écrits."
+        "total": 33,
+        "reussis": 33,
+        "echecs": []
       },
       "interface": {
         "page": "comparatif-agents/interface/opus-leger/index.html",
@@ -792,7 +796,9 @@
         }
       ],
       "tests": {
-        "erreur": "Contrôles automatiques pas encore écrits."
+        "total": 33,
+        "reussis": 33,
+        "echecs": []
       },
       "interface": {
         "page": "comparatif-agents/interface/sonnet-eleve/index.html",
@@ -858,7 +864,9 @@
         }
       ],
       "tests": {
-        "erreur": "Contrôles automatiques pas encore écrits."
+        "total": 33,
+        "reussis": 33,
+        "echecs": []
       },
       "interface": {
         "page": "comparatif-agents/interface/sonnet-moyen/index.html",

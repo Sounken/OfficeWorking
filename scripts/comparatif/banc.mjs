@@ -57,7 +57,8 @@ export function sortiesDans(racine) {
   return {
     resultats: join(racine, 'comparatif-agents', 'resultats.json'),
     page: join(racine, 'comparatif-agents.html'),
-    interface: join(racine, 'comparatif-agents', 'interface')
+    interface: join(racine, 'comparatif-agents', 'interface'),
+    relecture: join(racine, 'comparatif-agents', 'relecture.json')
   }
 }
 

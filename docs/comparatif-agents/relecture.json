@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-07",
+  "relecteur": "Opus 5.5 en effort élevé, sur les quatre pages anonymisées (A à D) : il ne savait pas quel réglage avait écrit laquelle.",
+  "criteres": {
+    "lisibilite": "Lisibilité",
+    "justesse": "Justesse des règles",
+    "accessibilite": "Accessibilité",
+    "design": "Respect du design",
+    "robustesse": "Robustesse"
+  },
+  "enUnePhrase": "Opus en effort élevé construit toute sa page sans injection possible et règle finement les annonces, le focus et le mouvement ; Opus en effort léger est juste sur le fond, mais son code est tassé, chiffré en dur et approximatif dans ses messages et son accessibilité.",
+  "pages": {
+    "opus-eleve": {
+      "lignes": 862,
+      "notes": { "lisibilite": 4, "justesse": 4, "accessibilite": 5, "design": 5, "robustesse": 5 },
+      "pointsForts": [
+        "Page construite sans innerHTML, état réuni au même endroit : aucune injection possible, facile à faire évoluer.",
+        "Annonces au lecteur d’écran et mouvement soignés : seules les lignes qui arrivent s’animent, le compteur modifié aussi."
+      ],
+      "defauts": [
+        "Une année à cinq chiffres est refusée avec un message faux (« antérieure à 1900 »).",
+        "Le rendu ligne par ligne demande plus d’effort de lecture qu’un rendu complet ; quelques valeurs hors jetons."
+      ]
+    },
+    "sonnet-moyen": {
+      "lignes": 504,
+      "notes": { "lisibilite": 5, "justesse": 5, "accessibilite": 4, "design": 4, "robustesse": 4 },
+      "pointsForts": [
+        "Règles nommées et isolées, constantes pour les seuils.",
+        "Dates comparées par composantes, en heure locale : ni fuseau ni année à cinq chiffres ne trompent la validation."
+      ],
+      "defauts": [
+        "Rendu par innerHTML : le nom saisi est échappé, mais le numéro et le statut du lit ne le sont pas.",
+        "Le nombre de lits est annoncé au lecteur d’écran à chaque lettre tapée dans la recherche."
+      ]
+    },
+    "sonnet-eleve": {
+      "lignes": 592,
+      "notes": { "lisibilite": 4, "justesse": 5, "accessibilite": 3, "design": 4, "robustesse": 5 },
+      "pointsForts": [
+        "Aucun innerHTML ; la modale est créée à l’ouverture et retirée à la fermeture, sans état global.",
+        "Validation de la date juste dans tous les cas limites, avec le bon message."
+      ],
+      "defauts": [
+        "Erreurs annoncées deux fois au lecteur d’écran ; le retour du focus repose sur le seul comportement du navigateur.",
+        "La validation, la mise à jour, le rendu et le focus sont enchaînés dans une seule fonction."
+      ]
+    },
+    "opus-leger": {
+      "lignes": 349,
+      "notes": { "lisibilite": 2, "justesse": 3, "accessibilite": 3, "design": 3, "robustesse": 3 },
+      "pointsForts": [
+        "Pas d’injection possible : le nom saisi est toujours écrit comme du texte.",
+        "Après une affectation, la ligne est mise en avant puis reçoit le focus."
+      ],
+      "defauts": [
+        "Code tassé : plusieurs instructions par ligne, noms d’une lettre, nombres en dur.",
+        "Unité figée (« 1 lits »), messages d’erreur approximatifs, cascade d’arrivée de plus d’une seconde."
+      ]
+    }
+  }
+}

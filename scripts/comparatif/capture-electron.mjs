@@ -41,6 +41,13 @@ app.whenReady().then(async () => {
     return
   }
   await new Promise((resoudre) => setTimeout(resoudre, ATTENTE_APRES_CHARGEMENT_MS))
+  // Une cascade d'arrivée plus longue que l'attente laisserait des lignes à moitié apparues.
+  await fenetre.webContents.executeJavaScript(
+    `for (const animation of document.getAnimations()) {
+       if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish()
+     }
+     new Promise((resoudre) => requestAnimationFrame(() => requestAnimationFrame(resoudre)))`
+  )
   const image = await fenetre.webContents.capturePage()
   // Sur un écran mis à l'échelle, la capture a la taille en pixels physiques.
   const aLaTaille =

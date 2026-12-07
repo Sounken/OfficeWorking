@@ -15,15 +15,17 @@ Tenu à jour à chaque étape terminée. Dernière mise à jour : 07/12/2026.
 | 5 | Personnage de Damien : homme brun, coupe dégradée très courte | fait, vérifié par capture |
 | 6 | Logo de l'application, barre de titre transparente | fait ; boutons Windows, déplacement de la fenêtre et icône de la barre des tâches à voir en vrai |
 | 7 | Mode sombre (palette Gruvbox dark soft) | fait, vérifié par capture ; le changement de thème au clic est à voir en vrai |
-| 8 | Comparatif de quatre réglages d'agent | fait : `docs/comparatif-agents.html`, 8 séances réelles ; banc dans `scripts/comparatif/` |
+| 8 | Comparatif de quatre réglages d'agent | fait : `docs/comparatif-agents.html`, 12 séances réelles sur trois tâches, dont une interface HTML relue à l'aveugle ; banc dans `scripts/comparatif/` |
 
 Reste de ce lot :
 
 - Voir en vrai, application lancée : les trois boutons Windows sur la barre transparente, le
   déplacement de la fenêtre, l'icône, le passage clair / sombre, un glisser-déposer depuis
   l'Explorateur, une capture Win+Maj+S collée.
-- Le comparatif ne départage pas la qualité : les quatre réglages réussissent tous les tests des
-  deux tâches. Pour départager, il faut une tâche plus dure (plusieurs fichiers, consigne floue).
+- Comparatif : les tests et les contrôles ne départagent pas (les quatre réglages réussissent
+  tout) ; seule la relecture du code de l'interface sépare, et elle n'a été faite qu'une fois.
+  Pour un classement sûr : refaire la relecture deux ou trois fois, ou ajouter une tâche plus
+  dure (plusieurs fichiers, consigne floue). La relecture n'est pas dans le lanceur.
 - Le script qui produit les icônes depuis `resources/logo.svg` n'est pas dans le dépôt.
 - Fusionner `dev/lot-2` dans `dev/lot-1` quand Damien a vu l'application.
 

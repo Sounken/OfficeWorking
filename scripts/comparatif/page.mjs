@@ -2,7 +2,7 @@
 // Les couleurs sont recopiées de src/renderer/src/styles/jetons.css : la page se lit seule,
 // hors de l'application.
 
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { CHEMINS, REGLAGES, TACHES } from './banc.mjs'
 import { cleDeSeance, partsDeFenetre } from './fenetre.mjs'
@@ -15,6 +15,7 @@ const MILLE = 1000
 /** Part de la largeur, en %, laissée à la colonne des libellés. */
 const LARGEUR_LIBELLE_QUART = 22
 const LARGEUR_LIBELLE_LECTURE = 16
+const NOTE_MAX_PAR_CRITERE = 5
 
 const ISSUES = {
   plafond_etapes: 'arrêtée au plafond d’étapes',
@@ -232,6 +233,92 @@ function lecture(seances, parts) {
   </table>`
 }
 
+const TACHE_INTERFACE = 'interface'
+
+function lireRelecture(chemin) {
+  return existsSync(chemin) ? JSON.parse(readFileSync(chemin, 'utf8')) : null
+}
+
+/** La relecture d'une page, seulement si c'est bien cette page qui a été relue. */
+function relectureDe(relecture, seance) {
+  const relue = relecture?.pages[seance.reglage]
+  return relue && relue.lignes === seance.interface.lignes ? relue : null
+}
+
+const totalDesNotes = (relue) => Object.values(relue.notes).reduce((somme, note) => somme + note, 0)
+
+function controlesEnClair(seance) {
+  return 'total' in seance.tests ? `${seance.tests.reussis} / ${seance.tests.total}` : 'non mesurés'
+}
+
+function ligneDeClassement({ reglage, seance, relue }, noteMax) {
+  const note = relue ? `<strong>${totalDesNotes(relue)}</strong> / ${noteMax}` : 'non relue'
+  return `<tr><th scope="row">${reglage.libelle} · ${reglage.effortEnClair}</th><td>${note}</td><td>${controlesEnClair(seance)}</td><td>${dureeEnTexte(seance.dureeMs)}</td><td>${nombre(seance.coutUsd, 2)} $</td><td>${seance.interface.lignes}</td></tr>`
+}
+
+function cartePage({ reglage, seance, relue }, criteres) {
+  const { page, capture, erreurCapture } = seance.interface
+  const image = capture
+    ? `<a href="${page}"><img src="${capture}" alt="Capture de la page produite par ${reglage.libelle} en ${reglage.effortEnClair}" loading="lazy"></a>`
+    : `<p class="non-mesure">${echapper(erreurCapture ?? 'Pas de capture.')}</p>`
+  const echecs = (seance.tests.echecs ?? []).map(
+    ({ libelle, detail: raison }) =>
+      `<li class="moins">${echapper(libelle)} : ${echapper(raison)}</li>`
+  )
+  const controles =
+    'total' in seance.tests
+      ? `${controlesEnClair(seance)} contrôles réussis`
+      : `Contrôles non joués : ${echapper(seance.tests.erreur)}`
+  const notes = relue
+    ? `<ul class="notes">${Object.entries(criteres)
+        .map(([cle, libelle]) => `<li>${libelle} <strong>${relue.notes[cle]}</strong></li>`)
+        .join('')}</ul>
+  <ul class="avis">${relue.pointsForts.map((texte) => `<li class="plus">${echapper(texte)}</li>`).join('')}${relue.defauts.map((texte) => `<li class="moins">${echapper(texte)}</li>`).join('')}</ul>`
+    : '<p class="non-mesure">Cette page n’a pas été relue.</p>'
+  return `<article class="quart">
+  <h3>${reglage.libelle} <span>${reglage.effortEnClair}</span></h3>
+  ${image}
+  <p class="reglage">${controles} · ${dureeEnTexte(seance.dureeMs)} · ${nombre(seance.coutUsd, 2)} $ · <a href="${page}">ouvrir la page</a></p>
+  ${echecs.length > 0 ? `<ul class="avis">${echecs.join('')}</ul>` : ''}
+  ${notes}
+</article>`
+}
+
+/** La tâche qu'on juge de ses yeux : les pages produites côte à côte, leurs contrôles et la
+ *  relecture de leur code. */
+function vitrine(seances, relecture) {
+  const produites = REGLAGES.flatMap((reglage) => {
+    const seance = seances.find(
+      (candidate) => candidate.tache === TACHE_INTERFACE && candidate.reglage === reglage.id
+    )
+    return seance?.interface?.page
+      ? [{ reglage, seance, relue: relectureDe(relecture, seance) }]
+      : []
+  })
+  if (produites.length === 0) return ''
+  const criteres = relecture?.criteres ?? {}
+  const noteMax = Object.keys(criteres).length * NOTE_MAX_PAR_CRITERE
+  const classees = [...produites].sort(
+    (a, b) => (b.relue ? totalDesNotes(b.relue) : -1) - (a.relue ? totalDesNotes(a.relue) : -1)
+  )
+  const relues = produites.some(({ relue }) => relue !== null)
+  return `<section class="vitrine" aria-labelledby="titre-interface">
+  <div class="pied">
+    <h2 id="titre-interface">Interface HTML : la même consigne, quatre pages</h2>
+    <p class="note">Consigne : la page d’un tableau de bord des lits d’un service (compteurs, liste, filtre, recherche, affectation d’un patient dans une modale, maniable au clavier), en un seul fichier, d’après 30 lits fictifs et le cahier de design de la clinique.</p>
+    <table>
+      <thead><tr><td></td><th scope="col">Relecture du code</th><th scope="col">Contrôles</th><th scope="col">Durée</th><th scope="col">Coût</th><th scope="col">Lignes</th></tr></thead>
+      <tbody>${classees.map((produite) => ligneDeClassement(produite, noteMax)).join('\n')}</tbody>
+    </table>
+    ${relues ? `<p class="note"><strong>Ce qui sépare les pages.</strong> ${echapper(relecture.enUnePhrase)}</p><p class="note">Relecture : ${echapper(relecture.relecteur)} Cinq critères notés de 1 à 5. Une seule relecture : un écart d’un ou deux points ne départage pas.</p>` : ''}
+    <p class="note">Contrôles : joués dans chaque page par le banc (compteurs, filtre, recherche, validation de la saisie et ses limites, clavier, lecteur d’écran, injection HTML).</p>
+  </div>
+  <div class="grille">
+${produites.map((produite) => cartePage(produite, criteres)).join('\n')}
+  </div>
+</section>`
+}
+
 function periode(seances) {
   if (seances.length === 0) return 'Aucune séance menée pour l’instant.'
   const debuts = seances.map((seance) => seance.debut).sort()
@@ -301,10 +388,25 @@ thead td { border-top: 0; }
 .pastille.alerte { background: var(--danger-fond); color: var(--danger-texte); }
 .pastille.alerte::before { background: var(--danger-point); }
 .pied { margin-top: 16px; }
+.vitrine .pied { margin-top: 24px; }
+.vitrine .grille { margin-top: 16px; }
+.vitrine td, .vitrine tbody th { padding-top: 8px; padding-bottom: 8px; }
+h3 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+h3 span { color: var(--texte-doux); font-weight: 500; }
+.quart img { display: block; width: 100%; height: auto; border: 1px solid var(--bordure); border-radius: var(--rayon-petit); }
+.quart a { color: inherit; }
+.notes { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 12px 0 0; padding: 0; font-size: 12.5px; color: var(--texte-doux); }
+.notes li { padding: 2px 9px; border-radius: 999px; background: var(--neutre-fond); }
+.notes strong { color: var(--texte); font-weight: 600; margin-left: 2px; }
+.avis { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; }
+.avis li { position: relative; padding: 2px 0 2px 16px; }
+.avis li::before { position: absolute; left: 0; font-weight: 600; }
+.avis .plus::before { content: '+'; color: var(--anis); }
+.avis .moins::before { content: '−'; color: var(--danger-point); }
 .note { margin: 14px 0 0; font-size: 12.5px; color: var(--texte-doux); max-width: 120ch; }
 `
 
-export function rendrePage(seances) {
+export function rendrePage(seances, relecture = null) {
   const { parts, pointsParDollar } = partsDeFenetre(seances)
   return `<!doctype html>
 <html lang="fr">
@@ -318,12 +420,13 @@ export function rendrePage(seances) {
 <main>
 <header class="contexte">
   <h1>Comparatif des réglages d’agent</h1>
-  <p>Quatre réglages comparés sur deux tâches : écrire une règle métier depuis une spécification (créneaux libres d’une salle), corriger trois défauts décrits par leurs symptômes (facturation des séjours).</p>
-  <p>Conditions d’un agent de l’application au travail : règles du poste chargées, outils de Claude Code sans connecteur, tout autorisé dans un dossier jetable ; le travail est jugé par des tests que l’agent ne voit pas.</p>
+  <p>Quatre réglages comparés sur trois tâches : créer une interface HTML d’après une consigne et un cahier de design, écrire une règle métier depuis une spécification (créneaux libres d’une salle), corriger trois défauts décrits par leurs symptômes (facturation des séjours).</p>
+  <p>Conditions d’un agent de l’application au travail : règles du poste chargées, outils de Claude Code sans connecteur, tout autorisé dans un dossier jetable ; le travail est jugé par des tests ou des contrôles que l’agent ne voit pas, et l’interface par une relecture de son code.</p>
   <p>Limite : une seule séance par cas, sur l’abonnement du poste. Les écarts sont indicatifs ; une autre séance du même réglage peut donner un autre résultat.</p>
   <p class="periode">${periode(seances)}</p>
   ${bandeau(seances)}
 </header>
+${vitrine(seances, relecture)}
 <div class="grille">
 ${REGLAGES.map((reglage) => quart(reglage, seances, parts)).join('\n')}
 </div>
@@ -338,7 +441,7 @@ ${REGLAGES.map((reglage) => quart(reglage, seances, parts)).join('\n')}
 `
 }
 
-export function ecrirePage(seances, chemin = CHEMINS.page) {
+export function ecrirePage(seances, chemin = CHEMINS.page, cheminRelecture = CHEMINS.relecture) {
   mkdirSync(dirname(chemin), { recursive: true })
-  writeFileSync(chemin, rendrePage(seances))
+  writeFileSync(chemin, rendrePage(seances, lireRelecture(cheminRelecture)))
 }

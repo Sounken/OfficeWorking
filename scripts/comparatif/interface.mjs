@@ -8,6 +8,19 @@ import { capturer } from './capture.mjs'
 const PAGE = 'index.html'
 const CAPTURE = 'ecran.png'
 
+/** Le chemin de la page recueillie pour un réglage. */
+export function pageRecueillie(dossierInterface, reglageId) {
+  return join(dossierInterface, reglageId, PAGE)
+}
+
+/** Refait la capture d'une page déjà recueillie. Rend `null`, ou la raison de l'échec. */
+export function recapturer(dossierInterface, reglageId) {
+  return capturer(
+    pageRecueillie(dossierInterface, reglageId),
+    join(dossierInterface, reglageId, CAPTURE)
+  )
+}
+
 /**
  * Recueille la page du dossier de la séance dans `<dossierInterface>/<réglage>/`. Les chemins
  * rendus sont relatifs au dossier de la page du comparatif, qui les affiche en lien.

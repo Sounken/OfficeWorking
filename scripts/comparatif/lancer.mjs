@@ -7,7 +7,8 @@ import { basename, dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { CHEMINS, REGLAGES, TACHES, dossierDeTache, sortiesDans } from './banc.mjs'
 import { jugerDossier, preparerDossier } from './dossier.mjs'
-import { recueillirInterface } from './interface.mjs'
+import { controler } from './controles.mjs'
+import { pageRecueillie, recueillirInterface } from './interface.mjs'
 import { ecrirePage } from './page.mjs'
 import { ecrireSeances, lireSeances, remplacerSeance } from './resultats.mjs'
 import { mesurerSeance } from './seance.mjs'
@@ -90,11 +91,8 @@ async function mener({ tache, reglage, options, fenetreSimulee }) {
   return { dossier, mesure }
 }
 
-/** Les contrôles automatiques de l'interface ne sont pas encore écrits : le jugement le dit,
- *  et la page l'affiche « non mesuré », jamais réussi. */
-const INTERFACE_NON_CONTROLEE = { erreur: 'Contrôles automatiques pas encore écrits.' }
-
-/** Ce que le dossier rendu vaut : les tests cachés, ou la page produite et sa capture. */
+/** Ce que le dossier rendu vaut : les tests cachés, ou la page produite, sa capture et les
+ *  contrôles joués dedans. */
 async function juger(tache, reglage, dossier, sorties) {
   if (tache.jugement === 'tests') return { tests: await jugerDossier(tache.id, dossier) }
   const recueil = await recueillirInterface({
@@ -103,7 +101,10 @@ async function juger(tache, reglage, dossier, sorties) {
     dossierInterface: sorties.interface,
     dossierPage: dirname(sorties.page)
   })
-  return { tests: INTERFACE_NON_CONTROLEE, interface: recueil }
+  const tests = recueil.erreur
+    ? { erreur: recueil.erreur }
+    : await controler(pageRecueillie(sorties.interface, reglage.id))
+  return { tests, interface: recueil }
 }
 
 function jugementEnClair({ tests, interface: recueil }) {
@@ -111,7 +112,8 @@ function jugementEnClair({ tests, interface: recueil }) {
     return 'total' in tests ? `${tests.reussis}/${tests.total} tests` : tests.erreur
   }
   if (recueil.erreur) return recueil.erreur
-  return `${recueil.lignes} lignes, ${recueil.capture ? 'capturée' : recueil.erreurCapture}`
+  const controles = 'total' in tests ? `${tests.reussis}/${tests.total} contrôles` : tests.erreur
+  return `${controles}, ${recueil.lignes} lignes, ${recueil.capture ? 'capturée' : recueil.erreurCapture}`
 }
 
 async function lancer() {
@@ -158,12 +160,12 @@ async function lancer() {
     }
     seances = remplacerSeance(seances, seance)
     ecrireSeances(seances, sorties.resultats)
-    ecrirePage(seances, sorties.page)
+    ecrirePage(seances, sorties.page, sorties.relecture)
     console.log(
       `  ${jugementEnClair(jugement)}, ${Math.round(mesure.dureeMs / 1000)} s, ${mesure.issue}`
     )
   }
-  ecrirePage(seances, sorties.page)
+  ecrirePage(seances, sorties.page, sorties.relecture)
   console.log(`Page : ${sorties.page}`)
 }
 

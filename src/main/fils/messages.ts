@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto'
 import { rmSync } from 'fs'
-import type { Action, Auteur, EtatMessage, Message } from '@shared/contrat'
+import type { Action, Auteur, EtatMessage, Message, PieceJointe } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
 import { ajouterLigne, cheminDonnees, lireLignes } from '../noyau/stockage'
 
@@ -14,13 +14,19 @@ function journalDuFil(filId: string): string {
   return cheminDonnees('fils', `${filId}.jsonl`)
 }
 
-function nouveauMessage(filId: string, auteur: Auteur, texte: string, etat: EtatMessage): Message {
+function nouveauMessage(
+  filId: string,
+  auteur: Auteur,
+  texte: string,
+  etat: EtatMessage,
+  pieces: PieceJointe[] = []
+): Message {
   return {
     id: randomUUID(),
     filId,
     auteur,
     texte,
-    pieces: [],
+    pieces,
     actions: [],
     etat,
     date: new Date().toISOString(),
@@ -28,9 +34,15 @@ function nouveauMessage(filId: string, auteur: Auteur, texte: string, etat: Etat
   }
 }
 
-/** Message complet d'un coup : celui de l'utilisateur, ou une information de l'application. */
-export function publierMessage(filId: string, auteur: Auteur, texte: string): Message {
-  const message = nouveauMessage(filId, auteur, texte, 'termine')
+/** Message complet d'un coup : celui de l'utilisateur, avec ses pièces jointes déjà rangées,
+ *  ou une information de l'application. */
+export function publierMessage(
+  filId: string,
+  auteur: Auteur,
+  texte: string,
+  pieces: PieceJointe[] = []
+): Message {
+  const message = nouveauMessage(filId, auteur, texte, 'termine', pieces)
   ajouterLigne(journalDuFil(filId), message)
   diffuser({ type: 'message_ajoute', message })
   return message

@@ -23,6 +23,9 @@ export interface DemandeTour {
   interfaceAutorisee: boolean
   /** Outils de l'application offerts pendant ce tour : serveurs en processus, par nom. */
   outils: Record<string, McpSdkServerConfigWithInstance>
+  /** Dossiers hors du projet que l'agent lit sans demander : les pièces jointes du fil.
+   *  Rien d'autre n'y est élargi ; une écriture y suit les règles habituelles. */
+  dossiersEnLecture: readonly string[]
   /** Consignes propres à ce tour, ajoutées à celles de l'agent (règles du salon, mission). */
   consignesDuTour: string | null
   signal: AbortSignal

@@ -176,6 +176,10 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
   const executable = executableClaudeCode()
   const communes: Options = {
     cwd: demande.projet.chemin,
+    // Dossiers de travail de plus (`--add-dir`) : Claude Code y autorise la lecture d'office,
+    // sans passer par `arbitrer`, ce qu'un fichier hors du projet ne ferait pas ; une écriture
+    // y reste soumise aux mêmes règles qu'ailleurs.
+    additionalDirectories: [...demande.dossiersEnLecture],
     ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
     model: demande.agent.modele,
     effort: demande.agent.effort,

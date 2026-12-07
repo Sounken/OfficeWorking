@@ -1,11 +1,12 @@
 import { getSessionInfo, getSessionMessages } from '@anthropic-ai/claude-agent-sdk'
-import type { Api, Auteur, Fil, Message, Projet } from '@shared/contrat'
+import type { Api, Auteur, Fil, Message, PieceAEnvoyer, PieceJointe, Projet } from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
 import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
 import { conduireSalon, oublierSalon } from '../salons/salons'
 import { interrompreTour, lancerTour, oublierFil, toursEnCours } from './conduite'
 import { echangeDepuisSession } from './historique'
+import { enregistrerPieces, lireContenuPiece, piecesLisibles, supprimerPiecesDuFil } from './pieces'
 import {
   enregistrerMessagesRepris,
   messagesDuFil,
@@ -21,6 +22,7 @@ import {
   retirerFil
 } from './registre'
 import { TITRE_NOUVEAU_FIL, titreDepuisTexte, validerSalon } from './regles'
+import { texteAvecPieces, validerPieces } from './regles-pieces'
 
 export { definirSessionDuFil, filParId, listerFils, sessionDuFil } from './registre'
 
@@ -87,30 +89,46 @@ async function creerSalon(
   )
 }
 
-/** Publie le message de l'utilisateur ; le premier message d'un fil neuf lui donne son titre. */
-function noterMessageDeLUtilisateur(fil: Fil, texte: string): void {
+/** Range les pièces et publie le message de l'utilisateur ; le premier message d'un fil neuf
+ *  lui donne son titre, tiré de son texte ou, sans texte, du nom de sa première pièce. */
+function noterMessageDeLUtilisateur(
+  fil: Fil,
+  texte: string,
+  aRanger: readonly PieceAEnvoyer[]
+): PieceJointe[] {
   const estLePremier = messagesDuFil(fil.id).length === 0
-  publierMessage(fil.id, { type: 'utilisateur' }, texte)
+  const pieces = enregistrerPieces(fil.id, aRanger)
+  publierMessage(fil.id, { type: 'utilisateur' }, texte, pieces)
   const titre =
-    estLePremier && fil.titre === TITRE_NOUVEAU_FIL ? titreDepuisTexte(texte) : fil.titre
+    estLePremier && fil.titre === TITRE_NOUVEAU_FIL
+      ? titreDepuisTexte(texte || (pieces[0]?.nom ?? '')) || TITRE_NOUVEAU_FIL
+      : fil.titre
   enregistrerFil({ ...fil, titre })
+  return pieces
 }
 
 /** Un fil de mission est un fil direct comme un autre : l'utilisateur y parle ensuite à
  *  l'agent avec les règles habituelles, hors mission. */
-function envoyerDansUnFilDirect(fil: Fil, texte: string): void {
+function envoyerDansUnFilDirect(fil: Fil, texte: string, aRanger: readonly PieceAEnvoyer[]): void {
   const agent = agentParId(fil.participants[0] ?? '')
   if (!agent) throw new Error("L'agent de ce fil ne fait plus partie de l'équipe.")
   const projet = projetExistant(fil.projetId)
-  noterMessageDeLUtilisateur(fil, texte)
-  lancerTour({ filId: fil.id, agent, projet, texte, mission: null })
+  const pieces = noterMessageDeLUtilisateur(fil, texte, aRanger)
+  lancerTour({
+    filId: fil.id,
+    agent,
+    projet,
+    texte: texteAvecPieces(texte, piecesLisibles(fil.id, pieces)),
+    mission: null
+  })
 }
 
 /** Lance la discussion du salon sans l'attendre : le modérateur et les invités répondent par
- *  les événements de leurs messages. */
-function envoyerDansUnSalon(fil: Fil, texte: string): void {
+ *  les événements de leurs messages. Les pièces leur parviennent avec le message, que chacun
+ *  lit dans le fil. */
+function envoyerDansUnSalon(fil: Fil, texte: string, aRanger: readonly PieceAEnvoyer[]): void {
   const projet = projetExistant(fil.projetId)
-  noterMessageDeLUtilisateur(fil, texte)
+  noterMessageDeLUtilisateur(fil, texte, aRanger)
   const controleur = new AbortController()
   toursEnCours.set(fil.id, controleur)
   void conduireSalon(fil, projet, texte, controleur.signal)
@@ -130,19 +148,32 @@ function envoyerDansUnSalon(fil: Fil, texte: string): void {
     })
 }
 
-async function envoyer(filId: string, texte: string): Promise<void> {
+async function envoyer(filId: string, texte: unknown, pieces?: unknown): Promise<void> {
   const fil = filExistant(filId)
+  if (typeof texte !== 'string') throw new Error('Le message est illisible.')
   const message = texte.trim()
-  if (message === '') throw new Error('Le message est vide.')
+  const recues = validerPieces(pieces)
+  if (!recues.valide) throw new Error(recues.erreur)
+  if (message === '' && recues.pieces.length === 0) throw new Error('Le message est vide.')
   if (toursEnCours.has(fil.id)) {
     throw new Error('Une réponse est déjà en cours dans ce fil : attendez-la ou interrompez-la.')
   }
   switch (fil.type) {
     case 'direct':
-      return envoyerDansUnFilDirect(fil, message)
+      return envoyerDansUnFilDirect(fil, message, recues.pieces)
     case 'salon':
-      return envoyerDansUnSalon(fil, message)
+      return envoyerDansUnSalon(fil, message, recues.pieces)
   }
+}
+
+/** Seule une pièce d'un message de ce fil est rendue : l'identifiant vient de la fenêtre. */
+async function contenuPiece(filId: string, pieceId: string): Promise<Uint8Array> {
+  const fil = filExistant(filId)
+  const piece = messagesDuFil(fil.id)
+    .flatMap((message) => message.pieces)
+    .find((candidate) => candidate.id === pieceId)
+  if (!piece) throw new Error("Cette pièce jointe n'appartient pas à ce fil.")
+  return lireContenuPiece(fil.id, piece)
 }
 
 function supprimerFil(filId: string): void {
@@ -151,6 +182,7 @@ function supprimerFil(filId: string): void {
   oublierFil(filId)
   retirerFil(filId)
   supprimerMessagesDuFil(filId)
+  supprimerPiecesDuFil(filId)
   oublierSalon(filId)
   diffuser({ type: 'fil_supprime', filId })
 }
@@ -172,9 +204,7 @@ export const serviceFils: Api['fils'] = {
     return messagesDuFil(filExistant(filId).id)
   },
   envoyer,
-  async contenuPiece() {
-    throw new Error('Les pièces jointes ne sont pas encore prises en charge.')
-  },
+  contenuPiece,
   async interrompre(filId) {
     interrompreTour(filId)
   },

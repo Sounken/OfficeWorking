@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Auteur, Message } from '@shared/contrat'
+import type { Auteur, Message, PieceJointe } from '@shared/contrat'
+import type { PieceLisible } from '../fils/regles-pieces'
 import {
   PLAFOND_ECHANGES_DIRECTS,
   apresDecision,
@@ -199,6 +200,9 @@ const NOMS = {
   ])
 }
 
+const sansPiece = (): PieceLisible[] => []
+const CAPTURE: PieceJointe = { id: 'p1', nom: 'capture.png', typeMime: 'image/png', taille: 10 }
+
 describe('ce qu’un intervenant n’a pas encore lu', () => {
   const FIL = [
     message('1', UTILISATEUR, 'La maquette est prête ?'),
@@ -238,7 +242,8 @@ describe('ce qu’un intervenant n’a pas encore lu', () => {
         message('4', agent('parti'), 'Ancien collègue', 'erreur'),
         message('5', { type: 'application' }, 'Limite atteinte.')
       ],
-      NOMS
+      NOMS,
+      sansPiece
     )
     expect(texte).toBe(
       [
@@ -249,5 +254,21 @@ describe('ce qu’un intervenant n’a pas encore lu', () => {
         'Application :\nLimite atteinte.'
       ].join('\n\n')
     )
+  })
+
+  it('garde un message sans texte qui porte une pièce jointe', () => {
+    const fil = [{ ...message('1', UTILISATEUR, ''), pieces: [CAPTURE] }]
+    expect(messagesNonVus(fil, 'claude', null).map((m) => m.id)).toEqual(['1'])
+  })
+
+  it('donne à l’agent le chemin de chaque pièce jointe, après le texte', () => {
+    const texte = transcrire(
+      [{ ...message('1', UTILISATEUR, 'Regarde ça.'), pieces: [CAPTURE] }],
+      NOMS,
+      (filId, pieces) =>
+        pieces.map((p) => ({ nom: p.nom, typeMime: p.typeMime, chemin: `D:/${filId}/${p.id}` }))
+    )
+    expect(texte.startsWith('Damien :\nRegarde ça.\n\nPièces jointes')).toBe(true)
+    expect(texte).toContain('- « capture.png » (image/png) : D:/f/p1')
   })
 })

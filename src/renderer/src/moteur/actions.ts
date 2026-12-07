@@ -1,5 +1,5 @@
 import type { Dispatch } from 'react'
-import type { Agent, Fil, Projet, Reglages, ReponseAccord } from '@shared/contrat'
+import type { Agent, Fil, PieceAEnvoyer, Projet, Reglages, ReponseAccord } from '@shared/contrat'
 import { messageErreur } from '@renderer/lib/erreurs'
 import type { ActionMoteur } from './etat'
 
@@ -22,7 +22,7 @@ export interface ActionsMoteur {
     budgetTours: number
   ): Promise<Fil>
   supprimerFil(filId: string): Promise<void>
-  envoyer(filId: string, texte: string): Promise<void>
+  envoyer(filId: string, texte: string, pieces?: PieceAEnvoyer[]): Promise<void>
   interrompre(filId: string): Promise<void>
   interrompreMission(missionId: string): Promise<void>
   repondreAccord(demandeId: string, reponse: ReponseAccord): Promise<void>
@@ -78,7 +78,7 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
       envoyer({ type: 'fil_retire', filId })
     },
 
-    envoyer: (filId, texte) => window.bureau.fils.envoyer(filId, texte),
+    envoyer: (filId, texte, pieces) => window.bureau.fils.envoyer(filId, texte, pieces),
     interrompre: (filId) => window.bureau.fils.interrompre(filId),
 
     // Missions, accords et équipe : l'état suit par les événements du moteur.

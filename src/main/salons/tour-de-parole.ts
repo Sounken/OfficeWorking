@@ -1,4 +1,5 @@
-import type { Auteur, Message } from '@shared/contrat'
+import type { Auteur, Message, PieceJointe } from '@shared/contrat'
+import { texteAvecPieces, type PieceLisible } from '../fils/regles-pieces'
 
 // Règles du tour de parole d'un salon : qui parle ensuite, ce que chacun n'a pas encore lu.
 // Aucune dépendance au SDK ni à Electron : tout se teste sans lancer d'agent.
@@ -167,7 +168,12 @@ export function messagesNonVus(
   const rang = dernierVuId === null ? -1 : messages.findIndex((m) => m.id === dernierVuId)
   return messages
     .slice(rang + 1)
-    .filter((m) => m.etat !== 'en_cours' && !estDe(m.auteur, lecteurId) && m.texte.trim() !== '')
+    .filter(
+      (m) =>
+        m.etat !== 'en_cours' &&
+        !estDe(m.auteur, lecteurId) &&
+        (m.texte.trim() !== '' || m.pieces.length > 0)
+    )
 }
 
 function nommer(auteur: Auteur, noms: NomsDuFil): string {
@@ -188,9 +194,20 @@ const MENTION_D_ETAT: Record<Message['etat'], string> = {
   erreur: ' (en erreur)'
 }
 
-/** Les messages, chacun précédé de son auteur, prêts à être lus par un agent. */
-export function transcrire(messages: readonly Message[], noms: NomsDuFil): string {
+/** Où lire les pièces jointes d'un message du fil. */
+export type LirePieces = (filId: string, pieces: readonly PieceJointe[]) => PieceLisible[]
+
+/** Les messages, chacun précédé de son auteur et suivi de ses pièces jointes, prêts à être
+ *  lus par un agent. */
+export function transcrire(
+  messages: readonly Message[],
+  noms: NomsDuFil,
+  lisibles: LirePieces
+): string {
   return messages
-    .map((m) => `${nommer(m.auteur, noms)}${MENTION_D_ETAT[m.etat]} :\n${m.texte.trim()}`)
+    .map((m) => {
+      const contenu = texteAvecPieces(m.texte, lisibles(m.filId, m.pieces))
+      return `${nommer(m.auteur, noms)}${MENTION_D_ETAT[m.etat]} :\n${contenu}`
+    })
     .join('\n\n')
 }

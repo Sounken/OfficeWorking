@@ -7,6 +7,7 @@ import { projetParId } from '../projets/registre'
 import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
 import { executerTour } from '../seance/seance'
 import { ouvrirMessage, publierMessage } from './messages'
+import { dossiersDePiecesExistants } from './pieces'
 import { definirSessionDuFil, enregistrerFil, filParId, nouveauFil, sessionDuFil } from './registre'
 import { regrouperRetours, titreDepuisTexte } from './regles'
 
@@ -83,6 +84,7 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
       texte: tour.texte,
       sessionClaudeId: sessionDuFil(filId),
       filId,
+      dossiersEnLecture: dossiersDePiecesDuTour(tour),
       missionId: mission?.id ?? null,
       interfaceAutorisee: mission?.toucheInterface ?? false,
       outils: outilsDeTravail({ agent, projet, filId }, actionsDuTour(tour, signal)),
@@ -109,6 +111,14 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
     redaction.terminer('erreur', texte, null)
     return { etat: 'erreur', texte, coutUsd: 0 }
   }
+}
+
+/** Les pièces du fil, et pour une mission celles du fil d'où elle part : la consigne du chef
+ *  peut citer une capture que l'utilisateur lui a donnée. */
+function dossiersDePiecesDuTour(tour: TourDeFil): string[] {
+  return dossiersDePiecesExistants(
+    tour.mission ? [tour.filId, tour.mission.filOrigineId] : [tour.filId]
+  )
 }
 
 function actionsDuTour(tour: TourDeFil, signal: AbortSignal): ActionsEquipe {
@@ -239,6 +249,8 @@ async function demanderAUnCollegue(
     texte: `Question de ${tour.agent.nom}, ${tour.agent.role} :\n\n${question}`,
     sessionClaudeId: null,
     filId: tour.filId,
+    // La question peut porter sur une pièce que le demandeur a sous les yeux.
+    dossiersEnLecture: dossiersDePiecesDuTour(tour),
     missionId: tour.mission?.id ?? null,
     interfaceAutorisee: false,
     outils: outilsDeDiscussion(collegue),

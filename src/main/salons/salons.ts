@@ -2,6 +2,7 @@ import type { Agent, Auteur, Fil, Projet } from '@shared/contrat'
 import { chefDEquipe, listerEquipe } from '../equipe/equipe'
 import { occuper } from '../equipe/etats'
 import { messagesDuFil, ouvrirMessage, publierMessage } from '../fils/messages'
+import { dossiersDePiecesExistants, piecesLisibles } from '../fils/pieces'
 import { lireReglages } from '../reglages/reglages'
 import { outilsDeDiscussion } from '../seance/outils'
 import { executerTour } from '../seance/seance'
@@ -137,7 +138,11 @@ async function faireParler(salon: Salon, parole: PriseDeParole): Promise<IssuePa
 
   const memoire = memoireDe(fil.id, agent.id)
   const messages = messagesDuFil(fil.id)
-  const nouveautes = transcrire(messagesNonVus(messages, agent.id, memoire.dernierVuId), salon.noms)
+  const nouveautes = transcrire(
+    messagesNonVus(messages, agent.id, memoire.dernierVuId),
+    salon.noms,
+    piecesLisibles
+  )
   const demande = [nouveautes, ceQueLOnAttend(parole.sollicitation, salon)]
     .filter((partie) => partie !== '')
     .join('\n\n')
@@ -153,6 +158,7 @@ async function faireParler(salon: Salon, parole: PriseDeParole): Promise<IssuePa
       texte: demande,
       sessionClaudeId: memoire.sessionClaudeId,
       filId: fil.id,
+      dossiersEnLecture: dossiersDePiecesExistants([fil.id]),
       missionId: null,
       interfaceAutorisee: false,
       outils: outilsDeDiscussion(agent),
@@ -222,7 +228,11 @@ async function tourDuModerateur(salon: Salon, budgetRestant: number): Promise<Av
   const { fil, chef } = salon
   const memoire = memoireDe(fil.id, chef.id)
   const messages = messagesDuFil(fil.id)
-  const nouveautes = transcrire(messagesNonVus(messages, chef.id, memoire.dernierVuId), salon.noms)
+  const nouveautes = transcrire(
+    messagesNonVus(messages, chef.id, memoire.dernierVuId),
+    salon.noms,
+    piecesLisibles
+  )
   const moderation = outilsDeModeration()
 
   const resultat = await executerTour({
@@ -233,6 +243,9 @@ async function tourDuModerateur(salon: Salon, budgetRestant: number): Promise<Av
     texte: demandeAuModerateur(nouveautes, budgetRestant, fil.budgetTours),
     sessionClaudeId: memoire.sessionClaudeId,
     filId: fil.id,
+    // Le modérateur n'a aucun outil de lecture : il voit le nom des pièces, et donne la parole
+    // à qui saura les lire.
+    dossiersEnLecture: [],
     missionId: null,
     interfaceAutorisee: false,
     outils: { [SERVEUR_MODERATION]: moderation.serveur },

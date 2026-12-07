@@ -14,6 +14,7 @@ import { dateRelative, useMaintenant } from '@renderer/lib/dates'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { compter } from '@renderer/lib/format'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { useFilDuChef } from './useFilDuChef'
 
 interface ProprietesModaleImportProjet {
   ouverte: boolean
@@ -34,7 +35,7 @@ export function ModaleImportProjet({
             l&apos;application y travaille sur place.
           </DialogDescription>
         </DialogHeader>
-        <ContenuImport onFermer={onFermer} />
+        <ContenuImport />
       </DialogContent>
     </Dialog>
   )
@@ -46,8 +47,9 @@ type Detection =
   | { etat: 'erreur'; message: string }
 
 /** Monté à chaque ouverture : la détection repart de zéro. */
-function ContenuImport({ onFermer }: { onFermer(): void }): React.JSX.Element {
+function ContenuImport(): React.JSX.Element {
   const { actions } = useMoteur()
+  const ouvrirFilDuChef = useFilDuChef()
   const maintenant = useMaintenant()
   const [detection, setDetection] = useState<Detection>({ etat: 'chargement' })
   // Chemin du dossier en cours d'import ; chaîne vide pour le choix d'un autre dossier.
@@ -70,7 +72,8 @@ function ContenuImport({ onFermer }: { onFermer(): void }): React.JSX.Element {
     setErreur(null)
     try {
       const projet = await actions.importerProjet(chemin)
-      if (projet) onFermer()
+      // Le fil du chef s'ouvre aussitôt : quitter la page ferme aussi cette modale.
+      if (projet) await ouvrirFilDuChef(projet.id)
     } catch (e) {
       setErreur(messageErreur(e))
     } finally {

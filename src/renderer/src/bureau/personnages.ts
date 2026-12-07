@@ -36,8 +36,11 @@ export function nomSprite(apparence: string, direction: Direction, pose: Pose): 
 
 // ---------- Apparence ----------
 
+/** Coiffures tirées au hasard pour les agents. Ajouter une entrée changerait le physique de
+ *  toute l'équipe : le tirage dépend de la longueur de la liste. */
 const COIFFURES = ['court', 'raie', 'long', 'carre', 'boucles', 'chignon', 'chauve'] as const
-type Coiffure = (typeof COIFFURES)[number]
+/** `degrade` (dégradé buzzcut) est réservée au patron. */
+type Coiffure = (typeof COIFFURES)[number] | 'degrade'
 
 const PEAUX = [
   { s: '#f6d5b8', t: '#e2b593' },
@@ -117,15 +120,27 @@ export function apparenceAgent(id: string, teinte: TeinteAgent, estChef: boolean
   return construire(empreinte(id), COULEURS_TEINTE[teinte].point, estChef, 'a-')
 }
 
-/** Le patron, c'est l'utilisateur : costume sombre et cravate. */
-export function apparencePatron(nom: string): Apparence {
-  return construire(empreinte(`patron:${nom}`), '#3d4a5c', true, 'p-')
+/** Le patron, c'est l'utilisateur, dessiné à son image et non tiré au hasard : teint clair,
+ *  cheveux bruns en dégradé buzzcut, costume sombre et cravate. */
+export function apparencePatron(): Apparence {
+  return {
+    cle: 'patron',
+    coiffure: 'degrade',
+    peau: 0,
+    cheveux: '#4a3226',
+    vetement: '#3d4a5c',
+    pantalon: '#3a4256',
+    lunettes: false,
+    barbe: false,
+    cravate: true
+  }
 }
 
 // ---------- Modèles ----------
 // Grilles de 16 × 24. Lettres : k contour, s peau, t peau ombrée, e œil, m bouche, r joue,
 // c vêtement, d vêtement ombré, l vêtement clair, p pantalon, q pantalon ombré, f chaussure,
-// h cheveux, H reflet, g cheveux ombrés, o monture de lunettes, T cravate.
+// h cheveux, H reflet, g cheveux ombrés, D fondu des cheveux vers la peau, o monture de
+// lunettes, T cravate.
 
 const TETE_FACE = [
   '................',
@@ -537,6 +552,43 @@ const CHEVELURES: Record<Coiffure, Record<Vue, string[]>> = {
       '...kggg.........',
       '...kggg.........'
     ]
+  },
+  // Dégradé buzzcut : une calotte rase qui épouse le crâne, sans volume, puis les tempes et
+  // la nuque qui passent au ton de la peau.
+  degrade: {
+    face: [
+      '',
+      '',
+      '',
+      '....kkkkkkkk....',
+      '...khhhHHhhhk...',
+      '...kDhhhhhhDk...',
+      '...kD......Dk...'
+    ],
+    dos: [
+      '',
+      '',
+      '',
+      '....kkkkkkkk....',
+      '...khhhHHhhhk...',
+      '...khhhhhhhhk...',
+      '...khhhhhhhhk...',
+      '...kDhhhhhhDk...',
+      '...kDDDDDDDDk...',
+      '...kDD....DDk...'
+    ],
+    profil: [
+      '',
+      '',
+      '',
+      '.....kkkkkk.....',
+      '....khhHHhhk....',
+      '...khhhhhhhhk...',
+      '...khhhhhhD.....',
+      '...kDDDD........',
+      '...kDDD.........',
+      '...kDD..........'
+    ]
   }
 }
 
@@ -671,6 +723,7 @@ function peindre(c: Crayon, g: Grille, a: Apparence): void {
     h: a.cheveux,
     H: eclaircir(a.cheveux, 0.28),
     g: assombrir(a.cheveux, 0.25),
+    D: melanger(peau.s, a.cheveux, 0.45),
     o: '#3a3440',
     T: '#9c2f36'
   }

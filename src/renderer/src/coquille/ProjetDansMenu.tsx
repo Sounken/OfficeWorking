@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMatch, useNavigate } from 'react-router'
-import { ChevronRight, Ellipsis, FolderMinus, MessageSquarePlus, Plus } from 'lucide-react'
+import { ChevronRight, Ellipsis, FolderMinus, MessageSquarePlus, Plus, Users } from 'lucide-react'
 import type { Fil, Projet } from '@shared/contrat'
 import { Confirmation } from '@renderer/components/Confirmation'
 import { Button } from '@renderer/components/ui/button'
@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { LigneFil } from './LigneFil'
+import { useFilDuChef } from './useFilDuChef'
 import { useModales } from './useModales'
 
 interface ProprietesProjetDansMenu {
@@ -31,6 +32,7 @@ export function ProjetDansMenu({
 }: ProprietesProjetDansMenu): React.JSX.Element {
   const { actions } = useMoteur()
   const modales = useModales()
+  const ouvrirFilDuChef = useFilDuChef()
   const navigate = useNavigate()
   const filOuvert = useMatch('/fil/:filId')?.params.filId
   const [deplie, setDeplie] = useState(true)
@@ -71,13 +73,13 @@ export function ProjetDansMenu({
                 variant="ghost"
                 size="icon-xs"
                 className="hover:bg-surface"
-                aria-label={`Nouveau fil dans ${projet.nom}`}
-                onClick={() => modales.ouvrirNouveauFil(projet.id)}
+                aria-label={`Nouveau fil avec le chef d'équipe dans ${projet.nom}`}
+                onClick={() => ouvrirFilDuChef(projet.id)}
               >
                 <Plus strokeWidth={1.75} />
               </Button>
             </TooltipTrigger>
-            <TooltipContent>Nouveau fil</TooltipContent>
+            <TooltipContent>Nouveau fil avec le chef d&apos;équipe</TooltipContent>
           </Tooltip>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -91,9 +93,13 @@ export function ProjetDansMenu({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
-              <DropdownMenuItem onSelect={() => modales.ouvrirNouveauFil(projet.id)}>
+              <DropdownMenuItem onSelect={() => ouvrirFilDuChef(projet.id)}>
                 <MessageSquarePlus strokeWidth={1.75} />
-                Nouveau fil
+                Nouveau fil avec le chef d&apos;équipe
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => modales.ouvrirNouveauFil(projet.id)}>
+                <Users strokeWidth={1.75} />
+                Parler à un autre agent…
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={() => setConfirmation(true)}>
@@ -121,7 +127,7 @@ export function ProjetDansMenu({
           ) : (
             <button
               type="button"
-              onClick={() => modales.ouvrirNouveauFil(projet.id)}
+              onClick={() => ouvrirFilDuChef(projet.id)}
               className="mt-px flex h-8 w-full items-center gap-2 rounded-md pl-6 text-left text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol-page hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
             >
               <Plus aria-hidden="true" className="size-3.5" strokeWidth={1.75} />

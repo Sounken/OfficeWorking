@@ -9,9 +9,12 @@
    l'utiliser tel quel. */
 
 :root {
-  /* Thème clair, et rien d'autre : le mode sombre est exclu par les règles de design.
-     Le déclarer empêche aussi le navigateur d'assombrir de lui-même les contrôles natifs. */
-  color-scheme: light;
+  /* Les règles de design excluent le mode sombre des applications de la clinique.
+     OfficeWorking fait exception (décision de Damien du 07/12/2026) : le thème suit
+     `prefers-color-scheme`, que le moteur règle d'après le réglage « Apparence », et les
+     valeurs sombres sont plus bas. Déclarer les deux schémas fait suivre les contrôles
+     natifs (barres de défilement, cases) et la fonction light-dark(). */
+  color-scheme: light dark;
 
   /* ---------- Socle ----------
      L'interface est grise : la couleur reste rare pour garder son sens (statut, catégorie,
@@ -125,6 +128,63 @@
   /* Les champs attendent que la modale ait commencé à s'ouvrir, sinon ils arrivent
      avant leur cadre. */
   --delai-cascade-champs: 60ms;
+}
+
+/* ---------- Thème sombre (OfficeWorking seulement) ----------
+   Même esprit que le clair : interface grise teintée de vert, couleur rare, cartes qui se
+   détachent du fond par une bordure fine et par un gris à peine plus clair que la page (en
+   sombre, ce qui est devant est plus clair). Seules les couleurs changent ; formes, texte et
+   mouvement restent ceux du clair. Contraste de chaque texte sur son fond indiqué. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond-page: #151714;
+    --surface: #1c1f1b;
+    --bordure: #2c302a;
+    --bordure-forte: #3a3f37;
+    --bordure-ligne: #252823;
+    --fond-survol: #232621;
+    --fond-survol-page: #20231e;
+
+    --texte: #e4e7e1; /* 13,3:1 sur la surface, 14,4:1 sur le fond de page */
+    --texte-doux: #a2a79c; /* 6,8:1 sur la surface, 6,5:1 au survol d'un élément de la colonne */
+    --texte-pale: #8d9387; /* 5,3:1 sur la surface, 5,7:1 sur le fond de page */
+
+    /* Le vert de la clinique éclairci : #2f8635 ne fait que 2,9:1 sur la surface sombre.
+       Le bouton plein garde un texte foncé, plus lisible sur ce vert que du blanc. */
+    --vert: #52a759; /* 5,6:1 sur la surface, 4,7:1 sur le voile vert ; texte foncé dessus 6:1 */
+    /* « Foncé » garde son rôle, pas sa valeur : en sombre, l'accent du survol et du texte sur
+       fond teinté est plus clair que le vert. */
+    --vert-fonce: #7cc982; /* 7,1:1 sur le voile vert ; texte foncé dessus 9:1 */
+    --anis: #72ae2d;
+    --vert-voile: #1f2f1d;
+    --sur-vert: #0e1a0f;
+
+    --succes-fond: #1f2f1d;
+    --succes-point: #72ae2d;
+    --succes-texte: #a3d47a; /* 8,3:1 */
+
+    --neutre-fond: #272a25;
+    --neutre-point: #80877b;
+    --neutre-texte: #b3b8ad; /* 7,2:1 */
+
+    --information-fond: #182635;
+    --information-point: #5b9bd5;
+    --information-texte: #9cc5ec; /* 8,5:1 */
+
+    --attention-fond: #2e2615;
+    --attention-point: #e0a43b;
+    --attention-texte: #e8c07a; /* 8,7:1 */
+
+    --danger-fond: #341f1e;
+    --danger-point: #d9706b;
+    --danger-texte: #eea39f; /* 7,6:1, et 8,2:1 sur la surface ; texte de la surface dessus 8,2:1 */
+
+    /* Le voile et l'ombre du clair dérivent du texte, devenu clair : on les reprend du noir,
+       plus appuyés pour se voir sur un fond déjà sombre. */
+    --ombre-calque: 0 24px 60px -24px rgb(0 0 0 / 70%);
+    --voile: rgb(0 0 0 / 55%);
+    --anneau-saisie: 0 0 0 3px color-mix(in srgb, var(--vert) 22%, transparent);
+  }
 }
 
 /* ---------- Animations nommées ----------

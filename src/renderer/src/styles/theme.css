@@ -12,14 +12,17 @@
 @import '@fontsource-variable/inter';
 @import './jetons.css';
 
-/* Thème clair uniquement : les variantes dark: des composants shadcn ne s'appliquent qu'à
-   une classe .dark, jamais posée, et non au mode sombre du système. */
-@custom-variant dark (&:is(.dark *));
+/* Le thème sombre passe par les jetons, sous `prefers-color-scheme` : les variantes dark:
+   gardent leur sens par défaut dans Tailwind (la même requête) et aucune classe n'est à
+   poser. Les composants s'en passent : les jetons suffisent. */
 
 /* shadcn calcule certains écarts à partir de --radius : on lui donne le petit rayon, celui
    des contrôles. */
 :root {
   --radius: var(--rayon-petit);
+  /* Bande du haut de la fenêtre, sous les boutons de Windows (titleBarOverlay du moteur).
+     Electron fournit sa hauteur ; la valeur de repli est la même que celle du moteur. */
+  --hauteur-barre-titre: env(titlebar-area-height, 40px);
 }
 
 /* `inline` : les utilitaires reprennent le renvoi var(...) tel quel, si bien qu'une

@@ -1,9 +1,12 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, shell, nativeTheme, BrowserWindow, type TitleBarOverlayOptions } from 'electron'
 import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { api } from './api'
 import { brancherApi } from './ipc'
+import { lireReglages } from './reglages/reglages'
+import { appliquerTheme } from './reglages/theme'
+import icone from '../../resources/icon.png?asset'
 
 // Hors version installée, quelques variables servent à vérifier l'application sans toucher
 // aux vraies données : OFFICEWORKING_DONNEES (dossier de données de remplacement),
@@ -23,6 +26,23 @@ if (donneesDeRemplacement) app.setPath('userData', donneesDeRemplacement)
 async function capturer(fenetre: BrowserWindow, fichier: string): Promise<void> {
   const image = await fenetre.webContents.capturePage()
   writeFileSync(fichier, image.toPNG())
+}
+
+// Pas de barre de titre Windows : l'application se dessine jusqu'en haut et Windows ne garde
+// que ses trois boutons, posés sur une bande transparente. La fenêtre lit cette hauteur par
+// env(titlebar-area-height) pour laisser la bande libre.
+const HAUTEUR_BARRE_TITRE = 40
+const BANDE_TRANSPARENTE = '#00000000'
+/** Symboles des boutons Windows : le gris doux des jetons (jetons.css), clair ou sombre. */
+const SYMBOLES_CLAIR = '#6b7066'
+const SYMBOLES_SOMBRE = '#a2a79c'
+
+function bandeDeTitre(): TitleBarOverlayOptions {
+  return {
+    color: BANDE_TRANSPARENTE,
+    symbolColor: nativeTheme.shouldUseDarkColors ? SYMBOLES_SOMBRE : SYMBOLES_CLAIR,
+    height: HAUTEUR_BARRE_TITRE
+  }
 }
 
 function capturerPuisQuitter(fenetre: BrowserWindow, fichier: string): void {
@@ -53,6 +73,9 @@ function ouvrirFenetre(): void {
     show: false,
     autoHideMenuBar: true,
     title: 'OfficeWorking',
+    icon: icone,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: bandeDeTitre(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -85,6 +108,13 @@ app.whenReady().then(() => {
   electronApp.setAppUserModelId('fr.officeworking')
   app.on('browser-window-created', (_, fenetre) => optimizer.watchWindowShortcuts(fenetre))
   brancherApi(api)
+  appliquerTheme(lireReglages().theme)
+  // Le thème change par les réglages ou, en mode « comme Windows », par le système.
+  nativeTheme.on('updated', () => {
+    for (const fenetre of BrowserWindow.getAllWindows()) {
+      fenetre.setTitleBarOverlay(bandeDeTitre())
+    }
+  })
   ouvrirFenetre()
 })
 

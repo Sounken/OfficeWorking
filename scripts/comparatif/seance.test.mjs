@@ -16,8 +16,8 @@ test('une écriture dans le dossier de la séance est autorisée', async () => {
 test('une écriture hors du dossier de la séance est refusée', async () => {
   const dehors = [
     join(dossier, '..', 'ailleurs.txt'),
-    `${dossier}-voisin\fichier.txt`,
-    'C:\Windows\fichier.txt'
+    join(`${dossier}-voisin`, 'fichier.txt'),
+    join(tmpdir(), '..', 'fichier.txt')
   ]
   for (const file_path of dehors) {
     assert.equal((await decider('Write', { file_path })).behavior, 'deny', file_path)
@@ -26,6 +26,9 @@ test('une écriture hors du dossier de la séance est refusée', async () => {
 })
 
 test('la lecture et les commandes ne sont pas arrêtées', async () => {
-  assert.equal((await decider('Read', { file_path: 'C:\ailleurs.txt' })).behavior, 'allow')
+  assert.equal(
+    (await decider('Read', { file_path: join(tmpdir(), 'ailleurs.txt') })).behavior,
+    'allow'
+  )
   assert.equal((await decider('Bash', { command: 'node --test' })).behavior, 'allow')
 })

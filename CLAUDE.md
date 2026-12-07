@@ -111,10 +111,15 @@ Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa pa
   d'après deux plans montrés par Damien. Cela remplace « décor original » du 04/12/2026 pour la
   disposition. Choix de Claude, à confirmer : ni le nom ni le logo de la série ou de son
   entreprise dans l'application, et les deux plans, qui ont des auteurs, ne vont pas dans le dépôt.
+- **Cinq agents portent un prénom de la série**, avec le personnage en pixel qui va avec et sa
+  place dans le bureau (`src/renderer/src/bureau/figures.ts`) : Dwight (sécurité, ex-Karim), Jim
+  (.NET, ex-Hugo), Pam (designer, ex-Inès, à l'accueil), Kelly (rédactrice, ex-Jeanne, à
+  l'annexe), Kevin (SQL Server, ex-Sarah, à la comptabilité). Claude, Léa et Tom gardent leur
+  prénom. Les rôles et les consignes ne changent pas.
 - **Mobilier du bureau tiré d'un pack d'images libre**, en licence CC0 puisque les fichiers sont
   dans le dépôt ; les personnages restent dessinés par le code.
 - **Modèles de l'équipe, à l'essai** : effort toujours élevé ; Sonnet pour ceux qui écrivent sur
-  une mission cadrée (Hugo, Léa, Jeanne), Opus pour ceux qui cadrent ou vérifient (Claude, Karim,
-  Tom, Sarah, Inès). D'après `docs/comparatif-agents.html`. Exception à la règle globale « Opus
+  une mission cadrée (Jim, Léa, Kelly), Opus pour ceux qui cadrent ou vérifient (Claude, Dwight,
+  Tom, Kevin, Pam). D'après `docs/comparatif-agents.html`. Exception à la règle globale « Opus
   pour écrire du code » : elle vaut pour les agents de l'application, pas pour les sous-agents
   qui développent OfficeWorking.

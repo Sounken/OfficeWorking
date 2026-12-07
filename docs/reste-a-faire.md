@@ -49,6 +49,20 @@ Reste de ce lot :
 - Mobilier de bureau en images : aucun pack CC0 ne convient ; il faudrait accepter un pack avec
   citation de l'auteur ou hors du dépôt.
 
+## Lot 4 — demandes de Damien du 07/12/2026, après le premier plan façon The Office
+
+| N° | Demande | État |
+|---|---|---|
+| 1 | Redimensionner l'incrustation du bureau | en cours, branche `lot-4/figures` (copie de travail `.claude/worktrees/figures`) |
+| 2 | Disposition fidèle au plan de la série : accueil à l'entrée, agents répartis par zone | en cours, branche `lot-4/plan-fidele` (copie de travail `.claude/worktrees/plan-fidele`) |
+| 3 | Agents nommés Dwight, Jim, Pam, Kelly, Kevin, avec leurs personnages en pixel | fiches de l'équipe de départ renommées ; personnages en cours, branche `lot-4/figures` |
+
+Pour reprendre : relire chaque branche, la vérifier par capture, la fusionner dans `dev/lot-2`
+(le lien entre les deux est `src/renderer/src/bureau/figures.ts`), retirer la copie de travail
+(d'abord la jonction `node_modules`, par `cmd /c rmdir`), puis refaire l'installeur
+(`npm run build:win`). L'équipe déjà installée ne se renomme pas seule : page Équipe.
+La mise à jour automatique n'existe pas : il faudrait un endroit où publier les versions.
+
 ## Fait et vérifié en vrai
 
 Vérifié en rejouant un vrai tour d'agent dans l'application, sur un projet d'essai :

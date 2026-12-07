@@ -1,0 +1,623 @@
+{
+  "version": 1,
+  "seances": [
+    {
+      "tache": "regle-metier",
+      "reglage": "opus-eleve",
+      "modele": "opus",
+      "effort": "high",
+      "simulation": true,
+      "debut": "2026-12-07T10:08:36.736Z",
+      "fin": "2026-12-07T10:16:00.736Z",
+      "dureeMs": 444000,
+      "dureeApiMs": 364080,
+      "etapes": 46,
+      "coutUsd": 4.1,
+      "jetons": {
+        "claude-opus-5-5": {
+          "entree": 1800,
+          "sortie": 41000,
+          "lectureCache": 2100000,
+          "ecritureCache": 96000,
+          "coutUsd": 3.98
+        },
+        "claude-haiku-simule": {
+          "entree": 2400,
+          "sortie": 310,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.12
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:11:04.736Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.12,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:13:32.736Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.13,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:16:00.736Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.14,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "reussis": 30,
+        "total": 30
+      },
+      "dossierTemporaire": "comparatif-regle-metier-G5lcST"
+    },
+    {
+      "tache": "regle-metier",
+      "reglage": "opus-leger",
+      "modele": "opus",
+      "effort": "low",
+      "simulation": true,
+      "debut": "2026-12-07T10:17:00.736Z",
+      "fin": "2026-12-07T10:20:06.736Z",
+      "dureeMs": 186000,
+      "dureeApiMs": 152520,
+      "etapes": 21,
+      "coutUsd": 1.6,
+      "jetons": {
+        "claude-opus-5-5": {
+          "entree": 1800,
+          "sortie": 12500,
+          "lectureCache": 820000,
+          "ecritureCache": 61000,
+          "coutUsd": 1.55
+        },
+        "claude-haiku-simule": {
+          "entree": 2400,
+          "sortie": 310,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.05
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:18:02.736Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.15,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:19:04.736Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.15,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:20:06.736Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.15,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "reussis": 0,
+        "total": 30
+      },
+      "dossierTemporaire": "comparatif-regle-metier-UBG3mi"
+    },
+    {
+      "tache": "regle-metier",
+      "reglage": "sonnet-eleve",
+      "modele": "sonnet",
+      "effort": "high",
+      "simulation": true,
+      "debut": "2026-12-07T10:21:06.736Z",
+      "fin": "2026-12-07T10:27:18.736Z",
+      "dureeMs": 372000,
+      "dureeApiMs": 305040,
+      "etapes": 39,
+      "coutUsd": 1.9,
+      "jetons": {
+        "claude-sonnet-5-5": {
+          "entree": 1800,
+          "sortie": 33000,
+          "lectureCache": 1700000,
+          "ecritureCache": 88000,
+          "coutUsd": 1.84
+        },
+        "claude-haiku-simule": {
+          "entree": 2400,
+          "sortie": 310,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.06
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:23:10.736Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.16,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:25:14.736Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.16,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:27:18.736Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.17,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "reussis": 30,
+        "total": 30
+      },
+      "dossierTemporaire": "comparatif-regle-metier-I6oDHW"
+    },
+    {
+      "tache": "regle-metier",
+      "reglage": "sonnet-moyen",
+      "modele": "sonnet",
+      "effort": "medium",
+      "simulation": true,
+      "debut": "2026-12-07T10:28:18.736Z",
+      "fin": "2026-12-07T10:32:18.736Z",
+      "dureeMs": 240000,
+      "dureeApiMs": 196800,
+      "etapes": 27,
+      "coutUsd": 1.1,
+      "jetons": {
+        "claude-sonnet-5-5": {
+          "entree": 1800,
+          "sortie": 17000,
+          "lectureCache": 990000,
+          "ecritureCache": 70000,
+          "coutUsd": 1.07
+        },
+        "claude-haiku-simule": {
+          "entree": 2400,
+          "sortie": 310,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.03
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [],
+      "tests": {
+        "reussis": 0,
+        "total": 30
+      },
+      "dossierTemporaire": "comparatif-regle-metier-t1F2tS"
+    },
+    {
+      "tache": "corriger-defauts",
+      "reglage": "opus-eleve",
+      "modele": "opus",
+      "effort": "high",
+      "simulation": true,
+      "debut": "2026-12-07T10:33:18.736Z",
+      "fin": "2026-12-07T10:39:13.936Z",
+      "dureeMs": 355200,
+      "dureeApiMs": 291264,
+      "etapes": 37,
+      "coutUsd": 3.28,
+      "jetons": {
+        "claude-opus-5-5": {
+          "entree": 1440,
+          "sortie": 32800,
+          "lectureCache": 1680000,
+          "ecritureCache": 76800,
+          "coutUsd": 3.18
+        },
+        "claude-haiku-simule": {
+          "entree": 2400,
+          "sortie": 310,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.1
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:35:17.136Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.18,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:37:15.536Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.18,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:39:13.936Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.19,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "reussis": 25,
+        "total": 25
+      },
+      "dossierTemporaire": "comparatif-corriger-defauts-2aA9cN"
+    },
+    {
+      "tache": "corriger-defauts",
+      "reglage": "opus-leger",
+      "modele": "opus",
+      "effort": "low",
+      "simulation": true,
+      "debut": "2026-12-07T10:40:13.936Z",
+      "fin": "2026-12-07T10:42:42.736Z",
+      "dureeMs": 148800,
+      "dureeApiMs": 122016,
+      "etapes": 17,
+      "coutUsd": 1.28,
+      "jetons": {
+        "claude-opus-5-5": {
+          "entree": 1440,
+          "sortie": 10000,
+          "lectureCache": 656000,
+          "ecritureCache": 48800,
+          "coutUsd": 1.24
+        },
+        "claude-haiku-simule": {
+          "entree": 2400,
+          "sortie": 310,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.04
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:41:03.536Z",
+          "info": {
+            "status": "allowed",
+            "rateLimitType": "five_hour",
+            "utilization": 0.19,
+            "resetsAt": 1796652457
+          }
+        },
+        {
+          "heure": "2026-12-07T10:41:53.136Z",
+          "info": {
+            "status": "allowed",
+            "rateLimitType": "five_hour",
+            "utilization": 0.2,
+            "resetsAt": 1796652457
+          }
+        },
+        {
+          "heure": "2026-12-07T10:42:42.736Z",
+          "info": {
+            "status": "allowed",
+            "rateLimitType": "five_hour",
+            "utilization": 0.2,
+            "resetsAt": 1796652457
+          }
+        }
+      ],
+      "tests": {
+        "reussis": 11,
+        "total": 25
+      },
+      "dossierTemporaire": "comparatif-corriger-defauts-fwq9DP"
+    },
+    {
+      "tache": "corriger-defauts",
+      "reglage": "sonnet-eleve",
+      "modele": "sonnet",
+      "effort": "high",
+      "simulation": true,
+      "debut": "2026-12-07T10:43:42.736Z",
+      "fin": "2026-12-07T10:48:40.336Z",
+      "dureeMs": 297600,
+      "dureeApiMs": 244032,
+      "etapes": 31,
+      "coutUsd": 1.52,
+      "jetons": {
+        "claude-sonnet-5-5": {
+          "entree": 1440,
+          "sortie": 26400,
+          "lectureCache": 1360000,
+          "ecritureCache": 70400,
+          "coutUsd": 1.47
+        },
+        "claude-haiku-simule": {
+          "entree": 2400,
+          "sortie": 310,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.05
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:45:21.936Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.2,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:47:01.136Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.21,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:48:40.336Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.21,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "reussis": 25,
+        "total": 25
+      },
+      "dossierTemporaire": "comparatif-corriger-defauts-PxDuxd"
+    },
+    {
+      "tache": "corriger-defauts",
+      "reglage": "sonnet-moyen",
+      "modele": "sonnet",
+      "effort": "medium",
+      "simulation": true,
+      "debut": "2026-12-07T10:49:40.336Z",
+      "fin": "2026-12-07T10:52:52.336Z",
+      "dureeMs": 192000,
+      "dureeApiMs": 157440,
+      "etapes": 22,
+      "coutUsd": 0.88,
+      "jetons": {
+        "claude-sonnet-5-5": {
+          "entree": 1440,
+          "sortie": 13600,
+          "lectureCache": 792000,
+          "ecritureCache": 56000,
+          "coutUsd": 0.85
+        },
+        "claude-haiku-simule": {
+          "entree": 2400,
+          "sortie": 310,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.03
+        }
+      },
+      "issue": "plafond_etapes",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:50:44.336Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.21,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:51:48.336Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.21,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:52:52.336Z",
+          "info": {
+            "status": "allowed",
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.21,
+                "resetsAt": 1796652457
+              },
+              "seven_day": {
+                "utilization": 0.31,
+                "resetsAt": 1796911657
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "reussis": 11,
+        "total": 25
+      },
+      "dossierTemporaire": "comparatif-corriger-defauts-yVFzPh"
+    }
+  ]
+}

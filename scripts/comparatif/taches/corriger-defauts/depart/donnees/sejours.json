@@ -1,0 +1,52 @@
+[
+  {
+    "id": "S-0458",
+    "patient": "Mme Lefèvre",
+    "service": "chirurgie",
+    "entree": "2026-03-03",
+    "sortie": "2026-03-07",
+    "modeSortie": "domicile",
+    "chambreParticuliere": true,
+    "actes": [{ "libelle": "Pansement complexe", "quantite": 3, "prixUnitaire": 23.1 }]
+  },
+  {
+    "id": "S-0312",
+    "patient": "Mme Garnier",
+    "service": "chirurgie",
+    "entree": "2026-03-27",
+    "sortie": "2026-03-30",
+    "modeSortie": "domicile",
+    "chambreParticuliere": true,
+    "actes": []
+  },
+  {
+    "id": "S-0519",
+    "patient": "M. Roux",
+    "service": "medecine",
+    "entree": "2026-03-10",
+    "sortie": "2026-03-12",
+    "modeSortie": "transfert",
+    "chambreParticuliere": false,
+    "actes": [{ "libelle": "Bilan sanguin", "quantite": 1, "prixUnitaire": 18.9 }]
+  },
+  {
+    "id": "S-0703",
+    "patient": "M. Marchand",
+    "service": "chirurgie",
+    "entree": "2026-06-28",
+    "sortie": "2026-07-03",
+    "modeSortie": "domicile",
+    "chambreParticuliere": true,
+    "actes": []
+  },
+  {
+    "id": "S-0811",
+    "patient": "Mme Bonnet",
+    "service": "maternite",
+    "entree": "2026-08-11",
+    "sortie": "2026-08-14",
+    "modeSortie": "domicile",
+    "chambreParticuliere": true,
+    "actes": [{ "libelle": "Séance de rééducation", "quantite": 2, "prixUnitaire": 16.13 }]
+  }
+]

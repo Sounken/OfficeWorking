@@ -146,9 +146,9 @@ export function Bureau({
       const { equipe, etats } = entreesRef.current
 
       for (const agent of equipe) {
-        const signature = `${agent.teinte}|${agent.estChef}`
+        const signature = `${agent.nom}|${agent.teinte}|${agent.estChef}`
         if (cles.get(agent.id) === signature) continue
-        const a = apparenceAgent(agent.id, agent.teinte, agent.estChef)
+        const a = apparenceAgent(agent.id, agent.nom, agent.teinte, agent.estChef)
         assurerApparence(atlas, a)
         apparences.set(agent.id, a.cle)
         cles.set(agent.id, signature)

@@ -2,6 +2,7 @@
 // dessiné par le code dans l'atlas sous les noms `perso:<apparence>:<direction>:<pose>`.
 import type { TeinteAgent } from '@shared/contrat'
 import { COULEURS_TEINTE } from '@shared/teintes'
+import { figureDe, type Figure } from './figures'
 import type { Direction } from './plan'
 import {
   CONTOUR,
@@ -39,8 +40,14 @@ export function nomSprite(apparence: string, direction: Direction, pose: Pose): 
 /** Coiffures tirées au hasard pour les agents. Ajouter une entrée changerait le physique de
  *  toute l'équipe : le tirage dépend de la longueur de la liste. */
 const COIFFURES = ['court', 'raie', 'long', 'carre', 'boucles', 'chignon', 'chauve'] as const
-/** `degrade` (dégradé buzzcut) est réservée au patron. */
-type Coiffure = (typeof COIFFURES)[number] | 'degrade'
+/** Hors tirage : `degrade` (dégradé buzzcut) est réservée au patron, les trois autres aux
+ *  figures de la série. */
+type Coiffure = (typeof COIFFURES)[number] | 'degrade' | 'raie-milieu' | 'bataille' | 'ondule'
+
+/** `grande` allonge le buste d'un pixel, `forte` élargit le buste et arrondit le ventre. */
+type Silhouette = 'normale' | 'grande' | 'forte'
+
+const CRAVATE_ROUGE = '#9c2f36'
 
 const PEAUX = [
   { s: '#f6d5b8', t: '#e2b593' },
@@ -74,7 +81,13 @@ export interface Apparence {
   pantalon: string
   lunettes: boolean
   barbe: boolean
-  cravate: boolean
+  /** Couleur de la cravate ; null sans cravate. */
+  cravate: string | null
+  /** Chemise vue sous une veste ou un gilet ouvert ; null quand le vêtement est la chemise. */
+  chemise: string | null
+  silhouette: Silhouette
+  /** Le bas est une jupe, du ton du pantalon : jambes nues sous le genou. */
+  robe: boolean
 }
 
 /** Empreinte d'une chaîne (FNV-1a) : le même identifiant donne toujours le même physique. */
@@ -110,13 +123,103 @@ function construire(
     pantalon,
     lunettes,
     barbe,
-    cravate
+    cravate: cravate ? CRAVATE_ROUGE : null,
+    chemise: null,
+    silhouette: 'normale',
+    robe: false
   }
 }
 
-/** Physique d'un agent : coiffure, cheveux et teint d'après son identifiant, vêtement de sa
- *  teinte. Le chef d'équipe porte la cravate. */
-export function apparenceAgent(id: string, teinte: TeinteAgent, estChef: boolean): Apparence {
+/** Les figures de la série, dessinées d'après leurs traits les plus reconnaissables. */
+const APPARENCES_FIGURES: Record<Figure, Apparence> = {
+  // Raie au milieu, lunettes, chemise jaune moutarde et cravate sombre.
+  dwight: {
+    cle: 'figure-dwight',
+    coiffure: 'raie-milieu',
+    peau: 0,
+    cheveux: '#6e4529',
+    vetement: '#c9a43a',
+    pantalon: '#5a4a3e',
+    lunettes: true,
+    barbe: false,
+    cravate: '#3a3440',
+    chemise: null,
+    silhouette: 'normale',
+    robe: false
+  },
+  // Grand et mince, cheveux en bataille, chemise bleu clair et cravate.
+  jim: {
+    cle: 'figure-jim',
+    coiffure: 'bataille',
+    peau: 0,
+    cheveux: '#4a3226',
+    vetement: '#a9c8e8',
+    pantalon: '#4a4a52',
+    lunettes: false,
+    barbe: false,
+    cravate: '#7a3340',
+    chemise: null,
+    silhouette: 'grande',
+    robe: false
+  },
+  // Cheveux châtain roux mi-longs et ondulés, gilet rose sur un chemisier clair.
+  pam: {
+    cle: 'figure-pam',
+    coiffure: 'ondule',
+    peau: 0,
+    cheveux: '#9a4a2a',
+    vetement: '#e39ab0',
+    pantalon: '#4d5470',
+    lunettes: false,
+    barbe: false,
+    cravate: null,
+    chemise: '#f4efe6',
+    silhouette: 'normale',
+    robe: false
+  },
+  // Longs cheveux noirs, peau brune, robe rose vif.
+  kelly: {
+    cle: 'figure-kelly',
+    coiffure: 'long',
+    peau: 3,
+    cheveux: '#1e1a1c',
+    vetement: '#e2407f',
+    pantalon: '#e2407f',
+    lunettes: false,
+    barbe: false,
+    cravate: null,
+    chemise: null,
+    silhouette: 'normale',
+    robe: true
+  },
+  // Corpulent, crâne dégarni, costume sombre sur une chemise verte.
+  kevin: {
+    cle: 'figure-kevin',
+    coiffure: 'chauve',
+    peau: 1,
+    cheveux: '#7a5a40',
+    vetement: '#3a3d48',
+    pantalon: '#3a3d48',
+    lunettes: false,
+    barbe: false,
+    cravate: null,
+    chemise: '#6fa35a',
+    silhouette: 'forte',
+    robe: false
+  }
+}
+
+/** Physique d'un agent. Un prénom de la série donne l'apparence fixe de sa figure, quelles que
+ *  soient sa teinte et sa place dans l'équipe. Sinon : coiffure, cheveux et teint d'après son
+ *  identifiant, vêtement de sa teinte, et la cravate pour le chef d'équipe. */
+export function apparenceAgent(
+  id: string,
+  prenom: string,
+  teinte: TeinteAgent,
+  estChef: boolean
+): Apparence {
+  const figure = figureDe(prenom)
+  if (figure) return APPARENCES_FIGURES[figure]
   return construire(empreinte(id), COULEURS_TEINTE[teinte].point, estChef, 'a-')
 }
 
@@ -132,7 +235,10 @@ export function apparencePatron(): Apparence {
     pantalon: '#3a4256',
     lunettes: false,
     barbe: false,
-    cravate: true
+    cravate: CRAVATE_ROUGE,
+    chemise: null,
+    silhouette: 'normale',
+    robe: false
   }
 }
 
@@ -140,7 +246,7 @@ export function apparencePatron(): Apparence {
 // Grilles de 16 × 24. Lettres : k contour, s peau, t peau ombrée, e œil, m bouche, r joue,
 // c vêtement, d vêtement ombré, l vêtement clair, p pantalon, q pantalon ombré, f chaussure,
 // h cheveux, H reflet, g cheveux ombrés, D fondu des cheveux vers la peau, o monture de
-// lunettes, T cravate.
+// lunettes, T cravate, v chemise sous la veste.
 
 const TETE_FACE = [
   '................',
@@ -273,6 +379,37 @@ const JAMBES_PROFIL = {
 }
 
 type Vue = 'face' | 'dos' | 'profil'
+
+/** Silhouette forte : buste élargi d'un pixel de chaque côté, ventre en avant de profil. */
+const CORPS_FORT: Record<Vue, string[]> = {
+  face: [
+    '..kccclsslccck..',
+    '.kcccccccccccck.',
+    '.kcdccccccccdck.',
+    '.kcdccccccccdck.',
+    '.kcdccccccccdck.',
+    '.kskddddddddksk.',
+    '..kkppppppppkk..'
+  ],
+  dos: [
+    '..kcccccccccck..',
+    '.kcccccccccccck.',
+    '.kcdccccccccdck.',
+    '.kcdccccccccdck.',
+    '.kcdccccccccdck.',
+    '.kskddddddddksk.',
+    '..kkppppppppkk..'
+  ],
+  profil: [
+    '....kccccccck...',
+    '....kcccccccck..',
+    '....kcccddcccck.',
+    '....kcccddcccck.',
+    '....kcccddccck..',
+    '....kcccssccck..',
+    '....kkpppppk....'
+  ]
+}
 
 /** Coiffures : un calque par vue, posé sur la tête. Le point garde ce qui est dessous. */
 const CHEVELURES: Record<Coiffure, Record<Vue, string[]>> = {
@@ -589,6 +726,139 @@ const CHEVELURES: Record<Coiffure, Record<Vue, string[]>> = {
       '...kDDD.........',
       '...kDD..........'
     ]
+  },
+  // Raie au milieu, cheveux plaqués qui tombent en rideau de part et d'autre du front.
+  'raie-milieu': {
+    face: [
+      '',
+      '',
+      '.....kkkkkk.....',
+      '....khHggHhk....',
+      '...khHhgghHhk...',
+      '...khhh..hhhk...',
+      '...khh....hhk...',
+      '...kg......gk...'
+    ],
+    dos: [
+      '',
+      '',
+      '.....kkkkkk.....',
+      '....khhgghhk....',
+      '...khHhgghHhk...',
+      '...khhhhhhhhk...',
+      '...khhhhhhhhk...',
+      '...khhhhhhhhk...',
+      '...khhhhhhhhk...',
+      '...kghhhhhhgk...',
+      '....kggggggk....'
+    ],
+    profil: [
+      '',
+      '',
+      '.....kkkkk......',
+      '....khhhhHk.....',
+      '...khhhhHHhk....',
+      '...khhhhhhhhk...',
+      '...khhhhhhggk...',
+      '...khhhhh.......',
+      '...khhhh........',
+      '...khhh.........',
+      '...kkh..........'
+    ]
+  },
+  // En bataille : des mèches dressées au-dessus du crâne et d'autres sur le front.
+  bataille: {
+    face: [
+      '',
+      '......kk.k......',
+      '....kkhhkhkk....',
+      '...khhHhhHhhk...',
+      '...khHhhhhHhk...',
+      '...khhhhhhhhk...',
+      '...khgh.hghhk...',
+      '...kh.g..g.hk...'
+    ],
+    dos: [
+      '',
+      '......kk.k......',
+      '....kkhhkhkk....',
+      '...khhHhhHhhk...',
+      '...khhhhhhhhk...',
+      '...khhhhhhhhk...',
+      '...khhhhhhhhk...',
+      '...khhhhhhhhk...',
+      '...khhhhhhhhk...',
+      '...kghhhhhhgk...',
+      '....kggggggk....'
+    ],
+    profil: [
+      '',
+      '.....kk.k.......',
+      '....kkhhkhk.....',
+      '...khhHhhhhk....',
+      '...khhhhhhhhk...',
+      '...khhhhhhhgk...',
+      '...khhhhhh.g....',
+      '...khhhhh.......',
+      '...khhhh........',
+      '...khhh.........',
+      '...kkh..........'
+    ]
+  },
+  // Mi-longs et ondulés : une frange de côté, des vagues qui s'évasent et tombent sur les
+  // épaules.
+  ondule: {
+    face: [
+      '',
+      '',
+      '.....kkkkkk.....',
+      '....khhHHhhk....',
+      '...khHhhhhhhk...',
+      '..khhhhhhhhhhk..',
+      '..khhhhhh...hk..',
+      '..khhg......hk..',
+      '..khk......khk..',
+      '..khk......khk..',
+      '.khhk......khhk.',
+      '.khgk......kghk.',
+      '..khhk....khhk..',
+      '..kggk....kggk..',
+      '...kk......kk...'
+    ],
+    dos: [
+      '',
+      '',
+      '.....kkkkkk.....',
+      '....khhhhhhk....',
+      '...khhHHhhhhk...',
+      '..khhhhhhhhhhk..',
+      '..khhhhhhhhhhk..',
+      '..khhhhhhhhhhk..',
+      '..khhhhhhhhhhk..',
+      '..khhhhhhhhhhk..',
+      '.khhhhhhhhhhhhk.',
+      '.khhhhhhhhhhhhk.',
+      '..khhghhhhghhk..',
+      '..kghhghhghhgk..',
+      '...kkk.kk.kkk...'
+    ],
+    profil: [
+      '',
+      '',
+      '.....kkkkk......',
+      '....khhhhhk.....',
+      '...khhHHhhhk....',
+      '..khhhhhhhhhk...',
+      '..khhhhhhhhggk..',
+      '..khhhhhh...k...',
+      '..khhhhh........',
+      '..khhhhh........',
+      '.khhhhhh........',
+      '.khhhhhk........',
+      '..khhhk.........',
+      '..kgghk.........',
+      '...kkk..........'
+    ]
   }
 }
 
@@ -605,6 +875,11 @@ const LUNETTES: Record<Vue, string[]> = {
 }
 
 type Grille = string[][]
+
+/** Première ligne des jambes sous la jupe d'une robe, debout comme assis. */
+const LIGNE_GENOU = 20
+/** Ligne du buste doublée pour une grande silhouette, une fois la tête remontée d'un pixel. */
+const LIGNE_BUSTE_ALLONGE = 13
 
 function grilleVide(): Grille {
   return Array.from({ length: HAUTEUR_PERSONNAGE }, () =>
@@ -633,7 +908,16 @@ type PoseBase =
 function composer(a: Apparence, vue: Vue, pose: PoseBase, cligne: boolean): Grille {
   const g = grilleVide()
   const tete = vue === 'face' ? TETE_FACE : vue === 'dos' ? TETE_DOS : TETE_PROFIL
-  const corps = vue === 'face' ? CORPS_FACE : vue === 'dos' ? CORPS_DOS : CORPS_PROFIL
+  const corps =
+    a.silhouette === 'forte'
+      ? CORPS_FORT[vue]
+      : vue === 'face'
+        ? CORPS_FACE
+        : vue === 'dos'
+          ? CORPS_DOS
+          : CORPS_PROFIL
+  // Les bras d'un buste fort sont un pixel plus loin du centre : les mains et les coudes aussi.
+  const ecart = a.silhouette === 'forte' ? 1 : 0
   poser(g, tete)
   poser(g, corps, 12)
   const assis = pose === 'assis' || pose === 'tape0' || pose === 'tape1'
@@ -669,26 +953,31 @@ function composer(a: Apparence, vue: Vue, pose: PoseBase, cligne: boolean): Gril
     poser(g, jambes, 19)
     // Les mains montent et descendent en marchant.
     if (pose === 'marche0') {
-      fixer(g, 3, 16, 's')
-      fixer(g, 3, 17, 'k')
+      fixer(g, 3 - ecart, 16, 's')
+      fixer(g, 3 - ecart, 17, 'k')
     } else if (pose === 'marche2') {
-      fixer(g, 12, 16, 's')
-      fixer(g, 12, 17, 'k')
+      fixer(g, 12 + ecart, 16, 's')
+      fixer(g, 12 + ecart, 17, 'k')
+    }
+    if (a.chemise !== null && vue === 'face') {
+      fixer(g, 6, 12, 'v')
+      fixer(g, 9, 12, 'v')
+      for (const y of [13, 14, 15, 16]) for (const x of [6, 7, 8, 9]) fixer(g, x, y, 'v')
     }
     if (pose === 'tape0' || pose === 'tape1') {
       // Avant-bras tendus vers le clavier : les mains quittent les flancs, un coude bouge.
-      fixer(g, 3, 17, 'k')
-      fixer(g, 12, 17, 'k')
+      fixer(g, 3 - ecart, 17, 'k')
+      fixer(g, 12 + ecart, 17, 'k')
       if (vue === 'face') {
         fixer(g, pose === 'tape0' ? 5 : 6, 16, 's')
         fixer(g, pose === 'tape0' ? 9 : 10, 17, 's')
       }
-      const coude = pose === 'tape0' ? 2 : 13
+      const coude = pose === 'tape0' ? 2 - ecart : 13 + ecart
       fixer(g, coude, 15, 'c')
-      fixer(g, pose === 'tape0' ? 1 : 14, 15, 'k')
+      fixer(g, pose === 'tape0' ? 1 - ecart : 14 + ecart, 15, 'k')
       fixer(g, coude, 16, 'k')
     }
-    if (a.cravate && vue === 'face') {
+    if (a.cravate !== null && vue === 'face') {
       for (const y of [13, 14, 15, 16]) fixer(g, 7, y, 'T')
       for (const y of [13, 14, 15]) fixer(g, 8, y, 'T')
       fixer(g, 6, 12, 'l')
@@ -701,6 +990,17 @@ function composer(a: Apparence, vue: Vue, pose: PoseBase, cligne: boolean): Gril
   if (cligne && vue === 'face') {
     fixer(g, 5, 8, 's')
     fixer(g, 10, 8, 's')
+  }
+  if (a.robe) {
+    // Sous le genou, la jupe laisse voir les jambes.
+    for (let y = LIGNE_GENOU; y < HAUTEUR_PERSONNAGE; y++) {
+      g[y] = g[y].map((lettre) => (lettre === 'p' ? 's' : lettre === 'q' ? 't' : lettre))
+    }
+  }
+  if (a.silhouette === 'grande') {
+    // La ligne vide du haut passe au milieu du buste : la tête monte, le buste s'allonge.
+    g.splice(0, 1)
+    g.splice(LIGNE_BUSTE_ALLONGE, 0, [...g[LIGNE_BUSTE_ALLONGE]])
   }
   return g
 }
@@ -716,7 +1016,8 @@ function peindre(c: Crayon, g: Grille, a: Apparence): void {
     r: melanger(peau.s, '#e8857a', 0.3),
     c: a.vetement,
     d: assombrir(a.vetement, 0.22),
-    l: a.cravate ? '#f4f1ea' : eclaircir(a.vetement, 0.3),
+    l: a.cravate !== null ? '#f4f1ea' : eclaircir(a.vetement, 0.3),
+    v: a.chemise ?? a.vetement,
     p: a.pantalon,
     q: assombrir(a.pantalon, 0.25),
     f: '#30241f',
@@ -725,7 +1026,7 @@ function peindre(c: Crayon, g: Grille, a: Apparence): void {
     g: assombrir(a.cheveux, 0.25),
     D: melanger(peau.s, a.cheveux, 0.45),
     o: '#3a3440',
-    T: '#9c2f36'
+    T: a.cravate ?? CRAVATE_ROUGE
   }
   g.forEach((ligne, y) =>
     ligne.forEach((lettre, x) => {

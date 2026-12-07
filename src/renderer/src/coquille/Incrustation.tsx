@@ -1,15 +1,35 @@
-import { useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router'
-import { Maximize2, X, type LucideIcon } from 'lucide-react'
+import { Maximize2, MoveDiagonal, MoveDiagonal2, X, type LucideIcon } from 'lucide-react'
 import { Bureau } from '@renderer/bureau/Bureau'
 import { HAUTEUR_PX, LARGEUR_PX } from '@renderer/bureau/rendu'
-import { coinLePlusProche, ecrireCoin, lireCoin, type Coin } from '@renderer/lib/incrustation'
+import {
+  LARGEUR_MINIMALE_PX,
+  bornerLargeur,
+  coinLePlusProche,
+  ecrireCoin,
+  ecrireLargeur,
+  largeurApresPas,
+  largeurMaximale,
+  largeurTiree,
+  lireCoin,
+  lireLargeur,
+  type Coin,
+  type Zone
+} from '@renderer/lib/incrustation'
 import { cn } from '@renderer/lib/utils'
 import { useProprietesBureau } from './useProprietesBureau'
 
 const ROUTE_BUREAU = '/bureau'
-const LARGEUR_INCRUSTATION_PX = 400
+const PROPORTION_PLAN = LARGEUR_PX / HAUTEUR_PX
+/** Comme un curseur : vers le haut ou la droite agrandit. */
+const SENS_DES_FLECHES: Partial<Record<string, 1 | -1>> = {
+  ArrowUp: 1,
+  ArrowRight: 1,
+  ArrowDown: -1,
+  ArrowLeft: -1
+}
 /** En deçà, un appui sur la scène est un clic qui ouvre le bureau, pas le début d'un glisser. */
 const SEUIL_GLISSER_PX = 4
 const TRANSITION_RANGEMENT = 'translate var(--duree-modale) var(--courbe-sortie)'
@@ -30,6 +50,27 @@ function placement(coin: Coin, surUnFil: boolean): string {
   return `${vertical} ${horizontal}`
 }
 
+/** La poignée de taille va dans l'angle opposé au coin de rangement, qui reste fixe ; les
+ *  boutons, en haut, se mettent du côté de ce coin pour ne jamais la croiser. */
+function placementPoignee(coin: Coin): string {
+  const vertical = coin.startsWith('haut') ? 'bottom-2' : 'top-2'
+  const horizontal = coin.endsWith('gauche') ? 'right-2' : 'left-2'
+  return `${vertical} ${horizontal}`
+}
+
+function placementBoutons(coin: Coin): string {
+  return coin.endsWith('gauche') ? 'left-2' : 'right-2'
+}
+
+/** La diagonale de la poignée : haut-gauche vers bas-droite, ou l'autre. */
+function poigneeDescendante(coin: Coin): boolean {
+  return coin === 'bas-droite' || coin === 'haut-gauche'
+}
+
+function zoneFenetre(): Zone {
+  return { largeur: window.innerWidth, hauteur: window.innerHeight }
+}
+
 type Etat = 'ouverte' | 'en_fermeture' | 'fermee'
 
 interface ProprietesIncrustation {
@@ -45,9 +86,20 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
   const proprietes = useProprietesBureau()
   const [coin, setCoin] = useState(lireCoin)
   const [etat, setEtat] = useState<Etat>('ouverte')
+  /** La largeur choisie ; celle affichée y revient quand la fenêtre le permet de nouveau. */
+  const [largeurVoulue, setLargeurVoulue] = useState(lireLargeur)
+  const [zone, setZone] = useState(zoneFenetre)
   const cadreRef = useRef<HTMLElement>(null)
   const appuiRef = useRef<{ x: number; y: number; glisse: boolean } | null>(null)
+  const tirageRef = useRef<{ x: number; y: number; depart: number; largeur: number } | null>(null)
 
+  useEffect(() => {
+    const mesurer = (): void => setZone(zoneFenetre())
+    window.addEventListener('resize', mesurer)
+    return () => window.removeEventListener('resize', mesurer)
+  }, [])
+
+  const largeur = bornerLargeur(largeurVoulue, zone, PROPORTION_PLAN)
   const surLaPage = pathname === ROUTE_BUREAU
   // Fermée, elle ne revient qu'après un passage par la page du bureau, comme dans Arc.
   if (surLaPage && etat !== 'ouverte') setEtat('ouverte')
@@ -113,6 +165,59 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
     cadre.style.translate = '0px 0px'
   }
 
+  function changerLargeur(nouvelle: number): void {
+    ecrireLargeur(nouvelle)
+    setLargeurVoulue(nouvelle)
+  }
+
+  // Tirer la poignée ne doit ni déplacer l'incrustation ni ouvrir le bureau : ses événements
+  // ne remontent pas jusqu'au cadre.
+  function surAppuiPoignee(evenement: PointerEvent<HTMLElement>): void {
+    evenement.stopPropagation()
+    if (evenement.button !== 0) return
+    evenement.currentTarget.setPointerCapture(evenement.pointerId)
+    tirageRef.current = { x: evenement.clientX, y: evenement.clientY, depart: largeur, largeur }
+  }
+
+  function surTiragePoignee(evenement: PointerEvent<HTMLElement>): void {
+    evenement.stopPropagation()
+    const tirage = tirageRef.current
+    const cadre = cadreRef.current
+    if (!tirage || !cadre) return
+    tirage.largeur = largeurTiree(
+      tirage.depart,
+      { x: evenement.clientX - tirage.x, y: evenement.clientY - tirage.y },
+      coin,
+      zoneFenetre(),
+      PROPORTION_PLAN
+    )
+    // Suivi direct du pointeur, hors de React, comme pour le déplacement.
+    cadre.style.width = `${tirage.largeur}px`
+  }
+
+  function surFinTirage(evenement: PointerEvent<HTMLElement>): void {
+    evenement.stopPropagation()
+    const tirage = tirageRef.current
+    tirageRef.current = null
+    if (tirage) changerLargeur(tirage.largeur)
+  }
+
+  function surTouchePoignee(evenement: KeyboardEvent<HTMLElement>): void {
+    const zoneActuelle = zoneFenetre()
+    const sens = SENS_DES_FLECHES[evenement.key]
+    const nouvelle =
+      sens !== undefined
+        ? largeurApresPas(largeur, sens, zoneActuelle, PROPORTION_PLAN)
+        : evenement.key === 'Home'
+          ? bornerLargeur(LARGEUR_MINIMALE_PX, zoneActuelle, PROPORTION_PLAN)
+          : evenement.key === 'End'
+            ? largeurMaximale(zoneActuelle, PROPORTION_PLAN)
+            : null
+    if (nouvelle === null) return
+    evenement.preventDefault()
+    changerLargeur(nouvelle)
+  }
+
   function fermer(): void {
     if (cadreRef.current?.contains(document.activeElement)) {
       document.getElementById(idContenu)?.focus()
@@ -137,12 +242,14 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
         etat === 'en_fermeture' ? 'fermeture-calque pointer-events-none' : 'apparition-calque'
       )}
       style={{
-        width: LARGEUR_INCRUSTATION_PX,
+        width: largeur,
         aspectRatio: `${LARGEUR_PX} / ${HAUTEUR_PX}`
       }}
     >
       <Bureau presentation="miniature" {...proprietes} />
-      <div className="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity duration-(--duree-etat) group-focus-within/incrustation:opacity-100 group-hover/incrustation:opacity-100">
+      <div
+        className={cn('absolute top-2 flex gap-1', APPARITION_AU_SURVOL, placementBoutons(coin))}
+      >
         <BoutonCommande
           libelle="Ouvrir le bureau"
           icone={Maximize2}
@@ -150,7 +257,67 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
         />
         <BoutonCommande libelle="Fermer" icone={X} onClick={fermer} />
       </div>
+      <PoigneeTaille
+        coin={coin}
+        largeur={largeur}
+        largeurMaximale={largeurMaximale(zone, PROPORTION_PLAN)}
+        onPointerDown={surAppuiPoignee}
+        onPointerMove={surTiragePoignee}
+        onPointerUp={surFinTirage}
+        onPointerCancel={surFinTirage}
+        onKeyDown={surTouchePoignee}
+      />
     </aside>
+  )
+}
+
+const APPARITION_AU_SURVOL =
+  'opacity-0 transition-opacity duration-(--duree-etat) group-focus-within/incrustation:opacity-100 group-hover/incrustation:opacity-100'
+const PASTILLE =
+  'inline-flex size-7 items-center justify-center rounded-full border border-bordure bg-surface/90 text-texte-doux transition-colors duration-(--duree-etat) hover:bg-surface hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert'
+
+interface ProprietesPoignee {
+  coin: Coin
+  largeur: number
+  largeurMaximale: number
+  onPointerDown(evenement: PointerEvent<HTMLElement>): void
+  onPointerMove(evenement: PointerEvent<HTMLElement>): void
+  onPointerUp(evenement: PointerEvent<HTMLElement>): void
+  onPointerCancel(evenement: PointerEvent<HTMLElement>): void
+  onKeyDown(evenement: KeyboardEvent<HTMLElement>): void
+}
+
+/** Un curseur au sens de l'accessibilité : nommé, il annonce la largeur et ses bornes, et se
+ *  règle aux flèches. */
+function PoigneeTaille({
+  coin,
+  largeur,
+  largeurMaximale,
+  ...evenements
+}: ProprietesPoignee): React.JSX.Element {
+  const descendante = poigneeDescendante(coin)
+  const Icone = descendante ? MoveDiagonal2 : MoveDiagonal
+  return (
+    <div
+      role="slider"
+      tabIndex={0}
+      aria-label="Taille de l'aperçu"
+      aria-valuemin={Math.min(LARGEUR_MINIMALE_PX, largeurMaximale)}
+      aria-valuemax={largeurMaximale}
+      aria-valuenow={largeur}
+      aria-valuetext={`${largeur} pixels de large`}
+      title="Redimensionner"
+      {...evenements}
+      className={cn(
+        'absolute',
+        PASTILLE,
+        APPARITION_AU_SURVOL,
+        placementPoignee(coin),
+        descendante ? 'cursor-nwse-resize' : 'cursor-nesw-resize'
+      )}
+    >
+      <Icone aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+    </div>
   )
 }
 
@@ -169,7 +336,7 @@ function BoutonCommande({
       aria-label={libelle}
       title={libelle}
       onClick={onClick}
-      className="inline-flex size-7 cursor-default items-center justify-center rounded-full border border-bordure bg-surface/90 text-texte-doux transition-colors duration-(--duree-etat) hover:bg-surface hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+      className={cn('cursor-default', PASTILLE)}
     >
       <Icone aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
     </button>

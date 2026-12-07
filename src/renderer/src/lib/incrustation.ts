@@ -1,6 +1,8 @@
-// Coin où se range l'incrustation du bureau, retenu d'une ouverture de l'application à
-// l'autre : contrairement au brouillon d'un fil, c'est une préférence durable.
+// Coin où se range l'incrustation du bureau et sa largeur, retenus d'une ouverture de
+// l'application à l'autre : contrairement au brouillon d'un fil, ce sont des préférences
+// durables.
 const cle = 'incrustation:coin'
+const cleLargeur = 'incrustation:largeur'
 
 export const COINS = ['haut-gauche', 'haut-droite', 'bas-gauche', 'bas-droite'] as const
 export type Coin = (typeof COINS)[number]
@@ -29,4 +31,69 @@ export function lireCoin(): Coin {
 
 export function ecrireCoin(coin: Coin): void {
   localStorage.setItem(cle, coin)
+}
+
+// ---------- Taille ----------
+
+export const LARGEUR_PAR_DEFAUT_PX = 400
+/** En deçà, les personnages ne se distinguent plus. */
+export const LARGEUR_MINIMALE_PX = 240
+/** Part de la fenêtre, en largeur comme en hauteur, que l'incrustation peut couvrir : au-delà,
+ *  elle cacherait la page qu'elle accompagne. */
+export const PART_MAXIMALE_FENETRE = 0.5
+/** Ce que gagne ou perd la largeur à chaque flèche du clavier. */
+export const PAS_LARGEUR_PX = 40
+
+export interface Zone {
+  largeur: number
+  hauteur: number
+}
+
+/** La plus grande largeur permise dans la zone, pour une proportion largeur / hauteur. */
+export function largeurMaximale(zone: Zone, proportion: number): number {
+  return Math.floor(Math.min(zone.largeur, zone.hauteur * proportion) * PART_MAXIMALE_FENETRE)
+}
+
+/** La largeur ramenée dans ses bornes, au pixel entier. Dans une zone trop petite pour la
+ *  largeur minimale, le maximum l'emporte : l'incrustation ne déborde jamais. */
+export function bornerLargeur(largeur: number, zone: Zone, proportion: number): number {
+  const maximum = largeurMaximale(zone, proportion)
+  return Math.min(maximum, Math.max(LARGEUR_MINIMALE_PX, Math.round(largeur)))
+}
+
+/** La largeur après une flèche du clavier : `1` agrandit, `-1` réduit. */
+export function largeurApresPas(
+  largeur: number,
+  sens: 1 | -1,
+  zone: Zone,
+  proportion: number
+): number {
+  return bornerLargeur(largeur + sens * PAS_LARGEUR_PX, zone, proportion)
+}
+
+/** La largeur quand on tire la poignée, posée dans l'angle opposé au coin de rangement : ce
+ *  coin reste fixe, et s'en éloigner agrandit. Le déplacement du pointeur est projeté sur la
+ *  diagonale de l'incrustation, pour garder ses proportions quel que soit le geste. */
+export function largeurTiree(
+  depart: number,
+  deplacement: { x: number; y: number },
+  coin: Coin,
+  zone: Zone,
+  proportion: number
+): number {
+  const versLExterieurX = coin.endsWith('droite') ? -deplacement.x : deplacement.x
+  const versLExterieurY = coin.startsWith('bas') ? -deplacement.y : deplacement.y
+  // Agrandir la largeur de 1 déplace l'angle de (1, 1 / proportion) : projection sur ce vecteur.
+  const gain =
+    (versLExterieurX + versLExterieurY / proportion) / (1 + 1 / (proportion * proportion))
+  return bornerLargeur(depart + gain, zone, proportion)
+}
+
+export function lireLargeur(): number {
+  const valeur = Number(localStorage.getItem(cleLargeur))
+  return Number.isFinite(valeur) && valeur > 0 ? valeur : LARGEUR_PAR_DEFAUT_PX
+}
+
+export function ecrireLargeur(largeur: number): void {
+  localStorage.setItem(cleLargeur, String(largeur))
 }

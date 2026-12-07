@@ -1,12 +1,15 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Outlet } from 'react-router'
 import { PlugZap } from 'lucide-react'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { Button } from '@renderer/components/ui/button'
 import { DemandesAccord } from '@renderer/accords/DemandesAccord'
+import { creerMonde } from '@renderer/bureau/simulation'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { ColonneGauche } from './ColonneGauche'
+import { Incrustation } from './Incrustation'
 import { ModalesCoquille } from './ModalesCoquille'
+import { ContexteMondeBureau } from './useProprietesBureau'
 
 interface ProprietesCoquille {
   /** Panneau fixe à droite du contenu (missions…). Absent, le contenu prend la place. */
@@ -16,57 +19,61 @@ interface ProprietesCoquille {
 const ID_CONTENU = 'contenu-principal'
 
 /** La fenêtre : colonne de navigation, contenu de la route ouverte, panneau de droite
- *  éventuel, et les modales partagées. */
+ *  éventuel, incrustation du bureau, et les modales partagées. */
 export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Element {
   const { chargement, erreurChargement, recharger } = useMoteur()
+  const memoireMonde = useRef(creerMonde())
 
+  // Chiffres proportionnels par défaut : avec Inter, les chiffres tabulaires du thème
+  // élargissent aussi le trait d'union (« custom - agent »). Les heures, coûts et compteurs
+  // repassent en tabulaires là où ils s'alignent.
   return (
-    // Chiffres proportionnels par défaut : avec Inter, les chiffres tabulaires du thème
-    // élargissent aussi le trait d'union (« custom - agent »). Les heures, coûts et compteurs
-    // repassent en tabulaires là où ils s'alignent.
-    <div className="flex h-screen overflow-hidden bg-fond-page text-texte normal-nums">
-      {/* La bande du haut remplace la barre de titre de Windows : on y tire la fenêtre. Rien
+    <ContexteMondeBureau value={memoireMonde}>
+      <div className="flex h-screen overflow-hidden bg-fond-page text-texte normal-nums">
+        {/* La bande du haut remplace la barre de titre de Windows : on y tire la fenêtre. Rien
           de cliquable n'y passe, sauf le lien d'évitement, qui s'en exclut. Le contenu et le
           panneau de droite commencent dessous, hors des boutons de Windows. */}
-      <div
-        aria-hidden="true"
-        className="fixed inset-x-0 top-0 h-(--hauteur-barre-titre) [app-region:drag]"
-      />
-      <button
-        type="button"
-        onClick={() => document.getElementById(ID_CONTENU)?.focus()}
-        className="sr-only z-50 rounded-md bg-surface px-3 py-2 text-libelle [app-region:no-drag] focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:outline-2 focus:outline-vert"
-      >
-        Aller au contenu
-      </button>
-      <ColonneGauche />
-      <main
-        id={ID_CONTENU}
-        tabIndex={-1}
-        className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-bordure bg-surface outline-none"
-      >
-        {chargement === 'pret' && <Outlet />}
-        {chargement === 'erreur' && (
-          <EtatVide
-            className="flex-1"
-            icone={PlugZap}
-            titre="Le moteur de l'application ne répond pas."
-            description={erreurChargement}
-            action={
-              <Button variant="outline" onClick={recharger}>
-                Réessayer
-              </Button>
-            }
-          />
+        <div
+          aria-hidden="true"
+          className="fixed inset-x-0 top-0 h-(--hauteur-barre-titre) [app-region:drag]"
+        />
+        <button
+          type="button"
+          onClick={() => document.getElementById(ID_CONTENU)?.focus()}
+          className="sr-only z-50 rounded-md bg-surface px-3 py-2 text-libelle [app-region:no-drag] focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:outline-2 focus:outline-vert"
+        >
+          Aller au contenu
+        </button>
+        <ColonneGauche />
+        <main
+          id={ID_CONTENU}
+          tabIndex={-1}
+          className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-bordure bg-surface outline-none"
+        >
+          {chargement === 'pret' && <Outlet />}
+          {chargement === 'erreur' && (
+            <EtatVide
+              className="flex-1"
+              icone={PlugZap}
+              titre="Le moteur de l'application ne répond pas."
+              description={erreurChargement}
+              action={
+                <Button variant="outline" onClick={recharger}>
+                  Réessayer
+                </Button>
+              }
+            />
+          )}
+        </main>
+        {panneauDroit && (
+          <aside className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex w-[320px] shrink-0 flex-col overflow-hidden rounded-lg border border-bordure bg-surface">
+            {panneauDroit}
+          </aside>
         )}
-      </main>
-      {panneauDroit && (
-        <aside className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex w-[320px] shrink-0 flex-col overflow-hidden rounded-lg border border-bordure bg-surface">
-          {panneauDroit}
-        </aside>
-      )}
-      {chargement === 'pret' && <ModalesCoquille />}
-      {chargement === 'pret' && <DemandesAccord />}
-    </div>
+        {chargement === 'pret' && <ModalesCoquille />}
+        {chargement === 'pret' && <Incrustation idContenu={ID_CONTENU} />}
+        {chargement === 'pret' && <DemandesAccord />}
+      </div>
+    </ContexteMondeBureau>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import type { ActiviteAgent, Agent, DemandeAccord, EtatAgent } from '@shared/contrat'
 import { COULEURS_TEINTE } from '@shared/teintes'
 import { apparenceAgent, apparencePatron, assurerApparence } from './personnages'
@@ -10,10 +10,16 @@ import {
   dessinerFond,
   dessinerScene
 } from './rendu'
-import { avancer, creerMonde, orateurEnReunion, type EntreeSimulation } from './simulation'
+import { avancer, orateurEnReunion, type EntreeSimulation, type Monde } from './simulation'
 import { genererDecor, type Atlas } from './sprites'
+import { cn } from '@renderer/lib/utils'
 
-interface BureauProps {
+export interface BureauProps {
+  /** La page montre les agents, leurs noms et leurs fiches ; la miniature, la scène seule,
+   *  réduite sous un pixel d'écran par pixel du dessin. */
+  presentation: 'page' | 'miniature'
+  /** L'état de la simulation, gardé hors du composant pour survivre à son démontage. */
+  memoireMonde: RefObject<Monde>
   equipe: Agent[]
   /** Par identifiant d'agent ; absent = libre. */
   etats: Record<string, EtatAgent>
@@ -51,6 +57,8 @@ function decrire(
 
 /** Vue du bureau en pixel art : chaque agent à son poste, qui se déplace selon ce qu'il fait. */
 export function Bureau({
+  presentation,
+  memoireMonde,
   equipe,
   etats,
   demandesAccord,
@@ -61,27 +69,29 @@ export function Bureau({
   const canevasRef = useRef<HTMLCanvasElement>(null)
   const calquesRef = useRef(new Map<string, HTMLElement>())
   const entreesRef = useRef({ equipe, etats })
-  const [echelle, setEchelle] = useState<{ pixels: number; ratio: number } | null>(null)
+  /** Pixels CSS par pixel du dessin ; nul avant la première mesure. */
+  const [facteur, setFacteur] = useState(0)
 
   useEffect(() => {
     entreesRef.current = { equipe, etats }
   }, [equipe, etats])
 
-  // Plus grand facteur entier qui fait tenir le plan, compté en pixels de l'écran pour que
-  // chaque pixel du dessin reste un carré net, même avec une mise à l'échelle de Windows.
+  // En page : plus grand facteur entier qui fait tenir le plan, compté en pixels de l'écran
+  // pour que chaque pixel du dessin reste un carré net, même avec une mise à l'échelle de
+  // Windows. En miniature, le plan ne tiendrait pas à un pixel d'écran par pixel : il occupe
+  // toute la place, quitte à perdre la netteté.
   useEffect(() => {
     const zone = zoneRef.current
     if (!zone) return
     const mesurer = (): void => {
       const { width, height } = zone.getBoundingClientRect()
+      const ajuste = Math.min(width / LARGEUR_PX, height / HAUTEUR_PX)
+      if (presentation === 'miniature') {
+        setFacteur(ajuste)
+        return
+      }
       const ratio = window.devicePixelRatio || 1
-      const pixels = Math.max(
-        1,
-        Math.floor(Math.min((width * ratio) / LARGEUR_PX, (height * ratio) / HAUTEUR_PX))
-      )
-      setEchelle((avant) =>
-        avant && avant.pixels === pixels && avant.ratio === ratio ? avant : { pixels, ratio }
-      )
+      setFacteur(Math.max(1, Math.floor(ajuste * ratio)) / ratio)
     }
     const observateur = new ResizeObserver(mesurer)
     observateur.observe(zone)
@@ -90,7 +100,7 @@ export function Bureau({
       observateur.disconnect()
       window.removeEventListener('resize', mesurer)
     }
-  }, [])
+  }, [presentation])
 
   // Boucle d'animation : simulation, dessin, et position des étiquettes. En pause quand la
   // fenêtre est masquée.
@@ -104,7 +114,6 @@ export function Bureau({
     const mouvementReduit = window.matchMedia('(prefers-reduced-motion: reduce)')
     const apparences = new Map<string, string>()
     const cles = new Map<string, string>()
-    let monde = creerMonde()
     let requete = 0
     let precedent: number | null = null
 
@@ -129,7 +138,8 @@ export function Bureau({
         activites: Object.fromEntries(equipe.map((a) => [a.id, etats[a.id]?.activite ?? 'libre'])),
         mouvementReduit: mouvementReduit.matches
       }
-      monde = avancer(monde, entree, dt, Math.random)
+      const monde = avancer(memoireMonde.current, entree, dt, Math.random)
+      memoireMonde.current = monde
       dessinerScene(ctx, atlas, fond, {
         monde,
         entree,
@@ -173,9 +183,9 @@ export function Bureau({
       arreter()
       document.removeEventListener('visibilitychange', surVisibilite)
     }
-  }, [])
+  }, [memoireMonde])
 
-  const facteur = echelle ? echelle.pixels / echelle.ratio : 0
+  const miniature = presentation === 'miniature'
   const patron = ancrePatron()
   const styleScene = {
     width: LARGEUR_PX * facteur,
@@ -189,7 +199,7 @@ export function Bureau({
   return (
     <section
       ref={zoneRef}
-      aria-label="Vue du bureau"
+      aria-label={miniature ? undefined : 'Vue du bureau'}
       className="relative flex size-full min-h-0 items-center justify-center overflow-hidden bg-fond-page"
     >
       <div className="relative shrink-0" style={styleScene}>
@@ -198,72 +208,78 @@ export function Bureau({
           width={LARGEUR_PX}
           height={HAUTEUR_PX}
           aria-hidden
-          className="absolute inset-0 size-full [image-rendering:pixelated]"
+          // Réduit, un dessin aux pixels nets perdrait des traits entiers : on le lisse.
+          className={cn('absolute inset-0 size-full', !miniature && '[image-rendering:pixelated]')}
         />
 
-        {/* Au-dessus de la tête : son bureau est devant lui, et l'étiquette ne doit pas
+        {/* Noms et fiches seraient illisibles en miniature, et la cacheraient. */}
+        {!miniature && (
+          <>
+            {/* Au-dessus de la tête : son bureau est devant lui, et l'étiquette ne doit pas
             cacher le visage. */}
-        <div
-          className="pointer-events-none absolute top-0 left-0"
-          style={position(patron.x, patron.y)}
-        >
-          <div className="absolute top-[calc(var(--k)*-4px)] left-0 -translate-x-1/2 -translate-y-full">
-            <Etiquette nom={nomUtilisateur} couleur="var(--texte-doux)" />
-          </div>
-        </div>
+            <div
+              className="pointer-events-none absolute top-0 left-0"
+              style={position(patron.x, patron.y)}
+            >
+              <div className="absolute top-[calc(var(--k)*-4px)] left-0 -translate-x-1/2 -translate-y-full">
+                <Etiquette nom={nomUtilisateur} couleur="var(--texte-doux)" />
+              </div>
+            </div>
 
-        <ul aria-label="Agents" className="absolute inset-0 m-0 list-none p-0">
-          {equipe.map((agent) => {
-            const etat = etats[agent.id]
-            const demande = demandesAccord.find((d) => d.agentId === agent.id)
-            const { activite, complement } = decrire(etat, demande)
-            const libelle = `${agent.nom}, ${enMinuscule(agent.role)}, ${LIBELLES[activite]}${
-              complement ? ` : ${complement}` : ''
-            }`
-            return (
-              <li
-                key={agent.id}
-                ref={(element) => {
-                  if (element) calquesRef.current.set(agent.id, element)
-                  else calquesRef.current.delete(agent.id)
-                }}
-                data-cote="centre"
-                className="group/perso absolute top-0 left-0 opacity-0 transition-opacity duration-(--duree-fondu) focus-within:z-30 hover:z-30 data-[place=oui]:opacity-100"
-                style={position('var(--x, 0)', 'var(--y, 0)')}
-              >
-                {activite === 'travaille' && etat?.detail && (
-                  <span className="absolute bottom-[calc(var(--k)*2px)] left-1/2 max-w-[calc(var(--k)*52px)] -translate-x-1/2 truncate rounded-[6px] border border-bordure bg-surface px-1.5 py-px text-[11px] leading-[15px] text-texte shadow-[0_1px_0_var(--bordure-forte)] select-text group-data-[cote=droite]/perso:left-[calc(var(--k)*5px)] group-data-[cote=droite]/perso:translate-x-0 group-data-[cote=gauche]/perso:right-[calc(var(--k)*5px)] group-data-[cote=gauche]/perso:left-auto group-data-[cote=gauche]/perso:translate-x-0">
-                    {etat.detail}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  aria-label={libelle}
-                  onClick={() => onChoisirAgent(agent.id)}
-                  className="peer absolute top-[calc(var(--k)*-2px)] left-[calc(var(--k)*-7px)] h-[calc(var(--k)*23px)] w-[calc(var(--k)*14px)] rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-vert"
-                />
-                <div className="pointer-events-none absolute top-[calc(var(--k)*21px)] left-0 -translate-x-1/2 group-data-[etiquette=basse]/perso:top-[calc(var(--k)*29px)]">
-                  <Etiquette nom={agent.nom} couleur={COULEURS_TEINTE[agent.teinte].point} />
-                </div>
-                <div
-                  aria-hidden
-                  className="pointer-events-none invisible absolute bottom-[calc(var(--k)*19px)] left-0 z-40 w-max max-w-64 -translate-x-1/2 translate-y-1 group-data-[bord=droite]/perso:right-[calc(var(--k)*-9px)] group-data-[bord=droite]/perso:left-auto group-data-[bord=droite]/perso:translate-x-0 group-data-[bord=gauche]/perso:left-[calc(var(--k)*-9px)] group-data-[bord=gauche]/perso:translate-x-0 group-data-[infobulle=dessous]/perso:top-[calc(var(--k)*30px)] group-data-[infobulle=dessous]/perso:bottom-auto rounded-(--rayon-petit) border border-bordure bg-surface px-3 py-2 text-left opacity-0 shadow-(--ombre-calque) transition-[opacity,translate] duration-(--duree-etat) ease-(--courbe-sortie) peer-hover:visible peer-hover:translate-y-0 peer-hover:opacity-100 peer-focus-visible:visible peer-focus-visible:translate-y-0 peer-focus-visible:opacity-100"
-                >
-                  <p className="m-0 text-[13px] leading-tight font-semibold text-texte">
-                    {agent.nom}
-                  </p>
-                  <p className="m-0 text-(length:--taille-petite) leading-snug text-texte-doux">
-                    {agent.role}
-                  </p>
-                  <p className="m-0 mt-1 text-(length:--taille-petite) leading-snug text-texte">
-                    <span className="font-medium">{LIBELLES[activite]}</span>
-                    {complement && ` : ${complement}`}
-                  </p>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+            <ul aria-label="Agents" className="absolute inset-0 m-0 list-none p-0">
+              {equipe.map((agent) => {
+                const etat = etats[agent.id]
+                const demande = demandesAccord.find((d) => d.agentId === agent.id)
+                const { activite, complement } = decrire(etat, demande)
+                const libelle = `${agent.nom}, ${enMinuscule(agent.role)}, ${LIBELLES[activite]}${
+                  complement ? ` : ${complement}` : ''
+                }`
+                return (
+                  <li
+                    key={agent.id}
+                    ref={(element) => {
+                      if (element) calquesRef.current.set(agent.id, element)
+                      else calquesRef.current.delete(agent.id)
+                    }}
+                    data-cote="centre"
+                    className="group/perso absolute top-0 left-0 opacity-0 transition-opacity duration-(--duree-fondu) focus-within:z-30 hover:z-30 data-[place=oui]:opacity-100"
+                    style={position('var(--x, 0)', 'var(--y, 0)')}
+                  >
+                    {activite === 'travaille' && etat?.detail && (
+                      <span className="absolute bottom-[calc(var(--k)*2px)] left-1/2 max-w-[calc(var(--k)*52px)] -translate-x-1/2 truncate rounded-[6px] border border-bordure bg-surface px-1.5 py-px text-[11px] leading-[15px] text-texte shadow-[0_1px_0_var(--bordure-forte)] select-text group-data-[cote=droite]/perso:left-[calc(var(--k)*5px)] group-data-[cote=droite]/perso:translate-x-0 group-data-[cote=gauche]/perso:right-[calc(var(--k)*5px)] group-data-[cote=gauche]/perso:left-auto group-data-[cote=gauche]/perso:translate-x-0">
+                        {etat.detail}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={libelle}
+                      onClick={() => onChoisirAgent(agent.id)}
+                      className="peer absolute top-[calc(var(--k)*-2px)] left-[calc(var(--k)*-7px)] h-[calc(var(--k)*23px)] w-[calc(var(--k)*14px)] rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-vert"
+                    />
+                    <div className="pointer-events-none absolute top-[calc(var(--k)*21px)] left-0 -translate-x-1/2 group-data-[etiquette=basse]/perso:top-[calc(var(--k)*29px)]">
+                      <Etiquette nom={agent.nom} couleur={COULEURS_TEINTE[agent.teinte].point} />
+                    </div>
+                    <div
+                      aria-hidden
+                      className="pointer-events-none invisible absolute bottom-[calc(var(--k)*19px)] left-0 z-40 w-max max-w-64 -translate-x-1/2 translate-y-1 group-data-[bord=droite]/perso:right-[calc(var(--k)*-9px)] group-data-[bord=droite]/perso:left-auto group-data-[bord=droite]/perso:translate-x-0 group-data-[bord=gauche]/perso:left-[calc(var(--k)*-9px)] group-data-[bord=gauche]/perso:translate-x-0 group-data-[infobulle=dessous]/perso:top-[calc(var(--k)*30px)] group-data-[infobulle=dessous]/perso:bottom-auto rounded-(--rayon-petit) border border-bordure bg-surface px-3 py-2 text-left opacity-0 shadow-(--ombre-calque) transition-[opacity,translate] duration-(--duree-etat) ease-(--courbe-sortie) peer-hover:visible peer-hover:translate-y-0 peer-hover:opacity-100 peer-focus-visible:visible peer-focus-visible:translate-y-0 peer-focus-visible:opacity-100"
+                    >
+                      <p className="m-0 text-[13px] leading-tight font-semibold text-texte">
+                        {agent.nom}
+                      </p>
+                      <p className="m-0 text-(length:--taille-petite) leading-snug text-texte-doux">
+                        {agent.role}
+                      </p>
+                      <p className="m-0 mt-1 text-(length:--taille-petite) leading-snug text-texte">
+                        <span className="font-medium">{LIBELLES[activite]}</span>
+                        {complement && ` : ${complement}`}
+                      </p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          </>
+        )}
       </div>
     </section>
   )

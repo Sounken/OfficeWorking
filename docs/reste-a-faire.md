@@ -104,6 +104,14 @@ Reste de ce lot :
 
 Reste de ce lot :
 
+- **Rien de ce lot n'est poussé** : la relecture avant le push (skill `CSTH-revue-code`) a été
+  arrêtée le 07/12/2026 pour ne pas consommer l'usage. À refaire, puis pousser `dev/lot-2`.
+- Vérifié en vrai le 07/12/2026 : en mode automatique, un agent supprime un fichier d'essai sans
+  demande d'accord et finit son tour. L'action s'affiche pourtant « en erreur » alors que le
+  fichier est bien supprimé : à regarder.
+- Une action sensible que le poste soumet lui aussi à accord est refusée
+  (`origineDeLaDemande`, `src/main/accords/mode.ts`) : corrigé après la relecture automatique
+  de sécurité, testé en unitaire seulement.
 - Le mode d'accord ne se change dans aucun écran : pour revenir aux demandes, modifier
   `modeAccord` dans `reglages.json` (`tout_sauf_sensible` ou `demander`). L'écran des demandes
   d'accord reste vide : sans lui, ces deux modes bloquent l'agent.

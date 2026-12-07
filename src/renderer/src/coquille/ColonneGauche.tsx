@@ -1,11 +1,11 @@
 import { NavLink } from 'react-router'
-import { Building2 } from 'lucide-react'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { BlocConsommation } from './BlocConsommation'
 import { BlocEquipe } from './BlocEquipe'
 import { MENU } from './menu'
 import { SectionProjets } from './SectionProjets'
+import logo from '../../../../resources/logo.svg'
 
 /** Colonne de gauche : nom de l'application, rubriques, projets et leurs fils, équipe. */
 export function ColonneGauche(): React.JSX.Element {
@@ -13,13 +13,10 @@ export function ColonneGauche(): React.JSX.Element {
 
   return (
     <nav aria-label="Navigation principale" className="flex w-[288px] shrink-0 flex-col">
-      <div className="flex h-14 shrink-0 items-center gap-2.5 px-5">
-        <span
-          aria-hidden="true"
-          className="inline-flex size-7 items-center justify-center rounded-md bg-vert-voile text-vert-fonce"
-        >
-          <Building2 className="size-4" strokeWidth={1.75} />
-        </span>
+      {/* L'en-tête occupe la bande du haut de la fenêtre, d'où on la déplace (voir Coquille). */}
+      <div className="flex h-(--hauteur-barre-titre) shrink-0 items-center gap-2.5 px-4">
+        {/* Dessiné sur une grille de 16 : 32 px en garde les pixels nets. */}
+        <img src={logo} alt="" draggable={false} className="size-8 [image-rendering:pixelated]" />
         <span className="text-[15px] font-semibold tracking-[-0.01em]">OfficeWorking</span>
       </div>
 

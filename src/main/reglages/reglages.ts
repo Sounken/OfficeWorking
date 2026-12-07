@@ -2,6 +2,7 @@ import { userInfo } from 'os'
 import type { Api, Reglages } from '@shared/contrat'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import { erreurReglages } from './bornes'
+import { appliquerTheme } from './theme'
 
 const REGLAGES_PAR_DEFAUT: Reglages = {
   theme: 'systeme',
@@ -37,6 +38,7 @@ export const serviceReglages: Api['reglages'] = {
       plafondLignesLecture: reglages.plafondLignesLecture
     }
     ecrireJson(fichierReglages(), retenus)
+    appliquerTheme(retenus.theme)
     return retenus
   }
 }

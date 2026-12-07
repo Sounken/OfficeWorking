@@ -8,10 +8,12 @@ import {
   type KeyboardEvent
 } from 'react'
 import { ArrowUp, CircleAlert, Paperclip, Square } from 'lucide-react'
+import { useModales } from '@renderer/coquille/useModales'
 import { ecrireBrouillon, lireBrouillon } from '@renderer/lib/brouillons'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { RoueCinqHeures } from '@renderer/usage/RoueCinqHeures'
 import { PiecesEnAttente } from './PiecesEnAttente'
 import {
   ajouterFichiers,
@@ -33,6 +35,7 @@ interface ProprietesSaisie {
  *  pièces, elles, ne survivent pas au changement de fil. */
 export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): React.JSX.Element {
   const { actions } = useMoteur()
+  const { ouvrirUsage } = useModales()
   const idChamp = useId()
   const idAide = useId()
   const champ = useRef<HTMLTextAreaElement>(null)
@@ -192,6 +195,7 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
             </p>
             {/* Les boutons d'ajout (fichiers, et plus tard la voix) précèdent le bouton plein. */}
             <div className="flex shrink-0 items-center gap-1.5">
+              <RoueCinqHeures onOuvrirLeDetail={ouvrirUsage} />
               <input
                 ref={choixFichiers}
                 type="file"

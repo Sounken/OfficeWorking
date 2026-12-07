@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import type { Quota } from '@shared/contrat'
 import {
   analyserQuotas,
   fusionnerQuotas,
   libelleFenetre,
   quotasEnregistres,
-  quotasEnVigueur,
-  type QuotaConnu
+  quotasEnVigueur
 } from './analyse-quotas'
 
 /** Relevé réel d'un abonné claude.ai. */
@@ -132,7 +132,7 @@ describe('libelleFenetre', () => {
   })
 })
 
-function quota(cle: string, pourcentage: number, remiseAZero: string | null): QuotaConnu {
+function quota(cle: string, pourcentage: number, remiseAZero: string | null): Quota {
   return { cle, libelle: libelleFenetre(cle), pourcentage, remiseAZero }
 }
 
@@ -156,8 +156,8 @@ describe('quotasEnVigueur', () => {
     ]
 
     expect(quotasEnVigueur(connus, maintenant)).toEqual([
-      { libelle: '7 jours', pourcentage: 20, remiseAZero: '2026-12-04T10:00:01Z' },
-      { libelle: 'Dépassement', pourcentage: 30, remiseAZero: null }
+      quota('seven_day', 20, '2026-12-04T10:00:01Z'),
+      quota('overage', 30, null)
     ])
   })
 })

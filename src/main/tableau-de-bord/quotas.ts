@@ -1,33 +1,35 @@
 import type { Quota } from '@shared/contrat'
+import { diffuser } from '../noyau/diffusion'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import {
   analyserQuotas,
   fusionnerQuotas,
   quotasEnregistres,
-  quotasEnVigueur,
-  type QuotaConnu
+  quotasEnVigueur
 } from './analyse-quotas'
 
 // Claude Code ne communique les quotas qu'au fil des tours : le dernier état connu est gardé
-// dans `quotas.json` pour que le tableau de bord ait quelque chose à montrer dès le lancement.
+// dans `quotas.json` pour que l'interface ait quelque chose à montrer dès le lancement.
 
 const FICHIER_QUOTAS = 'quotas.json'
 
 /** `null` tant que le fichier n'a pas été relu : la lecture attend le premier besoin, après
  *  le démarrage d'Electron qui donne le dossier de l'utilisateur. */
-let connus: QuotaConnu[] | null = null
+let connus: Quota[] | null = null
 
-function quotasMemorises(): QuotaConnu[] {
+function quotasMemorises(): Quota[] {
   connus ??= quotasEnregistres(lireJson<unknown>(cheminDonnees(FICHIER_QUOTAS), []))
   return connus
 }
 
-/** Reçoit tel quel le champ `rate_limit_info` d'un message `rate_limit_event` du SDK. */
+/** Reçoit tel quel le champ `rate_limit_info` d'un message `rate_limit_event` du SDK, et
+ *  prévient l'interface : la jauge avance pendant le tour, sans attendre qu'il soit compté. */
 export function noterQuota(info: unknown): void {
   const releves = analyserQuotas(info)
   if (releves.length === 0) return
   connus = fusionnerQuotas(quotasMemorises(), releves)
   ecrireJson(cheminDonnees(FICHIER_QUOTAS), connus)
+  diffuser({ type: 'consommation_modifiee' })
 }
 
 export function quotasConnus(): Quota[] {

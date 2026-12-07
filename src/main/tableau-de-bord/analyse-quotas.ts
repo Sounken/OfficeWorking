@@ -7,12 +7,6 @@ import type { Quota } from '@shared/contrat'
 // Code. Tout est donc lu comme `unknown`, et ce qui n'a pas la forme attendue est ignoré :
 // une jauge en moins vaut mieux qu'une jauge fausse ou un tour interrompu.
 
-/** Un quota mémorisé, repéré par la clé de sa fenêtre (`five_hour`, `seven_day`…) pour
- *  qu'un relevé plus récent de la même fenêtre remplace l'ancien. */
-export interface QuotaConnu extends Quota {
-  cle: string
-}
-
 const POURCENTAGE_MAXIMUM = 100
 const MILLISECONDES_PAR_SECONDE = 1000
 
@@ -64,7 +58,7 @@ function lireRemiseAZero(secondes: unknown): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
-function lireFenetre(cle: string, fenetre: unknown): QuotaConnu | null {
+function lireFenetre(cle: string, fenetre: unknown): Quota | null {
   if (cle.trim() === '' || !estObjet(fenetre)) return null
   const pourcentage = lirePourcentage(fenetre.utilization)
   if (pourcentage === null) return null
@@ -79,7 +73,7 @@ function lireFenetre(cle: string, fenetre: unknown): QuotaConnu | null {
 /** Les quotas que décrit un `rate_limit_info` : une entrée par fenêtre de `unifiedWindows`
  *  quand il est là, sinon celle de premier niveau (`rateLimitType`, `utilization`,
  *  `resetsAt`) quand elle est complète. */
-export function analyserQuotas(info: unknown): QuotaConnu[] {
+export function analyserQuotas(info: unknown): Quota[] {
   if (!estObjet(info)) return []
 
   if (estObjet(info.unifiedWindows)) {
@@ -96,7 +90,7 @@ export function analyserQuotas(info: unknown): QuotaConnu[] {
 
 /** Les quotas connus mis à jour par un nouveau relevé : une fenêtre relevée remplace la même
  *  fenêtre, les autres restent telles qu'on les connaissait. */
-export function fusionnerQuotas(connus: QuotaConnu[], releves: QuotaConnu[]): QuotaConnu[] {
+export function fusionnerQuotas(connus: Quota[], releves: Quota[]): Quota[] {
   const parCle = new Map(connus.map((quota) => [quota.cle, quota]))
   for (const quota of releves) parCle.set(quota.cle, quota)
   return [...parCle.values()]
@@ -104,16 +98,14 @@ export function fusionnerQuotas(connus: QuotaConnu[], releves: QuotaConnu[]): Qu
 
 /** Ce que l'interface affiche : un quota dont la remise à zéro est passée ne dit plus rien de
  *  l'état présent, il disparaît jusqu'au prochain relevé. */
-export function quotasEnVigueur(connus: QuotaConnu[], maintenant: Date): Quota[] {
-  return connus
-    .filter(
-      ({ remiseAZero }) =>
-        remiseAZero === null || new Date(remiseAZero).getTime() > maintenant.getTime()
-    )
-    .map(({ libelle, pourcentage, remiseAZero }) => ({ libelle, pourcentage, remiseAZero }))
+export function quotasEnVigueur(connus: Quota[], maintenant: Date): Quota[] {
+  return connus.filter(
+    ({ remiseAZero }) =>
+      remiseAZero === null || new Date(remiseAZero).getTime() > maintenant.getTime()
+  )
 }
 
-function estQuotaConnu(valeur: unknown): valeur is QuotaConnu {
+function estQuota(valeur: unknown): valeur is Quota {
   return (
     estObjet(valeur) &&
     typeof valeur.cle === 'string' &&
@@ -125,6 +117,6 @@ function estQuotaConnu(valeur: unknown): valeur is QuotaConnu {
 
 /** Relit le contenu de `quotas.json` : un fichier d'une version antérieure ou retouché à la
  *  main ne doit pas faire afficher une jauge mal formée. */
-export function quotasEnregistres(contenu: unknown): QuotaConnu[] {
-  return Array.isArray(contenu) ? contenu.filter(estQuotaConnu) : []
+export function quotasEnregistres(contenu: unknown): Quota[] {
+  return Array.isArray(contenu) ? contenu.filter(estQuota) : []
 }

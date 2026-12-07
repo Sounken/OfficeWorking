@@ -48,6 +48,16 @@ export function dateRelative(iso: string, maintenant: number): string {
   return (memeAnnee ? formatJour : formatJourAnnee).format(instant)
 }
 
+/** Moment à venir : « à 18:30 », « demain à 18:30 », « le 12 déc. à 18:30 ». */
+export function echeance(iso: string, maintenant: number): string {
+  const instant = Date.parse(iso)
+  const heure = formatHeure.format(instant)
+  const ecartJours = Math.round((debutDuJour(instant) - debutDuJour(maintenant)) / JOUR)
+  if (ecartJours <= 0) return `à ${heure}`
+  if (ecartJours === 1) return `demain à ${heure}`
+  return `le ${formatJour.format(instant)} à ${heure}`
+}
+
 /** L'heure courante, rafraîchie chaque minute, pour les dates relatives. */
 export function useMaintenant(): number {
   const [maintenant, setMaintenant] = useState(() => Date.now())

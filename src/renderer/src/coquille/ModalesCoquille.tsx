@@ -1,4 +1,5 @@
 import { ModaleImportProjet } from './ModaleImportProjet'
+import { ModaleUsage } from '@renderer/usage/ModaleUsage'
 import { ModaleNouveauFil } from './ModaleNouveauFil'
 import { useModales } from './useModales'
 
@@ -14,6 +15,7 @@ export function ModalesCoquille(): React.JSX.Element {
         erreurInitiale={modales.erreur}
         onFermer={modales.fermer}
       />
+      <ModaleUsage ouverte={modales.ouverte === 'usage'} onFermer={modales.fermer} />
     </>
   )
 }

@@ -9,6 +9,24 @@ export function formaterCout(usd: number): string {
   return `${formatDollars.format(usd)} $`
 }
 
+const formatCompact = new Intl.NumberFormat('fr-FR', {
+  notation: 'compact',
+  maximumFractionDigits: 1
+})
+
+/** Volume de jetons : « 840 jetons », « 12,4 k jetons », « 3,1 M jetons ». */
+export function formaterJetons(jetons: number): string {
+  return `${formatCompact.format(jetons)} jetons`
+}
+
+const formatPourcentage = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
+
+/** Part d'une limite : « 47 % ». Une part entamée ne s'affiche jamais « 0 % ». */
+export function formaterPourcentage(pourcentage: number): string {
+  if (pourcentage > 0 && pourcentage < 1) return '< 1 %'
+  return `${formatPourcentage.format(pourcentage)} %`
+}
+
 /** « 1 action », « 3 actions ». */
 export function compter(nombre: number, singulier: string, pluriel: string): string {
   return `${nombre} ${nombre > 1 ? pluriel : singulier}`

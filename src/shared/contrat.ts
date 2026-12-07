@@ -268,8 +268,13 @@ export interface SyntheseConsommation {
   septDerniersJours: ConsommationJour[]
 }
 
+/** La fenêtre de cinq heures de l'abonnement, celle qui se remplit pendant qu'on travaille. */
+export const CLE_QUOTA_CINQ_HEURES = 'five_hour'
+
 /** Part utilisée d'une limite de l'abonnement, quand Claude Code la communique. */
 export interface Quota {
+  /** La fenêtre de la limite, telle que Claude Code la nomme : `five_hour`, `seven_day`… */
+  cle: string
   libelle: string
   pourcentage: number
   remiseAZero: string | null

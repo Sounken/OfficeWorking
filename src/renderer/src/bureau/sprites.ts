@@ -1,8 +1,9 @@
 // L'atlas du bureau et le générateur qui le remplit en dessinant chaque sprite par le code.
 //
-// L'atlas est une simple table « nom → image prête à dessiner ». Un pack de sprites pourra le
-// remplir à la place de ce générateur : il suffit de poser, sous les mêmes noms, des régions
-// d'images chargées (voir `genererDecor` et, pour les personnages, `personnages.ts`).
+// L'atlas est une simple table « nom → image prête à dessiner ». Une partie du mobilier vient
+// d'un pack de sprites (`mobilier.ts`), qui pose sous les mêmes noms des régions de sa planche ;
+// ce fichier dessine le reste : sols, murs, décor mural, meubles absents du pack, et les
+// accessoires de bureau posés sur les meubles du pack.
 
 export interface Sprite {
   image: CanvasImageSource
@@ -544,39 +545,6 @@ function plantes(atlas: Atlas): void {
       19
     )
   })
-  ajouter(atlas, 'plante:buisson', 16, 22, (c) => {
-    c.modele(
-      [
-        '....kkkkkk......',
-        '..kkGGvGGGkk....',
-        '.kGGvGGgGvGGk...',
-        'kGvGGgGGGGgGGk..',
-        'kGGgGGvGGgGGvGk.',
-        'kgGGGgGGgGGGGgk.',
-        '.kGgGGGgGGvGgGk.',
-        '.kggGgGGgGGgGk..',
-        '..kkgggGgggkk...',
-        '....kkkkkkk.....'
-      ],
-      feuilles,
-      0,
-      2
-    )
-    c.modele(
-      [
-        '...kkkkkkkkkk...',
-        '...kwwwwwwwwk...',
-        '...kWWWWWWWWk...',
-        '....kwwwwwwk....',
-        '....kwwwwwwk....',
-        '....kWwwwwwk....',
-        '.....kkkkkk.....'
-      ],
-      { k: CONTOUR, w: '#eef0f0', W: '#c9ced2' },
-      0,
-      13
-    )
-  })
   ajouter(atlas, 'plante:petite', 8, 9, (c) => {
     c.modele(
       [
@@ -808,50 +776,90 @@ function chaises(atlas: Atlas, modele: string, couleurs: CouleursSiege, pieds: s
   ajouterMiroir(atlas, `${modele}:droite`, `${modele}:gauche`)
 }
 
-function salleDeReunion(atlas: Atlas): void {
-  ajouter(atlas, 'table-reunion', 80, 50, (c) => {
-    c.r(1, 2, 78, 40, CONTOUR)
-    c.r(0, 3, 80, 38, CONTOUR)
-    c.r(2, 3, 76, 38, '#c99a6b')
-    c.r(1, 4, 78, 36, '#c99a6b')
-    c.r(2, 3, 76, 1, '#ddb488')
-    for (let y = 8; y < 40; y += 6) c.r(3, y, 74, 1, '#bd8d5f')
-    // Façade.
-    c.r(0, 41, 80, 6, CONTOUR)
-    c.r(1, 41, 78, 4, '#8c6440')
-    c.r(1, 41, 78, 1, '#a77a4f')
-    c.r(4, 45, 3, 5, '#5b3f2a')
-    c.r(73, 45, 3, 5, '#5b3f2a')
-    // Ordinateurs et carnets devant chaque place.
-    const portable = (x: number, y: number, versLeHaut: boolean): void => {
-      c.boite(x, y, 12, 8, '#c4c9cf', CONTOUR)
-      if (versLeHaut) c.r(x + 1, y + 1, 10, 4, '#3a4150')
-      else c.r(x + 5, y + 3, 2, 2, '#e9ecef')
-    }
-    portable(2, 6, false)
-    c.boite(34, 6, 10, 7, '#fbf8f0', '#8b8178')
-    c.r(35, 8, 6, 1, '#a7b4c2')
-    portable(66, 6, false)
-    portable(2, 30, true)
-    c.boite(34, 31, 10, 7, '#fbf8f0', '#8b8178')
-    c.r(35, 33, 7, 1, '#a7b4c2')
-    portable(66, 30, true)
-    // Au centre : pieuvre de conférence, carafe et verres.
-    c.modele(
-      ['..kkkk..', '.kgggggk', 'kgggGgggk', '.kgggggk', '..kkkk..'].map((l) => l.slice(0, 9)),
-      {
-        k: CONTOUR,
-        g: '#3a3d46',
-        G: '#7ee07e'
-      },
-      36,
-      20
-    )
-    c.boite(22, 17, 5, 9, '#bfe3f2', '#5d7f92')
-    c.r(23, 21, 3, 4, '#8fcbe6')
-    c.boite(55, 20, 4, 5, '#dff1f8', '#5d7f92')
-    c.boite(16, 24, 4, 5, '#dff1f8', '#5d7f92')
-  })
+// ---------- Accessoires posés sur les meubles du pack ----------
+// Le pack n'a ni ordinateur ni appareil ménager : ils restent dessinés ici, et `mobilier.ts` les
+// pose sur ses tables et son plan de travail. Coordonnées dans le sprite du meuble.
+
+/** Ordinateurs et carnets devant chaque place, pieuvre de conférence, carafe et verres. */
+export function accessoiresReunion(c: Crayon): void {
+  const portable = (x: number, y: number, versLeHaut: boolean): void => {
+    c.boite(x, y, 12, 8, '#c4c9cf', CONTOUR)
+    if (versLeHaut) c.r(x + 1, y + 1, 10, 4, '#3a4150')
+    else c.r(x + 5, y + 3, 2, 2, '#e9ecef')
+  }
+  portable(4, 5, false)
+  c.boite(35, 5, 10, 7, '#fbf8f0', '#8b8178')
+  c.r(36, 7, 6, 1, '#a7b4c2')
+  portable(64, 5, false)
+  portable(4, 30, true)
+  c.boite(35, 31, 10, 7, '#fbf8f0', '#8b8178')
+  c.r(36, 33, 7, 1, '#a7b4c2')
+  portable(64, 30, true)
+  c.modele(
+    ['..kkkk..', '.kgggggk', 'kgggGgggk', '.kgggggk', '..kkkk..'].map((l) => l.slice(0, 9)),
+    { k: CONTOUR, g: '#3a3d46', G: '#7ee07e' },
+    36,
+    19
+  )
+  c.boite(22, 16, 5, 9, '#bfe3f2', '#5d7f92')
+  c.r(23, 20, 3, 4, '#8fcbe6')
+  c.boite(55, 19, 4, 5, '#dff1f8', '#5d7f92')
+  c.boite(16, 23, 4, 5, '#dff1f8', '#5d7f92')
+}
+
+/** Machine à café, micro-ondes et corbeille de fruits, posés sur un plan de travail de 80 px
+ *  dont le dessus commence à `y = 14`. */
+export function appareilsCuisine(c: Crayon): void {
+  c.boite(16, 0, 14, 15, '#2f2f35', CONTOUR)
+  c.r(17, 1, 12, 2, '#45454d')
+  c.r(18, 4, 10, 5, '#1c1c21')
+  c.p(26, 2, '#e0463c')
+  c.p(24, 2, '#7ee07e')
+  c.r(21, 9, 4, 1, '#8c8c96')
+  c.boite(20, 10, 5, 4, '#f4efe6', CONTOUR)
+  c.boite(63, 4, 16, 11, '#d9dbde', CONTOUR)
+  c.r(64, 6, 10, 7, '#3b4048')
+  c.r(65, 7, 3, 1, '#59606b')
+  c.r(75, 6, 3, 1, '#7d8590')
+  c.r(75, 8, 3, 1, '#7d8590')
+  c.r(4, 13, 10, 2, '#b98250')
+  c.r(5, 11, 3, 3, '#f29e38')
+  c.r(8, 11, 3, 3, '#d9473c')
+  c.r(10, 12, 3, 2, '#8cc04a')
+}
+
+/** Revues, tablette et tasse sur la table basse. */
+export function accessoiresTableBasse(c: Crayon): void {
+  c.boite(9, 3, 8, 5, '#e8e1d4', '#8b8178')
+  c.r(10, 5, 5, 1, '#d0453c')
+  c.boite(13, 4, 8, 4, '#9fd3e8', '#5d7f92')
+  c.boite(30, 3, 5, 5, '#f4efe6', CONTOUR)
+  c.r(31, 4, 3, 1, '#6b3e22')
+}
+
+/** Petit vase fleuri au milieu de la table bistrot. */
+export function vaseBistrot(c: Crayon): void {
+  c.boite(14, 1, 4, 6, '#bfe3f2', '#5d7f92')
+  c.p(15, 0, '#d0453c')
+  c.p(16, 0, '#f2c14e')
+}
+
+/** Coupe, cadre photo et petite plante, sur un meuble bas dont le dessus est à `y = 8`. */
+export function objetsSurMeubleBas(c: Crayon): void {
+  c.modele(
+    ['kyyyk', 'kyYyk', '.kyk.', '..k..', '.kkk.'],
+    { k: CONTOUR, y: '#d9b24a', Y: '#f4dc8a' },
+    4,
+    3
+  )
+  c.boite(13, 2, 7, 7, '#9fd3e8', '#3b3140')
+  c.r(14, 6, 5, 2, '#7fae6a')
+  c.modele(
+    ['.kk.kk', 'kGvkGk', '.kGGk.', '.kcck.', '.kcck.'],
+    { k: CONTOUR, G: '#5f9e4a', v: '#83bf5c', c: '#c0693f' },
+    23,
+    3
+  )
 }
 
 function coinDetente(atlas: Atlas): void {
@@ -885,49 +893,6 @@ function coinDetente(atlas: Atlas): void {
     // Gobelets.
     c.r(14, 14, 2, 6, '#f6f7f8')
     c.r(14, 14, 2, 1, CONTOUR)
-  })
-
-  ajouter(atlas, 'cuisine', 80, 30, (c) => {
-    // Plan de travail.
-    c.r(0, 12, 80, 18, CONTOUR)
-    c.r(1, 13, 78, 3, '#e3dcd0')
-    c.r(1, 13, 78, 1, '#f1ece3')
-    c.r(1, 16, 78, 1, '#b9b0a2')
-    // Façades des placards.
-    c.r(1, 17, 78, 11, '#8b6a50')
-    for (let x = 1; x < 79; x += 13) {
-      c.r(x, 17, 1, 11, '#6e523c')
-      c.r(x + 1, 18, 11, 1, '#9d7b5f')
-      c.r(x + 9, 21, 2, 1, '#e0d2b4')
-    }
-    c.r(1, 28, 78, 2, '#4e3a2b')
-    // Machine à café.
-    c.boite(16, 0, 14, 15, '#2f2f35', CONTOUR)
-    c.r(17, 1, 12, 2, '#45454d')
-    c.r(18, 4, 10, 5, '#1c1c21')
-    c.p(26, 2, '#e0463c')
-    c.p(24, 2, '#7ee07e')
-    c.r(21, 9, 4, 1, '#8c8c96')
-    c.boite(20, 10, 5, 4, '#f4efe6', CONTOUR)
-    // Tasses en attente.
-    c.boite(32, 9, 4, 4, '#e86a5c', CONTOUR)
-    c.boite(37, 9, 4, 4, '#4fa3d1', CONTOUR)
-    // Évier et robinet.
-    c.r(46, 13, 14, 3, '#9aa3aa')
-    c.r(47, 14, 12, 1, '#7d868e')
-    c.r(52, 6, 2, 7, '#c9cfd4')
-    c.r(52, 6, 5, 2, '#c9cfd4')
-    c.p(56, 8, '#a8b0b6')
-    // Micro-ondes et corbeille de fruits.
-    c.boite(63, 3, 16, 11, '#d9dbde', CONTOUR)
-    c.r(64, 5, 10, 7, '#3b4048')
-    c.r(65, 6, 3, 1, '#59606b')
-    c.r(75, 5, 3, 1, '#7d8590')
-    c.r(75, 7, 3, 1, '#7d8590')
-    c.r(4, 11, 10, 2, '#b98250')
-    c.r(5, 9, 3, 3, '#f29e38')
-    c.r(8, 9, 3, 3, '#d9473c')
-    c.r(10, 10, 3, 2, '#8cc04a')
   })
 
   ajouter(atlas, 'frigo', 16, 32, (c) => {
@@ -1001,34 +966,6 @@ function coinDetente(atlas: Atlas): void {
     c.r(12, 16, 2, 3, '#3a2a22')
   })
   ajouterMiroir(atlas, 'fauteuil:droite', 'fauteuil:gauche')
-
-  ajouter(atlas, 'table-basse', 48, 16, (c) => {
-    c.r(3, 2, 42, 9, CONTOUR)
-    c.r(4, 3, 40, 7, '#a06c45')
-    c.r(4, 3, 40, 1, '#b98252')
-    c.r(4, 10, 40, 2, '#7a5034')
-    c.r(5, 12, 2, 3, '#4e3424')
-    c.r(41, 12, 2, 3, '#4e3424')
-    c.boite(9, 4, 8, 5, '#e8e1d4', '#8b8178')
-    c.r(10, 6, 5, 1, '#d0453c')
-    c.boite(13, 5, 8, 4, '#9fd3e8', '#5d7f92')
-    c.boite(30, 4, 5, 5, '#f4efe6', CONTOUR)
-    c.r(31, 5, 3, 1, '#6b3e22')
-  })
-
-  ajouter(atlas, 'table-bistrot', 32, 16, (c) => {
-    c.r(2, 1, 28, 10, CONTOUR)
-    c.r(1, 2, 30, 8, CONTOUR)
-    c.r(3, 2, 26, 8, '#eee8de')
-    c.r(2, 3, 28, 6, '#eee8de')
-    c.r(3, 2, 26, 1, '#ffffff')
-    c.r(2, 9, 28, 2, '#c9c1b4')
-    c.r(15, 11, 2, 4, '#3a3a40')
-    c.r(11, 15, 10, 1, '#3a3a40')
-    c.boite(14, 2, 4, 6, '#bfe3f2', '#5d7f92')
-    c.p(15, 1, '#d0453c')
-    c.p(16, 0, '#f2c14e')
-  })
 
   ajouter(atlas, 'tapis:detente', 96, 80, (c) => {
     c.arrondi(0, 0, 96, 80, '#9c4f38')
@@ -1178,34 +1115,6 @@ function bibliothequesEtRangements(atlas: Atlas): void {
   ]) {
     ajouter(atlas, `bibliotheque:${n}`, 32, 34, (c) => etagere(c, 32, 34, graine))
   }
-  ajouter(atlas, 'meuble-bas', 32, 24, (c) => {
-    c.boite(0, 8, 32, 16, '#7a4a32', CONTOUR)
-    c.r(1, 9, 30, 1, '#94603f')
-    c.r(2, 11, 13, 11, '#6a3f2a')
-    c.r(17, 11, 13, 11, '#6a3f2a')
-    c.p(13, 16, '#c9a45c')
-    c.p(18, 16, '#c9a45c')
-    // Coupe, cadre photo et petite plante sur le dessus.
-    c.modele(
-      ['kyyyk', 'kyYyk', '.kyk.', '..k..', '.kkk.'],
-      { k: CONTOUR, y: '#d9b24a', Y: '#f4dc8a' },
-      4,
-      3
-    )
-    c.boite(13, 2, 7, 7, '#9fd3e8', '#3b3140')
-    c.r(14, 6, 5, 2, '#7fae6a')
-    c.modele(
-      ['.kk.kk', 'kGvkGk', '.kGGk.', '.kcck.', '.kcck.'],
-      {
-        k: CONTOUR,
-        G: '#5f9e4a',
-        v: '#83bf5c',
-        c: '#c0693f'
-      },
-      23,
-      3
-    )
-  })
   ajouter(atlas, 'imprimante', 32, 28, (c) => {
     c.boite(1, 4, 30, 24, '#dcdfe3', CONTOUR)
     c.r(2, 5, 28, 1, '#f1f3f5')
@@ -1265,7 +1174,8 @@ function bulles(atlas: Atlas): void {
   })
 }
 
-/** Remplit l'atlas avec tout le décor : sols, murs, meubles, bulles. */
+/** Remplit l'atlas avec le décor dessiné par le code : sols, murs, meubles absents du pack,
+ *  bulles. Le mobilier du pack s'ajoute à part (`chargerMobilier`). */
 export function genererDecor(atlas: Atlas): void {
   for (let v = 0; v < 4; v++) {
     solParquet(atlas, `sol:parquet:${v}`, v)
@@ -1279,14 +1189,6 @@ export function genererDecor(atlas: Atlas): void {
   ecrans(atlas)
   bureaux(atlas)
   chaises(atlas, 'chaise', { fond: '#474c5c', clair: '#5d6376', ombre: '#363a47' }, '#1f2026')
-  chaises(
-    atlas,
-    'chaise-reunion',
-    { fond: '#3f7275', clair: '#58908f', ombre: '#2f5658' },
-    '#1f2026'
-  )
-  chaises(atlas, 'visiteur', { fond: '#6b8f5e', clair: '#86a978', ombre: '#516f47' }, '#3a2a22')
-  chaises(atlas, 'tabouret', { fond: '#a0683f', clair: '#bd8455', ombre: '#7c4f2f' }, '#3a2a22')
   ajouter(atlas, 'fauteuil-patron', 16, 22, (c) => {
     c.modele(
       [
@@ -1314,7 +1216,6 @@ export function genererDecor(atlas: Atlas): void {
       2
     )
   })
-  salleDeReunion(atlas)
   coinDetente(atlas)
   bibliothequesEtRangements(atlas)
   bulles(atlas)

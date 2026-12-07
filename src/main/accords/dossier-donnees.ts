@@ -86,17 +86,23 @@ function chercheDepuisUnParent(
  *  de `VARIANTES_MAX` : un tel motif n'a rien de courant. */
 function variantes(motif: string): string[] | null {
   let motifs = [motif]
-  while (motifs.some((m) => ACCOLADES.test(m))) {
-    motifs = motifs.flatMap((m) => {
-      const groupe = ACCOLADES.exec(m)
-      if (!groupe) return [m]
-      const avant = m.slice(0, groupe.index)
-      const apres = m.slice(groupe.index + groupe[0].length)
-      return groupe[1].split(',').map((choix) => avant + choix + apres)
-    })
-    if (motifs.length > VARIANTES_MAX) return null
+  for (;;) {
+    const rang = motifs.findIndex((candidat) => ACCOLADES.test(candidat))
+    if (rang === -1) return motifs
+    const courant = motifs[rang]
+    const groupe = ACCOLADES.exec(courant)
+    if (!groupe) return motifs
+    const choix = groupe[1].split(',')
+    // Le plafond se vérifie avant de construire les variantes, pas après.
+    if (motifs.length - 1 + choix.length > VARIANTES_MAX) return null
+    const avant = courant.slice(0, groupe.index)
+    const apres = courant.slice(groupe.index + groupe[0].length)
+    motifs = [
+      ...motifs.slice(0, rang),
+      ...choix.map((variante) => avant + variante + apres),
+      ...motifs.slice(rang + 1)
+    ]
   }
-  return motifs
 }
 
 /** Les dossiers d'un motif avant son premier joker : `C:/Users/*.json` donne `C:/Users/`. */

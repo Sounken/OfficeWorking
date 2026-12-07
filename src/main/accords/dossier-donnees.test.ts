@@ -8,6 +8,8 @@ const INSTALLE: DossierDeDonnees = {
 }
 /** Dossier de remplacement (`OFFICEWORKING_DONNEES`), hors du dossier personnel. */
 const REMPLACEMENT: DossierDeDonnees = { ...INSTALLE, chemin: 'D:\\essais\\donnees-ow\\' }
+/** Le dossier du projet où l'agent travaille. */
+const PROJET = 'C:\\Projets\\perso\\Appli'
 
 describe('citer le dossier de données', () => {
   it.each([
@@ -25,6 +27,8 @@ describe('citer le dossier de données', () => {
     'Get-ChildItem $env:USERPROFILE\\AppData\\Roaming\\OfficeWorking',
     'cat /c/Users/agent/AppData/Roaming/OfficeWorking/donnees/fils.json',
     'ls ..\\..\\..\\Users\\agent\\AppData\\Roaming\\OfficeWorking',
+    'C:\\Users\\agent\\AppData\\Roaming\\Code\\..\\OfficeWorking\\donnees\\connexions.json',
+    'type %APPDATA%\\Code\\User\\..\\..\\.\\OfficeWorking\\donnees\\connexions.json',
     'Get-Content (Join-Path $env:APPDATA "OfficeWorking\\donnees\\connexions.json")',
     '[IO.Path]::Combine($env:APPDATA, "OfficeWorking")'
   ])('« %s » cite le dossier installé', (texte) => {
@@ -72,7 +76,33 @@ describe('refuser le dossier de données aux agents', () => {
     ],
     ['Monitor', { command: 'tail -f ~/AppData/Roaming/OfficeWorking/donnees/fils.json' }]
   ])('%s est refusé', (outil, entree) => {
-    expect(refusDossierDeDonnees({ outil, entree }, INSTALLE)).toMatch(/interdit aux agents/)
+    expect(refusDossierDeDonnees({ outil, entree }, INSTALLE, PROJET)).toMatch(
+      /interdit aux agents/
+    )
+  })
+
+  it.each([
+    ['Grep', { pattern: 'motDePasse', path: 'C:\\Users\\agent' }],
+    ['Grep', { pattern: 'motDePasse', path: 'C:\\' }],
+    ['Grep', { pattern: 'motDePasse', path: '..\\..\\..' }],
+    ['Grep', { pattern: 'motDePasse', path: '~/AppData' }],
+    ['Grep', { pattern: 'motDePasse', path: '/c/Users/agent/AppData/Roaming' }],
+    ['Glob', { pattern: 'C:/Users/agent/AppData/**/*.json' }],
+    ['Glob', { pattern: '**/connexions.json', path: 'C:\\Users' }]
+  ])('%s depuis un dossier qui contient le dossier de données est refusé', (outil, entree) => {
+    expect(refusDossierDeDonnees({ outil, entree }, INSTALLE, PROJET)).toMatch(
+      /interdit aux agents/
+    )
+  })
+
+  it.each([
+    ['Grep', { pattern: 'motDePasse' }],
+    ['Grep', { pattern: 'motDePasse', path: 'src' }],
+    ['Grep', { pattern: 'motDePasse', path: 'C:\\Projets\\perso\\OfficeWorking\\src' }],
+    ['Glob', { pattern: 'src/**/*.ts' }],
+    ['Glob', { pattern: '**/*.json', path: 'C:\\Users\\agent\\AppData\\Roaming\\Code' }]
+  ])('%s dans un dossier qui ne le contient pas passe', (outil, entree) => {
+    expect(refusDossierDeDonnees({ outil, entree }, INSTALLE, PROJET)).toBeNull()
   })
 
   it('un fichier du projet passe, même s’il parle du dossier de données', () => {
@@ -80,17 +110,20 @@ describe('refuser le dossier de données aux agents', () => {
       file_path: 'C:\\Projets\\perso\\OfficeWorking\\docs\\donnees.md',
       content: 'Les données vivent dans %APPDATA%\\OfficeWorking.'
     }
-    expect(refusDossierDeDonnees({ outil: 'Write', entree }, INSTALLE)).toBeNull()
+    expect(refusDossierDeDonnees({ outil: 'Write', entree }, INSTALLE, PROJET)).toBeNull()
     expect(
       refusDossierDeDonnees(
         { outil: 'Read', entree: { file_path: 'C:\\Projets\\perso\\OfficeWorking\\CLAUDE.md' } },
-        INSTALLE
+        INSTALLE,
+        PROJET
       )
     ).toBeNull()
   })
 
   it('les outils de l’application ne sont pas concernés', () => {
     const entree = { requete: `SELECT '${connexions}'` }
-    expect(refusDossierDeDonnees({ outil: 'mcp__bases__lire', entree }, INSTALLE)).toBeNull()
+    expect(
+      refusDossierDeDonnees({ outil: 'mcp__bases__lire', entree }, INSTALLE, PROJET)
+    ).toBeNull()
   })
 })

@@ -1,11 +1,13 @@
+import { win32 } from 'path'
 import type { AppelOutil } from './regles'
 
 // Le dossier de données de l'application (fiches de l'équipe, connexions aux bases, fils,
 // réglages) est interdit aux agents, en lecture comme en écriture : une fiche réécrite ou une
 // adresse de serveur changée modifierait ce que l'application fait ensuite. Refus net, sans
 // demande d'accord. Fonctions pures : le moteur passe les dossiers en paramètre.
-// Limite : un filet, pas une frontière ; un chemin construit à l'exécution, un nom court
-// (`APPDAT~1`), un lien symbolique ou un script lancé par la commande lui échappent.
+// Limite : un filet, pas une frontière ; un chemin construit à l'exécution, un joker dans une
+// commande (`office*`), un nom court (`APPDAT~1`), un lien symbolique ou un script lancé par
+// la commande lui échappent.
 
 export interface DossierDeDonnees {
   /** Le dossier de l'application (`app.getPath('userData')`, ou son remplacement). */
@@ -26,14 +28,62 @@ const ALIAS_APPDATA = ['%appdata%', '$env:appdata', '$appdata']
 const ALIAS_HOME = ['~', '$home', '$env:home', '$env:userprofile', '$userprofile', '%userprofile%']
 /** Caractère qui prolonge un nom de dossier : `OfficeWorking-ancien` est un autre dossier. */
 const CARACTERE_DE_NOM = '[\\p{L}\\p{N}_-]'
+/** Outils qui parcourent un dossier entier : leur point de départ compte autant que leur cible. */
+const OUTILS_DE_RECHERCHE = new Set(['Grep', 'Glob'])
+const JOKER = /[*?[{]/
+/** Un dossier suivi de `..` : les deux s'annulent (`a/b/../c` vaut `a/c`). */
+const ALLER_RETOUR = /\/(?!\.\.?(?:\/|\s|$))[^/\s]+\/\.\.(?=\/|\s|$)/
 
 /** `null` : l'appel ne touche pas au dossier de données. Les outils de l'application
  *  (`mcp__…`) lisent ce dossier pour l'agent, par construction. */
-export function refusDossierDeDonnees(appel: AppelOutil, dossier: DossierDeDonnees): string | null {
+export function refusDossierDeDonnees(
+  appel: AppelOutil,
+  dossier: DossierDeDonnees,
+  dossierCourant: string
+): string | null {
   if (appel.outil.startsWith('mcp__')) return null
-  return textesDeLEntree(appel.entree).some((texte) => citeLeDossier(texte, dossier))
-    ? REFUS_DOSSIER_DE_DONNEES
-    : null
+  const refuse =
+    textesDeLEntree(appel.entree).some((texte) => citeLeDossier(texte, dossier)) ||
+    chercheDepuisUnParent(appel, dossier, dossierCourant)
+  return refuse ? REFUS_DOSSIER_DE_DONNEES : null
+}
+
+/** Une recherche lancée depuis un dossier qui contient le dossier de données le parcourrait :
+ *  `Grep` à la racine du disque, `Glob` sur un motif qui part de `C:/Users`. Sans point de
+ *  départ, la recherche part du dossier courant. */
+function chercheDepuisUnParent(
+  appel: AppelOutil,
+  dossier: DossierDeDonnees,
+  dossierCourant: string
+): boolean {
+  if (!OUTILS_DE_RECHERCHE.has(appel.outil)) return false
+  const { path: depart, pattern } = appel.entree
+  const racine = win32.resolve(
+    dossierCourant,
+    enCheminWindows(typeof depart === 'string' ? depart : '.', dossier)
+  )
+  const departs = [racine]
+  // Le motif d'un `Glob` peut porter lui-même un chemin absolu.
+  if (appel.outil === 'Glob' && typeof pattern === 'string') {
+    departs.push(win32.resolve(racine, enCheminWindows(partieFixe(pattern), dossier)))
+  }
+  const chemin = normaliserChemin(dossier.chemin)
+  return departs.some((candidat) => {
+    const parent = normaliserChemin(candidat)
+    return chemin === parent || chemin.startsWith(`${parent}/`)
+  })
+}
+
+/** Les dossiers d'un motif avant son premier joker : `C:/Users/*.json` donne `C:/Users/`. */
+function partieFixe(motif: string): string {
+  const fixe = motif.split(JOKER)[0]
+  return fixe.slice(0, Math.max(fixe.lastIndexOf('/'), fixe.lastIndexOf('\\')) + 1)
+}
+
+/** `~/x` et `/c/x` (Git Bash) écrits comme Windows les résout. */
+function enCheminWindows(chemin: string, dossier: DossierDeDonnees): string {
+  if (/^~(?=[\\/]|$)/.test(chemin)) return dossier.home + chemin.slice(1)
+  return chemin.replace(/^\/(?:mnt\/)?([a-zA-Z])(?=\/|$)/, '$1:')
 }
 
 function textesDeLEntree(valeur: unknown): string[] {
@@ -78,15 +128,18 @@ export function citeLeDossier(texte: string, dossier: DossierDeDonnees): boolean
   )
 }
 
-/** Minuscules, barres droites, sans guillemets ni caractères d'échappement : `${env:APPDATA}`
- *  devient `$env:appdata`, `C:\\a` devient `c:/a`. */
+/** Minuscules, barres droites, sans guillemets, caractères d'échappement ni allers-retours :
+ *  `${env:APPDATA}` devient `$env:appdata`, `C:\\a\\b\\..\\c` devient `c:/a/c`. */
 function normaliser(texte: string): string {
-  return texte
+  let lu = texte
     .toLowerCase()
     .replace(/[`'"^‘’‚‛“”„]/g, '')
     .replace(/\$\{([^}]*)\}/g, '$$$1')
     .replace(/\\/g, '/')
     .replace(/\/{2,}/g, '/')
+    .replace(/\/\.(?=\/)/g, '')
+  while (ALLER_RETOUR.test(lu)) lu = lu.replace(ALLER_RETOUR, '')
+  return lu
 }
 
 function normaliserChemin(chemin: string): string {

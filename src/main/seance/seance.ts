@@ -101,7 +101,7 @@ function garderLesActionsSensibles(suivi: SuiviTour): HookCallback {
   return async (entree) => {
     if (entree.hook_event_name !== 'PreToolUse' || !estObjet(entree.tool_input)) return {}
     const appel = { outil: entree.tool_name, entree: entree.tool_input }
-    const refus = refusDossierDeDonnees(appel, dossier)
+    const refus = refusDossierDeDonnees(appel, dossier, entree.cwd)
     if (refus) {
       return {
         hookSpecificOutput: {

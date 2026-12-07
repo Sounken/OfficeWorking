@@ -29,6 +29,18 @@ Reste de ce lot :
 - Le script qui produit les icônes depuis `resources/logo.svg` n'est pas dans le dépôt.
 - Fusionner `dev/lot-2` dans `dev/lot-1` quand Damien a vu l'application.
 
+## Lot 3 — demandes de Damien du 07/12/2026, après le comparatif
+
+| N° | Demande | État |
+|---|---|---|
+| 1 | Hugo et Léa en Sonnet, effort élevé pour tous (essai) | fait dans l'équipe de départ ; l'équipe installée se règle dans la page Équipe |
+| 2 | Retirer le rappel des raccourcis sous la saisie | fait |
+| 3 | Vue du bureau en incrustation pendant qu'on navigue ailleurs | en cours, branche `lot-3/incrustation` (copie de travail `.claude/worktrees/incrustation`) |
+| 4 | Mobilier du bureau tiré d'un pack d'images libre (CC0) | en cours, branche `lot-3/mobilier` (copie de travail `.claude/worktrees/mobilier`) |
+
+Pour reprendre : relire chaque branche, la vérifier par capture, la fusionner dans `dev/lot-2`,
+puis retirer la copie de travail (d'abord la jonction `node_modules`, par `cmd /c rmdir`).
+
 ## Fait et vérifié en vrai
 
 Vérifié en rejouant un vrai tour d'agent dans l'application, sur un projet d'essai :

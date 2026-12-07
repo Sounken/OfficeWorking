@@ -2,8 +2,11 @@
 // puis à chaque image les meubles et les personnages triés par profondeur, et les bulles.
 import type { ActiviteAgent } from '@shared/contrat'
 import {
+  COLONNE_ANNEXE,
+  COLONNE_CUISINE,
   HAUTEUR,
   LARGEUR,
+  LIGNE_CLOISON,
   MEUBLES,
   PLACE_PATRON,
   TUILE,
@@ -52,17 +55,17 @@ function variante(x: number, y: number): number {
 }
 
 const SOLS_DESSINES: Partial<Record<Sol, string>> = {
-  parquet: 'parquet',
-  parquet_patron: 'parquet_patron',
   moquette: 'moquette',
+  moquette_salle: 'moquette_salle',
   carrelage: 'carrelage',
-  porte: 'parquet',
-  porte_vitree: 'parquet'
+  porte: 'moquette'
 }
 
+/** Teinte d'un pan de mur : la cuisine et la salle de pause ont la leur. */
 function zoneDuMur(x: number, y: number): string {
-  if (x <= 10) return y < 10 ? 'patron' : 'reunion'
-  return y >= 9 ? 'detente' : 'open'
+  const salleDePause = x >= COLONNE_CUISINE && y < LIGNE_CLOISON
+  const cuisine = x >= COLONNE_CUISINE && x < COLONNE_ANNEXE
+  return salleDePause || cuisine ? 'cuisine' : 'bureau'
 }
 
 const estMur = (sol: Sol): boolean => sol === 'mur' || sol === 'face'
@@ -86,10 +89,11 @@ export function dessinerFond(atlas: Atlas): HTMLCanvasElement {
         ctx.fillStyle = 'rgba(46, 28, 46, 0.13)'
         if (estMur(solEn(x, y - 1))) ctx.fillRect(px, py, TUILE, 3)
         if (estMur(solEn(x - 1, y))) ctx.fillRect(px, py, 2, TUILE)
-        if (sol === 'porte' || sol === 'porte_vitree') dessinerSprite(ctx, atlas.get(sol), px, py)
+        if (sol === 'porte') dessinerSprite(ctx, atlas.get(sol), px, py)
       } else if (sol === 'verre') {
-        const gauche = atlas.get(`sol:parquet_patron:${variante(x, y) % 4}`)
-        const droite = atlas.get(`sol:parquet:${variante(x, y) % 4}`)
+        // La cloison vitrée se pose sur la jonction des deux sols qu'elle sépare.
+        const gauche = atlas.get(`sol:${SOLS_DESSINES[solEn(x - 1, y)]}:${variante(x, y) % 4}`)
+        const droite = atlas.get(`sol:${SOLS_DESSINES[solEn(x + 1, y)]}:${variante(x, y) % 4}`)
         if (gauche) ctx.drawImage(gauche.image, gauche.sx, gauche.sy, 8, 16, px, py, 8, 16)
         if (droite) ctx.drawImage(droite.image, droite.sx + 8, droite.sy, 8, 16, px + 8, py, 8, 16)
         dessinerSprite(ctx, atlas.get('verre'), px, py)

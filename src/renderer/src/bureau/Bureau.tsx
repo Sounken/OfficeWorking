@@ -39,6 +39,18 @@ const LIBELLES: Record<ActiviteAgent, string> = {
   attend_accord: 'attend votre accord'
 }
 
+/** En page, un facteur entier garde chaque pixel du dessin carré et net : on le prend tant
+ *  qu'il occupe au moins cette part de la place, sinon le plan remplit la place. */
+const PART_MINIMALE_FACTEUR_ENTIER = 0.8
+
+/** Pixels CSS par pixel du dessin ; nul avant la première mesure. `surechantillon` : pixels du
+ *  canevas par pixel du dessin, au-dessus de 1 quand le facteur n'est pas entier, pour que le
+ *  navigateur réduise un dessin net plutôt que d'agrandir des pixels inégaux. */
+interface Affichage {
+  facteur: number
+  surechantillon: number
+}
+
 /** « Développeuse React » devient « développeuse React », mais « DBA » reste « DBA ». */
 function enMinuscule(role: string): string {
   if (role.length > 1 && role[1] === role[1].toUpperCase()) return role
@@ -70,17 +82,19 @@ export function Bureau({
   const canevasRef = useRef<HTMLCanvasElement>(null)
   const calquesRef = useRef(new Map<string, HTMLElement>())
   const entreesRef = useRef({ equipe, etats })
-  /** Pixels CSS par pixel du dessin ; nul avant la première mesure. */
-  const [facteur, setFacteur] = useState(0)
+  const [{ facteur, surechantillon }, setAffichage] = useState<Affichage>({
+    facteur: 0,
+    surechantillon: 1
+  })
 
   useEffect(() => {
     entreesRef.current = { equipe, etats }
   }, [equipe, etats])
 
-  // En page : plus grand facteur entier qui fait tenir le plan, compté en pixels de l'écran
+  // En page : le plus grand facteur entier qui fait tenir le plan, compté en pixels de l'écran
   // pour que chaque pixel du dessin reste un carré net, même avec une mise à l'échelle de
-  // Windows. En miniature, le plan ne tiendrait pas à un pixel d'écran par pixel : il occupe
-  // toute la place, quitte à perdre la netteté.
+  // Windows ; s'il laisse trop de vide, le plan remplit la place, dessiné plus grand puis réduit.
+  // En miniature, le plan occupe toute la place, quitte à perdre la netteté.
   useEffect(() => {
     const zone = zoneRef.current
     if (!zone) return
@@ -88,11 +102,16 @@ export function Bureau({
       const { width, height } = zone.getBoundingClientRect()
       const ajuste = Math.min(width / LARGEUR_PX, height / HAUTEUR_PX)
       if (presentation === 'miniature') {
-        setFacteur(ajuste)
+        setAffichage({ facteur: ajuste, surechantillon: 1 })
         return
       }
       const ratio = window.devicePixelRatio || 1
-      setFacteur(Math.max(1, Math.floor(ajuste * ratio)) / ratio)
+      const entier = Math.floor(ajuste * ratio) / ratio
+      if (entier > 0 && entier >= ajuste * PART_MINIMALE_FACTEUR_ENTIER) {
+        setAffichage({ facteur: entier, surechantillon: 1 })
+        return
+      }
+      setAffichage({ facteur: ajuste, surechantillon: Math.ceil(ajuste * ratio) })
     }
     const observateur = new ResizeObserver(mesurer)
     observateur.observe(zone)
@@ -144,6 +163,8 @@ export function Bureau({
       }
       const monde = avancer(memoireMonde.current, entree, dt, Math.random)
       memoireMonde.current = monde
+      const echelle = canevas.width / LARGEUR_PX
+      ctx.setTransform(echelle, 0, 0, echelle, 0, 0)
       dessinerScene(ctx, atlas, fond, {
         monde,
         entree,
@@ -209,11 +230,14 @@ export function Bureau({
       <div className="relative shrink-0" style={styleScene}>
         <canvas
           ref={canevasRef}
-          width={LARGEUR_PX}
-          height={HAUTEUR_PX}
+          width={LARGEUR_PX * surechantillon}
+          height={HAUTEUR_PX * surechantillon}
           aria-hidden
           // Réduit, un dessin aux pixels nets perdrait des traits entiers : on le lisse.
-          className={cn('absolute inset-0 size-full', !miniature && '[image-rendering:pixelated]')}
+          className={cn(
+            'absolute inset-0 size-full',
+            !miniature && surechantillon === 1 && '[image-rendering:pixelated]'
+          )}
         />
 
         {/* Noms et fiches seraient illisibles en miniature, et la cacheraient. */}
@@ -260,7 +284,8 @@ export function Bureau({
                       onClick={() => onChoisirAgent(agent.id)}
                       className="peer absolute top-[calc(var(--k)*-2px)] left-[calc(var(--k)*-7px)] h-[calc(var(--k)*23px)] w-[calc(var(--k)*14px)] rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-vert"
                     />
-                    <div className="pointer-events-none absolute top-[calc(var(--k)*21px)] left-0 -translate-x-1/2 group-data-[etiquette=basse]/perso:top-[calc(var(--k)*29px)]">
+                    {/* Décalé, le prénom descend de la hauteur d'une étiquette, à toute échelle. */}
+                    <div className="pointer-events-none absolute top-[calc(var(--k)*21px)] left-0 -translate-x-1/2 group-data-[etiquette=basse]/perso:top-[calc(var(--k)*21px_+_18px)]">
                       <Etiquette nom={agent.nom} couleur={COULEURS_TEINTE[agent.teinte].point} />
                     </div>
                     <div

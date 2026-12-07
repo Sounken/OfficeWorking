@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   HAUTEUR,
   LARGEUR,
+  MEUBLES,
   NOMBRE_POSTES,
   PLACE_PATRON,
   PLACES,
@@ -14,8 +15,8 @@ import { trouverChemin } from './trajet'
 
 describe('plan du bureau', () => {
   it('prévoit douze postes, huit sièges de réunion au moins et une file devant le patron', () => {
-    expect(NOMBRE_POSTES).toBe(12)
-    expect(POSTES.map((p) => p.poste)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+    expect(NOMBRE_POSTES).toBeGreaterThanOrEqual(12)
+    expect(POSTES.map((p) => p.poste)).toEqual(Array.from({ length: NOMBRE_POSTES }, (_, i) => i))
     expect(PLACES_REUNION.filter((p) => p.genre === 'reunion').length).toBeGreaterThanOrEqual(8)
     expect(PLACES_ATTENTE.length).toBeGreaterThanOrEqual(4)
   })
@@ -28,6 +29,23 @@ describe('plan du bureau', () => {
   it('pose chaque place sur une case où l’on peut se tenir', () => {
     for (const p of PLACES) {
       expect(Number.isFinite(coutCase(p.x, p.y)), p.id).toBe(true)
+    }
+  })
+
+  it('assoit chacun sur un siège, et laisse debout hors des sièges', () => {
+    const surUnSiege = (x: number, y: number): boolean =>
+      MEUBLES.some((m) => m.siege && x >= m.x && x < m.x + m.l && y >= m.y && y < m.y + m.h)
+    for (const p of PLACES) {
+      expect(surUnSiege(p.x, p.y), p.id).toBe(p.posture === 'assis')
+    }
+  })
+
+  it('donne à chaque poste son écran', () => {
+    for (const p of POSTES) {
+      expect(
+        MEUBLES.filter((m) => m.ecranDuPoste === p.poste),
+        p.id
+      ).toHaveLength(1)
     }
   })
 

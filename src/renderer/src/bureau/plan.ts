@@ -1,5 +1,9 @@
 // La carte du bureau : sols et murs, meubles, places où les personnages se rendent, et ce qui se
 // traverse. Données pures : ni canevas ni horloge, pour que le trajet et la simulation se testent.
+//
+// La disposition reprend celle d'un open space de série télévisée, en plus simple : l'accueil à
+// gauche, le bureau du patron et la salle de réunion en haut, les îlots au centre, la
+// comptabilité en bas à gauche, la cuisine et la salle de pause à droite, l'annexe tout au bout.
 
 export const TUILE = 16
 
@@ -14,56 +18,55 @@ export interface Case {
 // ---------- Sols et murs ----------
 
 /** `face` : mur vu de face (on y accroche fenêtres et tableaux) ; `mur` : dessus d'un mur. */
-export type Sol =
-  | 'mur'
-  | 'face'
-  | 'verre'
-  | 'porte_vitree'
-  | 'porte'
-  | 'parquet'
-  | 'parquet_patron'
-  | 'moquette'
-  | 'carrelage'
+export type Sol = 'mur' | 'face' | 'verre' | 'porte' | 'moquette' | 'moquette_salle' | 'carrelage'
 
 const LEGENDE: Record<string, Sol> = {
   '#': 'mur',
   '=': 'face',
   '|': 'verre',
-  D: 'porte_vitree',
   d: 'porte',
-  o: 'parquet',
-  b: 'parquet_patron',
   m: 'moquette',
-  l: 'carrelage'
+  s: 'moquette_salle',
+  c: 'carrelage'
 }
 
-// Colonnes 1-9 : bureau du patron (en haut, vitré) et salle de réunion (en bas).
-// Colonnes 11-32 : open space (en haut) et coin détente (en bas, derrière une cloison).
+// Colonnes 1-8 : l'accueil, ouvert sur l'open space, avec la comptabilité en bas.
+// Colonnes 10-16 : le bureau du patron, vitré côté accueil. Colonnes 18-27 : la salle de réunion.
+// Colonnes 29-42, en haut : la salle de pause. En bas : l'open space (colonnes 1-27), la cuisine
+// (29-35) et l'annexe (37-42).
 const CARTE = [
-  '#================================#',
-  '#================================#',
-  '#bbbbbbbbb|oooooooooooooooooooooo#',
-  '#bbbbbbbbb|oooooooooooooooooooooo#',
-  '#bbbbbbbbb|oooooooooooooooooooooo#',
-  '#bbbbbbbbb|oooooooooooooooooooooo#',
-  '#bbbbbbbbb|oooooooooooooooooooooo#',
-  '#bbbbbbbbbDoooooooooooooooooooooo#',
-  '#bbbbbbbbb|oooooooooooooooooooooo#',
-  '#bbbbbbbbb|ooo######oo############',
-  '###########ooo======ll===========#',
-  '#=========#ooolllllllllllllllllll#',
-  '#mmmmmmmmm#ooolllllllllllllllllll#',
-  '#mmmmmmmmm#ooolllllllllllllllllll#',
-  '#mmmmmmmmm#ooolllllllllllllllllll#',
-  '#mmmmmmmmm#ooolllllllllllllllllll#',
-  '#mmmmmmmmm#ooolllllllllllllllllll#',
-  '#mmmmmmmmmdooolllllllllllllllllll#',
-  '#mmmmmmmmm#ooolllllllllllllllllll#',
-  '##################################'
+  '#==========================================#',
+  '#==========================================#',
+  '#mmmmmmmm#sssssss#ssssssssss#ssssssssssssss#',
+  'dmmmmmmmm|sssssss#ssssssssss#ssssssssssssss#',
+  '#mmmmmmmm|sssssss#ssssssssss#ssssssssssssss#',
+  '#mmmmmmmm|sssssss#ssssssssss#ssssssssssssss#',
+  '#mmmmmmmm|sssssss#ssssssssss#ssssssssssssss#',
+  '#mmmmmmmm|sssssss#ssssssssss#ssssssssssssss#',
+  '#mmmmmmmm######m###m#########m###########m##',
+  '#mmmmmmmm======m===m=========m===========m=#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmm#ccccccc#mmmmmm#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmm#ccccccc#mmmmmm#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmm#ccccccc#mmmmmm#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmmdccccccc#mmmmmm#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmm#ccccccc#mmmmmm#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmm#ccccccc#mmmmmm#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmm#ccccccc#mmmmmm#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmm#cccccccdmmmmmm#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmm#ccccccc#mmmmmm#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmm#ccccccc#mmmmmm#',
+  '#mmmmmmmmmmmmmmmmmmmmmmmmmmm#ccccccc#mmmmmm#',
+  '############################################'
 ]
 
-export const LARGEUR = 34
+export const LARGEUR = CARTE[0].length
 export const HAUTEUR = CARTE.length
+
+/** Repères de la carte, pour la teinte des murs : première colonne de la cuisine et de la
+ *  salle de pause, mur qui sépare la cuisine de l'annexe, rangée des cloisons du haut. */
+export const COLONNE_CUISINE = 29
+export const COLONNE_ANNEXE = 36
+export const LIGNE_CLOISON = 8
 
 export function solEn(x: number, y: number): Sol {
   if (x < 0 || y < 0 || x >= LARGEUR || y >= HAUTEUR) return 'mur'
@@ -71,11 +74,9 @@ export function solEn(x: number, y: number): Sol {
 }
 
 const SOLS_MARCHABLES: ReadonlySet<Sol> = new Set([
-  'porte_vitree',
   'porte',
-  'parquet',
-  'parquet_patron',
   'moquette',
+  'moquette_salle',
   'carrelage'
 ])
 
@@ -141,6 +142,11 @@ function auSol(sprite: string, x: number, y: number, l: number, h: number): Meub
   return objet(sprite, x, y, l, h, { couche: 'sol', bloque: false })
 }
 
+/** Siège sans dossier à part (canapé, fauteuil) : on s'y assoit, on évite d'y passer. */
+function assise(sprite: string, x: number, y: number, l: number): Meuble {
+  return objet(sprite, x, y, l, 1, { bloque: false, siege: true, profondeur: -0.5 })
+}
+
 /** Chaise tournée vers `direction` ; vue de dos, son dossier passe devant la personne assise. */
 function chaise(modele: string, x: number, y: number, direction: Direction): Meuble[] {
   const siege = { bloque: false, siege: true }
@@ -185,7 +191,8 @@ export interface Place {
   bulle: CoteBulle
   /** Poste concerné : le sien pour `poste`, celui du collègue pour `visite`. */
   poste?: number
-  /** Place collée à une autre : son prénom descend d'un cran pour ne pas chevaucher le voisin. */
+  /** Place collée à une autre sur la même rangée : son prénom descend d'un cran pour ne pas
+   *  chevaucher celui du voisin. */
   etiquetteDecalee?: boolean
 }
 
@@ -200,177 +207,264 @@ function place(
   return { id: `${genre}:${x},${y}`, genre, x, y, posture, direction, bulle: 'centre', ...extra }
 }
 
-// ---------- Le lieu ----------
+// ---------- Postes de travail ----------
 
 const meubles: Meuble[] = []
 const places: Place[] = []
-
-// Îlots de l'open space : deux bureaux face à deux autres. Les postes du bas tournent le dos
-// à la salle (on voit leur écran), ceux du haut lui font face.
-const ILOTS = [13, 19, 25]
-const RANG_HAUT = 3
-const RANG_BAS = 6
-meubles.push(auSol('tapis:open', 12, 3, 18, 5))
 let numeroPoste = 0
-for (const [rang, x0] of ILOTS.entries()) {
-  meubles.push(objet(`bureau:ilot:${rang}`, x0, 4, 4, 2))
-  const sieges = [
-    { x: x0, y: RANG_BAS, direction: 'haut' as const, bulle: 'gauche' as const },
-    { x: x0 + 2, y: RANG_BAS, direction: 'haut' as const, bulle: 'droite' as const },
-    { x: x0, y: RANG_HAUT, direction: 'bas' as const, bulle: 'gauche' as const },
-    { x: x0 + 2, y: RANG_HAUT, direction: 'bas' as const, bulle: 'droite' as const }
-  ]
-  for (const s of sieges) {
-    const poste = numeroPoste++
-    meubles.push(...chaise('chaise', s.x, s.y, s.direction))
-    const vueDeFace = s.direction === 'haut'
-    meubles.push(
-      objet(vueDeFace ? 'ecran:face' : 'ecran:dos', s.x, 4, 1, 2, {
-        bloque: false,
-        dy: vueDeFace ? -11 : -21,
-        profondeur: 0.25,
-        ecranDuPoste: poste
-      })
-    )
-    places.push(place('poste', s.x, s.y, 'assis', s.direction, { bulle: s.bulle, poste }))
-    // Le collègue qui passe se tient à côté de la chaise, tourné vers elle.
-    places.push(place('visite', s.x + 1, s.y, 'debout', 'gauche', { poste }))
+
+/** Plateau sur lequel est posé l'écran d'un poste : ses rangées, et un décalage du dessin quand
+ *  ce n'est pas un bureau ordinaire de deux cases. */
+interface Plateau {
+  y: number
+  h: number
+  dx?: number
+  dy?: number
+}
+
+/** Décalage de l'écran sur un bureau de deux cases : vu de face, il se pose au fond du plateau ;
+ *  vu de dos, sur son bord avant. */
+const DY_ECRAN_FACE = -11
+const DY_ECRAN_DOS = -21
+
+/** Poste : la chaise, l'écran sur le plateau, et la place du collègue qui passe le voir. */
+function ajouterPoste(
+  x: number,
+  y: number,
+  direction: 'haut' | 'bas',
+  plateau: Plateau,
+  bulle: CoteBulle
+): void {
+  const poste = numeroPoste++
+  const vueDeFace = direction === 'haut'
+  meubles.push(...chaise('chaise', x, y, direction))
+  meubles.push(
+    objet(vueDeFace ? 'ecran:face' : 'ecran:dos', x, plateau.y, 1, plateau.h, {
+      bloque: false,
+      dx: plateau.dx ?? 0,
+      dy: plateau.dy ?? (vueDeFace ? DY_ECRAN_FACE : DY_ECRAN_DOS),
+      profondeur: 0.25,
+      ecranDuPoste: poste
+    })
+  )
+  places.push(place('poste', x, y, 'assis', direction, { bulle, poste }))
+  // Le collègue qui passe se tient à côté de la chaise, tourné vers elle ; son prénom descend
+  // d'un cran pour ne pas couvrir celui du collègue assis.
+  places.push(place('visite', x + 1, y, 'debout', 'gauche', { poste, etiquetteDecalee: true }))
+}
+
+/** Un bureau d'îlot fait trois cases de large : la chaise au milieu, assez loin de la voisine
+ *  pour que les prénoms ne se chevauchent pas. */
+const LARGEUR_BUREAU = 3
+
+type Rang = 'haut' | 'bas'
+
+/** Îlot de deux bureaux face à deux autres, sur deux rangées. `sieges` : les places occupées,
+ *  par bureau (0 à gauche, 1 à droite) et par rang. Ceux du bas tournent le dos à la salle (on
+ *  voit leur écran), ceux du haut lui font face. */
+function ilot(
+  sprite: string,
+  x0: number,
+  y0: number,
+  sieges: readonly (readonly [bureau: 0 | 1, rang: Rang])[]
+): void {
+  meubles.push(objet(sprite, x0, y0, 2 * LARGEUR_BUREAU, 2))
+  for (const [bureau, rang] of sieges) {
+    const x = x0 + bureau * LARGEUR_BUREAU + 1
+    const bulle = bureau === 0 ? 'gauche' : 'droite'
+    if (rang === 'bas') ajouterPoste(x, y0 + 2, 'haut', { y: y0, h: 2 }, bulle)
+    else ajouterPoste(x, y0 - 1, 'bas', { y: y0, h: 2 }, bulle)
   }
 }
+
+const ILOT_COMPLET = [
+  [0, 'bas'],
+  [1, 'bas'],
+  [0, 'haut'],
+  [1, 'haut']
+] as const
+
+// Les postes s'attribuent dans l'ordre de l'équipe : l'open space d'abord, puis l'accueil, la
+// comptabilité et l'annexe.
+ilot('bureau:ilot:0', 11, 12, ILOT_COMPLET)
+ilot('bureau:ilot:1', 20, 12, ILOT_COMPLET)
+ilot('bureau:ilot:2', 15, 17, ILOT_COMPLET)
+
+// Accueil : un comptoir courbe face à l'entrée, qui remonte sur la gauche vers la porte ; une
+// plante est posée sur cette extrémité, qu'elle empêche de traverser.
+meubles.push(objet('accueil', 3, 7, 4, 1))
+meubles.push(objet('plante:petite', 3, 6, 1, 1, { dy: -12, profondeur: TUILE + 1 }))
+ajouterPoste(5, 6, 'bas', { y: 7, h: 1, dx: -13, dy: -16 }, 'centre')
+
+// Comptabilité : trois bureaux, deux face à un.
+ilot('bureau:ilot:compta', 2, 16, [
+  [0, 'bas'],
+  [0, 'haut'],
+  [1, 'haut']
+])
+
+// Annexe : deux bureaux seuls, l'un derrière l'autre.
+meubles.push(objet('bureau:seul:0', 38, 12, LARGEUR_BUREAU, 2))
+ajouterPoste(39, 14, 'haut', { y: 12, h: 2 }, 'centre')
+meubles.push(objet('bureau:seul:1', 38, 17, LARGEUR_BUREAU, 2))
+ajouterPoste(39, 19, 'haut', { y: 17, h: 2 }, 'centre')
+
 export const NOMBRE_POSTES = numeroPoste
 
-// Mur du haut de l'open space : fenêtres au-dessus des allées, horloge, tableaux.
-for (const x of [11, 17, 23, 29]) {
-  meubles.push(auMur('fenetre', x, 1, 2))
-  places.push(place('fenetre', x, 2, 'debout', 'haut'))
-}
-meubles.push(auMur('horloge', 20, 1, 2, 0, -12))
-meubles.push(auMur('tableau:1', 14, 1, 2, 0, -9))
-meubles.push(auMur('tableau:2', 26, 1, 2, 0, -9))
-meubles.push(objet('bibliotheque:1', 31, 2, 2, 1))
-meubles.push(objet('imprimante', 31, 5, 2, 1))
-meubles.push(objet('plante:haute', 32, 8, 1, 1))
-meubles.push(objet('plante:buisson', 11, 9, 1, 1))
-meubles.push(objet('poubelle', 17, 7, 1, 1))
-meubles.push(objet('poubelle', 23, 7, 1, 1))
+// ---------- Accueil et comptabilité ----------
 
-// Bureau du patron.
-meubles.push(auSol('tapis:patron', 2, 3, 7, 6))
-meubles.push(auMur('fenetre:large', 4, 1, 3))
-meubles.push(auMur('diplome', 7, 1, 1, 0, -9))
-meubles.push(objet('bibliotheque:2', 1, 2, 2, 1))
-meubles.push(objet('meuble-bas', 8, 2, 2, 1))
-meubles.push(objet('fauteuil-patron', 5, 3, 1, 1, { bloque: false, siege: true, profondeur: -0.5 }))
-meubles.push(objet('bureau:patron', 3, 4, 5, 2))
-meubles.push(...chaise('visiteur', 4, 6, 'haut'))
-meubles.push(...chaise('visiteur', 6, 6, 'haut'))
-meubles.push(objet('plante:haute', 1, 9, 1, 1))
-meubles.push(objet('lampadaire', 9, 9, 1, 1))
-export const PLACE_PATRON = place('patron', 5, 3, 'assis', 'bas')
+meubles.push(auMur('tableau:2', 3, 1, 2, 0, -9))
+meubles.push(auMur('fenetre', 6, 1, 2))
+meubles.push(assise('canape', 2, 2, 3))
+meubles.push(objet('table-basse', 2, 3, 3, 1))
+meubles.push(objet('plante:haute', 8, 2, 1, 1))
+meubles.push(objet('portemanteau', 1, 5, 1, 1))
+meubles.push(assise('fauteuil:gauche', 8, 4, 1))
+meubles.push(objet('classeurs', 1, 10, 4, 1))
+meubles.push(objet('plante:petite', 4, 10, 1, 1, { bloque: false, dy: -16, profondeur: 0.1 }))
+meubles.push(objet('imprimante', 6, 10, 2, 1))
+meubles.push(objet('plante:haute', 1, 12, 1, 1))
+meubles.push(objet('plante:buisson', 8, 20, 1, 1))
+meubles.push(objet('poubelle', 1, 20, 1, 1))
+places.push(place('fenetre', 7, 2, 'debout', 'haut'))
+
+// ---------- Bureau du patron ----------
+
+meubles.push(auSol('tapis:patron', 10, 2, 7, 6))
+meubles.push(auMur('fenetre:large', 12, 1, 3))
+meubles.push(auMur('diplome', 16, 1, 1, 0, -9))
+meubles.push(objet('bibliotheque:2', 10, 2, 2, 1))
+meubles.push(objet('meuble-bas', 15, 2, 2, 1))
+meubles.push(assise('fauteuil-patron', 13, 3, 1))
+meubles.push(objet('bureau:patron', 11, 4, 5, 2))
+meubles.push(...chaise('visiteur', 12, 6, 'haut'))
+meubles.push(...chaise('visiteur', 14, 6, 'haut'))
+meubles.push(objet('lampadaire', 10, 7, 1, 1))
+meubles.push(objet('plante:haute', 16, 7, 1, 1))
+// Stores de la cloison qui donne sur l'open space.
+meubles.push(auMur('store', 10, 9, 2, 0, -2))
+meubles.push(auMur('store', 12, 9, 2, 0, -2))
+export const PLACE_PATRON = place('patron', 13, 3, 'assis', 'bas')
 places.push(PLACE_PATRON)
-// File d'attente devant le bureau : le premier arrivé au centre, les suivants de part et
-// d'autre, puis au second rang.
+// File d'attente devant le bureau : le premier arrivé au centre, les suivants autour.
 for (const [x, y] of [
-  [5, 7],
-  [3, 7],
-  [7, 7],
-  [4, 8],
-  [6, 8],
-  [2, 8],
-  [8, 8],
-  [2, 6],
-  [8, 6]
+  [13, 6],
+  [11, 7],
+  [15, 7],
+  [10, 5],
+  [16, 5]
 ]) {
   places.push(place('attente', x, y, 'debout', 'haut'))
 }
 
-// Salle de réunion.
-meubles.push(auMur('tableau-blanc', 3, 11, 4, 0, -1))
-meubles.push(auMur('tableau:3', 8, 11, 1, 0, -2))
-meubles.push(objet('table-reunion', 3, 14, 5, 3))
-meubles.push(objet('plante:haute', 1, 18, 1, 1))
-meubles.push(objet('plante:buisson', 9, 12, 1, 1))
+// ---------- Salle de réunion ----------
+
+meubles.push(auMur('fenetre', 18, 1, 2))
+meubles.push(auMur('tableau-blanc', 21, 1, 4, 0, -5))
+meubles.push(auMur('tableau:3', 25, 1, 1, 0, -6))
+meubles.push(auMur('fenetre', 26, 1, 2))
+meubles.push(objet('table-reunion', 20, 4, 5, 2))
+meubles.push(objet('plante:buisson', 18, 2, 1, 1))
+meubles.push(objet('plante:haute', 27, 2, 1, 1))
+meubles.push(auMur('store', 20, 9, 2, 0, -2))
+meubles.push(auMur('store', 23, 9, 2, 0, -2))
 for (const [x, y, direction] of [
-  [3, 13, 'bas'],
-  [5, 13, 'bas'],
-  [7, 13, 'bas'],
-  [3, 17, 'haut'],
-  [5, 17, 'haut'],
-  [7, 17, 'haut'],
-  [2, 15, 'droite'],
-  [8, 15, 'gauche']
+  [20, 3, 'bas'],
+  [22, 3, 'bas'],
+  [24, 3, 'bas'],
+  [20, 6, 'haut'],
+  [22, 6, 'haut'],
+  [24, 6, 'haut'],
+  [19, 5, 'droite'],
+  [25, 5, 'gauche']
 ] as const) {
   meubles.push(...chaise('chaise-reunion', x, y, direction))
-  places.push(place('reunion', x, y, 'assis', direction))
+  places.push(place('reunion', x, y, 'assis', direction, { etiquetteDecalee: x === 22 }))
 }
-for (const [x, y] of [
-  [4, 12],
-  [6, 12],
-  [2, 12],
-  [1, 14],
-  [9, 16],
-  [1, 16]
-]) {
-  places.push(place('reunion_debout', x, y, 'debout', x < 3 ? 'droite' : x > 7 ? 'gauche' : 'bas'))
-}
-
-// Coin détente : bibliothèque, fontaine, cuisine le long de la cloison ; canapé et table.
-meubles.push(objet('bibliotheque:3', 14, 11, 2, 1))
-meubles.push(objet('bibliotheque:4', 16, 11, 2, 1))
-meubles.push(objet('plante:haute', 18, 11, 1, 1))
-meubles.push(objet('fontaine', 22, 11, 1, 1))
-meubles.push(objet('cuisine', 23, 11, 5, 1))
-meubles.push(objet('frigo', 28, 11, 1, 1))
-meubles.push(objet('distributeur', 30, 11, 2, 1))
-meubles.push(objet('plante:haute', 32, 11, 1, 1))
-meubles.push(auMur('tableau:4', 24, 10, 2, 0, -3))
-places.push(place('bibliotheque', 15, 12, 'debout', 'haut'))
-places.push(place('fontaine', 22, 12, 'debout', 'haut'))
-places.push(place('cafe', 24, 12, 'debout', 'haut'))
-places.push(place('frigo', 28, 12, 'debout', 'haut'))
-places.push(place('distributeur', 30, 12, 'debout', 'haut'))
-
-meubles.push(auSol('tapis:detente', 15, 13, 6, 5))
-meubles.push(objet('canape', 16, 14, 3, 1, { bloque: false, siege: true, profondeur: -0.5 }))
-meubles.push(objet('table-basse', 16, 16, 3, 1))
-meubles.push(
-  objet('fauteuil:droite', 15, 16, 1, 1, { bloque: false, siege: true, profondeur: -0.5 })
-)
-meubles.push(
-  objet('fauteuil:gauche', 19, 16, 1, 1, { bloque: false, siege: true, profondeur: -0.5 })
-)
-meubles.push(objet('lampadaire', 20, 13, 1, 1))
-for (const x of [16, 17, 18]) {
-  places.push(place('detente', x, 14, 'assis', 'bas', { etiquetteDecalee: x === 17 }))
-}
-places.push(place('detente', 15, 16, 'assis', 'droite'))
-places.push(place('detente', 19, 16, 'assis', 'gauche'))
-
-meubles.push(objet('table-bistrot', 25, 15, 2, 1))
 for (const [x, y, direction] of [
-  [25, 14, 'bas'],
-  [26, 14, 'bas'],
-  [25, 16, 'haut'],
-  [26, 16, 'haut']
+  [18, 3, 'droite'],
+  [27, 3, 'gauche'],
+  [18, 7, 'droite'],
+  [27, 7, 'gauche']
 ] as const) {
-  meubles.push(...chaise('tabouret', x, y, direction))
-  places.push(place('detente', x, y, 'assis', direction, { etiquetteDecalee: x === 26 }))
+  places.push(place('reunion_debout', x, y, 'debout', direction, { etiquetteDecalee: true }))
 }
-meubles.push(objet('babyfoot', 28, 16, 3, 1))
-meubles.push(objet('portemanteau', 11, 12, 1, 1))
-meubles.push(objet('plante:haute', 13, 15, 1, 1))
-meubles.push(objet('cartons', 32, 17, 1, 2))
-meubles.push(objet('cartons:petit', 31, 18, 1, 1))
-meubles.push(objet('plante:buisson', 14, 18, 1, 1))
-meubles.push(objet('plante:haute', 23, 18, 1, 1))
+
+// ---------- Open space ----------
+
+meubles.push(auMur('horloge', 17, 9, 1, 0, -1))
+meubles.push(objet('bibliotheque:1', 26, 10, 2, 1))
+meubles.push(objet('fontaine', 27, 15, 1, 1))
+meubles.push(objet('poubelle', 18, 13, 1, 1))
+meubles.push(objet('poubelle', 14, 17, 1, 1))
+meubles.push(objet('plante:haute', 10, 20, 1, 1))
+meubles.push(objet('plante:buisson', 23, 20, 1, 1))
+meubles.push(objet('cartons', 27, 19, 1, 2))
+meubles.push(objet('cartons:petit', 26, 20, 1, 1))
+places.push(place('bibliotheque', 27, 11, 'debout', 'haut'))
+places.push(place('fontaine', 27, 16, 'debout', 'haut'))
+
+// ---------- Cuisine ----------
+
+meubles.push(objet('frigo', 30, 10, 1, 1))
+meubles.push(objet('cuisine', 31, 10, 5, 1))
+meubles.push(objet('table-bistrot', 31, 14, 2, 1))
+meubles.push(objet('plante:haute', 29, 20, 1, 1))
+meubles.push(objet('plante:buisson', 35, 20, 1, 1))
+places.push(place('frigo', 30, 11, 'debout', 'haut'))
+places.push(place('cafe', 32, 11, 'debout', 'haut', { etiquetteDecalee: true }))
+
+// ---------- Salle de pause ----------
+
+meubles.push(auMur('fenetre', 30, 1, 2))
+meubles.push(auMur('fenetre', 34, 1, 2))
+meubles.push(auMur('tableau:1', 32, 1, 2, 0, -9))
+meubles.push(objet('plante:haute', 29, 2, 1, 1))
+meubles.push(objet('plante:haute', 37, 2, 1, 1))
+meubles.push(objet('distributeur', 39, 2, 2, 1))
+meubles.push(objet('distributeur', 41, 2, 2, 1))
+meubles.push(objet('plante:buisson', 42, 7, 1, 1))
+meubles.push(objet('table-bistrot', 31, 5, 2, 1))
+meubles.push(objet('table-bistrot', 35, 5, 2, 1))
+places.push(place('fenetre', 30, 2, 'debout', 'haut'))
+places.push(place('fenetre', 34, 2, 'debout', 'haut'))
+places.push(place('distributeur', 39, 3, 'debout', 'haut'))
+places.push(place('distributeur', 41, 3, 'debout', 'haut', { etiquetteDecalee: true }))
+
+// ---------- Annexe ----------
+
+meubles.push(auMur('tableau:4', 39, 9, 2, 0, -1))
+meubles.push(objet('bibliotheque:3', 37, 10, 2, 1))
+meubles.push(objet('bibliotheque:4', 41, 15, 2, 1))
+meubles.push(objet('plante:haute', 42, 20, 1, 1))
+
+// ---------- Où l'on s'installe sans poste ----------
+
+// Le canapé de l'accueil d'abord : c'est là qu'apparaît un agent arrivé sans place.
+places.push(place('detente', 2, 2, 'assis', 'bas'))
+places.push(place('detente', 4, 2, 'assis', 'bas', { etiquetteDecalee: true }))
+places.push(place('detente', 8, 4, 'assis', 'gauche'))
+for (const [x0, y0, modele] of [
+  [31, 5, 'chaise-reunion'],
+  [35, 5, 'chaise-reunion'],
+  [31, 14, 'tabouret']
+] as const) {
+  for (const [x, y, direction] of [
+    [x0, y0 - 1, 'bas'],
+    [x0 + 1, y0 - 1, 'bas'],
+    [x0, y0 + 1, 'haut'],
+    [x0 + 1, y0 + 1, 'haut']
+  ] as const) {
+    meubles.push(...chaise(modele, x, y, direction))
+    places.push(place('detente', x, y, 'assis', direction, { etiquetteDecalee: x === x0 + 1 }))
+  }
+}
 for (const [x, y, direction] of [
-  [22, 15, 'bas'],
-  [27, 16, 'droite'],
-  [31, 16, 'gauche'],
-  [21, 17, 'bas'],
-  [24, 17, 'bas'],
-  [30, 13, 'bas'],
-  [31, 14, 'bas']
+  [34, 14, 'gauche'],
+  [30, 17, 'bas'],
+  [38, 5, 'gauche'],
+  [33, 7, 'haut'],
+  [40, 6, 'haut']
 ] as const) {
   places.push(place('detente_debout', x, y, 'debout', direction))
 }

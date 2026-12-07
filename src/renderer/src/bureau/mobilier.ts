@@ -84,8 +84,8 @@ function ajouterMobilier(atlas: Atlas, planche: HTMLImageElement): void {
 
   atlas.set('plante:buisson', region(planche, TUILES.plante))
 
-  ajouter(atlas, 'table-reunion', 80, 48, (c) => {
-    etirer(c, rangee(planche, TUILES.tableOvale), 80, 48)
+  ajouter(atlas, 'table-reunion', 80, 32, (c) => {
+    etirer(c, rangee(planche, TUILES.tableOvale), 80, 32)
     accessoiresReunion(c)
   })
   ajouter(atlas, 'table-bistrot', 32, 16, (c) => {

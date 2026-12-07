@@ -35,7 +35,7 @@ Reste de ce lot :
 |---|---|---|
 | 1 | Hugo et Léa en Sonnet, effort élevé pour tous (essai) | fait dans l'équipe de départ ; l'équipe installée se règle dans la page Équipe |
 | 2 | Retirer le rappel des raccourcis sous la saisie | fait |
-| 3 | Vue du bureau en incrustation pendant qu'on navigue ailleurs | en cours, branche `lot-3/incrustation` (copie de travail `.claude/worktrees/incrustation`) |
+| 3 | Vue du bureau en incrustation pendant qu'on navigue ailleurs | fait et fusionné, vérifié par capture ; le glisser à la vraie souris et la continuité de la simulation (agents en mouvement) sont à voir en vrai |
 | 4 | Mobilier du bureau tiré d'un pack d'images libre (CC0) | en cours, branche `lot-3/mobilier` (copie de travail `.claude/worktrees/mobilier`) |
 | 5 | Épingler l'application à la barre des tâches (aujourd'hui, c'est Electron qui s'épingle) | en cours : il faut la version installée (`npm run build:win`, installeur dans `dist/`) ; lancée par `npm run dev`, c'est toujours Electron |
 | 6 | Plan du bureau à la façon de l'open space de The Office | à faire après le point 4 (il dépend du mobilier disponible dans le pack) |

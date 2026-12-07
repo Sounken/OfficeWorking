@@ -31,6 +31,9 @@ const CARACTERE_DE_NOM = '[\\p{L}\\p{N}_-]'
 /** Outils qui parcourent un dossier entier : leur point de départ compte autant que leur cible. */
 const OUTILS_DE_RECHERCHE = new Set(['Grep', 'Glob'])
 const JOKER = /[*?[{]/
+/** Le groupe d'accolades le plus intérieur d'un motif. */
+const ACCOLADES = /\{([^{}]*)\}/
+const VARIANTES_MAX = 64
 /** Un dossier suivi de `..` : les deux s'annulent (`a/b/../c` vaut `a/c`). */
 const ALLER_RETOUR = /\/(?!\.\.?(?:\/|\s|$))[^/\s]+\/\.\.(?=\/|\s|$)/
 
@@ -63,9 +66,14 @@ function chercheDepuisUnParent(
     enCheminWindows(typeof depart === 'string' ? depart : '.', dossier)
   )
   const departs = [racine]
-  // Le motif d'un `Glob` peut porter lui-même un chemin absolu.
+  // Le motif d'un `Glob` peut porter lui-même un chemin, absolu ou remontant.
   if (appel.outil === 'Glob' && typeof pattern === 'string') {
-    departs.push(win32.resolve(racine, enCheminWindows(partieFixe(pattern), dossier)))
+    const motifs = variantes(pattern)
+    // Un motif qu'on ne sait pas situer est traité comme s'il partait d'un dossier parent.
+    if (motifs === null || motifs.some(remonteApresUnJoker)) return true
+    for (const motif of motifs) {
+      departs.push(win32.resolve(racine, enCheminWindows(partieFixe(motif), dossier)))
+    }
   }
   const chemin = normaliserChemin(dossier.chemin)
   return departs.some((candidat) => {
@@ -74,10 +82,33 @@ function chercheDepuisUnParent(
   })
 }
 
+/** Les motifs que désigne un motif à accolades : `{a,b}/x` vaut `a/x` et `b/x`. `null` au-delà
+ *  de `VARIANTES_MAX` : un tel motif n'a rien de courant. */
+function variantes(motif: string): string[] | null {
+  let motifs = [motif]
+  while (motifs.some((m) => ACCOLADES.test(m))) {
+    motifs = motifs.flatMap((m) => {
+      const groupe = ACCOLADES.exec(m)
+      if (!groupe) return [m]
+      const avant = m.slice(0, groupe.index)
+      const apres = m.slice(groupe.index + groupe[0].length)
+      return groupe[1].split(',').map((choix) => avant + choix + apres)
+    })
+    if (motifs.length > VARIANTES_MAX) return null
+  }
+  return motifs
+}
+
 /** Les dossiers d'un motif avant son premier joker : `C:/Users/*.json` donne `C:/Users/`. */
 function partieFixe(motif: string): string {
   const fixe = motif.split(JOKER)[0]
   return fixe.slice(0, Math.max(fixe.lastIndexOf('/'), fixe.lastIndexOf('\\')) + 1)
+}
+
+/** Après un joker, un `..` mène on ne sait où : le motif ne se situe plus. */
+function remonteApresUnJoker(motif: string): boolean {
+  const joker = motif.search(JOKER)
+  return joker !== -1 && /(?:^|[\\/])\.\.(?:[\\/]|$)/.test(motif.slice(joker))
 }
 
 /** `~/x` et `/c/x` (Git Bash) écrits comme Windows les résout. */

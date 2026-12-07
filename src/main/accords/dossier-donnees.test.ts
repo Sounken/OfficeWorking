@@ -88,7 +88,11 @@ describe('refuser le dossier de données aux agents', () => {
     ['Grep', { pattern: 'motDePasse', path: '~/AppData' }],
     ['Grep', { pattern: 'motDePasse', path: '/c/Users/agent/AppData/Roaming' }],
     ['Glob', { pattern: 'C:/Users/agent/AppData/**/*.json' }],
-    ['Glob', { pattern: '**/connexions.json', path: 'C:\\Users' }]
+    ['Glob', { pattern: '**/connexions.json', path: 'C:\\Users' }],
+    ['Glob', { pattern: '{src,C:/Users/agent}/**/*.json' }],
+    ['Glob', { pattern: '{src,{docs,../../..}}/**/*.json' }],
+    ['Glob', { pattern: 'src/*/../../../../**/*.json' }],
+    ['Glob', { pattern: '{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}/*.json' }]
   ])('%s depuis un dossier qui contient le dossier de données est refusé', (outil, entree) => {
     expect(refusDossierDeDonnees({ outil, entree }, INSTALLE, PROJET)).toMatch(
       /interdit aux agents/
@@ -100,6 +104,8 @@ describe('refuser le dossier de données aux agents', () => {
     ['Grep', { pattern: 'motDePasse', path: 'src' }],
     ['Grep', { pattern: 'motDePasse', path: 'C:\\Projets\\perso\\OfficeWorking\\src' }],
     ['Glob', { pattern: 'src/**/*.ts' }],
+    ['Glob', { pattern: '{src/main,src/renderer}/**/*.{ts,tsx}' }],
+    ['Glob', { pattern: '../Autre/src/*.ts' }],
     ['Glob', { pattern: '**/*.json', path: 'C:\\Users\\agent\\AppData\\Roaming\\Code' }]
   ])('%s dans un dossier qui ne le contient pas passe', (outil, entree) => {
     expect(refusDossierDeDonnees({ outil, entree }, INSTALLE, PROJET)).toBeNull()

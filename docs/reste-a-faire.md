@@ -93,7 +93,24 @@ Reste de ce lot :
   dans les données installées : à faire avec une reprise).
 - La présence du texte de la clinique dans un vrai tour d'agent n'est pas vérifiée (seulement
   dans le moteur construit).
-- Refaire l'installeur (`npm run build:win`) : il date d'avant le lot 4.
+
+## Lot 6 — demandes de Damien du 07/12/2026 : disposition, accords, vie du bureau
+
+| N° | Demande | État |
+|---|---|---|
+| 1 | Bureaux en long, face à face, avec une troisième personne au bout ; comptoir d'accueil en quart de cercle | fait par la session principale d'après ses images, validé par Damien sur capture : deux grappes de trois, comptoir de cinq cases contre le mur de gauche, carte de 54 × 26 cases, 18 postes |
+| 2 | Les agents ne demandent plus rien : mode automatique par défaut | fait : `modeAccord` vaut `automatique` (`src/main/accords/mode.ts`). Les suppressions, les actions sur une base, les changements d'interface et d'équipe partent sans question. Restent refusés : le dossier de données de l'application, toute écriture par l'outil de base, ce que les hooks du poste bloquent, et ce qu'une règle du poste soumet à accord |
+| 3 | Les agents se déplacent pour se confier une tâche et lâchent de petites phrases en pause, sans dépenser l'usage | fait, vérifié par capture sur une mission d'essai : celui qui confie une mission marche jusqu'au poste du collègue et la lui dit, l'agent revient dire qu'elle est finie (`bureau/echanges.ts`) ; petites phrases écrites dans `bureau/repliques.ts`. Aucun appel à Claude : 0 % de l'usage |
+
+Reste de ce lot :
+
+- Le mode d'accord ne se change dans aucun écran : pour revenir aux demandes, modifier
+  `modeAccord` dans `reglages.json` (`tout_sauf_sensible` ou `demander`). L'écran des demandes
+  d'accord reste vide : sans lui, ces deux modes bloquent l'agent.
+- Les échanges d'un salon (deux agents qui se répondent) ne se voient pas dans le bureau : seules
+  les missions font se déplacer les agents.
+- L'échange d'une vraie mission n'est pas vérifié en vrai (seulement sur une mission d'essai
+  écrite dans les données).
 
 ## Relevé par la revue avant le push du 07/12/2026
 
@@ -123,7 +140,8 @@ Moteur
 Interface
 
 - **L'écran des demandes d'accord est vide** (`accords/DemandesAccord.tsx` ne rend rien) : un
-  agent qui demande un accord reste bloqué. À faire en premier dans la deuxième vague.
+  agent qui demande un accord reste bloqué. Le mode automatique (lot 6) évite ce blocage ;
+  l'écran reste à faire pour les deux autres modes.
 - `useModales.fermer` efface tous les paramètres de l'adresse, pas seulement la modale.
 - Le rendu Markdown d'un message se recalcule à chaque morceau reçu.
 - `pieces-en-attente.ts` n'a pas de test. L'horodatage d'un vieux message n'a pas l'année.

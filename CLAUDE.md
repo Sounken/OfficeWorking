@@ -136,6 +136,22 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
   CVE vérifiées dans les sources à jour, jamais de mémoire). Tous deux reçoivent
   `equipe/connaissances/clinique.md`. Choix de Claude, à confirmer : le prénom Ryan et son
   personnage, la neuvième teinte « brun ».
+- **Les agents ne demandent plus rien** : le mode d'accord par défaut est `automatique`
+  (`src/main/accords/mode.ts`). Cela remplace, comme réglage par défaut, « tout part sans
+  question, sauf trois familles » du 04/12/2026 : supprimer, toucher à une base, modifier une
+  interface et changer l'équipe partent sans question. Choix de Claude, à confirmer : restent
+  refusés le dossier de données de l'application, toute écriture par l'outil de base, ce que
+  les hooks du poste bloquent, et ce qu'une règle du poste soumet à accord (refusé plutôt
+  qu'autorisé, puisque personne ne peut répondre).
+- **Disposition des bureaux validée sur capture** : des grappes de trois (deux bureaux en long
+  où l'on se fait face, un troisième au bout) et un comptoir d'accueil en quart de cercle. Un
+  rendu d'après une image de Damien se fait dans la session qui voit l'image, pas par un
+  sous-agent, et se montre en capture avant la mise à jour.
+- **Le bureau vit sans dépenser l'usage** : un agent marche jusqu'au poste d'un collègue pour
+  lui confier une mission ou lui dire qu'elle est finie, et de petites phrases sortent pendant
+  les pauses. Tout est écrit dans l'application (`bureau/echanges.ts`, `bureau/repliques.ts`) :
+  aucun appel à Claude pour animer le bureau. Les phrases sont originales, pas des répliques de
+  la série.
 - **Usage dans l'application** : dépense du jour au tarif de l'API dans la colonne, détail par
   modèle et par agent dans une modale, roue des 5 heures dans la saisie
   (`src/renderer/src/usage/`).

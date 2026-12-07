@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActiviteAgent } from '@shared/contrat'
-import { PLACE_PAR_ID, POSTES, coutCase } from './plan'
+import { NOMBRE_POSTES, PLACE_PAR_ID, POSTES, coutCase } from './plan'
 import {
   VITESSE,
   avancer,
@@ -128,12 +128,12 @@ describe('simulation du bureau', () => {
     }
   })
 
-  it('installe au coin détente les agents au-delà des douze postes', () => {
-    const ids = equipe(16)
+  it('installe au coin détente les agents au-delà des postes', () => {
+    const ids = equipe(NOMBRE_POSTES + 4)
     const e = entree(ids, Object.fromEntries(ids.map((id) => [id, 'travaille' as const])))
     const m = simuler(creerMonde(), e, 200)
-    for (let i = 0; i < 12; i++) expect(placeDe(m.personnages[i])).toBe(POSTES[i])
-    for (let i = 12; i < 16; i++) {
+    for (let i = 0; i < NOMBRE_POSTES; i++) expect(placeDe(m.personnages[i])).toBe(POSTES[i])
+    for (let i = NOMBRE_POSTES; i < ids.length; i++) {
       expect(placeDe(m.personnages[i])?.genre).toMatch(/^detente/)
     }
   })

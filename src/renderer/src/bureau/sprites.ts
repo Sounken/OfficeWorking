@@ -150,56 +150,29 @@ const LIVRES = [
 
 // ---------- Sols ----------
 
-function solParquet(atlas: Atlas, nom: string, variante: number): void {
-  const tons = ['#c8915c', '#c28a56', '#cc9862', '#c58d59']
-  const alea = hasard(100 + variante)
-  ajouter(atlas, nom, 16, 16, (c) => {
-    for (let rang = 0; rang < 4; rang++) {
-      const y = rang * 4
-      const joint = Math.floor(alea() * 14) + 1
-      const gauche = choisir(tons, alea)
-      const droite = choisir(tons, alea)
-      c.r(0, y, joint, 3, gauche)
-      c.r(joint, y, 16 - joint, 3, droite)
-      c.r(0, y, 16, 1, '#d4a06a')
-      c.r(joint, y, 1, 3, '#a8734a')
-      c.r(0, y + 3, 16, 1, '#a46e46')
-      if (alea() < 0.7) c.p(Math.floor(alea() * 16), y + 1 + Math.floor(alea() * 2), '#b67f4e')
-      if (alea() < 0.4) c.r(Math.floor(alea() * 12), y + 2, 3, 1, '#bc8553')
-    }
-  })
+interface TeinteMoquette {
+  fond: string
+  trame: string
+  claire: string
+  sombre: string
 }
 
-function solParquetPatron(atlas: Atlas, nom: string, variante: number): void {
-  // Point de Hongrie : des lames courtes en chevrons, plus sombres que l'open space.
-  const tons = ['#8d5a39', '#855334', '#93603e']
-  const alea = hasard(200 + variante)
-  ajouter(atlas, nom, 16, 16, (c) => {
-    c.r(0, 0, 16, 16, '#6a4129')
-    for (let bande = 0; bande < 2; bande++) {
-      for (let i = 0; i < 4; i++) {
-        const ton = choisir(tons, alea)
-        const x0 = bande * 8
-        const y0 = i * 4
-        for (let k = 0; k < 3; k++) {
-          const dx = bande === 0 ? k : 2 - k
-          c.r(x0 + dx, y0 + k, 6, 1, ton)
-        }
-        c.r(x0 + (bande === 0 ? 0 : 2), y0, 5, 1, eclaircir(ton, 0.12))
-      }
-    }
-  })
+/** Moquette en boucles, grise comme celle d'un open space : l'open space en gris neutre, les
+ *  salles fermées un ton plus bleu, pour que les pièces se distinguent sans se heurter. */
+const MOQUETTES: Record<string, TeinteMoquette> = {
+  moquette: { fond: '#8c8f95', trame: '#94979c', claire: '#9a9ca1', sombre: '#83868c' },
+  moquette_salle: { fond: '#7d8593', trame: '#858d9a', claire: '#8b93a0', sombre: '#747c8a' }
 }
 
-function solMoquette(atlas: Atlas, nom: string, variante: number): void {
+function solMoquette(atlas: Atlas, nom: string, t: TeinteMoquette, variante: number): void {
   const alea = hasard(300 + variante)
   ajouter(atlas, nom, 16, 16, (c) => {
-    c.r(0, 0, 16, 16, '#7d90a0')
+    c.r(0, 0, 16, 16, t.fond)
     for (let y = 0; y < 16; y += 4) {
-      for (let x = (y / 4) % 2 === 0 ? 0 : 2; x < 16; x += 4) c.p(x, y, '#8799a8')
+      for (let x = (y / 4) % 2 === 0 ? 0 : 2; x < 16; x += 4) c.p(x, y, t.trame)
     }
     for (let i = 0; i < 6; i++) {
-      c.p(Math.floor(alea() * 16), Math.floor(alea() * 16), alea() < 0.5 ? '#73879a' : '#8a9cab')
+      c.p(Math.floor(alea() * 16), Math.floor(alea() * 16), alea() < 0.5 ? t.sombre : t.claire)
     }
   })
 }
@@ -226,11 +199,11 @@ interface TeinteMur {
   lambris: string
 }
 
+/** Murs crème partout, soubassement beige ; la cuisine et la salle de pause un peu plus
+ *  claires, avec un soubassement gris-vert de pièce d'eau. */
 const TEINTES_MUR: Record<string, TeinteMur> = {
-  open: { mur: '#efe5d3', lambris: '#c49a6a' },
-  patron: { mur: '#d5dfcb', lambris: '#8a5a3a' },
-  reunion: { mur: '#dbe3e8', lambris: '#9db0bf' },
-  detente: { mur: '#f3dcc2', lambris: '#c98d5e' }
+  bureau: { mur: '#efe4cc', lambris: '#cbb58f' },
+  cuisine: { mur: '#f3ecdc', lambris: '#b4c2bf' }
 }
 
 export const DESSUS_MUR = '#4a3f52'
@@ -283,13 +256,6 @@ function murs(atlas: Atlas): void {
     c.r(6, 0, 4, 16, '#a9d3e6')
     c.r(7, 0, 1, 16, '#d8eef7')
     c.r(5, 0, 6, 2, '#4a5160')
-  })
-  ajouter(atlas, 'porte_vitree', 16, 16, (c) => {
-    c.r(5, 0, 6, 3, '#4a5160')
-    c.r(5, 13, 6, 3, '#4a5160')
-    // Battant ouvert, rabattu contre la cloison.
-    c.r(11, 3, 2, 10, 'rgba(169, 211, 230, 0.85)')
-    c.r(11, 3, 1, 10, '#5d6575')
   })
   ajouter(atlas, 'porte', 16, 16, (c) => {
     // Seuil de la porte, et le battant ouvert rabattu contre le mur, côté couloir.
@@ -651,36 +617,66 @@ function objetsDeBureau(c: Crayon, x: number, y: number, alea: () => number): vo
   }
 }
 
+const PLATEAU = {
+  dessus: '#dcb57f',
+  reflet: '#ead0a2',
+  joint: '#bf945e',
+  chant: '#b5864f',
+  chantClair: '#c99d66',
+  pied: '#4d4a50'
+}
+
+/** Plateau de bureau en bois clair vu de dessus, avec son chant avant et ses pieds. */
+function plateau(c: Crayon, l: number, pieds: readonly number[]): void {
+  c.r(0, 0, l, 27, CONTOUR)
+  c.r(1, 1, l - 2, 25, PLATEAU.dessus)
+  c.r(1, 1, l - 2, 1, PLATEAU.reflet)
+  c.r(0, 26, l, 4, CONTOUR)
+  c.r(1, 26, l - 2, 3, PLATEAU.chant)
+  c.r(1, 26, l - 2, 1, PLATEAU.chantClair)
+  for (const x of pieds) c.r(x, 29, 2, 3, PLATEAU.pied)
+}
+
+/** Clavier et souris d'un poste du rang du bas, devant son écran ; `x` : bord gauche de la case
+ *  de la chaise. */
+function clavier(c: Crayon, x: number): void {
+  c.r(x + 1, 21, 11, 3, '#3c3f48')
+  c.r(x + 2, 22, 9, 1, '#5b5f6a')
+  c.r(x + 13, 22, 2, 2, '#d9dbe0')
+}
+
+/** Largeur d'un bureau d'îlot, en pixels : trois cases, la chaise sur celle du milieu. */
+const BUREAU_PX = 48
+
+/** Îlot de quatre bureaux poussés deux à deux, face à face. `claviers` : les bureaux du rang du
+ *  bas occupés (0 à gauche, 1 à droite) ; les autres ne portent que des papiers. */
+function ilot(c: Crayon, alea: () => number, claviers: readonly number[]): void {
+  const l = 2 * BUREAU_PX
+  plateau(c, l, [2, BUREAU_PX - 4, BUREAU_PX + 2, l - 4])
+  c.r(BUREAU_PX - 1, 1, 2, 25, PLATEAU.joint)
+  c.r(1, 12, l - 2, 2, PLATEAU.joint)
+  for (const bureau of claviers) clavier(c, bureau * BUREAU_PX + 16)
+  // Objets personnels sur les cases libres, de part et d'autre des chaises.
+  objetsDeBureau(c, 2 + Math.floor(alea() * 3), 2, alea)
+  objetsDeBureau(c, l - 14 + Math.floor(alea() * 2), 2, alea)
+  objetsDeBureau(c, BUREAU_PX - 14 + Math.floor(alea() * 2), 15, alea)
+  objetsDeBureau(c, BUREAU_PX + 2 + Math.floor(alea() * 3), 15, alea)
+}
+
 function bureaux(atlas: Atlas): void {
-  // Îlot de quatre bureaux : deux plateaux face à face, séparés par un panneau de feutre.
   for (let rang = 0; rang < 3; rang++) {
     const alea = hasard(400 + rang)
-    ajouter(atlas, `bureau:ilot:${rang}`, 64, 32, (c) => {
-      c.r(0, 0, 64, 27, CONTOUR)
-      c.r(1, 1, 62, 25, '#ece5d8')
-      c.r(1, 1, 62, 1, '#f8f4ec')
-      c.r(31, 1, 2, 25, '#dcd3c4')
-      // Panneau central.
-      c.r(1, 11, 62, 1, '#b8cfc2')
-      c.r(1, 12, 62, 2, '#8fae9f')
-      c.r(1, 14, 62, 1, '#6f8c7f')
-      // Chant avant et pieds.
-      c.r(0, 26, 64, 4, CONTOUR)
-      c.r(1, 26, 62, 3, '#c3b6a2')
-      c.r(1, 26, 62, 1, '#d6cbb9')
-      c.r(31, 26, 2, 3, '#ab9e8a')
-      for (const x of [2, 29, 34, 60]) c.r(x, 29, 2, 3, '#4d4a50')
-      // Claviers et souris des postes du bas, devant leur écran.
-      for (const x of [2, 34]) {
-        c.r(x + 1, 21, 11, 3, '#3c3f48')
-        c.r(x + 2, 22, 9, 1, '#5b5f6a')
-        c.r(x + 13, 22, 2, 2, '#d9dbe0')
-      }
-      // Objets personnels sur la moitié libre de chaque bureau.
-      for (const x of [18, 50]) {
-        objetsDeBureau(c, x + Math.floor(alea() * 3), 3, alea)
-        objetsDeBureau(c, x + Math.floor(alea() * 3), 17, alea)
-      }
+    ajouter(atlas, `bureau:ilot:${rang}`, 2 * BUREAU_PX, 32, (c) => ilot(c, alea, [0, 1]))
+  }
+  const aleaCompta = hasard(410)
+  ajouter(atlas, 'bureau:ilot:compta', 2 * BUREAU_PX, 32, (c) => ilot(c, aleaCompta, [0]))
+  for (let rang = 0; rang < 2; rang++) {
+    const alea = hasard(420 + rang)
+    ajouter(atlas, `bureau:seul:${rang}`, BUREAU_PX, 32, (c) => {
+      plateau(c, BUREAU_PX, [2, BUREAU_PX - 4])
+      clavier(c, 16)
+      objetsDeBureau(c, 2 + Math.floor(alea() * 3), 2, alea)
+      objetsDeBureau(c, 34, 12, alea)
     })
   }
 
@@ -787,24 +783,24 @@ export function accessoiresReunion(c: Crayon): void {
     if (versLeHaut) c.r(x + 1, y + 1, 10, 4, '#3a4150')
     else c.r(x + 5, y + 3, 2, 2, '#e9ecef')
   }
-  portable(4, 5, false)
-  c.boite(35, 5, 10, 7, '#fbf8f0', '#8b8178')
-  c.r(36, 7, 6, 1, '#a7b4c2')
-  portable(64, 5, false)
-  portable(4, 30, true)
-  c.boite(35, 31, 10, 7, '#fbf8f0', '#8b8178')
-  c.r(36, 33, 7, 1, '#a7b4c2')
-  portable(64, 30, true)
+  portable(4, 2, false)
+  c.boite(35, 2, 10, 7, '#fbf8f0', '#8b8178')
+  c.r(36, 4, 6, 1, '#a7b4c2')
+  portable(64, 2, false)
+  portable(4, 15, true)
+  c.boite(35, 16, 10, 7, '#fbf8f0', '#8b8178')
+  c.r(36, 18, 7, 1, '#a7b4c2')
+  portable(64, 15, true)
   c.modele(
     ['..kkkk..', '.kgggggk', 'kgggGgggk', '.kgggggk', '..kkkk..'].map((l) => l.slice(0, 9)),
     { k: CONTOUR, g: '#3a3d46', G: '#7ee07e' },
-    36,
-    19
+    50,
+    9
   )
-  c.boite(22, 16, 5, 9, '#bfe3f2', '#5d7f92')
-  c.r(23, 20, 3, 4, '#8fcbe6')
-  c.boite(55, 19, 4, 5, '#dff1f8', '#5d7f92')
-  c.boite(16, 23, 4, 5, '#dff1f8', '#5d7f92')
+  c.boite(22, 6, 5, 9, '#bfe3f2', '#5d7f92')
+  c.r(23, 10, 3, 4, '#8fcbe6')
+  c.boite(60, 10, 4, 5, '#dff1f8', '#5d7f92')
+  c.boite(17, 10, 4, 5, '#dff1f8', '#5d7f92')
 }
 
 /** Machine à café, micro-ondes et corbeille de fruits, posés sur un plan de travail de 80 px
@@ -967,31 +963,6 @@ function coinDetente(atlas: Atlas): void {
   })
   ajouterMiroir(atlas, 'fauteuil:droite', 'fauteuil:gauche')
 
-  ajouter(atlas, 'tapis:detente', 96, 80, (c) => {
-    c.arrondi(0, 0, 96, 80, '#9c4f38')
-    c.arrondi(1, 1, 94, 78, '#c86b4e')
-    c.r(4, 4, 88, 72, '#e6b46a')
-    c.r(6, 6, 84, 68, '#c86b4e')
-    for (let y = 12; y < 70; y += 12) {
-      for (let x = 12 + ((y / 12) % 2) * 6; x < 86; x += 12) {
-        c.modele(
-          ['..d..', '.dld.', 'dlolld'.slice(0, 5), '.dld.', '..d..'],
-          {
-            d: '#a95540',
-            l: '#efd29a',
-            o: '#e6b46a'
-          },
-          x - 2,
-          y - 2
-        )
-      }
-    }
-    for (let x = 2; x < 94; x += 3) {
-      c.p(x, 0, '#f0dcb4')
-      c.p(x, 79, '#f0dcb4')
-    }
-  })
-
   ajouter(atlas, 'tapis:patron', 112, 96, (c) => {
     c.r(0, 0, 112, 96, '#2e3b5c')
     c.r(2, 2, 108, 92, '#c9a45c')
@@ -1016,46 +987,6 @@ function coinDetente(atlas: Atlas): void {
       c.p(x, 6, '#c9a45c')
       c.p(x, 89, '#c9a45c')
     }
-  })
-
-  ajouter(atlas, 'tapis:open', 288, 80, (c) => {
-    // Moquette en dalles sous les îlots : chaque dalle a son sens de fibre.
-    for (let y = 0; y < 5; y++) {
-      for (let x = 0; x < 18; x++) {
-        const sens = (x + y) % 2 === 0
-        c.r(x * 16, y * 16, 16, 16, sens ? '#8e9a8c' : '#8a9688')
-        for (let k = 2; k < 16; k += 4) {
-          if (sens) c.r(x * 16 + 1, y * 16 + k, 14, 1, '#939f91')
-          else c.r(x * 16 + k, y * 16 + 1, 1, 14, '#939f91')
-        }
-      }
-    }
-    c.r(0, 0, 288, 1, '#6f7b6d')
-    c.r(0, 79, 288, 1, '#6f7b6d')
-    c.r(0, 0, 1, 80, '#6f7b6d')
-    c.r(287, 0, 1, 80, '#6f7b6d')
-  })
-
-  ajouter(atlas, 'babyfoot', 48, 26, (c) => {
-    c.r(2, 2, 44, 16, CONTOUR)
-    c.r(3, 3, 42, 14, '#8a5a36')
-    c.r(6, 5, 36, 10, '#4f9a4f')
-    c.r(6, 5, 36, 1, '#64b264')
-    c.r(23, 5, 1, 10, '#e9f3e9')
-    c.r(6, 9, 2, 2, '#e9f3e9')
-    c.r(40, 9, 2, 2, '#e9f3e9')
-    // Barres et joueurs, rouges d'un côté, bleus de l'autre.
-    for (const [i, x] of [10, 16, 28, 34].entries()) {
-      c.r(x, 1, 1, 18, '#b9c0c6')
-      const couleur = i % 2 === 0 ? '#d0453c' : '#3d6fb0'
-      for (const y of [6, 10]) c.r(x - 1, y, 3, 2, couleur)
-    }
-    c.r(0, 1, 2, 18, '#30323a')
-    c.r(46, 1, 2, 18, '#30323a')
-    c.p(20, 8, '#ffffff')
-    c.r(2, 17, 44, 3, '#6b4329')
-    c.r(4, 20, 3, 6, '#4e3424')
-    c.r(41, 20, 3, 6, '#4e3424')
   })
 
   ajouter(atlas, 'portemanteau', 14, 32, (c) => {
@@ -1130,6 +1061,74 @@ function bibliothequesEtRangements(atlas: Atlas): void {
     c.boite(6, 0, 14, 6, '#ffffff', '#8b8178')
     c.r(8, 2, 8, 1, '#b5aca2')
   })
+  ajouter(atlas, 'classeurs', 64, 24, (c) => {
+    // Quatre classeurs métalliques à trois tiroirs, vus de face, une pile de dossiers dessus.
+    for (let i = 0; i < 4; i++) {
+      const x = i * 16
+      c.boite(x, 0, 16, 24, '#bdb7aa', CONTOUR)
+      c.r(x + 1, 1, 14, 2, '#d8d3c8')
+      for (const y of [4, 10, 16]) {
+        c.boite(x + 2, y, 12, 5, '#aca699', '#8b857a')
+        c.r(x + 6, y + 2, 4, 1, '#6e695f')
+      }
+    }
+    c.boite(19, 0, 10, 3, '#f5f2ea', '#8b8178')
+    c.r(20, 1, 6, 1, '#d9c27a')
+  })
+}
+
+/** Comptoir d'accueil : une tablette de verre dépoli sur une façade de bois clair, qui court
+ *  devant la personne de l'accueil puis remonte en courbe sur sa gauche, vers l'entrée. */
+const COMPTOIR = {
+  verre: '#bcd9c4',
+  reflet: '#dcefe1',
+  ombre: '#7d9f87',
+  facade: '#d1a774',
+  lame: '#b8895a',
+  socle: '#8a5f3a'
+}
+const COMPTOIR_L = 64
+/** Hauteur de la façade vue de face, et de combien l'extrémité gauche remonte. */
+const COMPTOIR_FACADE = 18
+const COMPTOIR_COURBE = 12
+/** Abscisse où la courbe rejoint la partie droite du comptoir. */
+const COMPTOIR_FIN_COURBE = 40
+
+function comptoirAccueil(atlas: Atlas): void {
+  ajouter(atlas, 'accueil', COMPTOIR_L, COMPTOIR_FACADE + COMPTOIR_COURBE, (c) => {
+    for (let x = 0; x < COMPTOIR_L; x++) {
+      const avancee = 1 - Math.min(x, COMPTOIR_FIN_COURBE) / COMPTOIR_FIN_COURBE
+      const y = Math.round(COMPTOIR_COURBE * (1 - avancee * avancee))
+      const bord = x === 0 || x === COMPTOIR_L - 1
+      c.r(x, y, 1, COMPTOIR_FACADE, CONTOUR)
+      if (bord) continue
+      c.r(x, y + 1, 1, 4, COMPTOIR.verre)
+      c.p(x, y + 1, COMPTOIR.reflet)
+      c.p(x, y + 5, COMPTOIR.ombre)
+      c.r(x, y + 6, 1, COMPTOIR_FACADE - 9, x % 8 === 0 ? COMPTOIR.lame : COMPTOIR.facade)
+      c.r(x, y + COMPTOIR_FACADE - 3, 1, 2, COMPTOIR.socle)
+    }
+    // Un registre ouvert et un pot à crayons sur la tablette.
+    c.boite(44, 12, 9, 4, '#fbf8f0', '#8b8178')
+    c.r(48, 12, 1, 4, '#b5aca2')
+    c.boite(56, 11, 4, 5, '#4f6d8a', CONTOUR)
+    c.p(57, 11, '#d0453c')
+  })
+}
+
+/** Fenêtre intérieure à stores, sur une cloison qui donne sur l'open space. */
+function store(atlas: Atlas): void {
+  ajouter(atlas, 'store', 32, 13, (c) => {
+    c.boite(0, 0, 32, 13, '#f1ede4', '#6e6458')
+    c.r(2, 2, 28, 9, '#a9cfe0')
+    for (let y = 2; y < 8; y += 2) {
+      c.r(2, y, 28, 1, '#ece6da')
+      c.r(2, y + 1, 28, 1, '#d3cbbd')
+    }
+    c.r(2, 8, 28, 1, '#b9ab94')
+    c.r(27, 2, 1, 7, '#8b8178')
+    c.p(27, 9, '#8b8178')
+  })
 }
 
 function bulles(atlas: Atlas): void {
@@ -1178,9 +1177,9 @@ function bulles(atlas: Atlas): void {
  *  bulles. Le mobilier du pack s'ajoute à part (`chargerMobilier`). */
 export function genererDecor(atlas: Atlas): void {
   for (let v = 0; v < 4; v++) {
-    solParquet(atlas, `sol:parquet:${v}`, v)
-    solParquetPatron(atlas, `sol:parquet_patron:${v}`, v)
-    solMoquette(atlas, `sol:moquette:${v}`, v)
+    for (const [sol, teinte] of Object.entries(MOQUETTES)) {
+      solMoquette(atlas, `sol:${sol}:${v}`, teinte, v)
+    }
     solCarrelage(atlas, `sol:carrelage:${v}`)
   }
   murs(atlas)
@@ -1218,5 +1217,7 @@ export function genererDecor(atlas: Atlas): void {
   })
   coinDetente(atlas)
   bibliothequesEtRangements(atlas)
+  comptoirAccueil(atlas)
+  store(atlas)
   bulles(atlas)
 }

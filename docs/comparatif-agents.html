@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparatif des réglages d’agent</title>
+<style>
+:root {
+  color-scheme: light;
+  --fond-page: #f5f6f4; --surface: #ffffff; --bordure: #e3e6e0; --bordure-ligne: #f0f2ee;
+  --texte: #1c1f1a; --texte-doux: #6b7066; --texte-pale: #73786e;
+  --anis: #72ae2d;
+  --neutre-fond: #f0f2ee; --neutre-point: #b4bab0; --neutre-texte: #5f645a;
+  --attention-fond: #fbf2e2; --attention-point: #e0a43b; --attention-texte: #8a5a12;
+  --danger-fond: #fbeaea; --danger-point: #d9706b; --danger-texte: #8e3b37;
+  --rayon: 12px; --rayon-petit: 8px;
+  --police: 'Inter Variable', 'Inter', system-ui, 'Segoe UI', sans-serif;
+  --police-code: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fond-page); color: var(--texte); font: 14px/1.5 var(--police); }
+main { max-width: 1280px; margin: 0 auto; padding: 32px 24px 48px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0 0 10px; }
+.contexte p { margin: 0 0 2px; color: var(--texte-doux); max-width: 110ch; }
+.contexte .periode { margin-top: 8px; font-size: 12.5px; }
+.bandeau { margin: 16px 0 0; padding: 10px 14px; border-radius: var(--rayon-petit); background: var(--attention-fond); color: var(--attention-texte); }
+.grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+@media (max-width: 960px) { .grille { grid-template-columns: 1fr; } }
+.quart, .pied { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); padding: 20px 22px; }
+h2 { font-size: 17px; font-weight: 600; margin: 0; }
+h2 span { color: var(--texte-doux); font-weight: 500; }
+.reglage { margin: 2px 0 0; font-size: 12.5px; color: var(--texte-pale); }
+code { font-family: var(--police-code); font-size: 12.5px; }
+table { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 14px; font-variant-numeric: tabular-nums; }
+thead th { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texte-pale); text-align: left; padding: 0 12px 8px 0; }
+tbody th { font-size: 13px; font-weight: 400; color: var(--texte-doux); text-align: left; vertical-align: top; padding: 12px 12px 12px 0; border-top: 1px solid var(--bordure-ligne); }
+.precision { display: block; font-size: 11px; color: var(--texte-pale); }
+td { vertical-align: top; padding: 10px 12px 10px 0; border-top: 1px solid var(--bordure-ligne); }
+thead td { border-top: 0; }
+.valeur { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.unite { font-size: 13px; font-weight: 500; color: var(--texte-doux); margin-left: 3px; }
+.detail { font-size: 12.5px; color: var(--texte-pale); margin-top: 2px; }
+.non-mesure { font-size: 14px; font-weight: 500; color: var(--texte-pale); }
+.estimation { margin-top: 4px; font-size: 13px; color: var(--texte-doux); }
+.jauge { height: 4px; border-radius: 2px; margin-top: 6px; background: var(--bordure-ligne); overflow: hidden; max-width: 160px; }
+.jauge span { display: block; height: 100%; background: var(--anis); }
+.pastille { display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; margin-top: 4px; border-radius: 999px; font-size: 12px; font-weight: 500; vertical-align: 2px; }
+.pastille::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+.pastille.neutre { background: var(--neutre-fond); color: var(--neutre-texte); }
+.pastille.neutre::before { background: var(--neutre-point); }
+.pastille.estime { background: var(--attention-fond); color: var(--attention-texte); }
+.pastille.estime::before { background: var(--attention-point); }
+.pastille.alerte { background: var(--danger-fond); color: var(--danger-texte); }
+.pastille.alerte::before { background: var(--danger-point); }
+.pied { margin-top: 16px; }
+.note { margin: 14px 0 0; font-size: 12.5px; color: var(--texte-doux); max-width: 120ch; }
+</style>
+</head>
+<body>
+<main>
+<header class="contexte">
+  <h1>Comparatif des réglages d’agent</h1>
+  <p>Quatre réglages comparés sur deux tâches : écrire une règle métier depuis une spécification (créneaux libres d’une salle), corriger trois défauts décrits par leurs symptômes (facturation des séjours).</p>
+  <p>Conditions d’un agent de l’application au travail : règles du poste chargées, outils de Claude Code sans connecteur, tout autorisé dans un dossier jetable ; le travail est jugé par des tests que l’agent ne voit pas.</p>
+  <p>Limite : une seule séance par cas, sur l’abonnement du poste. Les écarts sont indicatifs ; une autre séance du même réglage peut donner un autre résultat.</p>
+  <p class="periode">8 séances sur 8, du 07/12/2026 11:08 au 07/12/2026 11:52.</p>
+  <p class="bandeau" role="note"><strong>Données simulées.</strong> Aucune séance réelle n’a tourné : durées, jetons, coûts et relevés de quota sont fabriqués pour vérifier la page. Seuls les tests réussis sont réels, joués sur la solution de référence ou sur l’état de départ.</p>
+</header>
+<div class="grille">
+<section class="quart" aria-labelledby="quart-opus-eleve">
+  <h2 id="quart-opus-eleve">Opus 5.5 <span>effort élevé</span></h2>
+  <p class="reglage">modèle <code>opus</code>, effort <code>high</code></p>
+  <table>
+    <colgroup><col style="width:22%"><col style="width:39%"><col style="width:39%"></colgroup>
+    <thead><tr><td></td><th scope="col">Règle métier</th><th scope="col">Correction de défauts</th></tr></thead>
+    <tbody><tr><th scope="row">Tests réussis</th><td><span class="valeur">30</span><span class="unite">/ 30</span><div class="jauge" role="img" aria-label="30 tests réussis sur 30"><span style="width:100%"></span></div></td><td><span class="valeur">25</span><span class="unite">/ 25</span><div class="jauge" role="img" aria-label="25 tests réussis sur 25"><span style="width:100%"></span></div></td></tr>
+<tr><th scope="row">Durée</th><td><span class="valeur">7</span><span class="unite">min</span> <span class="valeur">24</span><span class="unite">s</span><div class="detail">dont 6 min 04 s d’attente du modèle</div></td><td><span class="valeur">5</span><span class="unite">min</span> <span class="valeur">55</span><span class="unite">s</span><div class="detail">dont 4 min 51 s d’attente du modèle</div></td></tr>
+<tr><th scope="row">Fenêtre de 5 h<span class="precision">points de pourcentage</span></th><td><span class="non-mesure">non mesuré</span><div class="detail">pas de relevé juste avant la séance</div><div class="estimation">≈ 3,3 pts <span class="pastille estime">estimé</span></div></td><td><span class="non-mesure">non mesuré</span><div class="detail">pas de relevé juste avant la séance</div><div class="estimation">≈ 2,6 pts <span class="pastille estime">estimé</span></div></td></tr>
+<tr><th scope="row">Jetons</th><td><span class="valeur">2,24</span><span class="unite">M</span><div class="detail">entrée 4 k · sortie 41 k<br>cache lu 2,10 M · écrit 96 k</div><div class="detail"><code>claude-opus-5-5</code> 2,24 M<br><code>claude-haiku-simule</code> 3 k</div></td><td><span class="valeur">1,79</span><span class="unite">M</span><div class="detail">entrée 4 k · sortie 33 k<br>cache lu 1,68 M · écrit 77 k</div><div class="detail"><code>claude-opus-5-5</code> 1,79 M<br><code>claude-haiku-simule</code> 3 k</div></td></tr>
+<tr><th scope="row">Coût<span class="precision">équivalent tarif API</span></th><td><span class="valeur">4,10</span><span class="unite">$</span></td><td><span class="valeur">3,28</span><span class="unite">$</span></td></tr>
+<tr><th scope="row">Étapes</th><td><span class="valeur">46</span></td><td><span class="valeur">37</span></td></tr></tbody>
+  </table>
+</section>
+<section class="quart" aria-labelledby="quart-opus-leger">
+  <h2 id="quart-opus-leger">Opus 5.5 <span>effort léger</span></h2>
+  <p class="reglage">modèle <code>opus</code>, effort <code>low</code></p>
+  <table>
+    <colgroup><col style="width:22%"><col style="width:39%"><col style="width:39%"></colgroup>
+    <thead><tr><td></td><th scope="col">Règle métier</th><th scope="col">Correction de défauts</th></tr></thead>
+    <tbody><tr><th scope="row">Tests réussis</th><td><span class="valeur">0</span><span class="unite">/ 30</span><div class="jauge" role="img" aria-label="0 tests réussis sur 30"><span style="width:0%"></span></div></td><td><span class="valeur">11</span><span class="unite">/ 25</span><div class="jauge" role="img" aria-label="11 tests réussis sur 25"><span style="width:44%"></span></div></td></tr>
+<tr><th scope="row">Durée</th><td><span class="valeur">3</span><span class="unite">min</span> <span class="valeur">06</span><span class="unite">s</span><div class="detail">dont 2 min 33 s d’attente du modèle</div></td><td><span class="valeur">2</span><span class="unite">min</span> <span class="valeur">29</span><span class="unite">s</span><div class="detail">dont 2 min 02 s d’attente du modèle</div></td></tr>
+<tr><th scope="row">Fenêtre de 5 h<span class="precision">points de pourcentage</span></th><td><span class="valeur">1,0</span><span class="unite">pts</span> <span class="pastille neutre">mesuré</span></td><td><span class="valeur">1,0</span><span class="unite">pts</span> <span class="pastille neutre">mesuré</span></td></tr>
+<tr><th scope="row">Jetons</th><td><span class="valeur">898</span><span class="unite">k</span><div class="detail">entrée 4 k · sortie 13 k<br>cache lu 820 k · écrit 61 k</div><div class="detail"><code>claude-opus-5-5</code> 895 k<br><code>claude-haiku-simule</code> 3 k</div></td><td><span class="valeur">719</span><span class="unite">k</span><div class="detail">entrée 4 k · sortie 10 k<br>cache lu 656 k · écrit 49 k</div><div class="detail"><code>claude-opus-5-5</code> 716 k<br><code>claude-haiku-simule</code> 3 k</div></td></tr>
+<tr><th scope="row">Coût<span class="precision">équivalent tarif API</span></th><td><span class="valeur">1,60</span><span class="unite">$</span></td><td><span class="valeur">1,28</span><span class="unite">$</span></td></tr>
+<tr><th scope="row">Étapes</th><td><span class="valeur">21</span></td><td><span class="valeur">17</span></td></tr></tbody>
+  </table>
+</section>
+<section class="quart" aria-labelledby="quart-sonnet-eleve">
+  <h2 id="quart-sonnet-eleve">Sonnet 5.5 <span>effort élevé</span></h2>
+  <p class="reglage">modèle <code>sonnet</code>, effort <code>high</code></p>
+  <table>
+    <colgroup><col style="width:22%"><col style="width:39%"><col style="width:39%"></colgroup>
+    <thead><tr><td></td><th scope="col">Règle métier</th><th scope="col">Correction de défauts</th></tr></thead>
+    <tbody><tr><th scope="row">Tests réussis</th><td><span class="valeur">30</span><span class="unite">/ 30</span><div class="jauge" role="img" aria-label="30 tests réussis sur 30"><span style="width:100%"></span></div></td><td><span class="valeur">25</span><span class="unite">/ 25</span><div class="jauge" role="img" aria-label="25 tests réussis sur 25"><span style="width:100%"></span></div></td></tr>
+<tr><th scope="row">Durée</th><td><span class="valeur">6</span><span class="unite">min</span> <span class="valeur">12</span><span class="unite">s</span><div class="detail">dont 5 min 05 s d’attente du modèle</div></td><td><span class="valeur">4</span><span class="unite">min</span> <span class="valeur">58</span><span class="unite">s</span><div class="detail">dont 4 min 04 s d’attente du modèle</div></td></tr>
+<tr><th scope="row">Fenêtre de 5 h<span class="precision">points de pourcentage</span></th><td><span class="valeur">2,0</span><span class="unite">pts</span> <span class="pastille neutre">mesuré</span></td><td><span class="valeur">1,0</span><span class="unite">pts</span> <span class="pastille neutre">mesuré</span></td></tr>
+<tr><th scope="row">Jetons</th><td><span class="valeur">1,83</span><span class="unite">M</span><div class="detail">entrée 4 k · sortie 33 k<br>cache lu 1,70 M · écrit 88 k</div><div class="detail"><code>claude-sonnet-5-5</code> 1,82 M<br><code>claude-haiku-simule</code> 3 k</div></td><td><span class="valeur">1,46</span><span class="unite">M</span><div class="detail">entrée 4 k · sortie 27 k<br>cache lu 1,36 M · écrit 70 k</div><div class="detail"><code>claude-sonnet-5-5</code> 1,46 M<br><code>claude-haiku-simule</code> 3 k</div></td></tr>
+<tr><th scope="row">Coût<span class="precision">équivalent tarif API</span></th><td><span class="valeur">1,90</span><span class="unite">$</span></td><td><span class="valeur">1,52</span><span class="unite">$</span></td></tr>
+<tr><th scope="row">Étapes</th><td><span class="valeur">39</span></td><td><span class="valeur">31</span></td></tr></tbody>
+  </table>
+</section>
+<section class="quart" aria-labelledby="quart-sonnet-moyen">
+  <h2 id="quart-sonnet-moyen">Sonnet 5.5 <span>effort moyen</span></h2>
+  <p class="reglage">modèle <code>sonnet</code>, effort <code>medium</code></p>
+  <table>
+    <colgroup><col style="width:22%"><col style="width:39%"><col style="width:39%"></colgroup>
+    <thead><tr><td></td><th scope="col">Règle métier</th><th scope="col">Correction de défauts</th></tr></thead>
+    <tbody><tr><th scope="row">Tests réussis</th><td><span class="valeur">0</span><span class="unite">/ 30</span><div class="jauge" role="img" aria-label="0 tests réussis sur 30"><span style="width:0%"></span></div></td><td><span class="valeur">11</span><span class="unite">/ 25</span><div class="jauge" role="img" aria-label="11 tests réussis sur 25"><span style="width:44%"></span></div><div><span class="pastille alerte">arrêtée au plafond d’étapes</span></div></td></tr>
+<tr><th scope="row">Durée</th><td><span class="valeur">4</span><span class="unite">min</span> <span class="valeur">00</span><span class="unite">s</span><div class="detail">dont 3 min 17 s d’attente du modèle</div></td><td><span class="valeur">3</span><span class="unite">min</span> <span class="valeur">12</span><span class="unite">s</span><div class="detail">dont 2 min 37 s d’attente du modèle</div></td></tr>
+<tr><th scope="row">Fenêtre de 5 h<span class="precision">points de pourcentage</span></th><td><span class="non-mesure">non mesuré</span><div class="detail">pas de relevé en fin de séance</div><div class="estimation">≈ 0,9 pts <span class="pastille estime">estimé</span></div></td><td><span class="non-mesure">non mesuré</span><div class="detail">relevés inchangés, trop grossiers</div><div class="estimation">≈ 0,7 pts <span class="pastille estime">estimé</span></div></td></tr>
+<tr><th scope="row">Jetons</th><td><span class="valeur">1,08</span><span class="unite">M</span><div class="detail">entrée 4 k · sortie 17 k<br>cache lu 990 k · écrit 70 k</div><div class="detail"><code>claude-sonnet-5-5</code> 1,08 M<br><code>claude-haiku-simule</code> 3 k</div></td><td><span class="valeur">866</span><span class="unite">k</span><div class="detail">entrée 4 k · sortie 14 k<br>cache lu 792 k · écrit 56 k</div><div class="detail"><code>claude-sonnet-5-5</code> 863 k<br><code>claude-haiku-simule</code> 3 k</div></td></tr>
+<tr><th scope="row">Coût<span class="precision">équivalent tarif API</span></th><td><span class="valeur">1,10</span><span class="unite">$</span></td><td><span class="valeur">0,88</span><span class="unite">$</span></td></tr>
+<tr><th scope="row">Étapes</th><td><span class="valeur">27</span></td><td><span class="valeur">22</span></td></tr></tbody>
+  </table>
+</section>
+</div>
+<footer class="pied">
+  <h2>Lecture</h2>
+  <table>
+    <colgroup><col style="width:16%"><col style="width:28%"><col style="width:28%"><col style="width:28%"></colgroup>
+    <thead><tr><td></td><th scope="col">Règle métier</th><th scope="col">Correction de défauts</th><th scope="col">Les deux tâches</th></tr></thead>
+    <tbody><tr><th scope="row">Meilleur résultat</th><td><strong>Opus 5.5 · effort élevé et Sonnet 5.5 · effort élevé</strong><div class="detail">ex æquo, 30 / 30 tests</div></td><td><strong>Opus 5.5 · effort élevé et Sonnet 5.5 · effort élevé</strong><div class="detail">ex æquo, 25 / 25 tests</div></td><td><strong>Opus 5.5 · effort élevé et Sonnet 5.5 · effort élevé</strong><div class="detail">ex æquo, 55 / 55 tests</div></td></tr>
+<tr><th scope="row">Plus rapide</th><td><strong>Opus 5.5 · effort léger</strong><div class="detail">3 min 06 s</div></td><td><strong>Opus 5.5 · effort léger</strong><div class="detail">2 min 29 s</div></td><td><strong>Opus 5.5 · effort léger</strong><div class="detail">5 min 35 s</div></td></tr>
+<tr><th scope="row">Moins coûteux</th><td><strong>Sonnet 5.5 · effort moyen</strong><div class="detail">0,9 pts de fenêtre (estimé)</div></td><td><strong>Sonnet 5.5 · effort moyen</strong><div class="detail">0,7 pts de fenêtre (estimé)</div></td><td><strong>Sonnet 5.5 · effort moyen</strong><div class="detail">1,6 pts de fenêtre (estimé)</div></td></tr>
+<tr><th scope="row">Meilleur rapport</th><td><strong>Sonnet 5.5 · effort élevé</strong><div class="detail">15,0 tests réussis par point de fenêtre</div></td><td><strong>Sonnet 5.5 · effort élevé</strong><div class="detail">25,0 tests réussis par point de fenêtre</div></td><td><strong>Sonnet 5.5 · effort élevé</strong><div class="detail">18,3 tests réussis par point de fenêtre</div></td></tr></tbody>
+  </table>
+  <p class="note">Fenêtre de 5 h : écart du quota d’usage entre la fin de la séance précédente et la fin de la séance, en points de pourcentage. Faute de mesure, l’estimation applique au coût de la séance le rapport points / dollars des séances mesurées. Rapport mesuré sur le banc : 0,79 point par dollar.</p>
+</footer>
+</main>
+</body>
+</html>

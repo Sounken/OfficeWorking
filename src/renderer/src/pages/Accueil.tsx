@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
-import { FolderGit2, FolderPlus, MessageSquarePlus, Plus } from 'lucide-react'
+import { ChevronDown, FolderGit2, FolderPlus, MessageSquarePlus, Plus, Users } from 'lucide-react'
 import type { Agent, Fil, Projet } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { EnTetePage } from '@renderer/components/EnTetePage'
@@ -8,6 +8,14 @@ import { EtatVide } from '@renderer/components/EtatVide'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { LIBELLES_ACTIVITE, TON_ACTIVITE } from '@renderer/components/statuts'
 import { Button } from '@renderer/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger
+} from '@renderer/components/ui/dropdown-menu'
+import { useFilDuChef } from '@renderer/coquille/useFilDuChef'
 import { useModales } from '@renderer/coquille/useModales'
 import { dateRelative, useMaintenant } from '@renderer/lib/dates'
 import { compter } from '@renderer/lib/format'
@@ -42,13 +50,8 @@ export function Accueil(): React.JSX.Element {
         <EnTetePage
           className="cascade-page"
           titre="Accueil"
-          description="Reprenez un fil, ou ouvrez-en un nouveau avec un agent de l'équipe."
-          actions={
-            <Button onClick={() => modales.ouvrirNouveauFil()}>
-              <MessageSquarePlus strokeWidth={1.75} />
-              Nouveau fil
-            </Button>
-          }
+          description="Reprenez un fil, ou ouvrez-en un nouveau avec le chef d'équipe."
+          actions={<BoutonNouveauFil projets={projets} />}
         />
         <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-5">
           <Carte titre="Fils récents" rang={1}>
@@ -139,8 +142,50 @@ function FilsRecents({ fils, projets }: { fils: Fil[]; projets: Projet[] }): Rea
   )
 }
 
+/** Un nouveau fil s'ouvre avec le chef d'équipe : directement s'il n'y a qu'un projet, sinon
+ *  après le choix du projet. Parler à un autre agent reste possible, en second choix. */
+function BoutonNouveauFil({ projets }: { projets: Projet[] }): React.JSX.Element {
+  const modales = useModales()
+  const ouvrirFilDuChef = useFilDuChef()
+
+  if (projets.length === 1) {
+    return (
+      <Button onClick={() => ouvrirFilDuChef(projets[0].id)}>
+        <MessageSquarePlus strokeWidth={1.75} />
+        Nouveau fil
+      </Button>
+    )
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button>
+          <MessageSquarePlus strokeWidth={1.75} />
+          Nouveau fil
+          <ChevronDown strokeWidth={1.75} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="max-h-[320px] overflow-y-auto">
+        {projets.map((projet) => (
+          <DropdownMenuItem key={projet.id} onSelect={() => ouvrirFilDuChef(projet.id)}>
+            <FolderGit2 strokeWidth={1.75} />
+            {projet.nom}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => modales.ouvrirNouveauFil()}>
+          <Users strokeWidth={1.75} />
+          Parler à un autre agent…
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function ListeProjets({ projets, fils }: { projets: Projet[]; fils: Fil[] }): React.JSX.Element {
   const modales = useModales()
+  const ouvrirFilDuChef = useFilDuChef()
   return (
     <>
       <ul className="max-h-[336px] overflow-y-auto">
@@ -168,8 +213,8 @@ function ListeProjets({ projets, fils }: { projets: Projet[]; fils: Fil[] }): Re
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Nouveau fil dans ${projet.nom}`}
-                onClick={() => modales.ouvrirNouveauFil(projet.id)}
+                aria-label={`Nouveau fil avec le chef d'équipe dans ${projet.nom}`}
+                onClick={() => ouvrirFilDuChef(projet.id)}
               >
                 <Plus strokeWidth={1.75} />
               </Button>

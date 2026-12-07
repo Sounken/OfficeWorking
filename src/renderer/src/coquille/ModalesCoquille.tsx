@@ -11,6 +11,7 @@ export function ModalesCoquille(): React.JSX.Element {
       <ModaleNouveauFil
         ouverte={modales.ouverte === 'nouveau-fil'}
         projetImpose={modales.projetId}
+        erreurInitiale={modales.erreur}
         onFermer={modales.fermer}
       />
     </>

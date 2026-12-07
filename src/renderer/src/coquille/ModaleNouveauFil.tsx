@@ -22,20 +22,30 @@ import { useModales } from './useModales'
 
 interface ProprietesModaleNouveauFil {
   ouverte: boolean
-  /** Projet choisi d'avance (bouton « + » d'un projet) ; sinon, la modale le demande. */
+  /** Projet choisi d'avance (« Parler à un autre agent… » d'un projet) ; sinon, la modale le
+   *  demande. */
   projetImpose: string | null
+  /** Échec de l'ouverture directe du fil du chef, à montrer dès l'ouverture. */
+  erreurInitiale: string | null
   onFermer(): void
 }
 
+/** Le second choix : on parle d'habitude au chef d'équipe (voir `useFilDuChef`) ; cette
+ *  modale choisit un autre agent, ou reprend une conversation Claude Code. */
 export function ModaleNouveauFil({
   ouverte,
   projetImpose,
+  erreurInitiale,
   onFermer
 }: ProprietesModaleNouveauFil): React.JSX.Element {
   return (
     <Dialog open={ouverte} onOpenChange={(valeur) => !valeur && onFermer()}>
       <DialogContent className="flex flex-col sm:max-w-[720px]">
-        <ContenuNouveauFil key={projetImpose} projetImpose={projetImpose} />
+        <ContenuNouveauFil
+          key={projetImpose}
+          projetImpose={projetImpose}
+          erreurInitiale={erreurInitiale}
+        />
       </DialogContent>
     </Dialog>
   )
@@ -47,7 +57,13 @@ const CARTE_OPTION =
   'flex cursor-pointer rounded-lg border border-bordure bg-surface transition-colors duration-(--duree-etat) hover:border-bordure-forte has-checked:border-vert has-checked:bg-vert-voile has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-vert'
 
 /** Monté à chaque ouverture : les choix repartent de zéro. */
-function ContenuNouveauFil({ projetImpose }: { projetImpose: string | null }): React.JSX.Element {
+function ContenuNouveauFil({
+  projetImpose,
+  erreurInitiale
+}: {
+  projetImpose: string | null
+  erreurInitiale: string | null
+}): React.JSX.Element {
   const { projets, equipe, actions } = useMoteur()
   const modales = useModales()
   const navigate = useNavigate()
@@ -56,7 +72,7 @@ function ContenuNouveauFil({ projetImpose }: { projetImpose: string | null }): R
   const [reprise, setReprise] = useState(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
-  const [erreur, setErreur] = useState<string | null>(null)
+  const [erreur, setErreur] = useState(erreurInitiale)
   const projet = projets.find((candidat) => candidat.id === projetId)
 
   if (!projet) {
@@ -104,12 +120,13 @@ function ContenuNouveauFil({ projetImpose }: { projetImpose: string | null }): R
   return (
     <form onSubmit={creer} className="flex min-h-0 flex-col gap-5">
       <DialogHeader>
-        <DialogTitle>Nouveau fil</DialogTitle>
+        <DialogTitle>{projetImpose ? 'Parler à un autre agent' : 'Nouveau fil'}</DialogTitle>
         <DialogDescription>
           {projetImpose ? (
             <>
-              Dans <span className="font-medium text-texte">{projet.nom}</span>. Choisissez
-              l&apos;agent avec qui travailler.
+              Dans <span className="font-medium text-texte">{projet.nom}</span>. D&apos;habitude,
+              vous parlez au chef d&apos;équipe ; choisissez ici l&apos;agent à qui parler
+              directement.
             </>
           ) : (
             "Choisissez le projet, puis l'agent avec qui travailler."

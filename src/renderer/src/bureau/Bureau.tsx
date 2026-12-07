@@ -60,12 +60,12 @@ export function Bureau({
   const zoneRef = useRef<HTMLDivElement>(null)
   const canevasRef = useRef<HTMLCanvasElement>(null)
   const calquesRef = useRef(new Map<string, HTMLElement>())
-  const entreesRef = useRef({ equipe, etats, nomUtilisateur })
+  const entreesRef = useRef({ equipe, etats })
   const [echelle, setEchelle] = useState<{ pixels: number; ratio: number } | null>(null)
 
   useEffect(() => {
-    entreesRef.current = { equipe, etats, nomUtilisateur }
-  }, [equipe, etats, nomUtilisateur])
+    entreesRef.current = { equipe, etats }
+  }, [equipe, etats])
 
   // Plus grand facteur entier qui fait tenir le plan, compté en pixels de l'écran pour que
   // chaque pixel du dessin reste un carré net, même avec une mise à l'échelle de Windows.
@@ -111,7 +111,7 @@ export function Bureau({
     const image = (instant: number): void => {
       const dt = precedent === null ? 0 : Math.min(100, instant - precedent)
       precedent = instant
-      const { equipe, etats, nomUtilisateur } = entreesRef.current
+      const { equipe, etats } = entreesRef.current
 
       for (const agent of equipe) {
         const signature = `${agent.teinte}|${agent.estChef}`
@@ -121,7 +121,7 @@ export function Bureau({
         apparences.set(agent.id, a.cle)
         cles.set(agent.id, signature)
       }
-      const patron = apparencePatron(nomUtilisateur)
+      const patron = apparencePatron()
       assurerApparence(atlas, patron)
 
       const entree: EntreeSimulation = {

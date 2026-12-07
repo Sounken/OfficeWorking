@@ -11,6 +11,7 @@ const hugo: Agent = {
   description: 'Développe les API en C#.',
   consignes: '## Ton fonctionnement\n\n- Tu lis le code avant d’écrire.',
   modele: 'opus',
+  effort: 'medium',
   teinte: 'bleu',
   estChef: false
 }
@@ -51,6 +52,8 @@ describe('fiche d’agent', () => {
     expect(lireFiche('hugo.md', contenu)).toMatchObject({
       description: "L'API, côté serveur",
       modele: 'opus',
+      // Une fiche écrite avant le réglage de l'effort prend l'effort par défaut.
+      effort: 'high',
       consignes: 'Consignes.',
       estChef: false
     })
@@ -82,7 +85,7 @@ describe('fiche d’agent', () => {
       /« prenom » du fichier « hugo\.md » a des guillemets mal fermés/
     )
     expect(() => lireFiche('hugo.md', fiche.replace('prenom: Hugo', 'Hugo'))).toThrow(
-      /La ligne 5 du fichier « hugo\.md »/
+      /La ligne 6 du fichier « hugo\.md »/
     )
     expect(() => lireFiche('leo.md', fiche)).toThrow(/doit reprendre le nom du fichier, « leo »/)
   })

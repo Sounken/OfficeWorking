@@ -185,7 +185,7 @@ function message(
   texte: string,
   etat: Message['etat'] = 'termine'
 ): Message {
-  return { id, filId: 'f', auteur, texte, actions: [], etat, date: '', coutUsd: null }
+  return { id, filId: 'f', auteur, texte, pieces: [], actions: [], etat, date: '', coutUsd: null }
 }
 
 const UTILISATEUR: Auteur = { type: 'utilisateur' }

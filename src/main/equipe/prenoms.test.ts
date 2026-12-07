@@ -10,6 +10,7 @@ function agent(id: string, nom: string): Agent {
     description: 'Description.',
     consignes: '',
     modele: 'opus',
+    effort: 'high',
     teinte: 'vert',
     estChef: false
   }

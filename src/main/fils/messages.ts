@@ -20,6 +20,7 @@ function nouveauMessage(filId: string, auteur: Auteur, texte: string, etat: Etat
     filId,
     auteur,
     texte,
+    pieces: [],
     actions: [],
     etat,
     date: new Date().toISOString(),
@@ -101,7 +102,12 @@ export function ouvrirMessage(filId: string, auteur: Auteur): RedactionMessage {
 /** Messages du fil dans l'ordre : les terminés, puis ceux en cours de rédaction. */
 export function messagesDuFil(filId: string): Message[] {
   const enCours = [...enRedaction.values()].filter((message) => message.filId === filId)
-  return [...lireLignes<Message>(journalDuFil(filId)), ...structuredClone(enCours)]
+  // Un message écrit avant les pièces jointes n'a pas la clé `pieces`.
+  const termines = lireLignes<Message>(journalDuFil(filId)).map((message) => ({
+    ...message,
+    pieces: message.pieces ?? []
+  }))
+  return [...termines, ...structuredClone(enCours)]
 }
 
 export function supprimerMessagesDuFil(filId: string): void {

@@ -172,6 +172,9 @@ export const serviceFils: Api['fils'] = {
     return messagesDuFil(filExistant(filId).id)
   },
   envoyer,
+  async contenuPiece() {
+    throw new Error('Les pièces jointes ne sont pas encore prises en charge.')
+  },
   async interrompre(filId) {
     interrompreTour(filId)
   },

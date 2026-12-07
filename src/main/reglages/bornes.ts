@@ -1,4 +1,4 @@
-import type { ModeAccord, Reglages } from '@shared/contrat'
+import { THEMES, type ModeAccord, type Reglages } from '@shared/contrat'
 
 export const BUDGET_TOURS_MIN = 2
 export const BUDGET_TOURS_MAX = 30
@@ -23,6 +23,9 @@ export function erreurReglages(reglages: Reglages): string | null {
   const nom = reglages.nomUtilisateur.trim()
   if (nom === '' || nom.length > LONGUEUR_NOM_MAX) {
     return `Le nom affiché doit compter entre 1 et ${LONGUEUR_NOM_MAX} caractères.`
+  }
+  if (!THEMES.includes(reglages.theme)) {
+    return `Le thème « ${String(reglages.theme)} » n'existe pas.`
   }
   if (!MODES_ACCORD.includes(reglages.modeAccord)) {
     return `Le mode d'accord « ${String(reglages.modeAccord)} » n'existe pas.`

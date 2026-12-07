@@ -1,6 +1,24 @@
 # Reste à faire
 
-Tenu à jour à chaque étape terminée. Dernière mise à jour : 04/12/2026.
+Tenu à jour à chaque étape terminée. Dernière mise à jour : 07/12/2026.
+
+## Lot 2 — demandes de Damien du 07/12/2026 (branche `dev/lot-2`)
+
+Le contrat est posé et commité (`effort` d'un agent, pièces jointes d'un message, thème dans les
+réglages). Chaque point est écrit par un sous-agent dans un dossier de travail Git à part
+(`.claude/worktrees/<nom>`, branche `lot-2/<nom>`), puis relu, vérifié et fusionné dans
+`dev/lot-2` par la session principale.
+
+| N° | Demande | Branche | État |
+|---|---|---|---|
+| 1 | La modale d'import d'un projet déborde de son cadre | `lot-2/projets` | en cours |
+| 2 | Envoyer des fichiers, des captures d'écran et des enregistrements vocaux | `lot-2/pieces` | en cours ; la voix attend un choix de Damien |
+| 3 | À l'ouverture d'un projet, parler au chef d'équipe sans choisir d'agent | `lot-2/projets` | en cours |
+| 4 | Page Équipe : voir les agents, régler leur modèle et leur effort | `lot-2/equipe` | en cours |
+| 5 | Personnage de Damien : homme brun, coupe dégradée très courte | `lot-2/personnage` | en cours |
+| 6 | Logo de l'application, barre de titre transparente | `lot-2/apparence` | en cours |
+| 7 | Mode sombre | `lot-2/apparence` | en cours |
+| 8 | Comparatif de quatre réglages d'agent, page `docs/comparatif-agents.html` | `lot-2/comparatif` | script en cours ; les mesures se lancent quand plus rien d'autre ne consomme l'abonnement |
 
 ## Fait et vérifié en vrai
 

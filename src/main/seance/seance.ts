@@ -178,6 +178,7 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     cwd: demande.projet.chemin,
     ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
     model: demande.agent.modele,
+    effort: demande.agent.effort,
     includePartialMessages: true,
     abortController: arret,
     // Seuls les outils de l'application : les connecteurs du compte n'ont rien à faire ici.

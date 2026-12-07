@@ -46,6 +46,7 @@ export const ETAT_INITIAL: EtatMoteur = {
   accords: [],
   // Remplacés par les réglages du moteur avant le premier affichage d'un écran.
   reglages: {
+    theme: 'systeme',
     nomUtilisateur: '',
     modeAccord: 'tout_sauf_sensible',
     budgetToursParDefaut: 0,

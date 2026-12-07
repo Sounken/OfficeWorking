@@ -7,6 +7,13 @@
 export const MODELES_AGENT = ['opus', 'sonnet'] as const
 export type ModeleAgent = (typeof MODELES_AGENT)[number]
 
+/** Niveau de réflexion d'un agent, du plus léger au plus poussé, tel que Claude Code le
+ *  nomme. Un modèle qui ne connaît pas le niveau demandé prend le plus proche en dessous. */
+export const EFFORTS_AGENT = ['low', 'medium', 'high', 'xhigh', 'max'] as const
+export type EffortAgent = (typeof EFFORTS_AGENT)[number]
+/** Effort d'une fiche qui n'en dit rien (écrite avant ce réglage). */
+export const EFFORT_PAR_DEFAUT: EffortAgent = 'high'
+
 /** Teinte du personnage dans le bureau et de son avatar dans les listes. */
 export const TEINTES_AGENT = [
   'vert',
@@ -32,6 +39,7 @@ export interface Agent {
   /** Son fonctionnement et sa manière de réagir, en Markdown. */
   consignes: string
   modele: ModeleAgent
+  effort: EffortAgent
   teinte: TeinteAgent
   /** Le chef d'équipe : modère les salons, confie les missions, relaie les demandes d'accord. */
   estChef: boolean
@@ -108,11 +116,34 @@ export interface Action {
   etat: EtatAction
 }
 
+/** Fichier joint à un message de l'utilisateur : image, capture d'écran, document. Son
+ *  contenu est copié dans le dossier de données de l'application ; l'agent le lit sur place. */
+export interface PieceJointe {
+  id: string
+  /** Nom du fichier tel que l'utilisateur l'a donné, pour l'affichage seulement. */
+  nom: string
+  typeMime: string
+  /** Taille en octets. */
+  taille: number
+}
+
+/** Pièce que la fenêtre confie au moteur à l'envoi d'un message. */
+export interface PieceAEnvoyer {
+  nom: string
+  typeMime: string
+  contenu: Uint8Array
+}
+
+export const NOMBRE_MAX_PIECES = 10
+export const TAILLE_MAX_PIECE_OCTETS = 20 * 1024 * 1024
+
 export interface Message {
   id: string
   filId: string
   auteur: Auteur
+  /** Peut être vide quand le message ne porte que des pièces jointes. */
   texte: string
+  pieces: PieceJointe[]
   actions: Action[]
   etat: EtatMessage
   date: string
@@ -258,7 +289,12 @@ export interface EtatMachine {
  *  `demander` : chaque écriture et chaque commande demande l'accord, comme Claude Code. */
 export type ModeAccord = 'tout_sauf_sensible' | 'demander'
 
+/** `systeme` : l'application suit le réglage clair ou sombre de Windows. */
+export const THEMES = ['systeme', 'clair', 'sombre'] as const
+export type Theme = (typeof THEMES)[number]
+
 export interface Reglages {
+  theme: Theme
   /** Nom affiché de l'utilisateur, sous son personnage dans le bureau. */
   nomUtilisateur: string
   modeAccord: ModeAccord
@@ -322,7 +358,10 @@ export interface Api {
       budgetTours: number
     ): Promise<Fil>
     messages(filId: string): Promise<Message[]>
-    envoyer(filId: string, texte: string): Promise<void>
+    /** Le texte peut être vide si au moins une pièce est jointe. */
+    envoyer(filId: string, texte: string, pieces?: PieceAEnvoyer[]): Promise<void>
+    /** Contenu d'une pièce jointe d'un message du fil, pour l'afficher ou l'ouvrir. */
+    contenuPiece(filId: string, pieceId: string): Promise<Uint8Array>
     interrompre(filId: string): Promise<void>
     supprimer(filId: string): Promise<void>
   }
@@ -357,7 +396,16 @@ export interface Api {
 export const APPELS = {
   projets: ['lister', 'detecter', 'importer', 'retirer', 'sessionsClaude'],
   equipe: ['lister', 'enregistrer', 'supprimer', 'etats'],
-  fils: ['lister', 'creerDirect', 'creerSalon', 'messages', 'envoyer', 'interrompre', 'supprimer'],
+  fils: [
+    'lister',
+    'creerDirect',
+    'creerSalon',
+    'messages',
+    'envoyer',
+    'contenuPiece',
+    'interrompre',
+    'supprimer'
+  ],
   missions: ['lister', 'interrompre'],
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],

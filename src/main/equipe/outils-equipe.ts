@@ -5,6 +5,7 @@ import {
 } from '@anthropic-ai/claude-agent-sdk'
 import { z } from 'zod'
 import {
+  EFFORT_PAR_DEFAUT,
   MODELES_AGENT,
   TEINTES_AGENT,
   type ActiviteAgent,
@@ -232,6 +233,7 @@ export function serveurEquipe(
           description,
           consignes,
           modele,
+          effort: EFFORT_PAR_DEFAUT,
           teinte,
           estChef: false
         }

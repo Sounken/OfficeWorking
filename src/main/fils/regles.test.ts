@@ -50,6 +50,7 @@ function agent(id: string, estChef = false): Agent {
     description: 'Description.',
     consignes: '',
     modele: 'opus',
+    effort: 'high',
     teinte: 'vert',
     estChef
   }

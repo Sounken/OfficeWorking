@@ -95,3 +95,13 @@ Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa pa
 - Bureau en pixel art dessiné par le code d'abord ; un pack de sprites pourra le remplacer.
 - Ambiance « The Office », mais décor et personnages originaux.
 - Pas d'artifact web : les livrables restent dans le dépôt.
+
+## Décisions de Damien (07/12/2026)
+
+- **Mode sombre voulu dans cette application**, avec le choix clair, sombre ou comme Windows. La
+  règle « pas de mode sombre » de `conventions/design.md` reste vraie pour les applications de la
+  clinique ; ici, ce fichier prime.
+- **On parle au chef d'équipe par défaut** : ouvrir un projet ou un nouveau fil ne demande pas
+  avec quel agent. Parler directement à un autre agent reste possible, en second choix.
+- **Chaque agent a son modèle et son effort**, réglés par Damien dans la page Équipe.
+- Le personnage de Damien dans le bureau lui ressemble : homme brun, coupe dégradée très courte.

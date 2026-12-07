@@ -4,6 +4,7 @@ import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import { erreurReglages } from './bornes'
 
 const REGLAGES_PAR_DEFAUT: Reglages = {
+  theme: 'systeme',
   nomUtilisateur: userInfo().username,
   modeAccord: 'tout_sauf_sensible',
   budgetToursParDefaut: 8,
@@ -29,6 +30,7 @@ export const serviceReglages: Api['reglages'] = {
     if (erreur) throw new Error(erreur)
     // Seules les clés connues sont écrites : la fenêtre ne peut rien glisser d'autre dans le fichier.
     const retenus: Reglages = {
+      theme: reglages.theme,
       nomUtilisateur: reglages.nomUtilisateur.trim(),
       modeAccord: reglages.modeAccord,
       budgetToursParDefaut: reglages.budgetToursParDefaut,

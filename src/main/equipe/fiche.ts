@@ -1,14 +1,17 @@
 import {
+  EFFORT_PAR_DEFAUT,
+  EFFORTS_AGENT,
   MODELES_AGENT,
   TEINTES_AGENT,
   type Agent,
+  type EffortAgent,
   type ModeleAgent,
   type TeinteAgent
 } from '@shared/contrat'
 
 // Une fiche d'agent suit le format des sous-agents de Claude Code : un en-tête entre deux lignes
 // « --- », une clé par ligne, puis les consignes en Markdown. `name`, `description` et `model`
-// sont les clés de Claude Code ; `prenom`, `role`, `teinte` et `chef` sont propres à
+// sont les clés de Claude Code ; `prenom`, `role`, `effort`, `teinte` et `chef` sont propres à
 // l'application. L'en-tête est un sous-ensemble de YAML (une valeur par ligne), lu à la main
 // pour éviter une dépendance ; une clé inconnue (`tools`, `color`…) est ignorée.
 
@@ -119,6 +122,8 @@ export function lireFiche(fichier: string, contenu: string): Agent {
       `La clé « name » du fichier « ${fichier} » vaut « ${name} » ; elle doit reprendre le nom du fichier, « ${id} ».`
     )
   }
+  // Une fiche écrite avant le réglage de l'effort n'a pas la clé : elle prend l'effort par défaut.
+  const effort = cles.get('effort') ?? EFFORT_PAR_DEFAUT
   const chef = cles.get('chef') ?? 'false'
   if (chef !== 'true' && chef !== 'false') {
     throw new Error(`La clé « chef » du fichier « ${fichier} » doit valoir true ou false.`)
@@ -134,6 +139,7 @@ export function lireFiche(fichier: string, contenu: string): Agent {
       .join('\n')
       .trim(),
     modele: parmi<ModeleAgent>(MODELES_AGENT, obligatoire('model'), fichier, 'model'),
+    effort: parmi<EffortAgent>(EFFORTS_AGENT, effort, fichier, 'effort'),
     teinte: parmi<TeinteAgent>(TEINTES_AGENT, obligatoire('teinte'), fichier, 'teinte'),
     estChef: chef === 'true'
   }
@@ -163,6 +169,7 @@ export function ecrireFiche(agent: Agent): string {
     `name: ${ecrireValeur(agent.id)}`,
     `description: ${ecrireValeur(agent.description)}`,
     `model: ${agent.modele}`,
+    `effort: ${agent.effort}`,
     `prenom: ${ecrireValeur(agent.nom)}`,
     `role: ${ecrireValeur(agent.role)}`,
     `teinte: ${agent.teinte}`,

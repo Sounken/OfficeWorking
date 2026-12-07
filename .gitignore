@@ -23,3 +23,6 @@ dist/
 .DS_Store
 *.tsbuildinfo
 out-*/
+
+# Dossiers de travail Git des sous-agents
+.claude/worktrees/

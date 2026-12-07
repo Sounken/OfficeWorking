@@ -8,6 +8,7 @@ function message(id: string, extra: Partial<Message> = {}): Message {
     filId: 'f1',
     auteur: { type: 'agent', agentId: 'lea' },
     texte: '',
+    pieces: [],
     actions: [],
     etat: 'en_cours',
     date: '2026-12-04T10:00:00.000Z',

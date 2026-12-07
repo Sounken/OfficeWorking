@@ -4,21 +4,28 @@ Tenu à jour à chaque étape terminée. Dernière mise à jour : 07/12/2026.
 
 ## Lot 2 — demandes de Damien du 07/12/2026 (branche `dev/lot-2`)
 
-Le contrat est posé et commité (`effort` d'un agent, pièces jointes d'un message, thème dans les
-réglages). Chaque point est écrit par un sous-agent dans un dossier de travail Git à part
-(`.claude/worktrees/<nom>`, branche `lot-2/<nom>`), puis relu, vérifié et fusionné dans
-`dev/lot-2` par la session principale.
+Écrit par des sous-agents, relu, vérifié par capture et fusionné dans `dev/lot-2`.
 
-| N° | Demande | Branche | État |
-|---|---|---|---|
-| 1 | La modale d'import d'un projet déborde de son cadre | `lot-2/projets` | en cours |
-| 2 | Envoyer des fichiers, des captures d'écran et des enregistrements vocaux | `lot-2/pieces` | en cours ; la voix attend un choix de Damien |
-| 3 | À l'ouverture d'un projet, parler au chef d'équipe sans choisir d'agent | `lot-2/projets` | en cours |
-| 4 | Page Équipe : voir les agents, régler leur modèle et leur effort | `lot-2/equipe` | en cours |
-| 5 | Personnage de Damien : homme brun, coupe dégradée très courte | `lot-2/personnage` | en cours |
-| 6 | Logo de l'application, barre de titre transparente | `lot-2/apparence` | en cours |
-| 7 | Mode sombre | `lot-2/apparence` | en cours |
-| 8 | Comparatif de quatre réglages d'agent, page `docs/comparatif-agents.html` | `lot-2/comparatif` | script en cours ; les mesures se lancent quand plus rien d'autre ne consomme l'abonnement |
+| N° | Demande | État |
+|---|---|---|
+| 1 | La modale d'import d'un projet déborde de son cadre | fait, vérifié par capture |
+| 2 | Envoyer des fichiers et des captures d'écran | fait, vérifié par un vrai envoi ; la voix est abandonnée (décision de Damien) |
+| 3 | À l'ouverture d'un projet, parler au chef d'équipe sans choisir d'agent | fait, vérifié par scénario |
+| 4 | Page Équipe : voir les agents, régler leur modèle et leur effort | fait, vérifié par scénario ; la fiche se modifie, un agent se crée et se supprime |
+| 5 | Personnage de Damien : homme brun, coupe dégradée très courte | fait, vérifié par capture |
+| 6 | Logo de l'application, barre de titre transparente | fait ; boutons Windows, déplacement de la fenêtre et icône de la barre des tâches à voir en vrai |
+| 7 | Mode sombre (palette Gruvbox dark soft) | fait, vérifié par capture ; le changement de thème au clic est à voir en vrai |
+| 8 | Comparatif de quatre réglages d'agent | fait : `docs/comparatif-agents.html`, 8 séances réelles ; banc dans `scripts/comparatif/` |
+
+Reste de ce lot :
+
+- Voir en vrai, application lancée : les trois boutons Windows sur la barre transparente, le
+  déplacement de la fenêtre, l'icône, le passage clair / sombre, un glisser-déposer depuis
+  l'Explorateur, une capture Win+Maj+S collée.
+- Le comparatif ne départage pas la qualité : les quatre réglages réussissent tous les tests des
+  deux tâches. Pour départager, il faut une tâche plus dure (plusieurs fichiers, consigne floue).
+- Le script qui produit les icônes depuis `resources/logo.svg` n'est pas dans le dépôt.
+- Fusionner `dev/lot-2` dans `dev/lot-1` quand Damien a vu l'application.
 
 ## Fait et vérifié en vrai
 
@@ -37,21 +44,19 @@ Vérifié en rejouant un vrai tour d'agent dans l'application, sur un projet d'e
 
 ## En cours
 
-- Écrans de la deuxième vague : salons, missions et demandes d'accord ; équipe, bases de
-  données, réglages ; tableau de bord. **Interrompus le 04/12/2026** à la demande de Damien
-  (consommation). Le travail inachevé est sur la branche `dev/vague-2-en-cours` : il ne compile
-  pas (la modale « Nouveau salon » manque), rien n'y est vérifié ni relu. Sur `dev/lot-1`, ces
-  cinq écrans sont des pages vides et les demandes d'accord ne s'affichent pas.
-- Pour reprendre : repartir de `dev/vague-2-en-cours`, finir écran par écran, vérifier chacun
-  par une capture, puis fusionner dans `dev/lot-1`.
+- Écrans de la deuxième vague encore vides : salons, missions et demandes d'accord ; bases de
+  données ; tableau de bord ; le reste des réglages. La page Équipe est faite (lot 2). Le travail
+  inachevé de ces écrans est sur la branche `dev/vague-2-en-cours`, **interrompu le 04/12/2026** :
+  il ne compile pas (la modale « Nouveau salon » manque), rien n'y est vérifié ni relu, et il
+  date d'avant le lot 2 (conflits à prévoir dans `Saisie.tsx`, `PageEquipe.tsx`, `PageReglages.tsx`).
+- Pour reprendre : reprendre écran par écran depuis `dev/vague-2-en-cours` (`git show`), sur la
+  base de `dev/lot-2`, et vérifier chacun par une capture.
 
 ## À faire
 
 - Vérifier en vrai, faute de serveur sous la main : une connexion à un SQL Server, la lecture par
   un agent (`mcp__bases__lire`), le chiffrement du mot de passe par Windows sur un vrai compte.
 - Reprise d'une conversation Claude Code existante dans un fil : écrite, pas rejouée en vrai.
-- Dire à l'import d'un projet qu'il vaut acte de confiance : les réglages et les hooks du
-  projet s'appliquent aux séances de travail.
 - Premier installeur : `electron-builder`, binaire de Claude Code hors de l'archive `asar`
   (`pathToClaudeCodeExecutable`), icône de l'application.
 - Dépôt distant (à décider par Damien : Gitea ou GitHub), puis revue de code avant le push.
@@ -70,3 +75,11 @@ Vérifié en rejouant un vrai tour d'agent dans l'application, sur un projet d'e
   les façons de supprimer ou d'atteindre une base.
 - Les connecteurs du compte Claude (MCP) sont coupés dans les séances des agents.
 - Vitest échoue depuis Git Bash sur ce poste : lancer `npm test` depuis PowerShell.
+- Les pièces jointes en attente se perdent quand on change de fil (le texte, lui, reste en
+  brouillon). Un agent lit les images, les PDF et le texte, pas Word, Excel ni l'audio.
+- L'accueil d'un fil vide répète le rôle de l'agent (« Développeur .NET. Développeur .NET. »).
+- Dans le bureau, cliquer un agent sans fil ouvre la modale sans projet ni agent choisi d'avance.
+- Le linter signale environ 1 200 avertissements de fins de ligne (fichiers en CRLF sur le
+  disque, Prettier attend LF) : un `.gitattributes` avec `* text=auto eol=lf` les ferait taire.
+- `OFFICEWORKING_DONNEES` reçoit un sous-dossier `donnees` : les fiches sont dans
+  `<dossier>\donnees\equipe`.

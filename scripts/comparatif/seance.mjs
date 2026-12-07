@@ -1,6 +1,7 @@
 // Une vraie séance : un agent au travail dans le dossier jetable, par le Claude Agent SDK,
 // réglé comme src/main/seance/seance.ts règle un agent de l'application au profil « travail ».
 
+import { resolve, sep } from 'node:path'
 import { query } from '@anthropic-ai/claude-agent-sdk'
 
 /** Les règles et les garde-fous du poste se chargent : c'est ce qui fait le coût réel. */
@@ -17,9 +18,26 @@ function cadre(dossier) {
   ].join('\n')
 }
 
-/** Autorise tout : le dossier est jetable, et une question bloquerait la séance. */
-async function toutAutoriser(_outil, entree) {
-  return { behavior: 'allow', updatedInput: entree }
+const OUTILS_D_ECRITURE = new Set(['Write', 'Edit', 'NotebookEdit'])
+
+/** Rien ne doit attendre une réponse, mais une écriture de fichier reste dans le dossier
+ *  jetable. Les commandes, elles, restent tenues par les garde-fous du poste, chargés avec ses
+ *  règles : ce banc ne se lance que sur des tâches écrites par nous. */
+export function arbitre(dossier) {
+  // Windows ne distingue pas la casse des chemins.
+  const racine = (resolve(dossier) + sep).toLowerCase()
+  return async (outil, entree) => {
+    if (OUTILS_D_ECRITURE.has(outil)) {
+      const chemin = entree.file_path ?? entree.notebook_path
+      const dedans =
+        typeof chemin === 'string' &&
+        (resolve(dossier, chemin) + sep).toLowerCase().startsWith(racine)
+      if (!dedans) {
+        return { behavior: 'deny', message: 'Écriture refusée : hors du dossier de la séance.' }
+      }
+    }
+    return { behavior: 'allow', updatedInput: entree }
+  }
 }
 
 /** L'environnement du poste, sans la marque d'une session Claude Code : le banc se lance
@@ -76,7 +94,7 @@ export async function mesurerSeance({ consigne, dossier, reglage, etapesMax, min
         strictMcpConfig: true,
         mcpServers: {},
         disallowedTools: ['AskUserQuestion'],
-        canUseTool: toutAutoriser,
+        canUseTool: arbitre(dossier),
         maxTurns: etapesMax,
         abortController: arret,
         env: environnement()

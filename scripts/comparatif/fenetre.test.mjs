@@ -37,72 +37,85 @@ test('ignore une autre fenêtre ou une part absente', () => {
   assert.equal(lireCinqHeures(null), null)
 })
 
-test('mesure l’écart entre la fin de la séance précédente et la fin de la séance', () => {
+test('mesure la montée entre le départ de la séance et celui de la suivante', () => {
   const { parts } = partsDeFenetre([
-    seance('a', 0, 10, [[10, fenetre(0.2)]]),
-    seance('b', 11, 20, [
-      [12, fenetre(0.21)],
-      [20, fenetre(0.24)]
+    seance('avant', 0, 3, [[0, fenetre(0.1)]]),
+    seance('a', 4, 10, [[4, fenetre(0.2)]]),
+    seance('b', 11, 20, [[11, fenetre(0.24)]])
+  ])
+  assert.ok(Math.abs(parts.get('regle-metier/a').mesure - 4) < 1e-9)
+  assert.equal(parts.get('regle-metier/b').raison, 'pas de relevé après la séance')
+})
+
+test('la dernière séance se mesure par son relevé de toute fin', () => {
+  const { parts } = partsDeFenetre([
+    seance('a', 0, 10, [
+      [0, fenetre(0.2)],
+      [10, fenetre(0.25)]
     ])
   ])
-  assert.equal(parts.get('regle-metier/a').mesure, null)
-  assert.equal(parts.get('regle-metier/a').raison, 'pas de relevé juste avant la séance')
-  assert.ok(Math.abs(parts.get('regle-metier/b').mesure - 4) < 1e-9)
+  assert.ok(Math.abs(parts.get('regle-metier/a').mesure - 5) < 1e-9)
 })
 
-test('une séance sans relevé n’est pas mesurée, la suivante non plus', () => {
+test('une séance sans relevé n’est pas mesurée, la précédente non plus', () => {
   const { parts } = partsDeFenetre([
-    seance('a', 0, 10, [[10, fenetre(0.2)]]),
+    seance('avant', -5, -1, [[-5, fenetre(0.1)]]),
+    seance('a', 0, 10, [[0, fenetre(0.2)]]),
     seance('b', 11, 20, []),
-    seance('c', 21, 30, [[30, fenetre(0.3)]])
+    seance('c', 21, 30, [[21, fenetre(0.3)]])
   ])
-  assert.equal(parts.get('regle-metier/b').raison, 'pas de relevé en fin de séance')
-  assert.equal(parts.get('regle-metier/c').mesure, null)
-})
-
-test('un relevé qui ne date pas de la fin de la séance ne la mesure pas', () => {
-  const { parts } = partsDeFenetre([
-    seance('a', 0, 10, [[10, fenetre(0.2)]]),
-    seance('b', 11, 30, [[12, fenetre(0.25)]])
-  ])
-  assert.equal(parts.get('regle-metier/b').raison, 'pas de relevé en fin de séance')
+  assert.equal(parts.get('regle-metier/a').raison, 'pas de relevé après la séance')
+  assert.equal(parts.get('regle-metier/b').raison, 'pas de relevé au départ de la séance')
 })
 
 test('une remise à zéro de la fenêtre empêche la mesure', () => {
   const { parts } = partsDeFenetre([
-    seance('a', 0, 10, [[10, fenetre(0.9)]]),
-    seance('b', 11, 20, [[20, fenetre(0.05, REMISE + 18_000)]])
+    seance('avant', -5, -1, [[-5, fenetre(0.1)]]),
+    seance('a', 0, 10, [[0, fenetre(0.9)]]),
+    seance('b', 11, 20, [[11, fenetre(0.05, REMISE + 18_000)]])
   ])
-  assert.equal(parts.get('regle-metier/b').mesure, null)
+  assert.equal(parts.get('regle-metier/a').raison, 'fenêtre remise à zéro ou non identifiable')
 })
 
-test('des relevés inchangés sont trop grossiers', () => {
+test('un écart d’un point est sous la précision des relevés', () => {
   const { parts } = partsDeFenetre([
-    seance('a', 0, 10, [[10, fenetre(0.2)]]),
-    seance('b', 11, 20, [[20, fenetre(0.2)]])
+    seance('avant', -5, -1, [[-5, fenetre(0.1)]]),
+    seance('a', 0, 10, [[0, fenetre(0.2)]]),
+    seance('b', 11, 20, [[11, fenetre(0.21)]])
   ])
-  assert.equal(parts.get('regle-metier/b').raison, 'relevés inchangés, trop grossiers')
+  assert.equal(
+    parts.get('regle-metier/a').raison,
+    'moins de 3 points : sous la précision des relevés'
+  )
 })
 
-test('un relevé précédent trop ancien empêche la mesure', () => {
+test('une séance suivante trop tardive ne mesure pas la précédente', () => {
   const { parts } = partsDeFenetre([
-    seance('a', 0, 10, [[10, fenetre(0.2)]]),
-    seance('b', 40, 50, [[50, fenetre(0.3)]])
+    seance('avant', -5, -1, [[-5, fenetre(0.1)]]),
+    seance('a', 0, 10, [[0, fenetre(0.2)]]),
+    seance('b', 40, 50, [[40, fenetre(0.3)]])
   ])
-  assert.equal(parts.get('regle-metier/b').raison, 'dernier relevé trop ancien avant la séance')
+  assert.equal(parts.get('regle-metier/a').raison, 'pas de relevé après la séance')
 })
 
-test('estime les séances non mesurées au rapport points / dollars du banc', () => {
+test('le rapport points / dollars se prend sur tout le banc, première séance écartée', () => {
+  // Le relevé ne bouge qu'entre c et d : seul l'ensemble b, c donne le bon rapport.
   const { parts, pointsParDollar } = partsDeFenetre([
-    seance('a', 0, 10, [[10, fenetre(0.2)]], 3),
-    seance('b', 11, 20, [[20, fenetre(0.26)]], 2)
+    seance('a', 0, 5, [[0, fenetre(0.1)]], 9),
+    seance('b', 6, 10, [[6, fenetre(0.2)]], 1),
+    seance('c', 11, 15, [[11, fenetre(0.2)]], 3),
+    seance('d', 16, 20, [[16, fenetre(0.21)]], 2)
   ])
-  assert.ok(Math.abs(pointsParDollar - 3) < 1e-9)
-  assert.ok(Math.abs(parts.get('regle-metier/a').estimation - 9) < 1e-9)
-  assert.equal(parts.get('regle-metier/b').estimation, null)
+  assert.ok(Math.abs(pointsParDollar - 0.25) < 1e-9)
+  assert.ok(Math.abs(parts.get('regle-metier/b').estimation - 0.25) < 1e-9)
+  assert.ok(Math.abs(parts.get('regle-metier/d').estimation - 0.5) < 1e-9)
+  // La montée de dix points pendant la première séance compte l'usage d'avant le banc :
+  // elle n'est pas retenue comme mesure, la séance est estimée comme les autres.
+  assert.equal(parts.get('regle-metier/a').mesure, null)
+  assert.ok(Math.abs(parts.get('regle-metier/a').estimation - 2.25) < 1e-9)
 })
 
-test('sans aucune mesure, aucune estimation', () => {
+test('sans relevé, aucune estimation', () => {
   const { parts, pointsParDollar } = partsDeFenetre([seance('a', 0, 10, [])])
   assert.equal(pointsParDollar, null)
   assert.equal(parts.get('regle-metier/a').estimation, null)

@@ -247,9 +247,9 @@ function bandeau(seances) {
 function noteFenetre(pointsParDollar) {
   const rapport =
     pointsParDollar === null
-      ? 'Aucune séance n’a de mesure : il n’y a pas d’estimation possible.'
+      ? 'Les relevés n’ont pas bougé pendant le banc : il n’y a pas d’estimation possible.'
       : `Rapport mesuré sur le banc : ${nombre(pointsParDollar, 2)} point par dollar.`
-  return `Fenêtre de 5 h : écart du quota d’usage entre la fin de la séance précédente et la fin de la séance, en points de pourcentage. Faute de mesure, l’estimation applique au coût de la séance le rapport points / dollars des séances mesurées. ${rapport}`
+  return `Fenêtre de 5 h : montée du quota d’usage entre le départ de la séance et celui de la suivante, en points de pourcentage. Les relevés sont au point près : une séance qui pèse moins de 3 points n’est pas mesurée. L’estimation applique à son coût le rapport points / dollars de l’ensemble du banc (première séance écartée). ${rapport}`
 }
 
 const STYLE = `

@@ -6,76 +6,74 @@
       "reglage": "opus-eleve",
       "modele": "opus",
       "effort": "high",
-      "simulation": true,
-      "debut": "2026-12-07T10:08:36.736Z",
-      "fin": "2026-12-07T10:16:00.736Z",
-      "dureeMs": 444000,
-      "dureeApiMs": 364080,
-      "etapes": 46,
-      "coutUsd": 4.1,
+      "simulation": false,
+      "debut": "2026-12-07T10:10:02.367Z",
+      "fin": "2026-12-07T10:11:12.118Z",
+      "dureeMs": 69751,
+      "dureeApiMs": 56898,
+      "etapes": 6,
+      "coutUsd": 0.8866868,
       "jetons": {
-        "claude-opus-5-5": {
-          "entree": 1800,
-          "sortie": 41000,
-          "lectureCache": 2100000,
-          "ecritureCache": 96000,
-          "coutUsd": 3.98
-        },
-        "claude-haiku-simule": {
-          "entree": 2400,
-          "sortie": 310,
+        "claude-haiku-5-5": {
+          "entree": 2195,
+          "sortie": 21,
           "lectureCache": 0,
           "ecritureCache": 0,
-          "coutUsd": 0.12
+          "coutUsd": 0.00023
+        },
+        "claude-opus-5-5": {
+          "entree": 8,
+          "sortie": 7194,
+          "lectureCache": 244724,
+          "ecritureCache": 86700,
+          "coutUsd": 0.8864568
         }
       },
       "issue": "terminee",
       "erreur": null,
       "releves": [
         {
-          "heure": "2026-12-07T10:11:04.736Z",
+          "heure": "2026-12-07T10:10:10.518Z",
           "info": {
             "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
             "unifiedWindows": {
               "five_hour": {
-                "utilization": 0.12,
-                "resetsAt": 1796652457
+                "utilization": 0.67,
+                "resetsAt": 1796648400,
+                "status": "allowed"
               },
               "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
+                "utilization": 0.48,
+                "resetsAt": 1796810400,
+                "status": "allowed"
               }
             }
           }
         },
         {
-          "heure": "2026-12-07T10:13:32.736Z",
+          "heure": "2026-12-07T10:10:59.252Z",
           "info": {
             "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
             "unifiedWindows": {
               "five_hour": {
-                "utilization": 0.13,
-                "resetsAt": 1796652457
+                "utilization": 0.71,
+                "resetsAt": 1796648400,
+                "status": "allowed"
               },
               "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:16:00.736Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.14,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
+                "utilization": 0.49,
+                "resetsAt": 1796810400,
+                "status": "allowed"
               }
             }
           }
@@ -85,169 +83,58 @@
         "reussis": 30,
         "total": 30
       },
-      "dossierTemporaire": "comparatif-regle-metier-G5lcST"
+      "dossierTemporaire": "comparatif-regle-metier-iBpMJD"
     },
     {
       "tache": "regle-metier",
       "reglage": "opus-leger",
       "modele": "opus",
       "effort": "low",
-      "simulation": true,
-      "debut": "2026-12-07T10:17:00.736Z",
-      "fin": "2026-12-07T10:20:06.736Z",
-      "dureeMs": 186000,
-      "dureeApiMs": 152520,
-      "etapes": 21,
-      "coutUsd": 1.6,
+      "simulation": false,
+      "debut": "2026-12-07T10:11:12.484Z",
+      "fin": "2026-12-07T10:11:44.169Z",
+      "dureeMs": 31685,
+      "dureeApiMs": 21986,
+      "etapes": 4,
+      "coutUsd": 0.33272,
       "jetons": {
+        "claude-haiku-5-5": {
+          "entree": 2195,
+          "sortie": 21,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.00023
+        },
         "claude-opus-5-5": {
-          "entree": 1800,
-          "sortie": 12500,
-          "lectureCache": 820000,
-          "ecritureCache": 61000,
-          "coutUsd": 1.55
-        },
-        "claude-haiku-simule": {
-          "entree": 2400,
-          "sortie": 310,
-          "lectureCache": 0,
-          "ecritureCache": 0,
-          "coutUsd": 0.05
+          "entree": 8,
+          "sortie": 2483,
+          "lectureCache": 293150,
+          "ecritureCache": 28021,
+          "coutUsd": 0.33249
         }
       },
       "issue": "terminee",
       "erreur": null,
       "releves": [
         {
-          "heure": "2026-12-07T10:18:02.736Z",
+          "heure": "2026-12-07T10:11:17.972Z",
           "info": {
             "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
             "unifiedWindows": {
               "five_hour": {
-                "utilization": 0.15,
-                "resetsAt": 1796652457
+                "utilization": 0.71,
+                "resetsAt": 1796648400,
+                "status": "allowed"
               },
               "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:19:04.736Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.15,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:20:06.736Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.15,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        }
-      ],
-      "tests": {
-        "reussis": 0,
-        "total": 30
-      },
-      "dossierTemporaire": "comparatif-regle-metier-UBG3mi"
-    },
-    {
-      "tache": "regle-metier",
-      "reglage": "sonnet-eleve",
-      "modele": "sonnet",
-      "effort": "high",
-      "simulation": true,
-      "debut": "2026-12-07T10:21:06.736Z",
-      "fin": "2026-12-07T10:27:18.736Z",
-      "dureeMs": 372000,
-      "dureeApiMs": 305040,
-      "etapes": 39,
-      "coutUsd": 1.9,
-      "jetons": {
-        "claude-sonnet-5-5": {
-          "entree": 1800,
-          "sortie": 33000,
-          "lectureCache": 1700000,
-          "ecritureCache": 88000,
-          "coutUsd": 1.84
-        },
-        "claude-haiku-simule": {
-          "entree": 2400,
-          "sortie": 310,
-          "lectureCache": 0,
-          "ecritureCache": 0,
-          "coutUsd": 0.06
-        }
-      },
-      "issue": "terminee",
-      "erreur": null,
-      "releves": [
-        {
-          "heure": "2026-12-07T10:23:10.736Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.16,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:25:14.736Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.16,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:27:18.736Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.17,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
+                "utilization": 0.49,
+                "resetsAt": 1796810400,
+                "status": "allowed"
               }
             }
           }
@@ -257,120 +144,203 @@
         "reussis": 30,
         "total": 30
       },
-      "dossierTemporaire": "comparatif-regle-metier-I6oDHW"
+      "dossierTemporaire": "comparatif-regle-metier-T1oN0M"
+    },
+    {
+      "tache": "regle-metier",
+      "reglage": "sonnet-eleve",
+      "modele": "sonnet",
+      "effort": "high",
+      "simulation": false,
+      "debut": "2026-12-07T10:11:44.492Z",
+      "fin": "2026-12-07T10:12:50.791Z",
+      "dureeMs": 66299,
+      "dureeApiMs": 54227,
+      "etapes": 5,
+      "coutUsd": 0.46097010000000005,
+      "jetons": {
+        "claude-haiku-5-5": {
+          "entree": 2195,
+          "sortie": 21,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.00023
+        },
+        "claude-sonnet-5-5": {
+          "entree": 10,
+          "sortie": 7804,
+          "lectureCache": 330641,
+          "ecritureCache": 87404,
+          "coutUsd": 0.4607401
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:11:51.529Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.71,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.49,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        },
+        {
+          "heure": "2026-12-07T10:12:41.007Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.72,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.49,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "reussis": 30,
+        "total": 30
+      },
+      "dossierTemporaire": "comparatif-regle-metier-fxVeG7"
     },
     {
       "tache": "regle-metier",
       "reglage": "sonnet-moyen",
       "modele": "sonnet",
       "effort": "medium",
-      "simulation": true,
-      "debut": "2026-12-07T10:28:18.736Z",
-      "fin": "2026-12-07T10:32:18.736Z",
-      "dureeMs": 240000,
-      "dureeApiMs": 196800,
-      "etapes": 27,
-      "coutUsd": 1.1,
+      "simulation": false,
+      "debut": "2026-12-07T10:12:51.155Z",
+      "fin": "2026-12-07T10:13:31.276Z",
+      "dureeMs": 40121,
+      "dureeApiMs": 29165,
+      "etapes": 5,
+      "coutUsd": 0.19096809999999997,
       "jetons": {
-        "claude-sonnet-5-5": {
-          "entree": 1800,
-          "sortie": 17000,
-          "lectureCache": 990000,
-          "ecritureCache": 70000,
-          "coutUsd": 1.07
-        },
-        "claude-haiku-simule": {
-          "entree": 2400,
-          "sortie": 310,
+        "claude-haiku-5-5": {
+          "entree": 2195,
+          "sortie": 28,
           "lectureCache": 0,
           "ecritureCache": 0,
-          "coutUsd": 0.03
+          "coutUsd": 0.00023349999999999998
+        },
+        "claude-sonnet-5-5": {
+          "entree": 8,
+          "sortie": 4125,
+          "lectureCache": 295286,
+          "ecritureCache": 29985,
+          "coutUsd": 0.19073459999999998
         }
       },
       "issue": "terminee",
       "erreur": null,
-      "releves": [],
+      "releves": [
+        {
+          "heure": "2026-12-07T10:12:57.958Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.72,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.49,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        }
+      ],
       "tests": {
-        "reussis": 0,
+        "reussis": 30,
         "total": 30
       },
-      "dossierTemporaire": "comparatif-regle-metier-t1F2tS"
+      "dossierTemporaire": "comparatif-regle-metier-xqsCuI"
     },
     {
       "tache": "corriger-defauts",
       "reglage": "opus-eleve",
       "modele": "opus",
       "effort": "high",
-      "simulation": true,
-      "debut": "2026-12-07T10:33:18.736Z",
-      "fin": "2026-12-07T10:39:13.936Z",
-      "dureeMs": 355200,
-      "dureeApiMs": 291264,
-      "etapes": 37,
-      "coutUsd": 3.28,
+      "simulation": false,
+      "debut": "2026-12-07T10:13:31.638Z",
+      "fin": "2026-12-07T10:14:31.755Z",
+      "dureeMs": 60117,
+      "dureeApiMs": 47043,
+      "etapes": 10,
+      "coutUsd": 0.5158001000000001,
       "jetons": {
-        "claude-opus-5-5": {
-          "entree": 1440,
-          "sortie": 32800,
-          "lectureCache": 1680000,
-          "ecritureCache": 76800,
-          "coutUsd": 3.18
-        },
-        "claude-haiku-simule": {
-          "entree": 2400,
-          "sortie": 310,
+        "claude-haiku-5-5": {
+          "entree": 1748,
+          "sortie": 259,
           "lectureCache": 0,
           "ecritureCache": 0,
-          "coutUsd": 0.1
+          "coutUsd": 0.0003043
+        },
+        "claude-opus-5-5": {
+          "entree": 12,
+          "sortie": 5510,
+          "lectureCache": 474559,
+          "ecritureCache": 38792,
+          "coutUsd": 0.5154958000000001
         }
       },
       "issue": "terminee",
       "erreur": null,
       "releves": [
         {
-          "heure": "2026-12-07T10:35:17.136Z",
+          "heure": "2026-12-07T10:13:38.093Z",
           "info": {
             "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
             "unifiedWindows": {
               "five_hour": {
-                "utilization": 0.18,
-                "resetsAt": 1796652457
+                "utilization": 0.72,
+                "resetsAt": 1796648400,
+                "status": "allowed"
               },
               "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:37:15.536Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.18,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:39:13.936Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.19,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
+                "utilization": 0.49,
+                "resetsAt": 1796810400,
+                "status": "allowed"
               }
             }
           }
@@ -380,148 +350,58 @@
         "reussis": 25,
         "total": 25
       },
-      "dossierTemporaire": "comparatif-corriger-defauts-2aA9cN"
+      "dossierTemporaire": "comparatif-corriger-defauts-X7renM"
     },
     {
       "tache": "corriger-defauts",
       "reglage": "opus-leger",
       "modele": "opus",
       "effort": "low",
-      "simulation": true,
-      "debut": "2026-12-07T10:40:13.936Z",
-      "fin": "2026-12-07T10:42:42.736Z",
-      "dureeMs": 148800,
-      "dureeApiMs": 122016,
-      "etapes": 17,
-      "coutUsd": 1.28,
+      "simulation": false,
+      "debut": "2026-12-07T10:14:32.070Z",
+      "fin": "2026-12-07T10:15:02.696Z",
+      "dureeMs": 30626,
+      "dureeApiMs": 21125,
+      "etapes": 3,
+      "coutUsd": 0.3551408,
       "jetons": {
+        "claude-haiku-5-5": {
+          "entree": 1748,
+          "sortie": 26,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.0001878
+        },
         "claude-opus-5-5": {
-          "entree": 1440,
-          "sortie": 10000,
-          "lectureCache": 656000,
-          "ecritureCache": 48800,
-          "coutUsd": 1.24
-        },
-        "claude-haiku-simule": {
-          "entree": 2400,
-          "sortie": 310,
-          "lectureCache": 0,
-          "ecritureCache": 0,
-          "coutUsd": 0.04
+          "entree": 6,
+          "sortie": 2662,
+          "lectureCache": 216005,
+          "ecritureCache": 32311,
+          "coutUsd": 0.354953
         }
       },
       "issue": "terminee",
       "erreur": null,
       "releves": [
         {
-          "heure": "2026-12-07T10:41:03.536Z",
+          "heure": "2026-12-07T10:14:37.843Z",
           "info": {
             "status": "allowed",
+            "resetsAt": 1796648400,
             "rateLimitType": "five_hour",
-            "utilization": 0.19,
-            "resetsAt": 1796652457
-          }
-        },
-        {
-          "heure": "2026-12-07T10:41:53.136Z",
-          "info": {
-            "status": "allowed",
-            "rateLimitType": "five_hour",
-            "utilization": 0.2,
-            "resetsAt": 1796652457
-          }
-        },
-        {
-          "heure": "2026-12-07T10:42:42.736Z",
-          "info": {
-            "status": "allowed",
-            "rateLimitType": "five_hour",
-            "utilization": 0.2,
-            "resetsAt": 1796652457
-          }
-        }
-      ],
-      "tests": {
-        "reussis": 11,
-        "total": 25
-      },
-      "dossierTemporaire": "comparatif-corriger-defauts-fwq9DP"
-    },
-    {
-      "tache": "corriger-defauts",
-      "reglage": "sonnet-eleve",
-      "modele": "sonnet",
-      "effort": "high",
-      "simulation": true,
-      "debut": "2026-12-07T10:43:42.736Z",
-      "fin": "2026-12-07T10:48:40.336Z",
-      "dureeMs": 297600,
-      "dureeApiMs": 244032,
-      "etapes": 31,
-      "coutUsd": 1.52,
-      "jetons": {
-        "claude-sonnet-5-5": {
-          "entree": 1440,
-          "sortie": 26400,
-          "lectureCache": 1360000,
-          "ecritureCache": 70400,
-          "coutUsd": 1.47
-        },
-        "claude-haiku-simule": {
-          "entree": 2400,
-          "sortie": 310,
-          "lectureCache": 0,
-          "ecritureCache": 0,
-          "coutUsd": 0.05
-        }
-      },
-      "issue": "terminee",
-      "erreur": null,
-      "releves": [
-        {
-          "heure": "2026-12-07T10:45:21.936Z",
-          "info": {
-            "status": "allowed",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
             "unifiedWindows": {
               "five_hour": {
-                "utilization": 0.2,
-                "resetsAt": 1796652457
+                "utilization": 0.72,
+                "resetsAt": 1796648400,
+                "status": "allowed"
               },
               "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:47:01.136Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.21,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:48:40.336Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.21,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
+                "utilization": 0.49,
+                "resetsAt": 1796810400,
+                "status": "allowed"
               }
             }
           }
@@ -531,93 +411,129 @@
         "reussis": 25,
         "total": 25
       },
-      "dossierTemporaire": "comparatif-corriger-defauts-PxDuxd"
+      "dossierTemporaire": "comparatif-corriger-defauts-5qDTUh"
     },
     {
       "tache": "corriger-defauts",
-      "reglage": "sonnet-moyen",
+      "reglage": "sonnet-eleve",
       "modele": "sonnet",
-      "effort": "medium",
-      "simulation": true,
-      "debut": "2026-12-07T10:49:40.336Z",
-      "fin": "2026-12-07T10:52:52.336Z",
-      "dureeMs": 192000,
-      "dureeApiMs": 157440,
-      "etapes": 22,
-      "coutUsd": 0.88,
+      "effort": "high",
+      "simulation": false,
+      "debut": "2026-12-07T10:15:03.029Z",
+      "fin": "2026-12-07T10:16:06.430Z",
+      "dureeMs": 63401,
+      "dureeApiMs": 47204,
+      "etapes": 10,
+      "coutUsd": 0.27901,
       "jetons": {
-        "claude-sonnet-5-5": {
-          "entree": 1440,
-          "sortie": 13600,
-          "lectureCache": 792000,
-          "ecritureCache": 56000,
-          "coutUsd": 0.85
-        },
-        "claude-haiku-simule": {
-          "entree": 2400,
-          "sortie": 310,
+        "claude-haiku-5-5": {
+          "entree": 1748,
+          "sortie": 285,
           "lectureCache": 0,
           "ecritureCache": 0,
-          "coutUsd": 0.03
+          "coutUsd": 0.0003173
+        },
+        "claude-sonnet-5-5": {
+          "entree": 14,
+          "sortie": 6449,
+          "lectureCache": 567187,
+          "ecritureCache": 39364,
+          "coutUsd": 0.27869269999999996
         }
       },
-      "issue": "plafond_etapes",
+      "issue": "terminee",
       "erreur": null,
       "releves": [
         {
-          "heure": "2026-12-07T10:50:44.336Z",
+          "heure": "2026-12-07T10:15:09.587Z",
           "info": {
             "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
             "unifiedWindows": {
               "five_hour": {
-                "utilization": 0.21,
-                "resetsAt": 1796652457
+                "utilization": 0.72,
+                "resetsAt": 1796648400,
+                "status": "allowed"
               },
               "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:51:48.336Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.21,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
-              }
-            }
-          }
-        },
-        {
-          "heure": "2026-12-07T10:52:52.336Z",
-          "info": {
-            "status": "allowed",
-            "unifiedWindows": {
-              "five_hour": {
-                "utilization": 0.21,
-                "resetsAt": 1796652457
-              },
-              "seven_day": {
-                "utilization": 0.31,
-                "resetsAt": 1796911657
+                "utilization": 0.49,
+                "resetsAt": 1796810400,
+                "status": "allowed"
               }
             }
           }
         }
       ],
       "tests": {
-        "reussis": 11,
+        "reussis": 25,
         "total": 25
       },
-      "dossierTemporaire": "comparatif-corriger-defauts-yVFzPh"
+      "dossierTemporaire": "comparatif-corriger-defauts-0WUreC"
+    },
+    {
+      "tache": "corriger-defauts",
+      "reglage": "sonnet-moyen",
+      "modele": "sonnet",
+      "effort": "medium",
+      "simulation": false,
+      "debut": "2026-12-07T10:16:06.783Z",
+      "fin": "2026-12-07T10:16:38.886Z",
+      "dureeMs": 32103,
+      "dureeApiMs": 21107,
+      "etapes": 4,
+      "coutUsd": 0.18997690000000003,
+      "jetons": {
+        "claude-haiku-5-5": {
+          "entree": 1748,
+          "sortie": 26,
+          "lectureCache": 0,
+          "ecritureCache": 0,
+          "coutUsd": 0.0001878
+        },
+        "claude-sonnet-5-5": {
+          "entree": 8,
+          "sortie": 3050,
+          "lectureCache": 295611,
+          "ecritureCache": 32428,
+          "coutUsd": 0.18978910000000002
+        }
+      },
+      "issue": "terminee",
+      "erreur": null,
+      "releves": [
+        {
+          "heure": "2026-12-07T10:16:13.165Z",
+          "info": {
+            "status": "allowed",
+            "resetsAt": 1796648400,
+            "rateLimitType": "five_hour",
+            "overageStatus": "rejected",
+            "overageDisabledReason": "org_level_disabled",
+            "isUsingOverage": false,
+            "unifiedWindows": {
+              "five_hour": {
+                "utilization": 0.72,
+                "resetsAt": 1796648400,
+                "status": "allowed"
+              },
+              "seven_day": {
+                "utilization": 0.49,
+                "resetsAt": 1796810400,
+                "status": "allowed"
+              }
+            }
+          }
+        }
+      ],
+      "tests": {
+        "reussis": 25,
+        "total": 25
+      },
+      "dossierTemporaire": "comparatif-corriger-defauts-Bjmwjc"
     }
   ]
 }

@@ -13,3 +13,12 @@ export function formaterCout(usd: number): string {
 export function compter(nombre: number, singulier: string, pluriel: string): string {
   return `${nombre} ${nombre > 1 ? pluriel : singulier}`
 }
+
+const formatTaille = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
+
+/** Taille d'un fichier : « 840 o », « 12 Ko », « 3,4 Mo ». */
+export function formaterTaille(octets: number): string {
+  if (octets < 1024) return `${octets} o`
+  if (octets < 1024 * 1024) return `${formatTaille.format(octets / 1024)} Ko`
+  return `${formatTaille.format(octets / (1024 * 1024))} Mo`
+}

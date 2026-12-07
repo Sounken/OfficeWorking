@@ -6,6 +6,7 @@ import { dateComplete, horodatage } from '@renderer/lib/dates'
 import { formaterCout } from '@renderer/lib/format'
 import { JournalActions } from './JournalActions'
 import { LigneTravail } from './LigneTravail'
+import { PiecesDuMessage } from './PiecesDuMessage'
 
 const AGENT_RETIRE: Pick<Agent, 'nom' | 'teinte'> = { nom: 'Agent retiré', teinte: 'ardoise' }
 
@@ -29,11 +30,16 @@ export function MessageUtilisateur({
   maintenant: number
 }): React.JSX.Element {
   return (
-    <article aria-label="Votre message" className="cascade-page flex flex-col items-end">
-      <div className="max-w-[82%] rounded-lg bg-fond-page px-4 py-2.5 leading-relaxed whitespace-pre-wrap text-texte normal-nums [overflow-wrap:anywhere]">
-        {message.texte}
-      </div>
-      <span className="mt-1 mr-1">
+    <article aria-label="Votre message" className="cascade-page flex flex-col items-end gap-1.5">
+      {message.pieces.length > 0 && (
+        <PiecesDuMessage filId={message.filId} pieces={message.pieces} />
+      )}
+      {message.texte && (
+        <div className="max-w-[82%] rounded-lg bg-fond-page px-4 py-2.5 leading-relaxed whitespace-pre-wrap text-texte normal-nums [overflow-wrap:anywhere]">
+          {message.texte}
+        </div>
+      )}
+      <span className="mr-1">
         <Heure iso={message.date} maintenant={maintenant} />
       </span>
     </article>

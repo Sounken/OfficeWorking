@@ -201,11 +201,15 @@ export function Bureau({
           className="absolute inset-0 size-full [image-rendering:pixelated]"
         />
 
+        {/* Au-dessus de la tête : son bureau est devant lui, et l'étiquette ne doit pas
+            cacher le visage. */}
         <div
           className="pointer-events-none absolute top-0 left-0"
           style={position(patron.x, patron.y)}
         >
-          <Etiquette nom={nomUtilisateur} couleur="#3d4a5c" />
+          <div className="absolute top-[calc(var(--k)*-4px)] left-0 -translate-x-1/2 -translate-y-full">
+            <Etiquette nom={nomUtilisateur} couleur="var(--texte-doux)" />
+          </div>
         </div>
 
         <ul aria-label="Agents" className="absolute inset-0 m-0 list-none p-0">

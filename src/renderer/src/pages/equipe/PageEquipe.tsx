@@ -56,7 +56,7 @@ export function PageEquipe(): React.JSX.Element {
               <col className="w-[220px]" />
               <col />
               {/* Assez large pour « Sonnet » et « Très élevé » sans coupure. */}
-              <col className="w-[136px]" />
+              <col className="w-[152px]" />
               <col className="w-[156px]" />
               <col className="w-[156px]" />
               <col className="w-[88px]" />

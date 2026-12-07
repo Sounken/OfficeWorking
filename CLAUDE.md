@@ -98,7 +98,8 @@ Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa pa
 
 ## Décisions de Damien (07/12/2026)
 
-- **Mode sombre voulu dans cette application**, avec le choix clair, sombre ou comme Windows. La
+- **Mode sombre voulu dans cette application**, avec le choix clair, sombre ou comme Windows. Le
+  sombre reprend la palette Gruvbox « dark soft » de son éditeur (`styles/jetons.css`). La
   règle « pas de mode sombre » de `conventions/design.md` reste vraie pour les applications de la
   clinique ; ici, ce fichier prime.
 - **On parle au chef d'équipe par défaut** : ouvrir un projet ou un nouveau fil ne demande pas

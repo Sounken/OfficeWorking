@@ -12,46 +12,47 @@ export interface CouleursTeinte {
   texte: string
 }
 
-// Contraste du texte sur le fond en sombre : de 7,6:1 (corail) à 8,7:1 (ambre).
+// En sombre, les couleurs de la palette Gruvbox « dark soft » (voir jetons.css). Contraste du
+// texte sur le fond en sombre : de 4,6:1 (corail, violet, ardoise) à 5,9:1 (ambre).
 export const COULEURS_TEINTE: Record<TeinteAgent, CouleursTeinte> = {
   vert: {
-    fond: 'light-dark(#eef6e4, #1f2f1d)',
+    fond: 'light-dark(#eef6e4, #42402c)',
     point: '#72ae2d',
-    texte: 'light-dark(#2f6b22, #a3d47a)'
+    texte: 'light-dark(#2f6b22, #b8bb26)'
   },
   bleu: {
-    fond: 'light-dark(#e8f1fa, #182635)',
+    fond: 'light-dark(#e8f1fa, #353e3d)',
     point: '#5b9bd5',
-    texte: 'light-dark(#2c5f8f, #9cc5ec)'
+    texte: 'light-dark(#2c5f8f, #94b09f)'
   },
   ambre: {
-    fond: 'light-dark(#fbf2e2, #2e2615)',
+    fond: 'light-dark(#fbf2e2, #4c412d)',
     point: '#e0a43b',
-    texte: 'light-dark(#8a5a12, #e8c07a)'
+    texte: 'light-dark(#8a5a12, #fabd2f)'
   },
   corail: {
-    fond: 'light-dark(#fbeaea, #341f1e)',
+    fond: 'light-dark(#fbeaea, #4b2e2c)',
     point: '#d9706b',
-    texte: 'light-dark(#8e3b37, #eea39f)'
+    texte: 'light-dark(#8e3b37, #fb785d)'
   },
   violet: {
-    fond: 'light-dark(#f0ebfa, #2a2340)',
+    fond: 'light-dark(#f0ebfa, #46383d)',
     point: '#9b7fd4',
-    texte: 'light-dark(#5a3f96, #c4b2ec)'
+    texte: 'light-dark(#5a3f96, #d995a1)'
   },
   turquoise: {
-    fond: 'light-dark(#e3f5f3, #15302d)',
+    fond: 'light-dark(#e3f5f3, #3b4138)',
     point: '#4fb3a9',
-    texte: 'light-dark(#1f6b63, #8ad3ca)'
+    texte: 'light-dark(#1f6b63, #8ec07c)'
   },
   rose: {
-    fond: 'light-dark(#fbeaf3, #36202c)',
+    fond: 'light-dark(#fbeaf3, #483335)',
     point: '#d977a8',
-    texte: 'light-dark(#8f3763, #eda5c8)'
+    texte: 'light-dark(#8f3763, #ec897f)'
   },
   ardoise: {
-    fond: 'light-dark(#eceff3, #252a33)',
+    fond: 'light-dark(#eceff3, #3e3a37)',
     point: '#7d8ba0',
-    texte: 'light-dark(#47546a, #b7c1d0)'
+    texte: 'light-dark(#47546a, #b2a48c)'
   }
 }

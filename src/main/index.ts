@@ -35,7 +35,7 @@ const HAUTEUR_BARRE_TITRE = 40
 const BANDE_TRANSPARENTE = '#00000000'
 /** Symboles des boutons Windows : le gris doux des jetons (jetons.css), clair ou sombre. */
 const SYMBOLES_CLAIR = '#6b7066'
-const SYMBOLES_SOMBRE = '#a2a79c'
+const SYMBOLES_SOMBRE = '#bdae93'
 
 function bandeDeTitre(): TitleBarOverlayOptions {
   return {

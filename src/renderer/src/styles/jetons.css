@@ -136,48 +136,52 @@
    sombre, ce qui est devant est plus clair). Seules les couleurs changent ; formes, texte et
    mouvement restent ceux du clair. Contraste de chaque texte sur son fond indiqué. */
 @media (prefers-color-scheme: dark) {
+  /* Palette Gruvbox « dark soft », celle de l'éditeur de Damien (demande du 07/12/2026) :
+     fonds bg0_s #32302f, bg0 #282828, bg1 #3c3836, bg2 #504945 ; textes fg1 #ebdbb2,
+     fg3 #bdae93, fg4 #a89984 ; couleurs vives de la palette pour les statuts. Les fonds
+     teintés mêlent 16 % de la couleur neutre de la palette au fond de la surface. */
   :root {
-    --fond-page: #151714;
-    --surface: #1c1f1b;
-    --bordure: #2c302a;
-    --bordure-forte: #3a3f37;
-    --bordure-ligne: #252823;
-    --fond-survol: #232621;
-    --fond-survol-page: #20231e;
+    --fond-page: #282828;
+    --surface: #32302f;
+    --bordure: #3c3836;
+    --bordure-forte: #504945;
+    --bordure-ligne: #393634;
+    --fond-survol: #363432;
+    --fond-survol-page: #32302f;
 
-    --texte: #e4e7e1; /* 13,3:1 sur la surface, 14,4:1 sur le fond de page */
-    --texte-doux: #a2a79c; /* 6,8:1 sur la surface, 6,5:1 au survol d'un élément de la colonne */
-    --texte-pale: #8d9387; /* 5,3:1 sur la surface, 5,7:1 sur le fond de page */
+    --texte: #ebdbb2; /* 9,6:1 sur la surface, 10,7:1 sur le fond de page */
+    --texte-doux: #bdae93; /* 6,0:1 sur la surface, 6,8:1 sur le fond de page */
+    --texte-pale: #a89984; /* 4,7:1 sur la surface, 4,5:1 au survol d'une ligne */
 
-    /* Le vert de la clinique éclairci : #2f8635 ne fait que 2,9:1 sur la surface sombre.
-       Le bouton plein garde un texte foncé, plus lisible sur ce vert que du blanc. */
-    --vert: #52a759; /* 5,6:1 sur la surface, 4,7:1 sur le voile vert ; texte foncé dessus 6:1 */
+    /* Le vert de Gruvbox tient lieu de vert de la clinique : #2f8635 ne fait que 2,6:1 sur
+       la surface sombre. Le bouton plein garde un texte foncé, plus lisible que du blanc. */
+    --vert: #b8bb26; /* 6,4:1 sur la surface, 5,1:1 sur le voile vert ; texte foncé dessus 7,1:1 */
     /* « Foncé » garde son rôle, pas sa valeur : en sombre, l'accent du survol et du texte sur
        fond teinté est plus clair que le vert. */
-    --vert-fonce: #7cc982; /* 7,1:1 sur le voile vert ; texte foncé dessus 9:1 */
-    --anis: #72ae2d;
-    --vert-voile: #1f2f1d;
-    --sur-vert: #0e1a0f;
+    --vert-fonce: #d3d640; /* 6,7:1 sur le voile vert ; texte foncé dessus 9,5:1 */
+    --anis: #98971a;
+    --vert-voile: #42402c;
+    --sur-vert: #282828;
 
-    --succes-fond: #1f2f1d;
-    --succes-point: #72ae2d;
-    --succes-texte: #a3d47a; /* 8,3:1 */
+    --succes-fond: #42402c;
+    --succes-point: #b8bb26;
+    --succes-texte: #b8bb26; /* 5,1:1 */
 
-    --neutre-fond: #272a25;
-    --neutre-point: #80877b;
-    --neutre-texte: #b3b8ad; /* 7,2:1 */
+    --neutre-fond: #3c3836;
+    --neutre-point: #928374;
+    --neutre-texte: #bdae93; /* 5,3:1 */
 
-    --information-fond: #182635;
-    --information-point: #5b9bd5;
-    --information-texte: #9cc5ec; /* 8,5:1 */
+    --information-fond: #353e3d;
+    --information-point: #83a598;
+    --information-texte: #94b09f; /* 4,7:1 */
 
-    --attention-fond: #2e2615;
-    --attention-point: #e0a43b;
-    --attention-texte: #e8c07a; /* 8,7:1 */
+    --attention-fond: #4c412d;
+    --attention-point: #fabd2f;
+    --attention-texte: #fabd2f; /* 5,9:1 */
 
-    --danger-fond: #341f1e;
-    --danger-point: #d9706b;
-    --danger-texte: #eea39f; /* 7,6:1, et 8,2:1 sur la surface ; texte de la surface dessus 8,2:1 */
+    --danger-fond: #4b2e2c;
+    --danger-point: #fb4934;
+    --danger-texte: #fb785d; /* 4,6:1, et 5,0:1 sur la surface ; texte de la surface dessus 5,0:1 */
 
     /* Le voile et l'ombre du clair dérivent du texte, devenu clair : on les reprend du noir,
        plus appuyés pour se voir sur un fond déjà sombre. */

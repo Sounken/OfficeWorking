@@ -37,6 +37,8 @@ Reste de ce lot :
 | 2 | Retirer le rappel des raccourcis sous la saisie | fait |
 | 3 | Vue du bureau en incrustation pendant qu'on navigue ailleurs | en cours, branche `lot-3/incrustation` (copie de travail `.claude/worktrees/incrustation`) |
 | 4 | Mobilier du bureau tiré d'un pack d'images libre (CC0) | en cours, branche `lot-3/mobilier` (copie de travail `.claude/worktrees/mobilier`) |
+| 5 | Épingler l'application à la barre des tâches (aujourd'hui, c'est Electron qui s'épingle) | en cours : il faut la version installée (`npm run build:win`, installeur dans `dist/`) ; lancée par `npm run dev`, c'est toujours Electron |
+| 6 | Plan du bureau à la façon de l'open space de The Office | à faire après le point 4 (il dépend du mobilier disponible dans le pack) |
 
 Pour reprendre : relire chaque branche, la vérifier par capture, la fusionner dans `dev/lot-2`,
 puis retirer la copie de travail (d'abord la jonction `node_modules`, par `cmd /c rmdir`).

@@ -106,6 +106,13 @@ Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa pa
   avec quel agent. Parler directement à un autre agent reste possible, en second choix.
 - **Chaque agent a son modèle et son effort**, réglés par Damien dans la page Équipe.
 - Le personnage de Damien dans le bureau lui ressemble : homme brun, coupe dégradée très courte.
+- **Le plan du bureau reprend la disposition de l'open space de la série The Office** (accueil,
+  îlots de bureaux, bureau du directeur, salle de réunion, cuisine, annexe, salle de pause),
+  d'après deux plans montrés par Damien. Cela remplace « décor original » du 04/12/2026 pour la
+  disposition. Choix de Claude, à confirmer : ni le nom ni le logo de la série ou de son
+  entreprise dans l'application, et les deux plans, qui ont des auteurs, ne vont pas dans le dépôt.
+- **Mobilier du bureau tiré d'un pack d'images libre**, en licence CC0 puisque les fichiers sont
+  dans le dépôt ; les personnages restent dessinés par le code.
 - **Modèles de l'équipe, à l'essai** : effort toujours élevé ; Sonnet pour ceux qui écrivent sur
   une mission cadrée (Hugo, Léa, Jeanne), Opus pour ceux qui cadrent ou vérifient (Claude, Karim,
   Tom, Sarah, Inès). D'après `docs/comparatif-agents.html`. Exception à la règle globale « Opus

@@ -12,11 +12,13 @@ import {
   PLACES_SORTIE,
   PLACES_VISITE,
   POSTES,
+  REPARTITION_DES_POSTES,
   coutCase,
   type Case,
   type Direction,
   type Place
 } from './plan'
+import { attribuerPostes, type MembreEquipe } from './attribution'
 import { trouverChemin } from './trajet'
 
 /** Vitesse de marche, en cases par seconde : celle de quelqu'un qui traverse un bureau. */
@@ -61,8 +63,8 @@ export interface Monde {
 }
 
 export interface EntreeSimulation {
-  /** Identifiants des agents, dans l'ordre de l'équipe : il fixe le poste de chacun. */
-  equipe: readonly string[]
+  /** Les agents, dans l'ordre de l'équipe : avec leur prénom, il fixe le poste de chacun. */
+  equipe: readonly MembreEquipe[]
   /** Activité de chaque agent ; absent = libre. */
   activites: Readonly<Record<string, ActiviteAgent>>
   /** Préférence « réduire les animations » : chacun est posé directement à sa place. */
@@ -100,7 +102,7 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
   const temps = monde.temps + dtMs
   const anciens = new Map(monde.personnages.map((p) => [p.agentId, p]))
   const nouveaux = new Set<string>()
-  const personnages = entree.equipe.map((id): Personnage => {
+  const personnages = entree.equipe.map(({ id }): Personnage => {
     const ancien = anciens.get(id)
     if (ancien) return { ...ancien }
     nouveaux.add(id)
@@ -117,12 +119,17 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
       apparuA: temps
     }
   })
-  const rang = new Map(entree.equipe.map((id, i) => [id, i]))
-  const posteDe = (p: Personnage): Place | null => POSTES[rang.get(p.agentId) ?? -1] ?? null
+  const attribution = attribuerPostes(entree.equipe, REPARTITION_DES_POSTES)
+  const posteDe = (p: Personnage): Place | null => POSTES[attribution.get(p.agentId) ?? -1] ?? null
   const auPoste = (p: Personnage): boolean => {
     const poste = posteDe(p)
     return poste !== null && p.placeId === poste.id && estArrive(p)
   }
+  // Le collègue d'une place de visite est celui à qui ce poste est attribué.
+  const collegueDeLaVisite = (visite: Place): Personnage | undefined =>
+    personnages.find((c) => posteDe(c)?.poste === visite.poste)
+  const disponiblePourUneVisite = (c: Personnage | undefined): c is Personnage =>
+    c !== undefined && activiteDe(entree, c.agentId) === 'libre' && auPoste(c)
 
   // 1. Les sorties qui se terminent, ou qui n'ont plus lieu d'être.
   for (const p of personnages) {
@@ -130,7 +137,11 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     const sortie = p.sortie
     const finie = sortie.finA !== null && temps >= sortie.finA
     const plusLibre = activiteDe(entree, p.agentId) !== 'libre'
-    if (finie || plusLibre || !visiteToujoursPossible(sortie, entree, personnages, auPoste)) {
+    // Une visite cesse quand le collègue visité n'est plus libre à son poste.
+    const visite = PLACE_PAR_ID.get(sortie.placeId)
+    const visiteSansObjet =
+      visite?.genre === 'visite' && !disponiblePourUneVisite(collegueDeLaVisite(visite))
+    if (finie || plusLibre || visiteSansObjet) {
       p.sortie = null
       p.prochaineSortieA = temps + PAUSE_ENTRE_SORTIES_MS * (1 + alea())
     }
@@ -201,14 +212,8 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     const possibles = [
       ...PLACES_SORTIE.filter((pl) => !reservees.has(pl.id)),
       ...PLACES_VISITE.filter((pl) => {
-        const collegue = personnages.find((c) => posteDe(c)?.poste === pl.poste)
-        return (
-          collegue !== undefined &&
-          collegue !== p &&
-          !reservees.has(pl.id) &&
-          activiteDe(entree, collegue.agentId) === 'libre' &&
-          auPoste(collegue)
-        )
+        const collegue = collegueDeLaVisite(pl)
+        return collegue !== p && !reservees.has(pl.id) && disponiblePourUneVisite(collegue)
       })
     ]
     if (enSortie >= maximum || possibles.length === 0) {
@@ -253,21 +258,6 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
   }
 
   return { temps, personnages }
-}
-
-/** Une visite cesse quand le collègue visité n'est plus libre à son poste. */
-function visiteToujoursPossible(
-  sortie: Sortie,
-  entree: EntreeSimulation,
-  personnages: readonly Personnage[],
-  auPoste: (p: Personnage) => boolean
-): boolean {
-  const place = PLACE_PAR_ID.get(sortie.placeId)
-  if (!place || place.genre !== 'visite') return true
-  const collegue = personnages.find((c) => entree.equipe.indexOf(c.agentId) === place.poste)
-  return (
-    collegue !== undefined && activiteDe(entree, collegue.agentId) === 'libre' && auPoste(collegue)
-  )
 }
 
 /** Chemin vers la place ; en pleine marche, il part de la case où le personnage se rendait,

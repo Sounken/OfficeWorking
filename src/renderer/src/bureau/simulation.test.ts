@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ActiviteAgent } from '@shared/contrat'
-import { NOMBRE_POSTES, PLACE_PAR_ID, POSTES, coutCase } from './plan'
+import { attribuerPostes } from './attribution'
+import { NOMBRE_POSTES, PLACE_PAR_ID, POSTES, REPARTITION_DES_POSTES, coutCase } from './plan'
 import {
   VITESSE,
   avancer,
@@ -49,7 +50,17 @@ function entree(
   activites: Record<string, ActiviteAgent>,
   mouvementReduit = false
 ): EntreeSimulation {
-  return { equipe: ids, activites, mouvementReduit }
+  return { equipe: membres(ids), activites, mouvementReduit }
+}
+
+function membres(ids: string[]): EntreeSimulation['equipe'] {
+  return ids.map((id) => ({ id, prenom: id }))
+}
+
+/** Le poste que la règle d'attribution donne à l'agent dans cette équipe. */
+function posteAttendu(ids: string[], id: string): (typeof POSTES)[number] | undefined {
+  const numero = attribuerPostes(membres(ids), REPARTITION_DES_POSTES).get(id)
+  return numero === undefined ? undefined : POSTES[numero]
 }
 
 function personnage(m: Monde, id: string): Monde['personnages'][number] {
@@ -68,10 +79,10 @@ describe('simulation du bureau', () => {
       'agent-3': 'libre'
     })
     const m = simuler(creerMonde(), e, 200)
-    expect(placeDe(personnage(m, 'agent-0'))).toBe(POSTES[0])
+    expect(placeDe(personnage(m, 'agent-0'))).toBe(posteAttendu(ids, 'agent-0'))
     expect(placeDe(personnage(m, 'agent-1'))?.genre).toBe('reunion')
     expect(placeDe(personnage(m, 'agent-2'))?.genre).toBe('attente')
-    expect(placeDe(personnage(m, 'agent-3'))).toBe(POSTES[3])
+    expect(placeDe(personnage(m, 'agent-3'))).toBe(posteAttendu(ids, 'agent-3'))
     expect(postureDe(personnage(m, 'agent-0'))).toBe('assis')
     expect(postureDe(personnage(m, 'agent-2'))).toBe('debout')
   })
@@ -132,7 +143,9 @@ describe('simulation du bureau', () => {
     const ids = equipe(NOMBRE_POSTES + 4)
     const e = entree(ids, Object.fromEntries(ids.map((id) => [id, 'travaille' as const])))
     const m = simuler(creerMonde(), e, 200)
-    for (let i = 0; i < NOMBRE_POSTES; i++) expect(placeDe(m.personnages[i])).toBe(POSTES[i])
+    for (let i = 0; i < NOMBRE_POSTES; i++) {
+      expect(placeDe(m.personnages[i])).toBe(posteAttendu(ids, ids[i]))
+    }
     for (let i = NOMBRE_POSTES; i < ids.length; i++) {
       expect(placeDe(m.personnages[i])?.genre).toMatch(/^detente/)
     }
@@ -166,7 +179,7 @@ describe('simulation du bureau', () => {
     const avant = personnage(m, 'agent-0')
     m = simuler(m, entree(equipe(3), { 'agent-0': 'travaille', 'agent-2': 'travaille' }), 100)
     expect(personnage(m, 'agent-0')).toMatchObject({ x: avant.x, y: avant.y })
-    expect(placeDe(personnage(m, 'agent-2'))).toBe(POSTES[2])
+    expect(placeDe(personnage(m, 'agent-2'))).toBe(posteAttendu(equipe(3), 'agent-2'))
     m = simuler(m, entree(['agent-0', 'agent-2'], { 'agent-0': 'travaille' }), 100)
     expect(m.personnages.map((p) => p.agentId)).toEqual(['agent-0', 'agent-2'])
   })
@@ -202,6 +215,26 @@ describe('simulation du bureau', () => {
     expect(p.sortie).toBeNull()
     expect(PLACE_PAR_ID.get(p.placeId!)?.genre).toBe('poste')
     expect(estArrive(p)).toBe(true)
+  })
+
+  it('met fin à une visite dès que le collègue visité se met au travail', () => {
+    const ids = equipe(8)
+    const alea = aleaFixe(11)
+    let m = creerMonde()
+    const enVisite = (): Monde['personnages'][number] | undefined =>
+      m.personnages.find(
+        (p) => p.sortie && PLACE_PAR_ID.get(p.sortie.placeId)?.genre === 'visite' && estArrive(p)
+      )
+    for (let t = 0; t < 1_200_000 && !enVisite(); t += IMAGE_MS) {
+      m = avancer(m, entree(ids, {}), IMAGE_MS, alea)
+    }
+    const visiteur = enVisite()
+    expect(visiteur).toBeDefined()
+    const visite = PLACE_PAR_ID.get(visiteur!.sortie!.placeId)
+    const collegue = ids.find((id) => posteAttendu(ids, id)?.poste === visite?.poste)
+    expect(collegue).toBeDefined()
+    m = avancer(m, entree(ids, { [collegue!]: 'travaille' }), IMAGE_MS, alea)
+    expect(personnage(m, visiteur!.agentId).sortie).toBeNull()
   })
 
   it('fait parler à tour de rôle les agents assis en réunion', () => {

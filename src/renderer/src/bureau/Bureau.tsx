@@ -157,7 +157,7 @@ export function Bureau({
       assurerApparence(atlas, patron)
 
       const entree: EntreeSimulation = {
-        equipe: equipe.map((a) => a.id),
+        equipe: equipe.map((a) => ({ id: a.id, prenom: a.nom })),
         activites: Object.fromEntries(equipe.map((a) => [a.id, etats[a.id]?.activite ?? 'libre'])),
         mouvementReduit: mouvementReduit.matches
       }

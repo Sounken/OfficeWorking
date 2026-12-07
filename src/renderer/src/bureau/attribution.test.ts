@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest'
+import { attribuerPostes, type MembreEquipe, type PosteAAttribuer } from './attribution'
+import { ZONES_DE_POSTE } from './figures'
+import { NOMBRE_POSTES, POSTES, REPARTITION_DES_POSTES } from './plan'
+
+/** Un petit bureau : l'accueil, un îlot de vente de trois postes, la comptabilité, deux îlots
+ *  d'open space et l'annexe. */
+const POSTES_ESSAI: PosteAAttribuer[] = [
+  { poste: 0, zone: 'vente', ilot: 0 },
+  { poste: 1, zone: 'vente', ilot: 0 },
+  { poste: 2, zone: 'vente', ilot: 0 },
+  { poste: 3, zone: 'accueil', ilot: 1 },
+  { poste: 4, zone: 'comptabilite', ilot: 2 },
+  { poste: 5, zone: 'comptabilite', ilot: 2 },
+  { poste: 6, zone: 'open-space', ilot: 3 },
+  { poste: 7, zone: 'open-space', ilot: 3 },
+  { poste: 8, zone: 'open-space', ilot: 4 },
+  { poste: 9, zone: 'annexe', ilot: 5 }
+]
+
+function equipe(...prenoms: string[]): MembreEquipe[] {
+  return prenoms.map((prenom, i) => ({ id: `agent-${i}`, prenom }))
+}
+
+function zoneDe(attribution: Map<string, number>, id: string): string | undefined {
+  const poste = attribution.get(id)
+  return POSTES_ESSAI.find((p) => p.poste === poste)?.zone
+}
+
+describe('attribution des postes', () => {
+  it('installe chaque figure dans sa zone, quelle que soit sa place dans l’équipe', () => {
+    const membres = equipe('Léa', 'Tom', 'Kelly', 'Kevin', 'Dwight', 'Jim', 'Pam')
+    const attribution = attribuerPostes(membres, POSTES_ESSAI)
+    expect(attribution.get('agent-6')).toBe(3)
+    expect(attribution.get('agent-4')).toBe(0)
+    expect(attribution.get('agent-5')).toBe(1)
+    expect(zoneDe(attribution, 'agent-3')).toBe('comptabilite')
+    expect(zoneDe(attribution, 'agent-2')).toBe('annexe')
+  })
+
+  it('reconnaît une figure sans tenir compte des majuscules ni des accents', () => {
+    const attribution = attribuerPostes(equipe('Léa', 'PÂM'), POSTES_ESSAI)
+    expect(attribution.get('agent-1')).toBe(3)
+  })
+
+  it('donne un autre poste à une figure dont la zone est pleine', () => {
+    const attribution = attribuerPostes(equipe('Pam', 'Pam'), POSTES_ESSAI)
+    expect(attribution.get('agent-0')).toBe(3)
+    expect(attribution.get('agent-1')).toBeDefined()
+    expect(attribution.get('agent-1')).not.toBe(3)
+  })
+
+  it('répartit les autres agents d’un îlot à l’autre avant d’en remplir un', () => {
+    const attribution = attribuerPostes(
+      equipe('Léa', 'Tom', 'Inès', 'Hugo', 'Sarah', 'Karim'),
+      POSTES_ESSAI
+    )
+    const ilots = [...attribution.values()].map(
+      (poste) => POSTES_ESSAI.find((p) => p.poste === poste)?.ilot
+    )
+    expect(new Set(ilots).size).toBe(6)
+  })
+
+  it('passe d’une zone à l’autre entre deux îlots également occupés', () => {
+    // Après la vente, l'accueil et la comptabilité, un agent par îlot : l'îlot 4 de l'open
+    // space attend que l'annexe ait reçu le sien.
+    const attribution = attribuerPostes(equipe('A', 'B', 'C', 'D', 'E', 'F'), POSTES_ESSAI)
+    expect(zoneDe(attribution, 'agent-4')).toBe('annexe')
+    expect(zoneDe(attribution, 'agent-5')).toBe('open-space')
+  })
+
+  it('laisse sans poste les agents au-delà des postes du plan', () => {
+    const prenoms = Array.from({ length: POSTES_ESSAI.length + 2 }, (_, i) => `Agent ${i}`)
+    const attribution = attribuerPostes(equipe(...prenoms), POSTES_ESSAI)
+    expect(attribution.size).toBe(POSTES_ESSAI.length)
+    expect(new Set(attribution.values()).size).toBe(POSTES_ESSAI.length)
+  })
+
+  it('rend toujours la même attribution pour la même équipe', () => {
+    const membres = equipe('Léa', 'Jim', 'Tom', 'Kevin')
+    expect(attribuerPostes(membres, POSTES_ESSAI)).toEqual(attribuerPostes(membres, POSTES_ESSAI))
+  })
+})
+
+describe('postes du plan', () => {
+  it('en prévoit au moins dix-huit, dans chacune des zones', () => {
+    expect(NOMBRE_POSTES).toBeGreaterThanOrEqual(18)
+    expect(REPARTITION_DES_POSTES.map((p) => p.poste).sort((a, b) => a - b)).toEqual(
+      POSTES.map((p) => p.poste)
+    )
+    for (const zone of ZONES_DE_POSTE) {
+      expect(
+        REPARTITION_DES_POSTES.some((p) => p.zone === zone),
+        zone
+      ).toBe(true)
+    }
+    expect(REPARTITION_DES_POSTES.filter((p) => p.zone === 'accueil')).toHaveLength(1)
+  })
+
+  it('fait asseoir Jim et Dwight face à face dans l’îlot des commerciaux', () => {
+    const attribution = attribuerPostes(equipe('Jim', 'Dwight'), REPARTITION_DES_POSTES)
+    const jim = POSTES[attribution.get('agent-0') ?? -1]
+    const dwight = POSTES[attribution.get('agent-1') ?? -1]
+    expect(jim.x).toBe(dwight.x)
+    expect([jim.direction, dwight.direction].sort()).toEqual(['bas', 'haut'])
+  })
+
+  it('installe une équipe sans figure dans toutes les zones', () => {
+    const prenoms = ['Claude', 'Hugo', 'Inès', 'Jeanne', 'Karim', 'Léa', 'Sarah', 'Tom']
+    const attribution = attribuerPostes(equipe(...prenoms), REPARTITION_DES_POSTES)
+    const zones = new Set(
+      [...attribution.values()].map(
+        (poste) => REPARTITION_DES_POSTES.find((p) => p.poste === poste)?.zone
+      )
+    )
+    expect([...zones].sort()).toEqual([...ZONES_DE_POSTE].sort())
+  })
+})

@@ -53,6 +53,40 @@ const ORDRE_DES_MOTIFS: readonly Famille[] = [
 ]
 
 const OUTILS_D_ECRITURE = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
+/** Outils intégrés sans effet sensible : lecture, recherche, web, liste de tâches, sous-agent.
+ *  Liste fermée : tout autre outil intégré demande l'accord. */
+export const OUTILS_SANS_EFFET: ReadonlySet<string> = new Set([
+  'Read',
+  'Grep',
+  'Glob',
+  'LSP',
+  'WebFetch',
+  'WebSearch',
+  'TodoWrite',
+  'TaskCreate',
+  'TaskGet',
+  'TaskList',
+  'TaskUpdate',
+  'TaskStop',
+  'Agent',
+  'SubagentHandback',
+  'ListAgents',
+  'Skill',
+  'ToolSearch',
+  'ListMcpResourcesTool',
+  'ReadMcpResourceTool',
+  'ReadMcpResourceDirTool',
+  'WaitForMcpServers'
+])
+/** Outils intégrés qui n'ont rien à faire dans l'application (surveillance en tâche de fond,
+ *  tâches programmées, déclencheurs distants, scripts d'orchestration) : la séance les retire. */
+export const OUTILS_HORS_APPLICATION: readonly string[] = [
+  'Monitor',
+  'CronCreate',
+  'CronDelete',
+  'RemoteTrigger',
+  'Workflow'
+]
 /** Outil de lecture des bases de l'application : en lecture seule par construction. */
 const PREFIXE_OUTIL_BASES = 'mcp__bases__'
 /** Une commande imbriquée plus profondément n'a rien de courant : elle demande l'accord. */
@@ -90,7 +124,14 @@ export function motifSensible(
   }
 
   if (outil.startsWith('mcp__')) return retenir(constatsOutilMcp(outil), detailBrut(outil, entree))
-  return null
+  if (OUTILS_SANS_EFFET.has(outil)) return null
+  // Un outil intégré inconnu peut agir sans passer par un shell (`Monitor` lance une
+  // commande) : dans le doute, il est traité comme une suppression possible.
+  return {
+    motif: 'suppression',
+    resume: `Utiliser l'outil ${outil}, que les règles ne connaissent pas`,
+    detail: detailBrut(outil, entree)
+  }
 }
 
 function retenir(constats: Constat[], detail: string): ActionSensible | null {
@@ -220,6 +261,14 @@ const DOUTE_NOM_VARIABLE: Constat = {
   resume:
     "Lancer une commande dont le nom n'est connu qu'à l'exécution : elle pourrait supprimer quelque chose"
 }
+const DOUTE_APPEL_ILLISIBLE: Constat = {
+  motif: 'suppression',
+  resume:
+    "Lancer par « & » une commande dont le nom n'est pas un mot simple : elle pourrait supprimer quelque chose"
+}
+/** Nom de commande ou chemin d'exécutable lisible tel quel : lettres, chiffres, séparateurs
+ *  de chemin, espaces et parenthèses (`C:\Program Files (x86)\…`). */
+const RE_NOM_SIMPLE = /^[\p{L}\p{N}_.\-\\/: ~()+]+$/u
 const DOUTE_IMBRICATION: Constat = {
   motif: 'suppression',
   resume: 'Commande trop imbriquée pour être lue : elle pourrait supprimer quelque chose'
@@ -361,6 +410,10 @@ function analyserMotsSansPrefixes(
     // Le contenu des parenthèses et des blocs a déjà été lu comme des commandes à part.
     if (appelIndirect) constats.push(DOUTE_NOM_VARIABLE)
     return constats
+  }
+  // `& "Rem$x"`, `& «Remove-Item»` : un nom qui ne se lit pas tel quel peut en cacher un autre.
+  if (appelIndirect && !RE_NOM_SIMPLE.test(premier.valeur)) {
+    return [...constats, DOUTE_APPEL_ILLISIBLE]
   }
   // Une chaîne seule en PowerShell est affichée, pas lancée (il faudrait `&` devant).
   if (contexte.dialecte === 'powershell' && premier.cite && !appelIndirect) return constats

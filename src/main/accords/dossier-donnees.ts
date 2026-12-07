@@ -1,0 +1,112 @@
+import type { AppelOutil } from './regles'
+
+// Le dossier de données de l'application (fiches de l'équipe, connexions aux bases, fils,
+// réglages) est interdit aux agents, en lecture comme en écriture : une fiche réécrite ou une
+// adresse de serveur changée modifierait ce que l'application fait ensuite. Refus net, sans
+// demande d'accord. Fonctions pures : le moteur passe les dossiers en paramètre.
+// Limite : un filet, pas une frontière ; un chemin construit à l'exécution, un nom court
+// (`APPDAT~1`), un lien symbolique ou un script lancé par la commande lui échappent.
+
+export interface DossierDeDonnees {
+  /** Le dossier de l'application (`app.getPath('userData')`, ou son remplacement). */
+  chemin: string
+  /** Dossier des données d'application de Windows (`%APPDATA%`). */
+  appData: string
+  /** Dossier personnel de l'utilisateur. */
+  home: string
+}
+
+export const REFUS_DOSSIER_DE_DONNEES =
+  "Le dossier de données d'OfficeWorking est interdit aux agents : continue sans le lire ni le modifier."
+
+/** Texte qu'un outil d'écriture met dans un fichier : du contenu, pas un chemin. */
+const CLES_DE_CONTENU = new Set(['content', 'old_string', 'new_string', 'new_source', 'edits'])
+/** Écritures de `%APPDATA%` et du dossier personnel, après `normaliser`. */
+const ALIAS_APPDATA = ['%appdata%', '$env:appdata', '$appdata']
+const ALIAS_HOME = ['~', '$home', '$env:home', '$env:userprofile', '$userprofile', '%userprofile%']
+/** Caractère qui prolonge un nom de dossier : `OfficeWorking-ancien` est un autre dossier. */
+const CARACTERE_DE_NOM = '[\\p{L}\\p{N}_-]'
+
+/** `null` : l'appel ne touche pas au dossier de données. Les outils de l'application
+ *  (`mcp__…`) lisent ce dossier pour l'agent, par construction. */
+export function refusDossierDeDonnees(appel: AppelOutil, dossier: DossierDeDonnees): string | null {
+  if (appel.outil.startsWith('mcp__')) return null
+  return textesDeLEntree(appel.entree).some((texte) => citeLeDossier(texte, dossier))
+    ? REFUS_DOSSIER_DE_DONNEES
+    : null
+}
+
+function textesDeLEntree(valeur: unknown): string[] {
+  if (typeof valeur === 'string') return [valeur]
+  if (Array.isArray(valeur)) return valeur.flatMap(textesDeLEntree)
+  if (typeof valeur !== 'object' || valeur === null) return []
+  return Object.entries(valeur)
+    .filter(([cle]) => !CLES_DE_CONTENU.has(cle))
+    .flatMap(([, v]) => textesDeLEntree(v))
+}
+
+/** Vrai si le texte (un chemin ou une commande) désigne le dossier : chemin absolu, quels que
+ *  soient la casse et le sens des barres, ou écriture par `%APPDATA%`, `$env:APPDATA`, `~`,
+ *  `$HOME`, `/c/…` (Git Bash). */
+export function citeLeDossier(texte: string, dossier: DossierDeDonnees): boolean {
+  const lu = normaliser(texte)
+  const chemin = normaliserChemin(dossier.chemin)
+  const appData = normaliserChemin(dossier.appData)
+  const home = normaliserChemin(dossier.home)
+
+  const formes = [chemin]
+  const lecteur = /^([a-z]):\/(.*)$/.exec(chemin)
+  if (lecteur) formes.push(`/${lecteur[1]}/${lecteur[2]}`, `/mnt/${lecteur[1]}/${lecteur[2]}`)
+  const depuisAppData = sousChemin(chemin, appData)
+  if (depuisAppData) formes.push(...ALIAS_APPDATA.map((alias) => `${alias}/${depuisAppData}`))
+  const depuisHome = sousChemin(chemin, home)
+  if (depuisHome) {
+    formes.push(...ALIAS_HOME.map((alias) => `${alias}/${depuisHome}`))
+    // `..\..\Users\x\AppData\Roaming\OfficeWorking` : la fin du chemin suffit quand elle a
+    // plusieurs dossiers, assez rare pour ne désigner que lui.
+    if (depuisHome.includes('/')) formes.push(depuisHome)
+  }
+  if (formes.some((forme) => contientLaForme(lu, forme))) return true
+
+  // `Join-Path $env:APPDATA 'OfficeWorking'`, `[IO.Path]::Combine($env:APPDATA, …)`.
+  if (!depuisAppData || depuisAppData.includes('/')) return false
+  return ALIAS_APPDATA.some((alias) =>
+    new RegExp(
+      `${echapper(alias)}[\\s,+/]+${echapper(depuisAppData)}(?!${CARACTERE_DE_NOM})`,
+      'u'
+    ).test(lu)
+  )
+}
+
+/** Minuscules, barres droites, sans guillemets ni caractères d'échappement : `${env:APPDATA}`
+ *  devient `$env:appdata`, `C:\\a` devient `c:/a`. */
+function normaliser(texte: string): string {
+  return texte
+    .toLowerCase()
+    .replace(/[`'"^‘’‚‛“”„]/g, '')
+    .replace(/\$\{([^}]*)\}/g, '$$$1')
+    .replace(/\\/g, '/')
+    .replace(/\/{2,}/g, '/')
+}
+
+function normaliserChemin(chemin: string): string {
+  return normaliser(chemin).replace(/\/+$/, '')
+}
+
+/** `dossier` vu depuis `parent` (`appdata/roaming/officeworking`), ou `null` s'il n'y est pas. */
+function sousChemin(dossier: string, parent: string): string | null {
+  if (parent === '' || !dossier.startsWith(`${parent}/`)) return null
+  return dossier.slice(parent.length + 1)
+}
+
+/** La forme, sans qu'un nom de dossier la prolonge avant ou après. */
+function contientLaForme(texte: string, forme: string): boolean {
+  const avant = new RegExp(`^${CARACTERE_DE_NOM}`, 'u').test(forme)
+    ? `(?<!${CARACTERE_DE_NOM})`
+    : ''
+  return new RegExp(`${avant}${echapper(forme)}(?!${CARACTERE_DE_NOM})`, 'u').test(texte)
+}
+
+function echapper(texte: string): string {
+  return texte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}

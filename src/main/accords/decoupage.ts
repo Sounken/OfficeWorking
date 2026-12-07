@@ -2,7 +2,8 @@
 // regardent la position de commande de chaque maillon et pas un mot pris au hasard dans le
 // texte. Ce n'est pas un interpréteur : il ne développe aucune variable et n'exécute rien.
 //
-// Ce qu'il sait lire : guillemets simples et doubles, échappements propres à chaque langage,
+// Ce qu'il sait lire : guillemets simples et doubles (et leurs formes typographiques en
+// PowerShell), échappements propres à chaque langage,
 // commentaires, séparateurs (`;`, `&&`, `||`, `|`, `&`, retours à la ligne), sous-commandes
 // (`$(…)`, accents graves en bash, `(…)`, blocs `{…}`), redirections, documents en ligne bash
 // (`<<FIN`) et chaînes multilignes PowerShell (`@' … '@`). Le contenu d'une sous-commande est
@@ -38,9 +39,16 @@ export interface Decoupage {
 }
 
 export function decouper(texte: string, dialecte: Dialecte): Decoupage {
-  const decoupeur = new Decoupeur(texte, dialecte)
+  const lu = dialecte === 'powershell' ? guillemetsDroits(texte) : texte
+  const decoupeur = new Decoupeur(lu, dialecte)
   decoupeur.lireSuite(null)
   return { commandes: decoupeur.commandes, complet: decoupeur.complet }
+}
+
+/** PowerShell lit `‘ ’ ‚ ‛` comme une apostrophe et `“ ” „` comme un guillemet droit :
+ *  sans cela, `& ‘Remove-Item’ x` passerait pour un nom inconnu. */
+function guillemetsDroits(texte: string): string {
+  return texte.replace(/[‘’‚‛]/g, "'").replace(/[“”„]/g, '"')
 }
 
 /** Caractère qui termine une suite de commandes imbriquée. */

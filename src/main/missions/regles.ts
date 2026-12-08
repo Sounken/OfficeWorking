@@ -15,8 +15,14 @@ export function etatFinalDeMission(etatDuTour: ResultatTour['etat']): EtatMissio
   }
 }
 
-/** Ce que dit l'application dans le fil d'origine quand la mission se termine. */
+/** Ce que dit l'application dans le fil d'origine quand la mission se termine, suivi des
+ *  fichiers qu'elle a touchés quand le moteur les connaît. */
 export function annonceDeRetour(mission: Mission, prenomAgent: string): string {
+  const texte = texteDeRetour(mission, prenomAgent)
+  return mission.fichiersTouches ? `${texte}\n\n${mission.fichiersTouches}` : texte
+}
+
+function texteDeRetour(mission: Mission, prenomAgent: string): string {
   const titre = `« ${mission.titre} »`
   switch (mission.etat) {
     case 'livree':

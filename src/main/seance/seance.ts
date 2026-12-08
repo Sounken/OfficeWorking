@@ -30,6 +30,7 @@ import { partDuTour, type Cumul } from './cumul'
 import { OUTILS_DE_LECTURE, outilsDeTravailDe } from './outils-integres'
 import { detaillerAction, resumerAction } from './resume-action'
 import type { DemandeTour, ResultatTour } from './types'
+import { noterAppel, noterResultat, nouveauSuiviBoucle, type SuiviBoucle } from './boucle'
 
 // Seul module qui parle au Claude Agent SDK. Un tour = une question posée à un agent dans
 // une session Claude Code, jusqu'à sa réponse finale.
@@ -65,6 +66,8 @@ interface SuiviTour {
   cleConsommation: string
   /** Dernier appel au modèle de l'agent lui-même (pas d'un sous-agent) : la taille de son contexte. */
   dernierAppel: { modele: string; jetons: number } | null
+  /** Commandes en échec relancées : de quoi prévenir d'une boucle. */
+  boucle: SuiviBoucle
   /** Temps passé à attendre la réponse de l'utilisateur à une demande d'accord. */
   attenteAccordMs: number
 }
@@ -361,6 +364,7 @@ function suivreLeMessage(
         etat: 'en_cours',
         ...(commande ? { commande } : {})
       })
+      noterAppel(suivi.boucle, bloc.id, bloc.name, bloc.input)
       occupation.preciser(resume)
     }
     return
@@ -379,6 +383,8 @@ function suivreLeMessage(
         etat,
         ...(commande ? { commande: avecSortie(commande, bloc.content) } : {})
       })
+      const boucle = noterResultat(suivi.boucle, bloc.tool_use_id, bloc.is_error === true)
+      if (boucle) demande.surBoucle?.(boucle)
     }
   }
 }
@@ -429,6 +435,7 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
     erreurClaude: null,
     cleConsommation: randomUUID(),
     dernierAppel: null,
+    boucle: nouveauSuiviBoucle(),
     attenteAccordMs: 0
   }
   toursEnCours.ouvrir(suivi.cleConsommation, {

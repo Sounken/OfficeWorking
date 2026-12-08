@@ -15,12 +15,14 @@ import { agentParId, listerEquipe } from '../equipe/equipe'
 import type { ActionsEquipe, DemandeMission } from '../equipe/outils-equipe'
 import { posterDansLeCanal } from '../canal/canal'
 import { creerMission, mettreAJourMission } from '../missions/registre'
+import { fichiersTouchesParLaMission } from '../missions/fichiers-touches-acces'
 import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
 import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
 import { prevenirDesDurees } from '../tableau-de-bord/durees'
 import { conduireSalon } from '../salons/salons'
 import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
+import { texteAlerteBoucle, type Boucle } from '../seance/boucle'
 import { executerTour } from '../seance/seance'
 import {
   FILE_VIDE,
@@ -117,7 +119,7 @@ async function menerTour(tour: TourDeFil, controleur: AbortController): Promise<
   try {
     const fin = await redigerTour(tour, controleur.signal)
     issue = fin.etat
-    if (tour.mission) finirMission(tour.mission, tour.agent, fin)
+    if (tour.mission) await finirMission(tour.mission, tour.agent, tour.projet, fin)
   } finally {
     if (toursEnCours.get(tour.filId) === controleur) toursEnCours.delete(tour.filId)
   }
@@ -147,7 +149,8 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
       ...(tour.enFileDepuis !== undefined ? { enFileDepuis: tour.enFileDepuis } : {}),
       signal,
       surTexte: (ajout) => redaction.ajouterTexte(ajout),
-      surAction: (action) => redaction.noterAction(action)
+      surAction: (action) => redaction.noterAction(action),
+      surBoucle: (boucle) => signalerBoucle(tour, boucle)
     })
     // Fil supprimé pendant le tour : sa session n'a plus où être gardée.
     if (filParId(filId) && resultat.sessionClaudeId) {
@@ -168,6 +171,25 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
     const texte = `Le tour de ${agent.nom} s'est arrêté sur une erreur inattendue.`
     redaction.terminer('erreur', texte, null)
     return { etat: 'erreur', texte, coutUsd: 0, duree: null }
+  }
+}
+
+/** L'agent relance une commande qui échoue : l'interface est prévenue et le fil le dit. Le tour
+ *  continue, c'est à l'utilisateur de l'interrompre. */
+function signalerBoucle(tour: TourDeFil, boucle: Boucle): void {
+  diffuser({
+    type: 'boucle_detectee',
+    alerte: {
+      agentId: tour.agent.id,
+      filId: tour.filId,
+      missionId: tour.mission?.id ?? null,
+      commande: boucle.commande,
+      echecs: boucle.echecs,
+      date: new Date().toISOString()
+    }
+  })
+  if (filParId(tour.filId)) {
+    publierMessage(tour.filId, { type: 'application' }, texteAlerteBoucle(tour.agent.nom, boucle))
   }
 }
 
@@ -249,14 +271,22 @@ function annoncerLaMission(projetId: string, chef: Agent, agent: Agent, titre: s
   }
 }
 
-/** Enregistre la fin de la mission, puis la rapporte au fil d'où elle est partie. */
-function finirMission(mission: Mission, agent: Agent, fin: FinDeTour): void {
+/** Enregistre la fin de la mission, avec les fichiers qu'elle a touchés, puis la rapporte au fil
+ *  d'où elle est partie. */
+async function finirMission(
+  mission: Mission,
+  agent: Agent,
+  projet: Projet,
+  fin: FinDeTour
+): Promise<void> {
   const etat = etatFinalDeMission(fin.etat)
+  const fichiersTouches = await fichiersTouchesParLaMission(mission.consigne, projet.chemin)
   const terminee = mettreAJourMission(mission.id, {
     etat,
     compteRendu: fin.texte.trim() || null,
     coutUsd: fin.coutUsd,
     fin: new Date().toISOString(),
+    ...(fichiersTouches ? { fichiersTouches } : {}),
     ...(fin.duree ? { attenteAccordMs: fin.duree.attenteAccordMs } : {})
   })
   // La synthèse d'efficacité compte les missions terminées : elle est à relire.

@@ -1,5 +1,6 @@
 import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-sdk'
 import type { Action, Agent, ContexteFil, DureeTour, Projet } from '@shared/contrat'
+import type { Boucle } from './boucle'
 
 /** Ce qu'un agent a sous la main pendant un tour, du plus large au plus léger.
  *  `travail` : tous les outils de Claude Code, avec les règles et les hooks du poste.
@@ -34,6 +35,8 @@ export interface DemandeTour {
   signal: AbortSignal
   surTexte(ajout: string): void
   surAction(action: Action): void
+  /** Appelé quand l'agent relance la même commande en échec (`boucle.ts`). Le tour continue. */
+  surBoucle?(boucle: Boucle): void
 }
 
 export interface ResultatTour {

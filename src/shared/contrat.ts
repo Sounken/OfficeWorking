@@ -290,9 +290,65 @@ export interface Mission {
   fin: string | null
   compteRendu: string | null
   coutUsd: number
+  /** Résumé `git diff --stat` joint à la fin : copie de travail de la mission si sa consigne en
+   *  nomme une, sinon le projet. Borné en lignes. Absent avant la fin, et pour une mission finie
+   *  avant ce champ. */
+  fichiersTouches?: string
   /** Temps passé par le tour de la mission à attendre un accord, connu à la fin. Absent d'une
    *  mission terminée avant cette mesure. */
   attenteAccordMs?: number
+}
+
+/** Un agent relance la même commande en échec, plusieurs fois dans un même tour. L'application
+ *  prévient seulement : rien n'est arrêté. */
+export interface AlerteBoucle {
+  agentId: string
+  filId: string | null
+  missionId: string | null
+  /** La commande, sur une ligne, tronquée. */
+  commande: string
+  /** Nombre d'échecs à la suite au moment de l'alerte. */
+  echecs: number
+  date: string
+}
+
+// ---------- Point du jour ----------
+
+/** Une mission finie, avec ce que son compte rendu laisse en suspens. */
+export interface MissionDuPoint {
+  missionId: string
+  titre: string
+  agentId: string
+  projetId: string
+  etat: Exclude<EtatMission, 'en_cours'>
+  fin: string
+  /** Rubrique « Non vérifié » du compte rendu ; `null` si elle est absente, vide ou si le compte
+   *  rendu ne suit pas le format. */
+  nonVerifie: string | null
+  /** Rubrique « À décider », mêmes règles. */
+  aDecider: string | null
+}
+
+/** Questionnaire du chef d'équipe auquel personne n'a répondu (ni dans le fil, ni en file). */
+export interface QuestionnaireEnAttente {
+  filId: string
+  projetId: string
+  /** Le message du chef qui porte le questionnaire. */
+  messageId: string
+  date: string
+  nombreQuestions: number
+}
+
+/** Ce qui s'est passé depuis la veille, rassemblé sans aucun appel à Claude. */
+export interface PointDuJour {
+  /** Début de la veille (minuit local), au format ISO. */
+  depuis: string
+  /** Missions finies depuis `depuis`, les plus récentes d'abord. */
+  missionsFinies: MissionDuPoint[]
+  /** Les plus anciens d'abord. */
+  questionnairesSansReponse: QuestionnaireEnAttente[]
+  /** Dépense de la veille (jour local), estimée au tarif de l'API. */
+  coutHierUsd: number
 }
 
 // ---------- Accords ----------
@@ -588,6 +644,9 @@ export type Evenement =
   | { type: 'equipe_modifiee'; equipe: Agent[] }
   | { type: 'etat_agent'; agentId: string; etat: EtatAgent }
   | { type: 'mission_modifiee'; mission: Mission }
+  /** Un agent tourne en rond sur une commande en échec ; un message de l'application le dit
+   *  aussi dans le fil. */
+  | { type: 'boucle_detectee'; alerte: AlerteBoucle }
   | { type: 'accord_demande'; demande: DemandeAccord }
   | { type: 'accord_resolu'; demandeId: string }
   | { type: 'consommation_modifiee' }
@@ -691,6 +750,9 @@ export interface Api {
     efficacite(): Promise<SyntheseEfficacite>
     quotas(): Promise<Quota[]>
     machine(): Promise<EtatMachine>
+    /** Missions finies depuis la veille et ce qu'elles laissent à vérifier ou à décider,
+     *  questionnaires sans réponse, coût d'hier. Aucun appel à Claude. */
+    pointDuJour(): Promise<PointDuJour>
   }
   poste: {
     /** Claude Code installé et connecté, règles du poste présentes. Lecture seule. */
@@ -747,7 +809,7 @@ export const APPELS = {
   missions: ['lister', 'interrompre'],
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
-  tableauDeBord: ['consommation', 'efficacite', 'quotas', 'machine'],
+  tableauDeBord: ['consommation', 'efficacite', 'quotas', 'machine', 'pointDuJour'],
   poste: ['verifier'],
   reglages: ['lire', 'ecrire'],
   fichiers: ['lireImage'],

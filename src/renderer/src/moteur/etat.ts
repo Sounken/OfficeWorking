@@ -194,6 +194,9 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       }))
     case 'mission_modifiee':
       return { ...etat, missions: remplacerOuAjouter(etat.missions, evenement.mission) }
+    case 'boucle_detectee':
+      // Pas encore affichée : le message de l'application dans le fil la dit déjà.
+      return etat
     case 'accord_demande':
       return { ...etat, accords: remplacerOuAjouter(etat.accords, evenement.demande) }
     case 'accord_resolu':

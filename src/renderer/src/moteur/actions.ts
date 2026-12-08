@@ -24,6 +24,10 @@ export interface ActionsMoteur {
   supprimerFil(filId: string): Promise<void>
   envoyer(filId: string, texte: string, pieces?: PieceAEnvoyer[]): Promise<void>
   interrompre(filId: string): Promise<void>
+  /** Retire un message en attente avant son départ. */
+  retirerDeLaFile(filId: string, messageId: string): Promise<void>
+  /** Envoie le premier message d'une file en pause. */
+  reprendreLaFile(filId: string): Promise<void>
   interrompreMission(missionId: string): Promise<void>
   repondreAccord(demandeId: string, reponse: ReponseAccord): Promise<void>
   /** Crée l'agent si son identifiant est inconnu, le modifie sinon. */
@@ -80,6 +84,9 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
 
     envoyer: (filId, texte, pieces) => window.bureau.fils.envoyer(filId, texte, pieces),
     interrompre: (filId) => window.bureau.fils.interrompre(filId),
+    // La file suit par l'événement `file_modifiee`.
+    retirerDeLaFile: (filId, messageId) => window.bureau.fils.retirerDeLaFile(filId, messageId),
+    reprendreLaFile: (filId) => window.bureau.fils.reprendreLaFile(filId),
 
     // Missions, accords et équipe : l'état suit par les événements du moteur.
     interrompreMission: (missionId) => window.bureau.missions.interrompre(missionId),

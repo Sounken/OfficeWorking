@@ -26,7 +26,8 @@ interface ProprietesSaisie {
   filId: string
   /** Prénom de l'agent, pour l'invitation à écrire. */
   nomAgent: string
-  /** Un tour est en cours : l'envoi attend, le bouton arrête l'agent. */
+  /** Un tour est en cours : le message envoyé entre dans la file d'attente du fil, et un
+   *  bouton arrête l'agent. */
   tourEnCours: boolean
 }
 
@@ -37,7 +38,6 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
   const { actions } = useMoteur()
   const { ouvrirUsage } = useModales()
   const idChamp = useId()
-  const idAide = useId()
   const champ = useRef<HTMLTextAreaElement>(null)
   const choixFichiers = useRef<HTMLInputElement>(null)
   const [texte, setTexte] = useState(() => lireBrouillon(filId))
@@ -47,8 +47,7 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
   const [arretEnCours, setArretEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
 
-  const occupe = tourEnCours || envoiEnCours
-  const peutEnvoyer = !occupe && (texte.trim().length > 0 || pieces.length > 0)
+  const peutEnvoyer = !envoiEnCours && (texte.trim().length > 0 || pieces.length > 0)
 
   function changer(valeur: string): void {
     setTexte(valeur)
@@ -147,7 +146,7 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
   }
 
   return (
-    <form onSubmit={soumettre} className="shrink-0 px-10 pt-1">
+    <form onSubmit={soumettre} className="shrink-0 px-10 pt-1 pb-4">
       <div className="mx-auto max-w-[800px]">
         {erreur && (
           <p
@@ -176,7 +175,6 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
             <textarea
               ref={champ}
               id={idChamp}
-              aria-describedby={idAide}
               autoFocus
               rows={1}
               value={texte}
@@ -211,27 +209,21 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
               >
                 <Paperclip aria-hidden="true" className="size-4" strokeWidth={1.75} />
               </button>
-              {tourEnCours ? (
-                <BoutonRond libelle="Arrêter" disabled={arretEnCours} onClick={arreter}>
+              {tourEnCours && (
+                <BoutonRond libelle="Arrêter" contour disabled={arretEnCours} onClick={arreter}>
                   <Square aria-hidden="true" className="size-3 fill-current" strokeWidth={0} />
                 </BoutonRond>
-              ) : (
-                <BoutonRond libelle="Envoyer" type="submit" disabled={!peutEnvoyer}>
-                  <ArrowUp aria-hidden="true" className="size-4" strokeWidth={2} />
-                </BoutonRond>
               )}
+              <BoutonRond
+                libelle={tourEnCours ? "Mettre en file d'attente" : 'Envoyer'}
+                type="submit"
+                disabled={!peutEnvoyer}
+              >
+                <ArrowUp aria-hidden="true" className="size-4" strokeWidth={2} />
+              </BoutonRond>
             </div>
           </div>
         </div>
-        {/* La ligne d'aide garde sa place même vide : la saisie ne saute pas quand un tour
-            commence. */}
-        <p id={idAide} className="h-5 truncate px-4 pt-1 text-petite leading-4 text-texte-pale">
-          {depotEnCours
-            ? 'Déposez les fichiers pour les joindre au message.'
-            : tourEnCours
-              ? "Une réponse est en cours. Vous pouvez préparer la suite, ou l'arrêter."
-              : ''}
-        </p>
       </div>
     </form>
   )
@@ -239,15 +231,18 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
 
 interface ProprietesBoutonRond {
   libelle: string
+  /** Bouton secondaire, en contour : il ne rivalise pas avec le bouton plein. */
+  contour?: boolean
   type?: 'button' | 'submit'
   disabled: boolean
   onClick?(): void
   children: React.ReactNode
 }
 
-/** Le bouton plein de l'écran : envoyer, ou arrêter l'agent. */
+/** Le bouton rond de la saisie : envoyer (plein), ou arrêter l'agent (en contour). */
 function BoutonRond({
   libelle,
+  contour = false,
   type = 'button',
   disabled,
   onClick,
@@ -261,8 +256,10 @@ function BoutonRond({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-vert text-sur-vert transition-[background-color,scale,opacity] duration-(--duree-etat) ease-out hover:bg-vert-fonce focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert active:scale-95 active:duration-(--duree-pression)',
-        'disabled:cursor-default disabled:bg-bordure-forte disabled:text-surface'
+        'inline-flex size-8 shrink-0 items-center justify-center rounded-full transition-[background-color,scale,opacity] duration-(--duree-etat) ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert active:scale-95 active:duration-(--duree-pression) disabled:cursor-default',
+        contour
+          ? 'border border-bordure-forte text-texte-doux hover:bg-fond-survol hover:text-texte disabled:opacity-50'
+          : 'bg-vert text-sur-vert hover:bg-vert-fonce disabled:bg-bordure-forte disabled:text-surface'
       )}
     >
       {children}

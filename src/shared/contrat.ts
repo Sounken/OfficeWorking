@@ -155,6 +155,21 @@ export interface Message {
   coutUsd: number | null
 }
 
+/** Message de l'utilisateur envoyé pendant qu'un tour est en cours : il part à la fin du tour. */
+export interface MessageEnAttente {
+  id: string
+  texte: string
+  /** Noms des pièces jointes ; leur contenu reste dans le moteur. */
+  nomsPieces: string[]
+}
+
+/** Messages en attente d'un fil, dans l'ordre d'envoi. `enPause` : le tour précédent s'est
+ *  arrêté (interrompu ou en erreur), rien ne part tant que l'utilisateur ne le décide pas. */
+export interface FileDAttente {
+  messages: MessageEnAttente[]
+  enPause: boolean
+}
+
 // ---------- Missions ----------
 
 export type EtatMission = 'en_cours' | 'livree' | 'echouee' | 'interrompue'
@@ -330,6 +345,8 @@ export type Evenement =
     }
   | { type: 'fil_modifie'; fil: Fil }
   | { type: 'fil_supprime'; filId: string }
+  /** La file du fil a changé ; une file vide est annoncée aussi. */
+  | { type: 'file_modifiee'; filId: string; file: FileDAttente }
   | { type: 'equipe_modifiee'; equipe: Agent[] }
   | { type: 'etat_agent'; agentId: string; etat: EtatAgent }
   | { type: 'mission_modifiee'; mission: Mission }
@@ -368,8 +385,15 @@ export interface Api {
       budgetTours: number
     ): Promise<Fil>
     messages(filId: string): Promise<Message[]>
-    /** Le texte peut être vide si au moins une pièce est jointe. */
+    /** Le texte peut être vide si au moins une pièce est jointe. Pendant un tour, le message
+     *  entre dans la file d'attente du fil. */
     envoyer(filId: string, texte: string, pieces?: PieceAEnvoyer[]): Promise<void>
+    /** Les files d'attente non vides, par fil. */
+    files(): Promise<Record<string, FileDAttente>>
+    /** Retire un message de la file avant son départ. */
+    retirerDeLaFile(filId: string, messageId: string): Promise<void>
+    /** Envoie le premier message d'une file en pause ; les suivants repartent à sa suite. */
+    reprendreLaFile(filId: string): Promise<void>
     /** Contenu d'une pièce jointe d'un message du fil, pour l'afficher ou l'ouvrir. */
     contenuPiece(filId: string, pieceId: string): Promise<Uint8Array>
     interrompre(filId: string): Promise<void>
@@ -412,6 +436,9 @@ export const APPELS = {
     'creerSalon',
     'messages',
     'envoyer',
+    'files',
+    'retirerDeLaFile',
+    'reprendreLaFile',
     'contenuPiece',
     'interrompre',
     'supprimer'

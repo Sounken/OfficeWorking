@@ -7,12 +7,13 @@ import { useMoteur } from '@renderer/moteur/contexte'
 import { agentDuFil, etatDe, occupeDansLeFil, tourEnCours } from '@renderer/moteur/selecteurs'
 import { EnTeteFil } from './EnTeteFil'
 import { FilMessages } from './FilMessages'
+import { MessagesEnAttente } from './MessagesEnAttente'
 import { Saisie } from './Saisie'
 
 /** Route `/fil/:filId` : la conversation avec un agent. */
 export function PageFil(): React.JSX.Element {
   const { filId = '' } = useParams()
-  const { fils, equipe, projets, etats, messages, erreursMessages, actions } = useMoteur()
+  const { fils, equipe, projets, etats, messages, erreursMessages, files, actions } = useMoteur()
 
   // À chaque ouverture : les messages gardés en mémoire s'affichent tout de suite, puis
   // l'instantané du moteur les remplace.
@@ -40,6 +41,7 @@ export function PageFil(): React.JSX.Element {
   const agent = agentDuFil(equipe, fil)
   const etat = etatDe(etats, agent?.id)
   const liste = messages[filId]
+  const file = files[filId]
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -57,6 +59,7 @@ export function PageFil(): React.JSX.Element {
           agent={agent}
           etatDansLeFil={occupeDansLeFil(etat, filId) ? etat : null}
         />
+        {file && <MessagesEnAttente filId={filId} file={file} />}
         <Saisie
           filId={filId}
           nomAgent={agent?.nom ?? "l'agent"}

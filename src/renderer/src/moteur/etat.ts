@@ -5,6 +5,7 @@ import type {
   EtatAgent,
   Evenement,
   Fil,
+  FileDAttente,
   Message,
   Mission,
   Projet,
@@ -25,6 +26,8 @@ export interface EtatMoteur {
   messages: Record<string, Message[]>
   /** Échec du chargement des messages d'un fil, en une phrase. */
   erreursMessages: Record<string, string>
+  /** Messages envoyés pendant un tour, par fil : seuls les fils qui en ont une y figurent. */
+  files: Record<string, FileDAttente>
   missions: Mission[]
   /** Demandes d'accord qui attendent la réponse de l'utilisateur. */
   accords: DemandeAccord[]
@@ -42,6 +45,7 @@ export const ETAT_INITIAL: EtatMoteur = {
   fils: [],
   messages: {},
   erreursMessages: {},
+  files: {},
   missions: [],
   accords: [],
   // Remplacés par les réglages du moteur avant le premier affichage d'un écran.
@@ -62,6 +66,7 @@ export type ActionMoteur =
       etats: Record<string, EtatAgent>
       projets: Projet[]
       fils: Fil[]
+      files: Record<string, FileDAttente>
       missions: Mission[]
       accords: DemandeAccord[]
       reglages: Reglages
@@ -88,6 +93,7 @@ export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteu
         etats: action.etats,
         projets: action.projets,
         fils: action.fils,
+        files: action.files,
         missions: action.missions,
         accords: action.accords,
         reglages: action.reglages
@@ -132,6 +138,14 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, fils: remplacerOuAjouter(etat.fils, evenement.fil) }
     case 'fil_supprime':
       return retirerFil(etat, evenement.filId)
+    case 'file_modifiee':
+      return {
+        ...etat,
+        files:
+          evenement.file.messages.length === 0
+            ? sans(etat.files, evenement.filId)
+            : { ...etat.files, [evenement.filId]: evenement.file }
+      }
     case 'message_ajoute':
       return modifierMessages(etat, evenement.message.filId, (messages) =>
         remplacerOuAjouter(messages, evenement.message)
@@ -198,7 +212,8 @@ function retirerFil(etat: EtatMoteur, filId: string): EtatMoteur {
   return {
     ...etat,
     fils: etat.fils.filter((fil) => fil.id !== filId),
-    messages: sans(etat.messages, filId)
+    messages: sans(etat.messages, filId),
+    files: sans(etat.files, filId)
   }
 }
 

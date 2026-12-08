@@ -2,6 +2,17 @@ import { hostname } from 'os'
 import { lstatSync, readlinkSync, realpathSync } from 'fs'
 import { win32 } from 'path'
 import type { AppelOutil } from './regles'
+import {
+  ALIAS_APPDATA,
+  ALIAS_HOME,
+  CARACTERE_DE_NOM,
+  contientLaForme,
+  echapper,
+  nomHorsCheminAbsolu,
+  normaliser,
+  normaliserChemin,
+  sousChemin
+} from './textes-chemins'
 
 // Le dossier de données de l'application (fiches de l'équipe, connexions aux bases, fils,
 // réglages) est protégé contre les agents. Ils peuvent le lire (`Read`, `Glob`, `Grep`), pièces
@@ -12,9 +23,24 @@ import type { AppelOutil } from './regles'
 // Pour les outils à chemin (`Read`, `Grep`, `Glob`, `Write`, `Edit`, `NotebookEdit`), le chemin est
 // aussi comparé sous sa forme réelle (`cheminReel`) : nom court 8.3, préfixe `\\?\`, partage
 // `\\localhost\C$`, point final, lien symbolique et jonction y sont ramenés au vrai dossier.
-// Limite : un filet, pas une frontière ; un chemin construit à l'exécution, un joker dans une
-// commande (`office*`), un nom court ou un lien dans une commande Bash ou PowerShell, un motif
-// de `Glob` écrit avec un nom court ou un lien, ou un script lancé par la commande lui échappent.
+// Une commande est refusée de trois façons : elle cite le chemin du dossier (absolu, `%APPDATA%`,
+// `$HOME`…) ; elle cherche depuis un dossier parent ; ou elle contient une racine de type AppData
+// (`appdata`, `roaming`, `GetFolderPath`, `SpecialFolder`…, ou un dossier courant sous AppData)
+// ET le nom du dossier de l'application écrit autrement que dans un chemin absolu littéral :
+// `cd $env:APPDATA; Set-Content OfficeWorking\donnees\x`, `Join-Path $env:APPDATA OfficeWorking`,
+// `[Environment]::GetFolderPath('ApplicationData') + '\OfficeWorking'`. Le nom d'un dépôt qui porte
+// le même nom ne compte pas (`C:\Projets\OfficeWorking\src`, `~/projets/OfficeWorking`), ni
+// `~` ou `$HOME` seuls : le dossier vit sous `AppData\Roaming`, un chemin depuis le dossier
+// personnel doit donc nommer `AppData`. Ce filet ne s'applique que si le dossier de données est
+// sous `%APPDATA%` (pas pour un dossier de remplacement).
+// Faux refus connus : une commande qui cherche `OfficeWorking` comme un mot (`rg "APPDATA|OfficeWorking"`)
+// ou un dépôt voisin écrit en relatif (`cd ..\OfficeWorking; rg appdata`) ; l'agent passe par
+// `Grep`/`Read`.
+// Limite : un filet, pas une frontière ; un nom ou une racine construits à l'exécution
+// (`'Office'+'Working'`, `$env:A*`), un joker dans une commande (`office*`), un nom court ou un
+// lien dans une commande Bash ou PowerShell, un dossier courant changé par une commande
+// précédente (le moteur ne voit que le dossier courant de départ), un motif de `Glob` écrit avec
+// un nom court ou un lien, ou un script lancé par la commande lui échappent.
 
 export interface DossierDeDonnees {
   /** Le dossier de l'application (`app.getPath('userData')`, ou son remplacement). */
@@ -35,11 +61,11 @@ const FICHIER_CONNEXIONS = 'donnees/connexions.json'
 const MOT_CONNEXIONS = /connexions\.json/
 /** Texte qu'un outil d'écriture met dans un fichier : du contenu, pas un chemin. */
 const CLES_DE_CONTENU = new Set(['content', 'old_string', 'new_string', 'new_source', 'edits'])
-/** Écritures de `%APPDATA%` et du dossier personnel, après `normaliser`. */
-const ALIAS_APPDATA = ['%appdata%', '$env:appdata', '$appdata']
-const ALIAS_HOME = ['~', '$home', '$env:home', '$env:userprofile', '$userprofile', '%userprofile%']
-/** Caractère qui prolonge un nom de dossier : `OfficeWorking-ancien` est un autre dossier. */
-const CARACTERE_DE_NOM = '[\\p{L}\\p{N}_-]'
+/** Racines de type AppData : avec le nom du dossier de l'application, une commande qui en cite une
+ *  désigne ce dossier. `~`, `$HOME` et `%USERPROFILE%` n'y sont pas : le dossier vit sous
+ *  `AppData\Roaming`, et un chemin écrit depuis le dossier personnel doit nommer `AppData`
+ *  (`cd ~/projets/OfficeWorking` n'est donc pas refusé). */
+const RACINES_APPDATA = ['appdata', 'roaming', 'getfolderpath', 'specialfolder', 'applicationdata']
 /** Outils qui parcourent un dossier entier : leur point de départ compte autant que leur cible. */
 const OUTILS_DE_RECHERCHE = new Set(['Grep', 'Glob'])
 /** Outils qui ne font que lire : ils ont le droit de parcourir le dossier de données. */
@@ -48,8 +74,6 @@ const JOKER = /[*?[{]/
 /** Le groupe d'accolades le plus intérieur d'un motif. */
 const ACCOLADES = /\{([^{}]*)\}/
 const VARIANTES_MAX = 64
-/** Un dossier suivi de `..` : les deux s'annulent (`a/b/../c` vaut `a/c`). */
-const ALLER_RETOUR = /\/(?!\.\.?(?:\/|\s|$))[^/\s]+\/\.\.(?=\/|\s|$)/
 
 /** `null` : l'appel est permis. Les outils de l'application (`mcp__…`) lisent ce dossier pour
  *  l'agent, par construction. L'appel est jugé tel qu'écrit, puis avec les chemins de ses outils
@@ -88,7 +112,11 @@ function refusSelonLesTextes(
     const refuse =
       textes.some((texte) => citeLeDossier(texte, dossier)) ||
       chercheDepuisUnParent(appel, dossier, dossierCourant, normaliserChemin(dossier.chemin))
-    return refuse ? REFUS_DOSSIER_DE_DONNEES : null
+    if (refuse) return REFUS_DOSSIER_DE_DONNEES
+    const commande = appel.entree.command
+    if (typeof commande !== 'string' || !commandeVisantLeDossier(commande, dossier, dossierCourant))
+      return null
+    return MOT_CONNEXIONS.test(normaliser(commande)) ? REFUS_CONNEXIONS : REFUS_DOSSIER_DE_DONNEES
   }
   const fichier = `${normaliserChemin(dossier.chemin)}/${FICHIER_CONNEXIONS}`
   const vise = textes.some(
@@ -298,6 +326,31 @@ function textesDeLEntree(valeur: unknown): string[] {
     .flatMap(([, v]) => textesDeLEntree(v))
 }
 
+/** Le nom du dossier de l'application sous `%APPDATA%` (`officeworking`), en minuscules ; `null`
+ *  s'il n'est pas sous `%APPDATA%` (dossier de remplacement ailleurs). */
+function nomSousAppData(dossier: DossierDeDonnees): string | null {
+  const reste = sousChemin(normaliserChemin(dossier.chemin), normaliserChemin(dossier.appData))
+  return reste === null ? null : reste.split('/')[0]
+}
+
+/** Vrai si la commande contient une racine de type AppData et le nom du dossier de l'application
+ *  hors d'un chemin absolu littéral. Voir l'en-tête du fichier pour la règle et ses limites. */
+export function commandeVisantLeDossier(
+  commande: string,
+  dossier: DossierDeDonnees,
+  dossierCourant: string
+): boolean {
+  const nom = nomSousAppData(dossier)
+  if (nom === null || nom === '') return false
+  const lu = normaliser(commande)
+  // Un dossier courant sous AppData : `OfficeWorking\donnees\x` y est déjà un chemin relatif.
+  const courantSousAppData =
+    sousChemin(normaliserChemin(dossierCourant), normaliserChemin(dossier.appData)) !== null ||
+    normaliserChemin(dossierCourant) === normaliserChemin(dossier.appData)
+  const racine = courantSousAppData || RACINES_APPDATA.some((candidat) => lu.includes(candidat))
+  return racine && nomHorsCheminAbsolu(lu, nom, RACINES_APPDATA)
+}
+
 /** Vrai si le texte (un chemin ou une commande) désigne le dossier : chemin absolu, quels que
  *  soient la casse et le sens des barres, ou écriture par `%APPDATA%`, `$env:APPDATA`, `~`,
  *  `$HOME`, `/c/…` (Git Bash). */
@@ -331,38 +384,3 @@ export function citeLeDossier(texte: string, dossier: DossierDeDonnees): boolean
   )
 }
 
-/** Minuscules, barres droites, sans guillemets, caractères d'échappement ni allers-retours :
- *  `${env:APPDATA}` devient `$env:appdata`, `C:\\a\\b\\..\\c` devient `c:/a/c`. */
-function normaliser(texte: string): string {
-  let lu = texte
-    .toLowerCase()
-    .replace(/[`'"^‘’‚‛“”„]/g, '')
-    .replace(/\$\{([^}]*)\}/g, '$$$1')
-    .replace(/\\/g, '/')
-    .replace(/\/{2,}/g, '/')
-    .replace(/\/\.(?=\/)/g, '')
-  while (ALLER_RETOUR.test(lu)) lu = lu.replace(ALLER_RETOUR, '')
-  return lu
-}
-
-function normaliserChemin(chemin: string): string {
-  return normaliser(chemin).replace(/\/+$/, '')
-}
-
-/** `dossier` vu depuis `parent` (`appdata/roaming/officeworking`), ou `null` s'il n'y est pas. */
-function sousChemin(dossier: string, parent: string): string | null {
-  if (parent === '' || !dossier.startsWith(`${parent}/`)) return null
-  return dossier.slice(parent.length + 1)
-}
-
-/** La forme, sans qu'un nom de dossier la prolonge avant ou après. */
-function contientLaForme(texte: string, forme: string): boolean {
-  const avant = new RegExp(`^${CARACTERE_DE_NOM}`, 'u').test(forme)
-    ? `(?<!${CARACTERE_DE_NOM})`
-    : ''
-  return new RegExp(`${avant}${echapper(forme)}(?!${CARACTERE_DE_NOM})`, 'u').test(texte)
-}
-
-function echapper(texte: string): string {
-  return texte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-}

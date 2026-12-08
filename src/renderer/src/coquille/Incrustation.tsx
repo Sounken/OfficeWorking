@@ -9,6 +9,7 @@ import {
   bornerLargeur,
   coinLePlusProche,
   ecrireCoin,
+  VARIABLE_HAUTEUR_BANDEAUX,
   ecrireLargeur,
   largeurApresPas,
   largeurMaximale,
@@ -32,11 +33,15 @@ const SENS_DES_FLECHES: Partial<Record<string, 1 | -1>> = {
 }
 /** En deçà, un appui sur la scène est un clic qui ouvre le bureau, pas le début d'un glisser. */
 const SEUIL_GLISSER_PX = 4
-const TRANSITION_RANGEMENT = 'translate var(--duree-modale) var(--courbe-sortie)'
+const TRANSITION_RANGEMENT =
+  'translate var(--duree-modale) var(--courbe-sortie), top var(--duree-modale) var(--courbe-sortie)'
 
 const GAUCHE = 'left-4'
 const DROITE = 'right-4'
-const HAUT = 'top-[calc(var(--hauteur-barre-titre)+--spacing(4))]'
+/** Sous la barre de titre et sous les bandeaux du contenu (`--hauteur-bandeaux`, écrite par la
+ *  coquille) : l'aperçu descend quand un bandeau apparaît, et remonte quand il part. */
+const HAUT =
+  'top-[calc(var(--hauteur-barre-titre)+var(--hauteur-bandeaux,0px)+--spacing(4))] motion-safe:transition-[top] motion-safe:duration-(--duree-modale) motion-safe:ease-(--courbe-sortie)'
 /** Le même bas sur tous les écrans, saisie d'un fil comprise : l'incrustation peut la couvrir,
  *  et se déplace d'un glisser si elle gêne. */
 const BAS = 'bottom-4'
@@ -64,8 +69,15 @@ function poigneeDescendante(coin: Coin): boolean {
   return coin === 'bas-droite' || coin === 'haut-gauche'
 }
 
+/** La fenêtre moins les bandeaux : si l'aperçu ne tient plus dessous, il rétrécit. */
 function zoneFenetre(): Zone {
-  return { largeur: window.innerWidth, hauteur: window.innerHeight }
+  const bandeaux = parseFloat(
+    document.documentElement.style.getPropertyValue(VARIABLE_HAUTEUR_BANDEAUX)
+  )
+  return {
+    largeur: window.innerWidth,
+    hauteur: window.innerHeight - (Number.isFinite(bandeaux) ? bandeaux : 0)
+  }
 }
 
 type Etat = 'ouverte' | 'en_fermeture' | 'fermee'
@@ -93,7 +105,13 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
   useEffect(() => {
     const mesurer = (): void => setZone(zoneFenetre())
     window.addEventListener('resize', mesurer)
-    return () => window.removeEventListener('resize', mesurer)
+    // La coquille écrit la hauteur des bandeaux dans le style de la racine.
+    const observateur = new MutationObserver(mesurer)
+    observateur.observe(document.documentElement, { attributes: true, attributeFilter: ['style'] })
+    return () => {
+      window.removeEventListener('resize', mesurer)
+      observateur.disconnect()
+    }
   }, [])
 
   const largeur = bornerLargeur(largeurVoulue, zone, PROPORTION_PLAN)

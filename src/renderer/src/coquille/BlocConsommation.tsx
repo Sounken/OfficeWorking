@@ -1,4 +1,5 @@
 import { ChartNoAxesColumn } from 'lucide-react'
+import { MessageErreur } from '@renderer/components/MessageErreur'
 import { formaterCout, formaterPourcentage } from '@renderer/lib/format'
 import { BarreQuota } from '@renderer/usage/BarreQuota'
 import { useUsage } from '@renderer/usage/useUsage'
@@ -38,9 +39,9 @@ export function BlocConsommation(): React.JSX.Element | null {
       </div>
 
       {lecture.etat === 'erreur' ? (
-        <p role="alert" className="mt-2 text-petite text-danger-texte">
+        <MessageErreur className="mt-2">
           L&apos;usage n&apos;a pas pu être lu : {lecture.message}
-        </p>
+        </MessageErreur>
       ) : (
         <>
           <p className="mt-2 flex items-baseline gap-1.5">

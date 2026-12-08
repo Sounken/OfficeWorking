@@ -44,6 +44,10 @@ export const PART_MAXIMALE_FENETRE = 0.5
 /** Ce que gagne ou perd la largeur à chaque flèche du clavier. */
 export const PAS_LARGEUR_PX = 40
 
+/** Variable CSS de la racine : hauteur des bandeaux en haut du contenu (px), écrite par la
+ *  coquille. L'aperçu se pose dessous et en tient compte dans sa taille. */
+export const VARIABLE_HAUTEUR_BANDEAUX = '--hauteur-bandeaux'
+
 export interface Zone {
   largeur: number
   hauteur: number

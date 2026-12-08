@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MessageErreur } from '@renderer/components/MessageErreur'
 import { Button } from '@renderer/components/ui/button'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { useMoteur } from '@renderer/moteur/contexte'
@@ -22,15 +23,15 @@ export function BandeauMiseAJour(): React.JSX.Element | null {
   return (
     <div
       role="status"
-      className="flex shrink-0 items-center justify-between gap-3 border-b border-bordure bg-vert-voile px-4 py-1.5 text-libelle text-vert-fonce"
+      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-bordure bg-vert-voile px-4 py-1.5 text-libelle text-vert-fonce"
     >
       <p>
-        {erreur ??
-          `La version ${miseAJour.etat.version} est prête. Elle s'installe aussi à la fermeture.`}
+        La version {miseAJour.etat.version} est prête. Elle s&apos;installe aussi à la fermeture.
       </p>
       <Button size="xs" variant="outline" onClick={() => void redemarrer()}>
         Redémarrer
       </Button>
+      {erreur && <MessageErreur className="basis-full">{erreur}</MessageErreur>}
     </div>
   )
 }

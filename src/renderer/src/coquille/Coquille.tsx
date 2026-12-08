@@ -1,10 +1,11 @@
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Outlet } from 'react-router'
 import { PlugZap } from 'lucide-react'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { Button } from '@renderer/components/ui/button'
 import { DemandesAccord } from '@renderer/accords/DemandesAccord'
 import { creerMonde } from '@renderer/bureau/simulation'
+import { VARIABLE_HAUTEUR_BANDEAUX } from '@renderer/lib/incrustation'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { BandeauConsommation } from './BandeauConsommation'
 import { BandeauMiseAJour } from './BandeauMiseAJour'
@@ -25,6 +26,27 @@ const ID_CONTENU = 'contenu-principal'
 export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Element {
   const { chargement, erreurChargement, recharger } = useMoteur()
   const memoireMonde = useRef(creerMonde())
+  const bandeaux = useRef<HTMLDivElement>(null)
+
+  // Les bandeaux du haut (accords, consommation, mise à jour) disent leur hauteur à l'aperçu du
+  // bureau, qui flotte au-dessus : il se pose dessous au lieu de les masquer.
+  useEffect(() => {
+    const racine = document.documentElement
+    const element = bandeaux.current
+    if (!element) return
+    const ecrire = (): void =>
+      racine.style.setProperty(
+        VARIABLE_HAUTEUR_BANDEAUX,
+        `${element.getBoundingClientRect().height}px`
+      )
+    ecrire()
+    const observateur = new ResizeObserver(ecrire)
+    observateur.observe(element)
+    return () => {
+      observateur.disconnect()
+      racine.style.removeProperty(VARIABLE_HAUTEUR_BANDEAUX)
+    }
+  }, [chargement])
 
   // Chiffres proportionnels par défaut : avec Inter, les chiffres tabulaires du thème
   // élargissent aussi le trait d'union (« custom - agent »). Les heures, coûts et compteurs
@@ -52,9 +74,13 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
           tabIndex={-1}
           className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-bordure bg-surface outline-none"
         >
-          {chargement === 'pret' && <DemandesAccord />}
-          {chargement === 'pret' && <BandeauConsommation />}
-          {chargement === 'pret' && <BandeauMiseAJour />}
+          {chargement === 'pret' && (
+            <div ref={bandeaux} data-bandeaux className="shrink-0">
+              <DemandesAccord />
+              <BandeauConsommation />
+              <BandeauMiseAJour />
+            </div>
+          )}
           {chargement === 'pret' && <Outlet />}
           {chargement === 'erreur' && (
             <EtatVide

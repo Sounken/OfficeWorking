@@ -2,7 +2,7 @@
 
 Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026.
 
-## Lot 10 — arrêté le 08/12/2026 à 80 % de la limite des 5 heures (branche `dev/lot-10`)
+## Lot 10 — publié en 0.5.0 le 08/12/2026
 
 Intégré dans `dev/lot-10`, vérifié (907 tests, captures), **pas publié** :
 
@@ -14,8 +14,8 @@ Intégré dans `dev/lot-10`, vérifié (907 tests, captures), **pas publié** :
   de plus au départ d'un agent (estimé) ; le moteur y annonce lui-même chaque mission confiée ;
 - résumé d'un agent au clic dans la liste de l'équipe (tâche, action en cours, « Lui écrire »).
 
-Aucune mission en cours. Pour reprendre : relecture avant push (`CSTH-revue-code`), version
-0.5.0, fusion dans `main`, `npm run publier`. Puis : personnage d'Oscar (agent de réflexion) dans
+Relu avant publication ; corrigé : liste fermée d'emojis, caractères invisibles refusés, annonce
+de mission sans risque de blocage, projet inconnu refusé. En cours (lot 11) : `/clear` fait, personnage d'Oscar (agent de réflexion) dans
 le bureau et sa fiche `equipe/oscar.md` dans l'équipe de départ.
 
 Demandé ensuite par Damien : taper `/clear` dans la saisie d'un fil, comme dans Claude Code, pour

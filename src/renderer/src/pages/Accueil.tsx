@@ -37,7 +37,7 @@ export function Accueil(): React.JSX.Element {
         className="flex-1"
         visuel={<RangeeAvatars equipe={equipe} />}
         titre="Importez un premier projet"
-        description={`Votre équipe de ${equipe.length} agents travaille dans les dossiers de ce poste. Choisissez un dossier où Claude Code a déjà travaillé, ou n'importe quel autre.`}
+        description={`${equipe.length > 1 ? `Votre équipe de ${equipe.length} agents travaille` : "Votre chef d'équipe travaille"} dans les dossiers de ce poste. Choisissez un dossier où Claude Code a déjà travaillé, ou n'importe quel autre.`}
         action={
           <Button onClick={modales.ouvrirImport}>
             <FolderPlus strokeWidth={1.75} />

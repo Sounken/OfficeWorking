@@ -2,12 +2,10 @@ import { describe, expect, it } from 'vitest'
 import {
   LARGEUR_MINIMALE_PX,
   PAS_LARGEUR_PX,
-  apercuTient,
   bornerLargeur,
   coinLePlusProche,
   largeurApresPas,
   largeurMaximale,
-  largeurReservee,
   largeurTiree
 } from './incrustation'
 
@@ -44,43 +42,22 @@ describe('bornerLargeur', () => {
     expect(bornerLargeur(100, zone, proportion)).toBe(LARGEUR_MINIMALE_PX)
   })
 
-  it('laisse à côté d’elle la navigation et un contenu lisible', () => {
-    // 1440 - 288 (navigation) - 560 (contenu) - 24 (marges)
-    expect(largeurMaximale(zone, proportion)).toBe(568)
-    expect(bornerLargeur(2000, zone, proportion)).toBe(568)
-  })
-
-  it('ne prend pas plus de la moitié de la fenêtre', () => {
-    const large = { largeur: 2560, hauteur: 1400 }
-    expect(largeurMaximale(large, proportion)).toBe(1280)
+  it('ne couvre pas plus de la moitié de la largeur de la fenêtre', () => {
+    expect(largeurMaximale(zone, proportion)).toBe(720)
+    expect(bornerLargeur(2000, zone, proportion)).toBe(720)
   })
 
   it('ni plus de la moitié de sa hauteur, une fois la proportion appliquée', () => {
-    const basse = { largeur: 1440, hauteur: 250 }
-    expect(bornerLargeur(700, basse, proportion)).toBe(250)
+    const basse = { largeur: 1440, hauteur: 500 }
+    expect(bornerLargeur(700, basse, proportion)).toBe(500)
   })
 
   it('réduit la largeur quand la fenêtre rétrécit', () => {
-    expect(bornerLargeur(700, { largeur: 1300, hauteur: 700 }, proportion)).toBe(428)
-  })
-})
-
-describe('apercuTient', () => {
-  it('montre l’aperçu tant qu’il tient à sa largeur minimale à côté du contenu', () => {
-    expect(apercuTient(zone, proportion)).toBe(true)
-    expect(apercuTient({ largeur: 1112, hauteur: 700 }, proportion)).toBe(true)
+    expect(bornerLargeur(700, { largeur: 1100, hauteur: 700 }, proportion)).toBe(550)
   })
 
-  it('l’efface dans une fenêtre trop étroite plutôt que de couvrir le contenu', () => {
-    expect(apercuTient({ largeur: 1100, hauteur: 700 }, proportion)).toBe(false)
-    expect(largeurMaximale({ largeur: 300, hauteur: 200 }, proportion)).toBe(0)
-  })
-})
-
-describe('largeurReservee', () => {
-  it('ajoute les marges de l’aperçu, plus larges à gauche où rien ne les fournit', () => {
-    expect(largeurReservee(400, 'haut-droite')).toBe(408)
-    expect(largeurReservee(400, 'bas-gauche')).toBe(416)
+  it('préfère ne pas déborder dans une zone plus petite que le minimum', () => {
+    expect(bornerLargeur(400, { largeur: 300, hauteur: 200 }, proportion)).toBe(150)
   })
 })
 
@@ -92,7 +69,7 @@ describe('largeurApresPas', () => {
 
   it('s’arrête aux bornes', () => {
     expect(largeurApresPas(LARGEUR_MINIMALE_PX, -1, zone, proportion)).toBe(LARGEUR_MINIMALE_PX)
-    expect(largeurApresPas(560, 1, zone, proportion)).toBe(568)
+    expect(largeurApresPas(700, 1, zone, proportion)).toBe(720)
   })
 })
 
@@ -114,7 +91,7 @@ describe('largeurTiree', () => {
   })
 
   it('reste dans les bornes', () => {
-    expect(largeurTiree(400, { x: -2000, y: -2000 }, 'bas-droite', zone, proportion)).toBe(568)
+    expect(largeurTiree(400, { x: -2000, y: -2000 }, 'bas-droite', zone, proportion)).toBe(720)
     expect(largeurTiree(400, { x: 2000, y: 2000 }, 'bas-droite', zone, proportion)).toBe(
       LARGEUR_MINIMALE_PX
     )

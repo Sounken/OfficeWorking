@@ -2,7 +2,7 @@
 name: lea
 description: Développeuse React et TypeScript. À solliciter pour un écran, un composant ou la logique d'une interface web.
 model: sonnet
-effort: medium
+effort: high
 prenom: Léa
 role: Développeuse React
 teinte: turquoise

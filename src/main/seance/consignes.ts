@@ -1,4 +1,4 @@
-import type { Agent } from '@shared/contrat'
+import type { Agent, ModeAccord } from '@shared/contrat'
 import type { ProfilTour } from './types'
 
 function presenterEquipe(equipe: Agent[], moi: Agent): string {
@@ -8,11 +8,32 @@ function presenterEquipe(equipe: Agent[], moi: Agent): string {
     .join('\n')
 }
 
-const REGLES_DE_TRAVAIL = `- Tu n'as aucune mémoire d'une conversation à l'autre : tout ce que tu sais est dans ce fil et dans le projet.
+const REFUS_NETS =
+  "Sont toujours refusés, sans demande : le dossier de données de l'application, la configuration de Claude Code et toute écriture par l'outil de base."
+const REFUS_SANS_CONTOURNEMENT =
+  "Un refus ne se contourne par aucun autre moyen : continue sans l'action, ou dis ce qui reste bloqué."
+
+/** Ce que l'agent doit savoir des accords, selon le mode réglé par l'utilisateur (`modeAccord`). */
+export function consigneAccords(mode: ModeAccord): string {
+  switch (mode) {
+    case 'automatique':
+      return `Tes actions partent sans demande d'accord. ${REFUS_NETS} ${REFUS_SANS_CONTOURNEMENT}`
+    case 'tout_sauf_sensible':
+      return `Trois familles d'actions attendent l'accord de l'utilisateur : supprimer quelque chose, toucher à une base de données, modifier un fichier d'interface sans qu'il l'ait demandé. Le reste part sans demande. ${REFUS_NETS} Un refus vaut pour tout le tour. ${REFUS_SANS_CONTOURNEMENT}`
+    case 'demander':
+      return `Chaque action attend l'accord de l'utilisateur. ${REFUS_NETS} Un refus vaut pour tout le tour. ${REFUS_SANS_CONTOURNEMENT}`
+  }
+}
+
+function reglesDeTravail(mode: ModeAccord): string {
+  return `- Tu n'as aucune mémoire d'une conversation à l'autre : tout ce que tu sais est dans ce fil et dans le projet.
 - Pose tes questions dans ta réponse : l'utilisateur te lit dans le fil, il n'y a pas d'autre fenêtre de question.
-- Trois familles d'actions attendent l'accord de l'utilisateur : supprimer quelque chose, toucher à une base de données, modifier un fichier d'interface sans qu'il l'ait demandé. Un refus vaut pour tout le tour : ne le contourne par aucun autre moyen, dis ce qui reste bloqué.
+- ${consigneAccords(mode)}
 - Une base de données ne se lit que par l'outil de lecture de l'application (\`mcp__bases__lire\`), jamais par une commande ni un script. Tu ne connais ni le serveur ni le mot de passe, et tu ne les cherches pas.
-- Canal du projet (\`canal_poster\`) : une ligne pour signaler un début ou une fin de tâche, un blocage ou une question brève, jamais pour bavarder ; ne le lis que si tu en as besoin.`
+- Canal du projet (\`canal_poster\`) : une ligne pour signaler un début ou une fin de tâche, un blocage ou une question brève, jamais pour bavarder ; ne le lis que si tu en as besoin.
+- Notes de suivi (Obsidian, coffre, fichier de documentation) : seulement pour un gros besoin ou un gros changement, jamais pour une petite tâche.
+- Compte rendu : 10 lignes au plus, rubriques seulement si elles ne sont pas vides : Fait / Preuve (la commande lancée et les dernières lignes brutes de sa sortie) / Non vérifié / À décider. Pas de récit du travail, pas de titres décoratifs.`
+}
 
 /** Ce qui s'ajoute aux consignes de Claude Code pour faire de la séance celle d'un agent précis. */
 export function composerConsignes(
@@ -22,14 +43,17 @@ export function composerConsignes(
   consignesDuTour: string | null,
   /** Les textes que la fiche de l'agent cite comme connaissances, joints tels quels : chaque
    *  texte commence par son propre titre. */
-  connaissances: string[]
+  connaissances: string[],
+  /** Le mode d'accord réglé au moment du tour : les consignes sont recomposées à chaque tour,
+   *  un changement de mode vaut donc dès la séance suivante. */
+  modeAccord: ModeAccord
 ): string {
   const parties = [
     `# Ton rôle\nTu es ${agent.nom}, ${agent.role}, dans l'équipe d'agents de l'application OfficeWorking. Réponds en français et va droit au but.\n\n${agent.consignes.trim()}`,
     ...connaissances,
     `# Tes collègues\n${presenterEquipe(equipe, agent)}`
   ]
-  if (profil === 'travail') parties.push(`# Règles de l'application\n${REGLES_DE_TRAVAIL}`)
+  if (profil === 'travail') parties.push(`# Règles de l'application\n${reglesDeTravail(modeAccord)}`)
   if (consignesDuTour) parties.push(consignesDuTour.trim())
   return parties.join('\n\n')
 }

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OfficeWorking — à tester</title>
+<style>
+  :root { --fond:#fbfaf7; --carte:#ffffff; --texte:#2b2a27; --doux:#6b7066; --bord:#e4e1da; --vert:#3d7a3a; --ambre:#a86a00; --gris:#8a8a84; }
+  @media (prefers-color-scheme: dark) { :root { --fond:#32302f; --carte:#3c3836; --texte:#ebdbb2; --doux:#bdae93; --bord:#504945; --vert:#b8bb26; --ambre:#fabd2f; --gris:#928374; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 "Segoe UI", system-ui, sans-serif; background:var(--fond); color:var(--texte); }
+  main { max-width:920px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .maj { color:var(--doux); margin:0 0 24px; }
+  h2 { font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--doux); margin:32px 0 10px; }
+  .carte { background:var(--carte); border:1px solid var(--bord); border-radius:10px; padding:14px 16px; margin:0 0 10px; }
+  .tete { display:flex; gap:10px; align-items:baseline; }
+  .tete input { transform:translateY(2px); width:17px; height:17px; accent-color:var(--vert); flex:none; }
+  .titre { font-weight:600; }
+  .etiquette { font-size:12px; padding:1px 8px; border-radius:99px; border:1px solid var(--bord); color:var(--doux); margin-left:auto; white-space:nowrap; }
+  .pret { color:var(--vert); border-color:var(--vert); }
+  .cours { color:var(--ambre); border-color:var(--ambre); }
+  ol, ul { margin:8px 0 0 27px; padding:0; color:var(--doux); }
+  li { margin:2px 0; }
+  code { font:13px Consolas, monospace; background:var(--fond); border:1px solid var(--bord); border-radius:4px; padding:0 4px; }
+  textarea { width:100%; margin-top:10px; min-height:38px; resize:vertical; font:inherit; color:inherit; background:var(--fond); border:1px solid var(--bord); border-radius:6px; padding:6px 8px; }
+  .fait .titre { text-decoration:line-through; color:var(--doux); }
+  .note { color:var(--doux); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+<h1>OfficeWorking — ce qui est nouveau et à tester</h1>
+<p class="maj">Mise à jour : 08/12/2026, au départ de Damien. Les cases et commentaires restent enregistrés dans ce navigateur.</p>
+
+<p class="note">Pour tester : dans le dossier du projet, sur <code>main</code> à jour, lancer <code>npm run dev</code>. La version installée ne les a pas encore : la publication attend <code>gh auth login</code> (voir en bas).</p>
+
+<h2>Prêt à tester (fusionné dans main)</h2>
+
+<div class="carte" data-id="reglages-mode">
+  <div class="tete"><input type="checkbox"><span class="titre">Mode d'accord dans Réglages</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Réglages → bloc « Accord des agents » : trois choix expliqués.</li><li>Choisir « Demander pour le sensible », enregistrer, puis revenir à « Automatique ».</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="demandes-accord">
+  <div class="tete"><input type="checkbox"><span class="titre">Demandes d'accord (bandeau en haut, sur tous les écrans)</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Mettre le mode sur « Demander pour le sensible ».</li><li>Dans un projet d'essai, demander à un agent de supprimer un fichier sans valeur.</li><li>Le bandeau doit apparaître avec Accorder / Refuser ; essayer les deux.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="alerte-conso">
+  <div class="tete"><input type="checkbox"><span class="titre">Alerte de consommation (limite des 5 heures)</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Réglages → « Alertes et notifications » : seuil à 80 % par défaut.</li><li>Mettre un seuil bas (10 %) : un bandeau doit apparaître, avec « Masquer ».</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="notifications">
+  <div class="tete"><input type="checkbox"><span class="titre">Notifications Windows</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Lancer une tâche à un agent, puis passer sur une autre fenêtre.</li><li>À la fin : « Tour terminé — Léa » (texte neutre). Rien si la fenêtre est au premier plan.</li><li>Dire si un logiciel de sécurité de la clinique les bloque.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="questionnaire">
+  <div class="tete"><input type="checkbox"><span class="titre">Questionnaire de décisions dans le fil</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Équipe → fiche de Claude : ajouter la ligne « Tu poses tes décisions à l'utilisateur par l'outil <code>poser_questionnaire</code> ».</li><li>Demander au chef un choix à faire (par exemple deux options pour une fonction).</li><li>Le bloc à cocher doit apparaître, recommandation pré-cochée ; envoyer les réponses.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="consignes">
+  <div class="tete"><input type="checkbox"><span class="titre">Agents plus directs (consignes alignées, comptes rendus courts)</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Confier une petite tâche : l'agent ne doit plus hésiter à agir en mode automatique.</li><li>Son compte rendu : 10 lignes au plus (Fait / Preuve / Non vérifié / À décider).</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="garde-fous">
+  <div class="tete"><input type="checkbox"><span class="titre">Garde-fous intégrés (ceux de custom-agent)</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Dans un dépôt d'essai, demander à un agent de commiter un fichier contenant un faux secret (par exemple <code>password = "Azerty123!"</code>) : refusé.</li><li>Facultatif : copier <code>docs/garde-fous.exemple.json</code> en <code>garde-fous.json</code> dans le dossier de données de l'application, avec les noms des bases à protéger.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="bureau-repliques">
+  <div class="tete"><input type="checkbox"><span class="titre">Bureau : répliques variées et humour par métier</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Page Bureau : regarder quelques minutes. Les bulles ne doivent plus se répéter ; environ une sur trois est une blague liée au métier.</li><li>Noter ici les blagues qui ne plaisent pas.</li></ol>
+  <textarea placeholder="Commentaire, blagues à retirer"></textarea>
+</div>
+
+<div class="carte" data-id="equipe-avatars">
+  <div class="tete"><input type="checkbox"><span class="titre">Colonne : avatars de l'équipe agrandis</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>En bas à gauche, les avatars remplissent la largeur du bloc.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="nouveaux-agents">
+  <div class="tete"><input type="checkbox"><span class="titre">Deux nouveaux agents : Darryl (moteur) et Andy (interface)</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Page Équipe : relire leurs fiches. Ils permettent de faire travailler trois développeurs en même temps.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<h2>En cours (arrive dans les 2 heures, selon l'avancée)</h2>
+
+<div class="carte" data-id="fil-commandes">
+  <div class="tete"><input type="checkbox"><span class="titre">Fil : commandes visibles façon VS Code, durée des tâches, renommer un fil</span><span class="etiquette cours">Andy</span></div>
+  <ul><li>Une ligne repliée par commande, IN / OUT en dépliant, hauteur limitée.</li><li>Sous chaque réponse du chef : temps passé, par agent. Bloc « Efficacité » dans le Tableau de bord.</li><li>Crayon ou double-clic sur le titre d'un fil.</li></ul>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="simulation">
+  <div class="tete"><input type="checkbox"><span class="titre">Bureau : petite simulation de vie</span><span class="etiquette cours">Darryl</span></div>
+  <ul><li>Réunions qui parlent, tournée du chef, cent pas en attente d'accord.</li><li>Café, déjeuner, coup de mou, départ le soir ; affinités et attroupements.</li><li>Une place pour Darryl ; les occupés restent à leur poste.</li></ul>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="canal">
+  <div class="tete"><input type="checkbox"><span class="titre">Canal façon messagerie</span><span class="etiquette cours">Léa</span></div>
+  <ul><li>Bulles par agent, « … écrit », citations, réactions.</li><li>Messages en langage courant (« je m'en occupe après mon café »), sans consommer l'abonnement.</li><li>Demandes d'aide entre collègues visibles.</li></ul>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="ergonomie">
+  <div class="tete"><input type="checkbox"><span class="titre">Ergonomie (revue de Pam)</span><span class="etiquette cours">Léa, ensuite</span></div>
+  <ul><li>L'aperçu du bureau ne masque plus les bandeaux du haut.</li><li>« + Nouveau fil » toujours visible, agent en attente d'accord repérable, erreurs lisibles, saisie du canal comme celle d'un fil.</li></ul>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="accueil">
+  <div class="tete"><input type="checkbox"><span class="titre">Accueil : missions en cours ; recherche dans les fils (Ctrl+K)</span><span class="etiquette cours">Andy, ensuite</span></div>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="fiches-poste">
+  <div class="tete"><input type="checkbox"><span class="titre">Fiches d'agents mises à jour avec l'application ; vérification du poste</span><span class="etiquette cours">Darryl, ensuite</span></div>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="suivi-missions">
+  <div class="tete"><input type="checkbox"><span class="titre">Fichiers touchés par mission, alerte de boucle, point du jour (idées d'Oscar)</span><span class="etiquette cours">Darryl, ensuite</span></div>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="tests">
+  <div class="tete"><input type="checkbox"><span class="titre">Tri des tests (1 176 aujourd'hui)</span><span class="etiquette cours">Tom</span></div>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="securite">
+  <div class="tete"><input type="checkbox"><span class="titre">Relecture de sécurité du lot 13</span><span class="etiquette cours">Ryan</span></div>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="guide">
+  <div class="tete"><input type="checkbox"><span class="titre">Guide de prise en main pour les collègues</span><span class="etiquette cours">Kelly</span></div>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<h2>À décider par toi (idées d'Oscar)</h2>
+
+<div class="carte" data-id="idee-verif">
+  <div class="tete"><input type="checkbox"><span class="titre">L'application lance elle-même tests, types et lint à la fin d'un lot</span></div>
+  <ul><li>Gain : vérification sans dépenser de séance. Risque : un script npm d'un projet exécute n'importe quel code, hors des garde-fous. Recommandation : oui, seulement sur les projets que tu choisis.</li></ul>
+  <textarea placeholder="Ta décision"></textarea>
+</div>
+
+<div class="carte" data-id="idee-plafond">
+  <div class="tete"><input type="checkbox"><span class="titre">Plafond de consommation par mission (arrêt et compte rendu partiel)</span></div>
+  <ul><li>Recommandation : oui, avec un plafond large par défaut.</li></ul>
+  <textarea placeholder="Ta décision"></textarea>
+</div>
+
+<div class="carte" data-id="idee-reprise">
+  <div class="tete"><input type="checkbox"><span class="titre">Reprise automatique des missions coupées par la limite des 5 heures</span></div>
+  <ul><li>Consomme en ton absence. Recommandation : non, sauf si tu atteins souvent la limite.</li></ul>
+  <textarea placeholder="Ta décision"></textarea>
+</div>
+
+<h2>De ton côté</h2>
+
+<div class="carte" data-id="gh">
+  <div class="tete"><input type="checkbox"><span class="titre">Lancer <code>gh auth login</code> une fois dans ton terminal</span></div>
+  <ul><li>Pour publier la 0.8.0 (version GitHub avec l'installeur) : je passe ensuite le jeton de <code>gh</code> à la publication, sans l'écrire nulle part.</li></ul>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="custom-agent">
+  <div class="tete"><input type="checkbox"><span class="titre">Dépôt public custom-agent : il nomme des logiciels de la clinique</span></div>
+  <ul><li>Le passer en privé, ou retirer ces noms (historique compris).</li></ul>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+</main>
+<script>
+  document.querySelectorAll('.carte').forEach(function (carte) {
+    var cle = 'ow-a-tester-' + carte.dataset.id;
+    var caseACocher = carte.querySelector('input[type=checkbox]');
+    var zone = carte.querySelector('textarea');
+    var sauve = JSON.parse(localStorage.getItem(cle) || '{}');
+    caseACocher.checked = !!sauve.coche; zone.value = sauve.texte || '';
+    carte.classList.toggle('fait', caseACocher.checked);
+    function enregistrer() {
+      localStorage.setItem(cle, JSON.stringify({ coche: caseACocher.checked, texte: zone.value }));
+      carte.classList.toggle('fait', caseACocher.checked);
+    }
+    caseACocher.addEventListener('change', enregistrer);
+    zone.addEventListener('input', enregistrer);
+  });
+</script>
+</body>
+</html>

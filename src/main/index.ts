@@ -113,7 +113,10 @@ function ouvrirFenetre(): void {
       nodeIntegration: false,
       sandbox: true,
       // Une fenêtre cachée doit continuer à dessiner pour que la capture ne soit pas vide.
-      backgroundThrottling: !lancementDeVerification
+      backgroundThrottling: !lancementDeVerification,
+      // Une fenêtre jamais montrée n'a pas de cadence d'affichage : requestAnimationFrame y
+      // tombe à 1 image/s malgré backgroundThrottling. Le rendu hors écran garde la sienne.
+      offscreen: lancementDeVerification
     }
   })
 

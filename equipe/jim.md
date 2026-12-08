@@ -2,7 +2,7 @@
 name: jim
 description: Développeur .NET. À solliciter pour une API, un service ou un accès aux données en C# (minimal APIs, Dapper).
 model: sonnet
-effort: medium
+effort: high
 prenom: Jim
 role: Développeur .NET
 teinte: bleu

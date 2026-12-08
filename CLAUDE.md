@@ -208,8 +208,9 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
 
 ## Décisions de Damien (08/12/2026)
 
-- **Effort moyen pour Jim, Léa et Kelly**, qui exécutent des missions cadrées ; élevé pour les
-  autres. Pour économiser l'abonnement.
+- **Effort élevé pour Jim et Léa, moyen pour Kelly** (décision du 08/12/2026, soir) : Jim et Léa
+  sont les piliers du code ; Kelly exécute des missions cadrées ; élevé pour les autres. Pour
+  économiser l'abonnement.
 - **Publication sans demande** : le chef d'équipe relit ce que livrent les agents ; s'il le juge
   bon, il fusionne dans `main`, pousse et publie la version (`npm run publier`). Les lots
   suivants se fusionnent sans demander.
@@ -217,4 +218,13 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
   questionnaire (fiche `equipe/claude.md`).
 - **La lecture d'une base par l'outil de l'application ne demande pas l'accord**, quel que soit
   le mode : seule l'écriture est refusée. Tranche le point de la revue du 07/12/2026.
+- **Consignes des agents : moins de tours dans le vide** (08/12/2026, soir). Les consignes
+  communes suivent le mode d'accord réglé (`consigneAccords`, `src/main/seance/consignes.ts`,
+  recomposées à chaque tour). Comptes rendus de 10 lignes au plus (Fait / Preuve / Non vérifié /
+  À décider) ; notes de suivi seulement pour un gros besoin ou un gros changement. Chef d'équipe
+  (`equipe/claude.md`) : questionnaire groupé et numéroté avec recommandation ; il lit la sortie
+  brute de l'agent au lieu de tout relancer, avec une seule vérification complète par lot après
+  fusion (une correction de sécurité se revérifie une par une) ; une mission par fichier, en
+  parallèle dans des `git worktree` ; sécurité du code à Ryan, Dwight pour la gouvernance avant
+  une mise en production à la clinique.
 - **Agents en lecture seule** (clé de fiche `lectureSeule`, case dans la page Équipe) : Oscar ne modifie rien, et l'outillage de sa séance de travail le garantit (`src/main/seance/outils-integres.ts`), pas seulement sa consigne. Il garde `WebSearch` et `WebFetch`, qui ne font que lire.

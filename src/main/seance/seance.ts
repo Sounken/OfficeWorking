@@ -214,7 +214,9 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     demande.equipe,
     demande.profil,
     demande.consignesDuTour,
-    connaissancesDe(demande.agent)
+    connaissancesDe(demande.agent),
+    // Lu à chaque tour (pas au démarrage) : un changement de mode vaut dès la séance suivante.
+    lireReglages().modeAccord
   )
   const executable = executableClaudeCode()
   const communes: Options = {

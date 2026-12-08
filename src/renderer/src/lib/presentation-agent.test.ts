@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { presentationAgent } from './accueil-fil'
+import { presentationAgent } from './presentation-agent'
 
 describe('presentationAgent', () => {
   it('ne répète pas le rôle quand la description commence par lui', () => {

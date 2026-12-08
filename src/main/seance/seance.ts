@@ -25,7 +25,7 @@ import { enregistrerDureeTour, mesurerTour } from '../tableau-de-bord/durees'
 import { noterQuota } from '../tableau-de-bord/quotas'
 import { avecSortie, commandeDepuisEntree } from './commande'
 import { composerConsignes } from './consignes'
-import { fenetreDuModele, jetonsDeLAppel } from './contexte'
+import { environnementDeSeance, fenetreDuModele, jetonsDeLAppel } from './contexte'
 import { partDuTour, type Cumul } from './cumul'
 import { OUTILS_DE_LECTURE, outilsDeTravailDe } from './outils-integres'
 import { detaillerAction, resumerAction } from './resume-action'
@@ -250,6 +250,8 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     effort: demande.agent.effort,
     includePartialMessages: true,
     abortController: arret,
+    // Compactage de la conversation vers 300 000 jetons, pour les trois profils.
+    env: environnementDeSeance(process.env),
     // Seuls les outils de l'application : les connecteurs du compte n'ont rien à faire ici.
     strictMcpConfig: true,
     // Les skills du poste (plus de cinquante) pèsent près de 10 000 jetons à chaque séance neuve :

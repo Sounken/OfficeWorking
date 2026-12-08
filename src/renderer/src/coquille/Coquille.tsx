@@ -12,7 +12,7 @@ import { BandeauMiseAJour } from './BandeauMiseAJour'
 import { ColonneGauche } from './ColonneGauche'
 import { Incrustation } from './Incrustation'
 import { ModalesCoquille } from './ModalesCoquille'
-import { ContexteMondeBureau } from './useProprietesBureau'
+import { ContexteMondeBureau } from './contexte-monde-bureau'
 
 interface ProprietesCoquille {
   /** Panneau fixe à droite du contenu (missions…). Absent, le contenu prend la place. */

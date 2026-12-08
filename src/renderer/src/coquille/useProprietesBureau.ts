@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type RefObject } from 'react'
+import { useContext, useMemo } from 'react'
 import { useNavigate } from 'react-router'
 import type { BureauProps } from '@renderer/bureau/Bureau'
 import {
@@ -8,17 +8,13 @@ import {
   etatsPourLeBureau,
   questionsEnCours
 } from '@renderer/bureau/echanges'
-import type { Monde } from '@renderer/bureau/simulation'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { etatDe, filsRecents } from '@renderer/moteur/selecteurs'
+import { ContexteMondeBureau } from './contexte-monde-bureau'
 import { useModales } from './useModales'
 
 /** Les missions d'avant le lancement ne se rejouent pas dans le bureau. */
 const LANCEMENT = Date.now()
-
-/** La simulation du bureau, gardée par la coquille : passer de la page à l'incrustation
- *  laisse chaque personnage où il en était, au lieu de le renvoyer à son poste. */
-export const ContexteMondeBureau = createContext<RefObject<Monde> | null>(null)
 
 /** Ce que la page du bureau et son incrustation donnent l'une comme l'autre à `Bureau`.
  *  Choisir un agent ouvre le fil où il est occupé, sinon son fil direct le plus récent,

@@ -1,5 +1,7 @@
 import { EFFORTS_AGENT, MODELES_AGENT, TEINTES_AGENT, type Agent } from '@shared/contrat'
 
+/** Identifiant du chef d'équipe de l'équipe de départ (`equipe/claude.md`). */
+const ID_CHEF = 'claude'
 const FORMAT_IDENTIFIANT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** Le nom d'une connaissance devient un nom de fichier : même forme qu'un identifiant. */
@@ -71,6 +73,11 @@ export function erreurAgent(agent: Agent, equipe: Agent[]): string | null {
   const autreChef = autres.find((membre) => membre.estChef)
   if (agent.estChef && autreChef) {
     return `${autreChef.nom} est déjà le chef d'équipe : il ne peut y en avoir qu'un.`
+  }
+  // Le chef garde `confier_mission` et `creer_agent` : en lecture seule, il ferait écrire par
+  // délégation. Le test porte aussi sur l'identifiant `claude`, celui du chef de l'équipe de départ.
+  if (agent.lectureSeule && (agent.estChef || agent.id === ID_CHEF)) {
+    return `${agent.nom} est le chef d'équipe : il ne peut pas être en lecture seule, car il confie des missions et crée des agents, donc il ferait écrire par délégation.`
   }
   return null
 }

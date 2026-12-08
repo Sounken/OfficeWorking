@@ -22,6 +22,17 @@ function agent(id: string, nom: string, estChef = false): Agent {
 const equipe = [agent('claude', 'Claude', true), agent('lea', 'Léa')]
 
 describe('validation d’un agent', () => {
+  it('refuse la lecture seule pour le chef d’équipe, repéré par son rôle ou son identifiant', () => {
+    expect(erreurAgent({ ...agent('claude', 'Claude', true), lectureSeule: true }, equipe)).toMatch(
+      /chef d'équipe : il ne peut pas être en lecture seule/
+    )
+    // Même sans le drapeau de chef : l'identifiant `claude` suffit.
+    expect(erreurAgent({ ...agent('claude', 'Claude'), lectureSeule: true }, [])).toMatch(
+      /lecture seule/
+    )
+    expect(erreurAgent({ ...agent('oscar', 'Oscar'), lectureSeule: true }, equipe)).toBeNull()
+  })
+
   it('accepte un nouvel agent valable et la modification d’un existant', () => {
     expect(erreurAgent(agent('hugo-2', 'Hugo'), equipe)).toBeNull()
     expect(erreurAgent({ ...agent('lea', 'Léa'), role: 'Designer' }, equipe)).toBeNull()

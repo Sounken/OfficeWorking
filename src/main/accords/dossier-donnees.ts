@@ -1,3 +1,5 @@
+import { hostname } from 'os'
+import { lstatSync, readlinkSync, realpathSync } from 'fs'
 import { win32 } from 'path'
 import type { AppelOutil } from './regles'
 
@@ -7,9 +9,12 @@ import type { AppelOutil } from './regles'
 // supprimer : une fiche réécrite ou un réglage changé leur donnerait des droits. Une commande
 // (Bash, PowerShell) qui le cite est refusée, car elle peut écrire. Refus net, sans demande
 // d'accord. Fonctions pures : le moteur passe les dossiers en paramètre.
+// Pour les outils à chemin (`Read`, `Grep`, `Glob`, `Write`, `Edit`, `NotebookEdit`), le chemin est
+// aussi comparé sous sa forme réelle (`cheminReel`) : nom court 8.3, préfixe `\\?\`, partage
+// `\\localhost\C$`, point final, lien symbolique et jonction y sont ramenés au vrai dossier.
 // Limite : un filet, pas une frontière ; un chemin construit à l'exécution, un joker dans une
-// commande (`office*`), un nom court (`APPDAT~1`), un lien symbolique ou un script lancé par
-// la commande lui échappent.
+// commande (`office*`), un nom court ou un lien dans une commande Bash ou PowerShell, un motif
+// de `Glob` écrit avec un nom court ou un lien, ou un script lancé par la commande lui échappent.
 
 export interface DossierDeDonnees {
   /** Le dossier de l'application (`app.getPath('userData')`, ou son remplacement). */
@@ -47,13 +52,37 @@ const VARIANTES_MAX = 64
 const ALLER_RETOUR = /\/(?!\.\.?(?:\/|\s|$))[^/\s]+\/\.\.(?=\/|\s|$)/
 
 /** `null` : l'appel est permis. Les outils de l'application (`mcp__…`) lisent ce dossier pour
- *  l'agent, par construction. */
+ *  l'agent, par construction. L'appel est jugé tel qu'écrit, puis avec les chemins de ses outils
+ *  ramenés à leur forme réelle ; un refus de l'une ou l'autre lecture suffit. */
 export function refusDossierDeDonnees(
   appel: AppelOutil,
   dossier: DossierDeDonnees,
   dossierCourant: string
 ): string | null {
   if (appel.outil.startsWith('mcp__')) return null
+  const ecrit = refusSelonLesTextes(appel, dossier, dossierCourant)
+  if (ecrit !== null) return ecrit
+  const reelle = appelAvecCheminsReels(appel, dossier, dossierCourant)
+  if (reelle === null) return null
+  const dossierReel = dossierAvecCheminsReels(dossier, dossierCourant)
+  // Chaque appel contre chaque dossier : le chemin de l'agent et celui du dossier peuvent être
+  // l'un en nom court ou par un lien, l'autre en nom long.
+  for (const [a, d] of [
+    [reelle, dossier],
+    [appel, dossierReel],
+    [reelle, dossierReel]
+  ] as const) {
+    const refus = refusSelonLesTextes(a, d, dossierCourant)
+    if (refus !== null) return refus
+  }
+  return null
+}
+
+function refusSelonLesTextes(
+  appel: AppelOutil,
+  dossier: DossierDeDonnees,
+  dossierCourant: string
+): string | null {
   const textes = textesDeLEntree(appel.entree)
   if (!OUTILS_DE_LECTURE.has(appel.outil)) {
     const refuse =
@@ -71,6 +100,121 @@ export function refusDossierDeDonnees(
     (appel.outil === 'Grep' || textes.some((texte) => MOT_CONNEXIONS.test(normaliser(texte)))) &&
     chercheDepuisUnParent(appel, dossier, dossierCourant, fichier)
   return vise || parcourt ? REFUS_CONNEXIONS : null
+}
+
+/** Les champs de l'entrée d'un outil qui portent un chemin. */
+const CLES_DE_CHEMIN = ['file_path', 'path', 'notebook_path']
+const OUTILS_A_CHEMIN = new Set(['Read', 'Grep', 'Glob', 'Write', 'Edit', 'NotebookEdit'])
+/** Liens suivis au plus : au-delà, on s'arrête (boucle de liens). */
+const LIENS_MAX = 16
+
+/** L'appel avec les chemins de ses champs ramenés à leur forme réelle ; `null` si l'outil n'a pas
+ *  de chemin ou si rien n'a pu être calculé. Jamais d'exception : un échec laisse la seule
+ *  comparaison du texte écrit. */
+function appelAvecCheminsReels(
+  appel: AppelOutil,
+  dossier: DossierDeDonnees,
+  dossierCourant: string
+): AppelOutil | null {
+  if (!OUTILS_A_CHEMIN.has(appel.outil)) return null
+  try {
+    const entree: Record<string, unknown> = { ...appel.entree }
+    let change = false
+    for (const cle of CLES_DE_CHEMIN) {
+      const valeur = entree[cle]
+      if (typeof valeur !== 'string') continue
+      const reel = cheminReel(valeur, dossierCourant, dossier.home)
+      if (reel !== null) {
+        entree[cle] = reel
+        change = true
+      }
+    }
+    // Une recherche sans point de départ part du dossier courant, qui peut être un lien.
+    if (OUTILS_DE_RECHERCHE.has(appel.outil) && typeof entree.path !== 'string') {
+      const reel = cheminReel(dossierCourant, dossierCourant, dossier.home)
+      if (reel !== null) {
+        entree.path = reel
+        change = true
+      }
+    }
+    return change ? { ...appel, entree } : null
+  } catch {
+    return null
+  }
+}
+
+function dossierAvecCheminsReels(dossier: DossierDeDonnees, base: string): DossierDeDonnees {
+  return {
+    chemin: cheminReel(dossier.chemin, base, dossier.home) ?? dossier.chemin,
+    appData: cheminReel(dossier.appData, base, dossier.home) ?? dossier.appData,
+    home: cheminReel(dossier.home, base, dossier.home) ?? dossier.home
+  }
+}
+
+/** Retire `\\?\`, `\\.\` et `\\?\UNC\`, et ramène `\\localhost\C$\` (ou `127.0.0.1`, ou le nom de ce
+ *  poste) à `C:\`. */
+function sansPrefixe(chemin: string): string {
+  let lu = chemin.replace(/\//g, '\\').replace(/^\\\\[?.]\\UNC\\/i, '\\\\')
+  lu = lu.replace(/^\\\\[?.]\\/, '')
+  const hotes = ['localhost', '127\\.0\\.0\\.1', ...nomsDuPoste().map(echapper)]
+  return lu.replace(
+    new RegExp(`^\\\\\\\\(?:${hotes.join('|')})\\\\([a-zA-Z])\\$(?=\\\\|$)`, 'i'),
+    '$1:'
+  )
+}
+
+function nomsDuPoste(): string[] {
+  try {
+    const nom = hostname()
+    return nom === '' ? [] : [nom]
+  } catch {
+    return []
+  }
+}
+
+/** Windows ignore les points et les espaces à la fin d'un nom de dossier ou de fichier :
+ *  `OfficeWorking.\\donnees` est `OfficeWorking\\donnees`. */
+function sansFinDeNom(chemin: string): string {
+  const { root, dir, base } = win32.parse(chemin)
+  const segments = [...dir.slice(root.length).split('\\'), base]
+    .map((segment) => segment.replace(/[. ]+$/, ''))
+    .filter((segment) => segment !== '')
+  return root + segments.join('\\')
+}
+
+/** Le chemin tel que Windows le trouve : sans préfixe ni partage local, sans point final, noms
+ *  courts et liens (symboliques, jonctions) résolus. Un chemin qui n'existe pas encore garde sa
+ *  fin : on résout le plus proche dossier existant. `null` au moindre échec. */
+export function cheminReel(chemin: string, dossierCourant: string, home: string): string | null {
+  try {
+    const ecrit = enCheminWindows(chemin, { chemin: '', appData: '', home })
+    const propre = sansFinDeNom(win32.resolve(dossierCourant, sansPrefixe(ecrit)))
+    return sansPrefixe(resoudre(propre, 0))
+  } catch {
+    return null
+  }
+}
+
+function resoudre(chemin: string, liens: number): string {
+  try {
+    return realpathSync.native(chemin)
+  } catch {
+    // Le chemin n'existe pas (ou n'est pas lisible) : on résout le dossier au-dessus.
+  }
+  const parent = win32.dirname(chemin)
+  if (parent === chemin) return chemin
+  const parentReel = resoudre(parent, liens)
+  const ici = win32.join(parentReel, win32.basename(chemin))
+  // Un lien qui ne mène nulle part : une écriture créerait sa cible.
+  try {
+    if (liens < LIENS_MAX && lstatSync(ici).isSymbolicLink()) {
+      const cible = sansFinDeNom(win32.resolve(parentReel, sansPrefixe(readlinkSync(ici))))
+      return resoudre(cible, liens + 1)
+    }
+  } catch {
+    // Pas de lien : le chemin n'existe simplement pas.
+  }
+  return ici
 }
 
 /** Une recherche lancée depuis un dossier qui contient `cible` la parcourrait : `Grep` à la

@@ -99,9 +99,11 @@ describe('lecture tolérante', () => {
     expect(nettoyerMemoire(null, null)).toEqual({})
   })
 
-  it('plafonne moins haut une situation qui a peu de phrases', () => {
-    const longue = Array.from({ length: 30 }, (_, i) => `phrase ${i}`)
+  it('plafonne à dix phrases, ou moins si la situation en a peu', () => {
+    const longue = Array.from({ length: 60 }, (_, i) => `phrase ${i}`)
     const propre = nettoyerMemoire({ p: { question_repondue: longue } }, null)
-    expect(propre.p?.question_repondue).toHaveLength(BANQUE_CANAL.question_repondue.length - 1)
+    expect(propre.p?.question_repondue).toHaveLength(
+      Math.min(10, BANQUE_CANAL.question_repondue.length - 1)
+    )
   })
 })

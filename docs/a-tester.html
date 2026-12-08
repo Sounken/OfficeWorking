@@ -169,24 +169,24 @@
   <textarea placeholder="Commentaire"></textarea>
 </div>
 
-<h2>En cours (arrive dans les 2 heures, selon l'avancée)</h2>
-
 <div class="carte" data-id="canal-finitions">
-  <div class="tete"><input type="checkbox"><span class="titre">Canal : finitions (états vide / échec, saisie comme un fil)</span><span class="etiquette cours">Léa</span></div>
+  <div class="tete"><input type="checkbox"><span class="titre">Canal : finitions (états vide / échec, saisie comme un fil)</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Ouvrir le #Canal d'un projet sans message : « Le canal est calme. » au lieu d'une page blanche.</li><li>Survoler une bulle : « Répondre » et les réactions apparaissent ; la saisie a la même allure que celle d'un fil (deux lignes, 200 caractères au plus).</li></ol>
   <textarea placeholder="Commentaire"></textarea>
 </div>
+
+<div class="carte" data-id="securite">
+  <div class="tete"><input type="checkbox"><span class="titre">Corrections de sécurité des garde-fous (relecture de Ryan)</span><span class="etiquette pret">fait</span></div>
+  <ul><li>Le contrôle des secrets lit l'index et la copie de travail ; tout appel à Git est contrôlé quelle que soit sa forme (<code>git.exe</code>, chemin complet, options) ; un alias Git qui pourrait cacher un commit est refusé.</li><li>Un script SQL en UTF-16 (enregistrement « Unicode » de SSMS) est lu ; un fichier illisible est refusé. Vérifié par des tests sur un vrai dépôt. Rien à tester à l'écran.</li></ul>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<h2>En cours (arrive dans les 2 heures, selon l'avancée)</h2>
 
 
 <div class="carte" data-id="suivi-missions">
   <div class="tete"><input type="checkbox"><span class="titre">Fichiers touchés par mission, alerte de boucle, point du jour (idées d'Oscar)</span><span class="etiquette cours">Andy, écrans</span></div>
   <ul><li>Moteur fusionné (Darryl) : je reçois déjà la liste des fichiers touchés avec chaque compte rendu ; un message apparaît dans le fil quand un agent relance 3 fois la même commande en échec.</li><li>Écrans à venir (Andy) : « Point du jour » en tête de l'accueil, alerte visible dans la colonne.</li></ul>
-  <textarea placeholder="Commentaire"></textarea>
-</div>
-
-
-<div class="carte" data-id="securite">
-  <div class="tete"><input type="checkbox"><span class="titre">Corrections de sécurité des garde-fous (relecture de Ryan)</span><span class="etiquette cours">Darryl</span></div>
-  <ul><li>Ryan : rien de bloquant ; questionnaire, notifications et mode d'accord sans faille.</li><li>À corriger avant la prochaine version : le contrôle des secrets lit le mauvais contenu (index Git), un <code>git commit</code> écrit autrement passe, un script SQL en UTF-16 échappe au contrôle des bases protégées.</li></ul>
   <textarea placeholder="Commentaire"></textarea>
 </div>
 

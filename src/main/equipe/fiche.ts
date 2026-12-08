@@ -11,7 +11,7 @@ import {
 
 // Une fiche d'agent suit le format des sous-agents de Claude Code : un en-tête entre deux lignes
 // « --- », une clé par ligne, puis les consignes en Markdown. `name`, `description` et `model`
-// sont les clés de Claude Code ; `prenom`, `role`, `effort`, `teinte`, `chef` et `connaissances`
+// sont les clés de Claude Code ; `prenom`, `role`, `effort`, `teinte`, `chef` et `connaissances` et `skills`
 // (noms séparés par des virgules) sont propres à l'application. L'en-tête est un sous-ensemble
 // de YAML (une valeur par ligne), lu à la main pour éviter une dépendance ; une clé inconnue
 // (`tools`, `color`…) est ignorée.
@@ -96,7 +96,12 @@ function parmi<T extends string>(
 }
 
 /** Lit une fiche d'agent ; l'identifiant de l'agent est le nom du fichier, sans `.md`. */
-export function lireFiche(fichier: string, contenu: string): Agent {
+export function lireFiche(
+  fichier: string,
+  contenu: string,
+  /** Les skills d'une fiche écrite avant cette clé ; une fiche qui a la clé, même vide, garde la sienne. */
+  skillsSansCle: string[] = []
+): Agent {
   // Un éditeur Windows peut ajouter une marque d'ordre des octets (U+FEFF) en tête du fichier.
   const sansMarque = contenu.charCodeAt(0) === 0xfeff ? contenu.slice(1) : contenu
   const lignes = sansMarque.replace(/\r\n?/g, '\n').split('\n')
@@ -143,11 +148,16 @@ export function lireFiche(fichier: string, contenu: string): Agent {
     effort: parmi<EffortAgent>(EFFORTS_AGENT, effort, fichier, 'effort'),
     teinte: parmi<TeinteAgent>(TEINTES_AGENT, obligatoire('teinte'), fichier, 'teinte'),
     estChef: chef === 'true',
-    connaissances: (cles.get('connaissances') ?? '')
-      .split(',')
-      .map((nom) => nom.trim())
-      .filter((nom) => nom !== '')
+    connaissances: listeDeNoms(cles.get('connaissances')),
+    skills: cles.has('skills') ? listeDeNoms(cles.get('skills')) : skillsSansCle
   }
+}
+
+function listeDeNoms(valeur: string | undefined): string[] {
+  return (valeur ?? '')
+    .split(',')
+    .map((nom) => nom.trim())
+    .filter((nom) => nom !== '')
 }
 
 /** Vrai si la valeur ne peut pas s'écrire telle quelle sans changer de sens en YAML. */
@@ -181,7 +191,9 @@ export function ecrireFiche(agent: Agent): string {
     ...(agent.estChef ? ['chef: true'] : []),
     ...(agent.connaissances.length > 0
       ? [`connaissances: ${ecrireValeur(agent.connaissances.join(', '))}`]
-      : [])
+      : []),
+    // Toujours écrite, même vide : c'est ce qui distingue « aucune skill » d'une fiche ancienne.
+    `skills: ${ecrireValeur(agent.skills.join(', '))}`
   ]
   return `${DELIMITEUR}\n${enTete.join('\n')}\n${DELIMITEUR}\n\n${agent.consignes.trim()}\n`
 }

@@ -246,7 +246,8 @@ export function serveurEquipe(
           teinte,
           estChef: false,
           // Ce qu'un agent sait du lieu se décide dans sa fiche, pas par un autre agent.
-          connaissances: []
+          connaissances: [],
+          skills: []
         }
         const accorde = await accordDeLUtilisateur(
           {

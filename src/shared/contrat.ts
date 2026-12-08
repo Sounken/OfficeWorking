@@ -47,6 +47,9 @@ export interface Agent {
   /** Ce que l'agent sait d'avance du lieu où il travaille : noms des textes joints à ses
    *  consignes (« clinique »), sans `.md`. */
   connaissances: string[]
+  /** Les skills de Claude Code que l'agent peut charger (`CSTH-revue-code`, `plugin:skill`). Le
+   *  chef d'équipe les a toutes, quelle que soit cette liste. */
+  skills: string[]
 }
 
 export type ActiviteAgent = 'libre' | 'travaille' | 'en_reunion' | 'attend_accord'

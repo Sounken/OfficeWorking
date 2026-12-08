@@ -56,7 +56,10 @@ export function FournisseurMoteur({ children }: { children: ReactNode }): React.
     }
   }, [tentative])
 
+  // Les valeurs initiales d'abord : en développement, le rechargement à chaud garde l'état d'avant
+  // une modification, auquel manque tout champ ajouté depuis.
   const moteur: Moteur = {
+    ...ETAT_INITIAL,
     ...etat,
     actions,
     recharger: () => {

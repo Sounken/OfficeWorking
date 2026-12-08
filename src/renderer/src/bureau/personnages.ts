@@ -18,8 +18,8 @@ import {
 export const LARGEUR_PERSONNAGE = 16
 export const HAUTEUR_PERSONNAGE = 24
 
-/** Poses dessinées pour chaque direction. `cligne` n'existe que de face. `adosse` : assis,
- *  les mains derrière la tête ; `tasse` et `debout-tasse` : une tasse portée au visage. */
+/** Poses dessinées pour chaque direction. `cligne` n'existe que de face. `etire` : assis, qui
+ *  s'étire les bras levés ; `tasse` et `debout-tasse` : une tasse portée au visage. */
 export const POSES = [
   'debout',
   'marche0',
@@ -29,7 +29,7 @@ export const POSES = [
   'assis',
   'tape0',
   'tape1',
-  'adosse',
+  'etire',
   'tasse',
   'debout-tasse'
 ] as const
@@ -940,10 +940,10 @@ function brasLeve(g: Grille, x: number, dehors: -1 | 1): void {
   for (const y of [8, 9, 10, 11]) fixer(g, coude, y, 'k')
 }
 
-/** Adossé, les mains jointes derrière la tête : les deux coudes se dressent de chaque côté ;
- *  de profil, un seul, derrière la nuque. Posé après les cheveux, qui ne doivent pas le
- *  cacher. */
-function mainsDerriereLaTete(g: Grille, vue: Vue, ecart: number): void {
+/** Qui s'étire lève les bras, les mains jointes derrière la tête : les deux coudes se dressent
+ *  de chaque côté ; de profil, un seul, derrière la nuque. Posé après les cheveux, qui ne
+ *  doivent pas le cacher. */
+function brasEtires(g: Grille, vue: Vue, ecart: number): void {
   if (vue === 'profil') {
     brasLeve(g, 2, -1)
     fixer(g, 3, 12, 'd')
@@ -1012,9 +1012,9 @@ function composer(a: Apparence, vue: Vue, pose: PoseBase, cligne: boolean): Gril
     pose === 'assis' ||
     pose === 'tape0' ||
     pose === 'tape1' ||
-    pose === 'adosse' ||
+    pose === 'etire' ||
     pose === 'tasse'
-  const brasOccupes = pose === 'adosse' || pose === 'tasse' || pose === 'debout-tasse'
+  const brasOccupes = pose === 'etire' || pose === 'tasse' || pose === 'debout-tasse'
   if (vue === 'profil') {
     const pas = pose === 'marche0' || pose === 'marche2'
     poser(g, assis ? JAMBES_PROFIL.assis : pas ? JAMBES_PROFIL.pas : JAMBES_PROFIL.neutre, 19)
@@ -1081,7 +1081,7 @@ function composer(a: Apparence, vue: Vue, pose: PoseBase, cligne: boolean): Gril
   poser(g, CHEVELURES[a.coiffure][vue])
   if (a.barbe) poser(g, BARBE[vue])
   if (a.lunettes) poser(g, LUNETTES[vue])
-  if (pose === 'adosse') mainsDerriereLaTete(g, vue, ecart)
+  if (pose === 'etire') brasEtires(g, vue, ecart)
   if (pose === 'tasse' || pose === 'debout-tasse') tasseALaBouche(g, vue, ecart)
   if (cligne && vue === 'face') {
     fixer(g, 5, 8, 's')

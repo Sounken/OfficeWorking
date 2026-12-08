@@ -28,6 +28,7 @@ import {
   type Personnage
 } from './simulation'
 import { CONTOUR, LUEUR_H, LUEUR_L, creerToile, type Atlas, type Sprite } from './sprites'
+import { estLeSoir } from './vie'
 
 export const LARGEUR_PX = LARGEUR * TUILE
 export const HAUTEUR_PX = HAUTEUR * TUILE
@@ -291,13 +292,14 @@ export function dessinerScene(
     })
   }
 
+  const soir = estLeSoir(entree.heure ?? scene.maintenant.getHours())
   for (const p of monde.personnages) {
     const apparence = scene.apparences.get(p.agentId)
     if (!apparence) continue
     const activite = activiteDe(entree, p.agentId)
     const posture = postureDe(p)
     const coin = coinDe(p)
-    const pose = poseDe(p, activite, monde.temps, reduit)
+    const pose = poseDe(p, activite, monde.temps, reduit, soir)
     const opacite = Math.min(1, (monde.temps - p.apparuA) / 350)
     elements.push({
       profondeur: (p.y + 1) * TUILE,

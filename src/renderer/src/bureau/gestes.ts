@@ -14,11 +14,16 @@ export const PERIODE_DES_GESTES_MS = 20_000
  *  bras levés, il attire l'œil. */
 const GESTES = [
   { pose: 'tasse', part: 0.4, dureeMs: 2_800 },
-  { pose: 'etire', part: 0.06, dureeMs: 1_400 }
+  { pose: 'etire', part: 0.06, dureeMs: 1_400 },
+  // Le bâillement vient de la fatigue et du soir (voir `partDe`) : en journée, reposé, jamais.
+  { pose: 'baille', part: 0, dureeMs: 2_000 }
 ] as const satisfies readonly { pose: Pose; part: number; dureeMs: number }[]
 
 /** Fatigué, on s'étire plus souvent : jusqu'à ce surcroît de part des périodes. */
 const ETIREMENTS_EN_PLUS_FATIGUE = 0.14
+/** Bâillements : un peu avec la fatigue, nettement plus le soir. */
+const BAILLEMENTS_FATIGUE = 0.04
+const BAILLEMENTS_DU_SOIR = 0.18
 
 export type Geste = (typeof GESTES)[number]['pose']
 
@@ -31,17 +36,25 @@ export function phase(agentId: string): number {
 }
 
 /** Le geste que fait un agent libre assis à cet instant, ou `null` : il est assis normalement.
- *  `fatigue` (0 à 1) rend l'étirement plus fréquent. */
-export function gesteDuLibre(agentId: string, temps: number, fatigue = 0): Geste | null {
+ *  `fatigue` (0 à 1) rend l'étirement et le bâillement plus fréquents, le soir aussi. */
+export function gesteDuLibre(
+  agentId: string,
+  temps: number,
+  fatigue = 0,
+  soir = false
+): Geste | null {
   const t = temps + phase(agentId)
   const periode = Math.floor(t / PERIODE_DES_GESTES_MS)
   const dans = t - periode * PERIODE_DES_GESTES_MS
+  const las = Math.max(0, Math.min(1, fatigue))
   let tire = tirage(`${agentId}:${periode}`)
   for (const geste of GESTES) {
     const part =
       geste.pose === 'etire'
-        ? geste.part + ETIREMENTS_EN_PLUS_FATIGUE * Math.max(0, Math.min(1, fatigue))
-        : geste.part
+        ? geste.part + ETIREMENTS_EN_PLUS_FATIGUE * las
+        : geste.pose === 'baille'
+          ? BAILLEMENTS_FATIGUE * las + (soir ? BAILLEMENTS_DU_SOIR : 0)
+          : geste.part
     if (tire >= part) {
       tire -= part
       continue
@@ -53,12 +66,14 @@ export function gesteDuLibre(agentId: string, temps: number, fatigue = 0): Geste
 }
 
 /** Ce que fait le personnage, de façon visible même en tout petit : celui qui travaille tape au
- *  clavier ; celui qui est libre est assis, et boit ou s'étire de temps en temps. */
+ *  clavier ; celui qui est libre est assis, et boit, s'étire ou bâille de temps en temps. Le
+ *  soir, celui qui travaille bâille aussi, entre deux rafales. */
 export function poseDe(
   p: Personnage,
   activite: ActiviteAgent,
   temps: number,
-  mouvementReduit: boolean
+  mouvementReduit: boolean,
+  soir = false
 ): Pose {
   const posture = postureDe(p)
   const t = temps + phase(p.agentId)
@@ -70,12 +85,13 @@ export function poseDe(
     if (activite === 'travaille' && genre === 'poste') {
       // Les mains restent sur le clavier sans animation.
       if (mouvementReduit) return 'tape0'
+      if (soir && gesteDuLibre(p.agentId, temps, 0, true) === 'baille') return 'baille'
       // Frappe par rafales, avec de courtes pauses pour relire.
       const enRafale = Math.sin(t / 700) + Math.sin(t / 1900) > -0.7
       if (enRafale) return Math.floor(t / 130) % 2 === 0 ? 'tape0' : 'tape1'
     }
     if (libre && !mouvementReduit && (genre === 'poste' || genre === 'detente')) {
-      const geste = gesteDuLibre(p.agentId, temps, p.jauges.fatigue)
+      const geste = gesteDuLibre(p.agentId, temps, p.jauges.fatigue, soir)
       if (geste !== null) return geste
     }
     return cligne ? 'assis-cligne' : 'assis'

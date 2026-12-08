@@ -246,15 +246,71 @@ describe('installation ancienne, sans suivi', () => {
   })
 })
 
-describe('premier lancement : suivi perdu', () => {
-  // Défaut constaté : `installerEquipeDeDepart` écrit la fiche du chef avant le suivi. Une
-  // coupure entre les deux laisse un chef seul sans suivi : au démarrage suivant, c'est une
-  // « installation ancienne », l'écran ne revient jamais et onze agents sont proposés un à un.
-  // `it.fails` : ce test passera au rouge quand le défaut sera corrigé ; le passer alors en `it`.
-  it.fails("après une coupure entre la fiche du chef et le suivi, l'écran revient", async () => {
+describe('premier lancement : coupure pendant l’installation', () => {
+  // Une version antérieure écrivait la fiche du chef avant le suivi : une coupure entre les deux
+  // laissait un chef seul sans suivi, pris au démarrage suivant pour une installation ancienne.
+  it("après une coupure entre la fiche du chef et le suivi, l'écran revient", async () => {
     mkdirSync(dossierEquipe(), { recursive: true })
     writeFileSync(join(dossierEquipe(), 'claude.md'), ficheDeDepart('claude'), 'utf8')
     synchroniserEquipeDeDepart()
+    expect(await serviceEquipe.aComposer()).toBe(true)
+    expect(await propositions()).toEqual([])
+    expect(suivi()).toMatchObject({ aComposer: true, ecartes: [] })
+  })
+
+  it('le même cas au premier appel de la fenêtre, avant tout démarrage', async () => {
+    mkdirSync(dossierEquipe(), { recursive: true })
+    writeFileSync(join(dossierEquipe(), 'claude.md'), ficheDeDepart('claude'), 'utf8')
+    expect(await serviceEquipe.aComposer()).toBe(true)
+  })
+
+  it("écrit le suivi avant la fiche : une coupure sur la fiche laisse l'équipe à composer", async () => {
+    // Un dossier à la place de la fiche provisoire fait échouer l'écriture de la fiche.
+    mkdirSync(join(dossierEquipe(), 'claude.md.tmp'), { recursive: true })
+    expect(() => synchroniserEquipeDeDepart()).toThrow()
+    expect(suivi()).toMatchObject({ aComposer: true })
+    expect(fichiers()).not.toContain('claude.md')
+
+    rmSync(join(dossierEquipe(), 'claude.md.tmp'), { recursive: true })
+    synchroniserEquipeDeDepart()
+    expect(fichiers()).toEqual(['claude.md'])
+    expect(await serviceEquipe.aComposer()).toBe(true)
+  })
+
+  it('un chef seul modifié, sans suivi, reste une installation ancienne', async () => {
+    mkdirSync(dossierEquipe(), { recursive: true })
+    const modifiee = `${ficheDeDepart('claude')}\nLigne ajoutée par l'utilisateur.\n`
+    writeFileSync(join(dossierEquipe(), 'claude.md'), modifiee, 'utf8')
+    synchroniserEquipeDeDepart()
+    expect(await serviceEquipe.aComposer()).toBe(false)
+    expect(readFileSync(join(dossierEquipe(), 'claude.md'), 'utf8')).toBe(modifiee)
+    expect(await propositions()).toContain('claude:nouvelle_version')
+  })
+
+  it("un chef seul avec un suivi déjà composé n'est pas réinstallé", async () => {
+    synchroniserEquipeDeDepart()
+    await serviceEquipe.composer([])
+    synchroniserEquipeDeDepart()
+    expect(await serviceEquipe.aComposer()).toBe(false)
+  })
+})
+
+describe('premier lancement : suivi relu', () => {
+  it("un suivi précédé d'une marque d'octets reste lisible : l'écran revient", async () => {
+    synchroniserEquipeDeDepart()
+    const chemin = join(etat.racine, 'donnees', 'equipe-depart.json')
+    writeFileSync(chemin, String.fromCharCode(0xfeff) + readFileSync(chemin, 'utf8'), 'utf8')
+    synchroniserEquipeDeDepart()
+    expect(await serviceEquipe.aComposer()).toBe(true)
+    expect(await propositions()).toEqual([])
+  })
+
+  it('un dossier equipe vidé à la main après la composition repart comme neuf', async () => {
+    synchroniserEquipeDeDepart()
+    await serviceEquipe.composer(['tom'])
+    for (const fichier of fichiers()) rmSync(join(dossierEquipe(), fichier))
+    synchroniserEquipeDeDepart()
+    expect(fichiers()).toEqual(['claude.md'])
     expect(await serviceEquipe.aComposer()).toBe(true)
   })
 })

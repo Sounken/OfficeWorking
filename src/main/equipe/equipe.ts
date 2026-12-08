@@ -1,4 +1,12 @@
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from 'fs'
 import { basename, join } from 'path'
 import type { Agent, AgentDeDepart, Api, MiseAJourFiche } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
@@ -7,6 +15,7 @@ import {
   composition,
   empreinteDeDepart,
   examinerEquipe,
+  installationInterrompue,
   installationNeuve,
   SUIVI_VIDE,
   suiviApresAcceptation,
@@ -84,13 +93,25 @@ function lireSuivi(): SuiviDepart {
   return suivi ?? SUIVI_VIDE
 }
 
-/** Installation neuve : le chef seul ; l'utilisateur choisit le reste (`composerEquipe`). */
+/** Installation neuve : le chef seul ; l'utilisateur choisit le reste (`composerEquipe`). Le
+ *  suivi d'abord : une coupure avant la fiche laisse un dossier vide, réinstallé au démarrage
+ *  suivant ; l'inverse laisserait un chef sans suivi, pris pour une installation ancienne. */
 function installerEquipeDeDepart(dossier: string): void {
   const fiches = fichesDeDepart()
   if (fiches.length === 0) throw new Error("L'équipe de départ est absente de l'application.")
   const installation = installationNeuve(fiches)
-  for (const fiche of installation.aEcrire) ecrireFichier(dossier, fiche.id, fiche.contenu)
   ecrireJson(cheminSuivi(), installation.suivi)
+  for (const fiche of installation.aEcrire) ecrireFichier(dossier, fiche.id, fiche.contenu)
+}
+
+/** Dossier vide, ou installation neuve coupée avant le suivi par une version antérieure. Un suivi
+ *  présent, même illisible, n'est jamais repris : seule son absence signale la coupure. */
+function installationAFaire(dossier: string): boolean {
+  if (fichiersDesFiches(dossier).length === 0) return true
+  return (
+    !existsSync(cheminSuivi()) &&
+    installationInterrompue(fichesInstallees(dossier), fichesDeDepart())
+  )
 }
 
 export function equipeAComposer(): boolean {
@@ -98,10 +119,10 @@ export function equipeAComposer(): boolean {
   return lireSuivi().aComposer === true
 }
 
-/** Le dossier de l'équipe, installé s'il est vide. */
+/** Le dossier de l'équipe, installé s'il est vide ou si son installation a été coupée. */
 function dossierEquipeInstallee(): string {
   const dossier = dossierEquipe()
-  if (fichiersDesFiches(dossier).length === 0) installerEquipeDeDepart(dossier)
+  if (installationAFaire(dossier)) installerEquipeDeDepart(dossier)
   return dossier
 }
 
@@ -134,7 +155,7 @@ export function composerEquipe(agentIds: string[]): Agent[] {
  *  l'application ; les autres attendent la décision de l'utilisateur (`misesAJourDeLEquipe`). */
 export function synchroniserEquipeDeDepart(): void {
   const dossier = dossierEquipe()
-  if (fichiersDesFiches(dossier).length === 0) {
+  if (installationAFaire(dossier)) {
     installerEquipeDeDepart(dossier)
     return
   }

@@ -3,6 +3,7 @@ import { serviceAccords } from './accords/accords'
 import { serviceConnexions } from './connexions/connexions'
 import { serviceEquipe } from './equipe/equipe'
 import { serviceFils } from './fils/fils'
+import { serviceMiseAJour } from './mise-a-jour/mise-a-jour'
 import { serviceMissions } from './missions/missions'
 import { serviceProjets } from './projets/projets'
 import { serviceReglages } from './reglages/reglages'
@@ -17,5 +18,6 @@ export const api: Api = {
   accords: serviceAccords,
   connexions: serviceConnexions,
   tableauDeBord: serviceTableauDeBord,
-  reglages: serviceReglages
+  reglages: serviceReglages,
+  miseAJour: serviceMiseAJour
 }

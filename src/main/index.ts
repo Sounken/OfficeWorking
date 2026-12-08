@@ -4,6 +4,7 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { api } from './api'
 import { brancherApi } from './ipc'
+import { demarrerMisesAJour } from './mise-a-jour/mise-a-jour'
 import { lireReglages } from './reglages/reglages'
 import { appliquerTheme } from './reglages/theme'
 import icone from '../../resources/icon.png?asset'
@@ -116,6 +117,7 @@ app.whenReady().then(() => {
     }
   })
   ouvrirFenetre()
+  demarrerMisesAJour()
 })
 
 app.on('window-all-closed', () => app.quit())

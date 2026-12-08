@@ -6,6 +6,7 @@ import { Button } from '@renderer/components/ui/button'
 import { DemandesAccord } from '@renderer/accords/DemandesAccord'
 import { creerMonde } from '@renderer/bureau/simulation'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { BandeauMiseAJour } from './BandeauMiseAJour'
 import { ColonneGauche } from './ColonneGauche'
 import { Incrustation } from './Incrustation'
 import { ModalesCoquille } from './ModalesCoquille'
@@ -50,6 +51,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
           tabIndex={-1}
           className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-bordure bg-surface outline-none"
         >
+          {chargement === 'pret' && <BandeauMiseAJour />}
           {chargement === 'pret' && <Outlet />}
           {chargement === 'erreur' && (
             <EtatVide

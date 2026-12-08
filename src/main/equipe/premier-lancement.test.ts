@@ -212,7 +212,7 @@ describe('premier lancement : choix refusés', () => {
 describe('installation ancienne, sans suivi', () => {
   function installationAncienne(): void {
     mkdirSync(dossierEquipe(), { recursive: true })
-    for (const id of TOUS.filter((id) => id !== 'andy' && id !== 'darryl')) {
+    for (const id of TOUS.filter((id) => id !== 'oscar')) {
       writeFileSync(join(dossierEquipe(), `${id}.md`), ficheDeDepart(id), 'utf8')
     }
     writeFileSync(
@@ -232,8 +232,7 @@ describe('installation ancienne, sans suivi', () => {
     expect(apres).toEqual(avant)
     expect(await serviceEquipe.aComposer()).toBe(false)
     expect(await propositions()).toEqual([
-      'andy:nouvel_agent',
-      'darryl:nouvel_agent',
+      'oscar:nouvel_agent',
       'tom:nouvelle_version'
     ])
   })
@@ -241,8 +240,8 @@ describe('installation ancienne, sans suivi', () => {
   it('refuse la composition : son équipe est déjà là', async () => {
     installationAncienne()
     synchroniserEquipeDeDepart()
-    await expect(serviceEquipe.composer(['andy'])).rejects.toThrow('déjà composée')
-    expect(fichiers()).not.toContain('andy.md')
+    await expect(serviceEquipe.composer(['oscar'])).rejects.toThrow('déjà composée')
+    expect(fichiers()).not.toContain('oscar.md')
   })
 })
 

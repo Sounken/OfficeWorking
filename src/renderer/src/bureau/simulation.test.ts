@@ -247,7 +247,8 @@ describe('simulation du bureau', () => {
     const e = entree(ids, Object.fromEntries(ids.map((id) => [id, 'en_reunion' as const])))
     let m = simuler(creerMonde(), e, 200)
     const orateurs = new Set<string>()
-    m = simuler(m, e, 20_000, aleaFixe(), (s) => {
+    // Les scènes durent jusqu'à quatre répliques : il faut plusieurs tours pour que chacun parle.
+    m = simuler(m, e, 90_000, aleaFixe(), (s) => {
       const o = orateurEnReunion(s, e)
       if (o) orateurs.add(o)
     })

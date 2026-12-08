@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messageErreur } from './erreurs'
+import { messageErreur, moteurEnRetard } from './erreurs'
 
 describe('messageErreur', () => {
   it("retire l'enrobage d'Electron et le nom de la classe d'erreur", () => {
@@ -21,5 +21,19 @@ describe('messageErreur', () => {
 
   it("rend une phrase neutre quand ce n'est pas une erreur", () => {
     expect(messageErreur('texte')).toBe("L'opération n'a pas abouti.")
+  })
+})
+
+describe('moteurEnRetard', () => {
+  it("reconnaît un appel que la passerelle chargée n'offre pas", () => {
+    expect(
+      moteurEnRetard(new TypeError('window.bureau.equipe.aComposer is not a function'))
+    ).toBe(true)
+  })
+
+  it("ne confond pas une autre erreur avec un moteur en retard", () => {
+    expect(moteurEnRetard(new TypeError('x.map is not a function'))).toBe(false)
+    expect(moteurEnRetard(new Error('Projet absent.'))).toBe(false)
+    expect(moteurEnRetard('window.bureau.equipe.aComposer is not a function')).toBe(false)
   })
 })

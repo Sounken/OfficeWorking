@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Button } from '@renderer/components/ui/button'
+import { CONSEIL_MOTEUR_EN_RETARD, moteurEnRetard } from '@renderer/lib/erreurs'
 import { cn } from '@renderer/lib/utils'
 import { MessageErreur } from './MessageErreur'
 
@@ -58,6 +59,16 @@ export class BarriereErreur extends Component<ProprietesBarriereErreur, EtatBarr
         <Element className={cn('px-2 py-1', className)}>
           <MessageErreur onReessayer={reessayer}>
             {zone} n&apos;a pas pu s&apos;afficher.
+          </MessageErreur>
+        </Element>
+      )
+    }
+    // Recharger la fenêtre ne met pas le moteur à jour : seul le conseil de relancer sert.
+    if (moteurEnRetard(erreur)) {
+      return (
+        <Element className={cn('p-4', className)}>
+          <MessageErreur>
+            {zone} n&apos;a pas pu s&apos;afficher. {CONSEIL_MOTEUR_EN_RETARD}
           </MessageErreur>
         </Element>
       )

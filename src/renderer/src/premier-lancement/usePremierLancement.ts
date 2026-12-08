@@ -18,7 +18,11 @@ export function usePremierLancement(moteurPret: boolean): PremierLancement {
   useEffect(() => {
     if (!moteurPret) return
     let actif = true
-    window.bureau.equipe.aComposer().then(
+    // Par `then` : un appel qui échoue tout de suite (moteur plus ancien que l'interface, en
+    // développement) devient un refus comme les autres au lieu de faire tomber la coquille.
+    Promise.resolve()
+      .then(() => window.bureau.equipe.aComposer())
+      .then(
       (reponse) => {
         if (actif) setAComposer(reponse)
       },

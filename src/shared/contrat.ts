@@ -589,6 +589,40 @@ export interface MiseAJourFiche {
   difference: LigneDifference[]
 }
 
+// ---------- Premier lancement : composition de l'équipe ----------
+
+/** Un agent de l'équipe de départ, tel que l'utilisateur le choisit au premier lancement. */
+export interface AgentDeDepart {
+  id: string
+  nom: string
+  role: string
+  /** Quand faire appel à lui, en une phrase. */
+  description: string
+  teinte: TeinteAgent
+  /** Le chef d'équipe : toujours dans l'équipe, sa case ne se décoche pas. */
+  estChef: boolean
+}
+
+/** Bornes d'une discussion de composition, partagées avec la fenêtre. */
+export const COMPOSITION_ECHANGES_MAX = 12
+export const COMPOSITION_TEXTE_MAX = 2000
+
+/** Une prise de parole de la discussion de composition, que la fenêtre garde et renvoie en
+ *  entier à chaque appel : le moteur n'en retient rien. */
+export interface EchangeComposition {
+  auteur: 'utilisateur' | 'chef'
+  texte: string
+}
+
+export interface PropositionComposition {
+  /** Ce que le chef répond : une question sur le métier, ou l'explication de sa proposition. */
+  texte: string
+  /** Identifiants proposés, chef compris, dans l'ordre de l'équipe de départ ; `null` si le chef
+   *  pose encore une question. Rien n'est enregistré : l'utilisateur valide par `composer`. */
+  agentIds: string[] | null
+  coutUsd: number
+}
+
 // ---------- Réglages ----------
 
 /** `automatique` : rien n'est demandé à l'utilisateur.
@@ -726,6 +760,20 @@ export interface Api {
     /** Garde la fiche installée : cette version n'est plus proposée (un nouvel agent refusé ne
      *  l'est plus du tout) ; rend les mises à jour restantes. */
     refuserMiseAJour(agentId: string): Promise<MiseAJourFiche[]>
+    /** Vrai : installation neuve dont l'équipe n'est pas encore choisie (seul le chef est
+     *  installé). Faux pour toute installation existante, et une fois `composer` appelé. */
+    aComposer(): Promise<boolean>
+    /** L'équipe de départ, chef d'abord puis par prénom, pour la liste à cocher. */
+    depart(): Promise<AgentDeDepart[]>
+    /** Une réponse du chef d'équipe dans la discussion de composition : `echanges` est toute la
+     *  discussion, le dernier venant de l'utilisateur. Un vrai tour du chef (consomme
+     *  l'abonnement), sans aucun outil de travail ; n'enregistre rien. Échoue si l'équipe est
+     *  déjà composée, ou en une phrase si le tour échoue. */
+    proposerComposition(echanges: EchangeComposition[]): Promise<PropositionComposition>
+    /** Installe les agents de départ choisis, chef ajouté d'office ; les autres sont traités
+     *  comme refusés et ne sont plus proposés. Une seule fois : échoue si l'équipe est déjà
+     *  composée ou si un identifiant n'est pas dans l'équipe de départ. Rend l'équipe. */
+    composer(agentIds: string[]): Promise<Agent[]>
   }
   fils: {
     lister(): Promise<Fil[]>
@@ -834,7 +882,11 @@ export const APPELS = {
     'etats',
     'misesAJour',
     'accepterMiseAJour',
-    'refuserMiseAJour'
+    'refuserMiseAJour',
+    'aComposer',
+    'depart',
+    'proposerComposition',
+    'composer'
   ],
   fils: [
     'lister',

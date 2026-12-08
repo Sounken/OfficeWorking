@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  composition,
   differenceLignes,
   empreinteDeDepart,
   examinerEquipe,
+  installationNeuve,
   SUIVI_VIDE,
   suiviApresAcceptation,
   suiviApresRefus,
@@ -54,7 +56,10 @@ describe("fiches de l'équipe de départ", () => {
       actuelle: tomRetouche.contenu,
       proposee: tomV2.contenu
     })
-    expect(proposition.difference).toContainEqual({ type: 'retiree', texte: 'Tu testes à ma façon.' })
+    expect(proposition.difference).toContainEqual({
+      type: 'retiree',
+      texte: 'Tu testes à ma façon.'
+    })
     expect(proposition.difference).toContainEqual({
       type: 'ajoutee',
       texte: 'Tu testes, puis tu rejoues le cas réel.'
@@ -99,7 +104,12 @@ describe("fiches de l'équipe de départ", () => {
   })
 
   it('ne repropose ni un nouvel agent refusé ni un agent de départ supprimé', () => {
-    const refuse = suiviApresRefus(installe([tomV1]), 'nouvel_agent', 'ryan', empreinteDeDepart(ryan))
+    const refuse = suiviApresRefus(
+      installe([tomV1]),
+      'nouvel_agent',
+      'ryan',
+      empreinteDeDepart(ryan)
+    )
     expect(examinerEquipe([tomV1], [tomV1, ryan], refuse).propositions).toEqual([])
     const supprime = suiviEcartant(installe([tomV1, ryan]), 'ryan')
     expect(examinerEquipe([tomV1], [tomV1, ryan], supprime).propositions).toEqual([])
@@ -140,7 +150,96 @@ describe("fiches de l'équipe de départ", () => {
   })
 })
 
+describe('premier lancement', () => {
+  const chef = {
+    id: 'claude',
+    contenu: `---\nname: claude\ndescription: Chef.\nmodel: opus\nprenom: Claude\nrole: Chef d'équipe\nteinte: bleu\nchef: true\n---\n\nTu découpes.\n`
+  }
+  const departs = [chef, tomV1, ryan]
+
+  it("installation neuve : le chef seul, et l'équipe reste à composer", () => {
+    const installation = installationNeuve(departs)
+    expect(installation.aEcrire).toEqual([chef])
+    expect(installation.suivi).toEqual({
+      fiches: { claude: { origine: empreinteDeDepart(chef) } },
+      ecartes: [],
+      aComposer: true
+    })
+  })
+
+  it("ne propose aucun agent de départ tant que l'équipe n'est pas composée", () => {
+    const suivi = installationNeuve(departs).suivi
+    const examen = examinerEquipe([chef], departs, suivi)
+    expect(examen.propositions).toEqual([])
+    expect(examen.aEcrire).toEqual([])
+    expect(examen.suivi.aComposer).toBe(true)
+  })
+
+  it('installation existante : rien ne change, le suivi ne demande aucune composition', () => {
+    const suivi = installe(departs)
+    expect(suivi.aComposer).toBeUndefined()
+    expect(() => composition(departs, ['claude', 'tom', 'ryan'], suivi, ['tom'])).toThrow(
+      /déjà composée/
+    )
+    // Un nouvel agent de départ reste proposé comme avant.
+    expect(
+      examinerEquipe([chef, tomV1], departs, installe([chef, tomV1])).propositions
+    ).toHaveLength(1)
+  })
+
+  it('installe les agents choisis et ajoute le chef même non coché', () => {
+    const resultat = composition(departs, ['claude'], installationNeuve(departs).suivi, ['tom'])
+    expect(resultat.aEcrire).toEqual([tomV1])
+    expect(Object.keys(resultat.suivi.fiches).sort()).toEqual(['claude', 'tom'])
+    expect(resultat.suivi.aComposer).toBeUndefined()
+    const sansPersonne = composition(departs, [], installationNeuve(departs).suivi, [])
+    expect(sansPersonne.aEcrire).toEqual([chef])
+  })
+
+  it('traite les agents non choisis comme refusés : ils ne sont plus proposés', () => {
+    const resultat = composition(departs, ['claude'], installationNeuve(departs).suivi, ['tom'])
+    expect(resultat.suivi.ecartes).toEqual(['ryan'])
+    expect(examinerEquipe([chef, tomV1], departs, resultat.suivi).propositions).toEqual([])
+    // Un agent ajouté à l'équipe de départ plus tard est proposé normalement.
+    const kelly = fiche('kelly', 'Kelly', 'Tu rédiges.')
+    const ensuite = examinerEquipe([chef, tomV1], [...departs, kelly], resultat.suivi)
+    expect(ensuite.propositions.map((p) => p.agentId)).toEqual(['kelly'])
+  })
+
+  it('garde une fiche déjà installée et ne compose qu’une fois', () => {
+    const suivi = installationNeuve(departs).suivi
+    const resultat = composition(departs, ['claude', 'ryan'], suivi, [])
+    expect(resultat.aEcrire).toEqual([])
+    expect(resultat.suivi.ecartes).toEqual(['tom'])
+    expect(() => composition(departs, ['claude'], resultat.suivi, [])).toThrow(/déjà composée/)
+  })
+
+  it('refuse un identifiant hors de l’équipe de départ', () => {
+    const suivi = installationNeuve(departs).suivi
+    expect(() => composition(departs, ['claude'], suivi, ['../secret'])).toThrow(/équipe de départ/)
+  })
+
+  it("exige exactement un chef dans l'équipe de départ", () => {
+    expect(() => installationNeuve([tomV1])).toThrow(/un chef/)
+    const autreChef = { id: 'autre', contenu: chef.contenu.replace('name: claude', 'name: autre') }
+    expect(() => installationNeuve([chef, autreChef])).toThrow(/un chef/)
+  })
+
+  it('le drapeau de composition survit aux autres changements du suivi', () => {
+    const suivi = installationNeuve(departs).suivi
+    expect(suiviEcartant(suivi, 'ryan').aComposer).toBe(true)
+    expect(suiviApresAcceptation(suivi, 'tom', 'x').aComposer).toBe(true)
+    expect(suiviApresRefus(suivi, 'nouvel_agent', 'tom', 'x').aComposer).toBe(true)
+  })
+})
+
 describe('suivi lu sur le disque', () => {
+  it('lit le drapeau de composition et refuse une autre valeur', () => {
+    const neuf = { fiches: {}, ecartes: [], aComposer: true }
+    expect(suiviValide(neuf)).toEqual(neuf)
+    expect(suiviValide({ fiches: {}, ecartes: [], aComposer: false })).toBeNull()
+  })
+
   it('accepte un suivi bien formé et refuse le reste', () => {
     const bon = { fiches: { tom: { origine: 'a', refusee: 'b' } }, ecartes: ['ryan'] }
     expect(suiviValide(bon)).toEqual(bon)

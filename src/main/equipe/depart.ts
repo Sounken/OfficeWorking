@@ -19,16 +19,25 @@ export interface SuiviDepart {
   fiches: Record<string, { origine?: string; refusee?: string }>
   /** Agents de départ que l'utilisateur ne veut pas : nouvel agent refusé, ou agent supprimé. */
   ecartes: string[]
+  /** Installation neuve dont l'utilisateur n'a pas encore choisi l'équipe : seul le chef est
+   *  installé. Absent pour toute installation d'avant le premier lancement choisi. */
+  aComposer?: true
 }
 
 export const SUIVI_VIDE: SuiviDepart = { fiches: {}, ecartes: [] }
 
+/** Le drapeau `aComposer` passe d'un suivi à l'autre tant que la composition n'est pas faite. */
+function drapeau(suivi: SuiviDepart): Pick<SuiviDepart, 'aComposer'> {
+  return suivi.aComposer === true ? { aComposer: true } : {}
+}
+
 /** Rend le suivi lu sur le disque s'il a la bonne forme, `null` sinon. */
 export function suiviValide(valeur: unknown): SuiviDepart | null {
   if (typeof valeur !== 'object' || valeur === null) return null
-  const { fiches, ecartes } = valeur as Record<string, unknown>
+  const { fiches, ecartes, aComposer } = valeur as Record<string, unknown>
   if (typeof fiches !== 'object' || fiches === null || Array.isArray(fiches)) return null
   if (!Array.isArray(ecartes) || !ecartes.every((id) => typeof id === 'string')) return null
+  if (aComposer !== undefined && aComposer !== true) return null
   const propres: SuiviDepart['fiches'] = {}
   for (const [id, entree] of Object.entries(fiches as Record<string, unknown>)) {
     if (typeof entree !== 'object' || entree === null) return null
@@ -40,7 +49,7 @@ export function suiviValide(valeur: unknown): SuiviDepart | null {
       ...(refusee !== undefined ? { refusee } : {})
     }
   }
-  return { fiches: propres, ecartes: [...ecartes] }
+  return { fiches: propres, ecartes: [...ecartes], ...(aComposer === true ? { aComposer } : {}) }
 }
 
 /** Empreinte du sens d'une fiche, pas de sa mise en forme : une fiche réenregistrée sans
@@ -88,7 +97,8 @@ export function examinerEquipe(
     const connu = suivi.fiches[depart.id] ?? {}
 
     if (installee === undefined) {
-      if (!suivi.ecartes.includes(depart.id)) {
+      // Avant la composition, les agents absents attendent le choix du premier lancement.
+      if (suivi.aComposer !== true && !suivi.ecartes.includes(depart.id)) {
         propositions.push(proposition('nouvel_agent', depart, null))
       }
       continue
@@ -103,7 +113,72 @@ export function examinerEquipe(
       propositions.push(proposition('nouvelle_version', depart, installee.contenu))
     }
   }
-  return { aEcrire, suivi: { fiches, ecartes: [...suivi.ecartes] }, propositions }
+  return {
+    aEcrire,
+    suivi: { fiches, ecartes: [...suivi.ecartes], ...drapeau(suivi) },
+    propositions
+  }
+}
+
+/** L'identifiant du chef d'équipe de départ ; lève une erreur s'il n'y en a pas exactement un. */
+export function chefDeDepart(departs: FicheBrute[]): FicheBrute {
+  const chefs = departs.filter((fiche) => lireFiche(`${fiche.id}.md`, fiche.contenu).estChef)
+  if (chefs.length !== 1) {
+    throw new Error("L'équipe de départ doit avoir exactement un chef d'équipe.")
+  }
+  return chefs[0]
+}
+
+export interface Installation {
+  aEcrire: FicheBrute[]
+  suivi: SuiviDepart
+}
+
+/** Installation neuve : le chef seul, l'équipe reste à choisir par l'utilisateur. */
+export function installationNeuve(departs: FicheBrute[]): Installation {
+  const chef = chefDeDepart(departs)
+  return {
+    aEcrire: [chef],
+    suivi: {
+      fiches: { [chef.id]: { origine: empreinteDeDepart(chef) } },
+      ecartes: [],
+      aComposer: true
+    }
+  }
+}
+
+/** Choix du premier lancement : les agents choisis sont installés, chef compris ; les autres
+ *  sont écartés comme un nouvel agent refusé. Une fiche déjà installée n'est pas réécrite.
+ *  Lève une erreur en une phrase si l'équipe est déjà composée ou si un identifiant est inconnu. */
+export function composition(
+  departs: FicheBrute[],
+  installees: string[],
+  suivi: SuiviDepart,
+  choisis: readonly string[]
+): Installation {
+  if (suivi.aComposer !== true) throw new Error("L'équipe est déjà composée.")
+  const connus = new Set(departs.map((fiche) => fiche.id))
+  const inconnu = choisis.find((id) => !connus.has(id))
+  if (inconnu !== undefined) {
+    throw new Error(`« ${inconnu} » n'est pas dans l'équipe de départ.`)
+  }
+  const retenus = new Set([...choisis, chefDeDepart(departs).id])
+  const fiches: SuiviDepart['fiches'] = { ...suivi.fiches }
+  const aEcrire: FicheBrute[] = []
+  const ecartes = new Set(suivi.ecartes)
+  for (const depart of departs) {
+    // Une fiche déjà installée (ajoutée à la main entre-temps) reste : rien ne l'efface ici.
+    if (!retenus.has(depart.id) && !installees.includes(depart.id)) {
+      ecartes.add(depart.id)
+      delete fiches[depart.id]
+      continue
+    }
+    ecartes.delete(depart.id)
+    if (installees.includes(depart.id)) continue
+    aEcrire.push(depart)
+    fiches[depart.id] = { origine: empreinteDeDepart(depart) }
+  }
+  return { aEcrire, suivi: { fiches, ecartes: [...ecartes] } }
 }
 
 function proposition(
@@ -131,7 +206,8 @@ export function suiviApresAcceptation(
 ): SuiviDepart {
   return {
     fiches: { ...suivi.fiches, [agentId]: { origine: empreinteDepart } },
-    ecartes: suivi.ecartes.filter((id) => id !== agentId)
+    ecartes: suivi.ecartes.filter((id) => id !== agentId),
+    ...drapeau(suivi)
   }
 }
 
@@ -149,7 +225,8 @@ export function suiviApresRefus(
       ...suivi.fiches,
       [agentId]: { ...suivi.fiches[agentId], refusee: empreinteDepart }
     },
-    ecartes: [...suivi.ecartes]
+    ecartes: [...suivi.ecartes],
+    ...drapeau(suivi)
   }
 }
 
@@ -159,7 +236,8 @@ export function suiviEcartant(suivi: SuiviDepart, agentId: string): SuiviDepart 
   delete fiches[agentId]
   return {
     fiches,
-    ecartes: suivi.ecartes.includes(agentId) ? [...suivi.ecartes] : [...suivi.ecartes, agentId]
+    ecartes: suivi.ecartes.includes(agentId) ? [...suivi.ecartes] : [...suivi.ecartes, agentId],
+    ...drapeau(suivi)
   }
 }
 

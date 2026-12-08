@@ -24,18 +24,19 @@ function changerEtat(etat: EtatMiseAJour): void {
   diffuser({ type: 'mise_a_jour_modifiee', situation })
 }
 
-/** Dossier de la dernière version publiée, ou `null` s'il n'y en a aucune. Une panne du
- *  serveur ou une réponse illisible lève une exception : la vérification n'a pas pu se faire. */
-async function dossierDeLaDerniereVersion(adresseDuDepot: string): Promise<string | null> {
+/** Dossier de la dernière version publiée. Une panne du serveur, une réponse illisible ou
+ *  introuvable lève une exception : la vérification n'a pas pu se faire. Gitea répond 404 aussi
+ *  pour un dépôt privé ou une adresse fausse : ce n'est jamais « à jour ». */
+async function dossierDeLaDerniereVersion(adresseDuDepot: string): Promise<string> {
   const api = adresseDerniereVersion(adresseDuDepot)
   if (!api) throw new Error("L'adresse du dépôt des versions n'est pas valide.")
   const reponse = await net.fetch(api, { signal: AbortSignal.timeout(DELAI_REPONSE_API_MS) })
-  // Aucune version publiée : rien à installer, ce n'est pas une panne.
-  if (reponse.status === 404) return null
   if (!reponse.ok) throw new Error(`Le dépôt des versions a répondu ${reponse.status}.`)
   const etiquette = etiquetteDeLaReponse(await reponse.json())
   if (!etiquette) throw new Error("La dernière version du dépôt n'a pas l'étiquette attendue.")
-  return adresseTelechargement(adresseDuDepot, etiquette)
+  const dossier = adresseTelechargement(adresseDuDepot, etiquette)
+  if (!dossier) throw new Error("L'adresse de téléchargement de la dernière version n'est pas valide.")
+  return dossier
 }
 
 async function rechercher(): Promise<void> {
@@ -46,10 +47,6 @@ async function rechercher(): Promise<void> {
   changerEtat({ type: 'recherche' })
   try {
     const dossier = await dossierDeLaDerniereVersion(depot)
-    if (!dossier) {
-      changerEtat({ type: 'a_jour' })
-      return
-    }
     autoUpdater.setFeedURL({ provider: 'generic', url: dossier })
     const resultat = await autoUpdater.checkForUpdates()
     // L'événement `error` de l'updater dit déjà l'échec d'un téléchargement ; sans ce

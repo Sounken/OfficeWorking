@@ -71,6 +71,13 @@ describe('fin de tour en erreur ou arrêté', () => {
     }
   )
 
+  it('reste en pause quand un autre tour (retour de mission) se termine bien', () => {
+    const enPause = apresTour(fileDe('a', 'b'), 'interrompu').file
+    const suite = apresTour(enPause, 'termine')
+    expect(suite.suivant).toBeNull()
+    expect(suite.file).toEqual(enPause)
+  })
+
   it('reprend par le premier message, dans l’ordre, et sort de la pause', () => {
     const enPause = apresTour(fileDe('a', 'b'), 'erreur').file
     const sortie = prendre(enPause)

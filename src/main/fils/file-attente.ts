@@ -46,7 +46,8 @@ export function apresTour(
   file: FileDuFil,
   issue: IssueDeTour
 ): { suivant: MessageEnFile | null; file: FileDuFil } {
-  if (file.messages.length === 0) return { suivant: null, file }
+  // Une file en pause attend le bouton « Envoyer » : un autre tour (retour de mission) ne la relance pas.
+  if (file.messages.length === 0 || file.enPause) return { suivant: null, file }
   if (issue === 'termine') {
     const sortie = prendre(file)
     if (sortie) return { suivant: sortie.suivant, file: sortie.reste }

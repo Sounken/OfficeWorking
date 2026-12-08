@@ -131,13 +131,9 @@ describe('texteNotification', () => {
 })
 
 describe('doitNotifier', () => {
-  it('notifie quand l’interrupteur est allumé et que la fenêtre n’a pas le focus', () => {
+  it('notifie seulement quand l’interrupteur est allumé et que la fenêtre n’a pas le focus', () => {
     expect(doitNotifier({ notificationsActives: true, fenetreAuFocus: false })).toBe(true)
-  })
-  it('ne notifie pas quand la fenêtre a le focus', () => {
     expect(doitNotifier({ notificationsActives: true, fenetreAuFocus: true })).toBe(false)
-  })
-  it('ne notifie pas quand l’interrupteur est éteint', () => {
     expect(doitNotifier({ notificationsActives: false, fenetreAuFocus: false })).toBe(false)
   })
 })

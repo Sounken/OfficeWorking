@@ -24,10 +24,12 @@ import { useMoteur } from '@renderer/moteur/contexte'
 import { agentDuFil, etatDe, filsRecents, occupeDansLeFil } from '@renderer/moteur/selecteurs'
 import { BlocMissions } from './accueil/BlocMissions'
 import { BlocPointDuJour } from './accueil/BlocPointDuJour'
+import { missionsActives } from './accueil/missions-en-cours'
 
 export function Accueil(): React.JSX.Element {
-  const { projets, equipe, fils } = useMoteur()
+  const { projets, equipe, fils, missions, accords, etats } = useMoteur()
   const modales = useModales()
+  const actives = missionsActives(missions, accords, etats)
 
   if (projets.length === 0) {
     return (
@@ -58,9 +60,13 @@ export function Accueil(): React.JSX.Element {
         <Carte titre="Point du jour" rang={1}>
           <BlocPointDuJour />
         </Carte>
-        <Carte titre="Missions" rang={2}>
-          <BlocMissions />
-        </Carte>
+        {/* Les missions qui courent seulement : les finies sont dans le point du jour. Sans
+          mission active, le bloc n'a rien à dire et s'efface. */}
+        {actives.length > 0 && (
+          <Carte titre="Missions" rang={2}>
+            <BlocMissions suivies={actives} />
+          </Carte>
+        )}
         <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-5">
           <Carte titre="Fils récents" rang={3}>
             <FilsRecents fils={filsRecents(fils).slice(0, 12)} projets={projets} />

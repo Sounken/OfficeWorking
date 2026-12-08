@@ -12,7 +12,7 @@ import type {
 } from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
 import type { ActionsEquipe, DemandeMission } from '../equipe/outils-equipe'
-import { posterDansLeCanal } from '../canal/canal'
+import { annoncerQuestion, annoncerReponse } from '../canal/humain'
 import { creerMission, mettreAJourMission } from '../missions/registre'
 import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
 import { diffuser } from '../noyau/diffusion'
@@ -226,19 +226,8 @@ function confierMission(tour: TourDeFil, demande: DemandeMission): Mission {
     texte: `Mission « ${titre} », confiée par ${chef.nom} :\n\n${consigne}`,
     mission
   })
-  annoncerLaMission(tour.projet.id, chef, agent, titre)
+  // Le canal s'en charge seul : `canal/humain.ts` écoute `mission_modifiee`.
   return mission
-}
-
-/** L'annonce est écrite par le moteur : elle ne coûte aucun jeton et ne dépend pas d'un oubli.
- *  Accessoire : si elle échoue, la mission est déjà partie, on n'annonce pas et on le journalise. */
-function annoncerLaMission(projetId: string, chef: Agent, agent: Agent, titre: string): void {
-  const resume = titre.replace(/\s+/g, ' ').slice(0, 120)
-  try {
-    posterDansLeCanal(projetId, { type: 'agent', agentId: chef.id }, `📋 ${agent.nom} : ${resume}`)
-  } catch (erreur) {
-    console.error('Annonce de mission au canal en échec', erreur)
-  }
 }
 
 /** Enregistre la fin de la mission, puis la rapporte au fil d'où elle est partie. */
@@ -533,6 +522,7 @@ async function demanderAUnCollegue(
   if (collegue.id === tour.agent.id) {
     throw new Error('Tu ne peux pas te poser une question à toi-même.')
   }
+  const questionId = annoncerQuestion(tour.projet.id, tour.agent, collegue, question)
   const resultat = await executerTour({
     agent: collegue,
     equipe: listerEquipe(),
@@ -555,6 +545,7 @@ async function demanderAUnCollegue(
     case 'termine': {
       const reponse = resultat.texte.trim()
       if (reponse === '') throw new Error(`${collegue.nom} n'a rien répondu.`)
+      annoncerReponse(tour.projet.id, collegue, tour.agent, reponse, questionId)
       return reponse
     }
     case 'erreur':

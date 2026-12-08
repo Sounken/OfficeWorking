@@ -5,6 +5,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { api } from './api'
 import { brancherApi } from './ipc'
 import { demarrerMisesAJour } from './mise-a-jour/mise-a-jour'
+import { demarrerCanalHumain } from './canal/humain'
 import { demarrerNotifications } from './notifications/notifications'
 import { lireReglages } from './reglages/reglages'
 import { appliquerTheme } from './reglages/theme'
@@ -140,6 +141,7 @@ app.whenReady().then(() => {
   app.on('browser-window-created', (_, fenetre) => optimizer.watchWindowShortcuts(fenetre))
   brancherApi(api)
   demarrerNotifications()
+  demarrerCanalHumain()
   appliquerTheme(lireReglages().theme)
   // Le thème change par les réglages ou, en mode « comme Windows », par le système.
   nativeTheme.on('updated', () => {

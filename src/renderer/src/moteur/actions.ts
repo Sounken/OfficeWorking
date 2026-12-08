@@ -22,7 +22,7 @@ export interface ActionsMoteur {
   /** (Re)charge le canal d'un projet ; la suite arrive par les événements. */
   chargerCanal(projetId: string): Promise<void>
   /** Un refus de règle lève une erreur en une phrase. */
-  posterDansLeCanal(projetId: string, texte: string): Promise<void>
+  posterDansLeCanal(projetId: string, texte: string, citeId?: string): Promise<void>
   /** Pose la réaction de l'utilisateur, ou la retire si elle y est déjà. */
   reagirDansLeCanal(projetId: string, messageId: string, emoji: string): Promise<void>
   /** Sans chemin, ouvre le choix d'un dossier ; rend `null` si l'utilisateur annule. */
@@ -89,7 +89,8 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
       })
     },
     // Le canal suit par l'événement `canal_modifie`.
-    posterDansLeCanal: (projetId, texte) => window.bureau.canal.poster(projetId, texte),
+    posterDansLeCanal: (projetId, texte, citeId) =>
+      window.bureau.canal.poster(projetId, texte, citeId),
     reagirDansLeCanal: (projetId, messageId, emoji) =>
       window.bureau.canal.reagir(projetId, messageId, emoji),
 

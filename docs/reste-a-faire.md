@@ -14,7 +14,7 @@ occupés ou libres visibles.
 
 Reste :
 
-- En cours (lot 9) : chemins d'images cliquables dans le fil, avec une visionneuse.
+- Lot 9 (0.4.0) : chemins d'images cliquables dans le fil, visionneuse. Reste : le focus revient mal au lien à la fermeture de la visionneuse (liens recréés à chaque rendu dans `TexteRiche`) ; un message d'application d'une seule ligne n'a pas de lien ; les chemins écrits avec `/` ne sont pas détectés.
 - Non prouvé en vrai : l'installation d'une mise à jour (`quitAndInstall`), la file d'attente sur
   un vrai tour, l'activité du bureau sur un vrai tour.
 - À vérifier : un tour interrompu sur une session reprise pourrait voir ses jetons comptés deux

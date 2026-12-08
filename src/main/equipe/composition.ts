@@ -119,7 +119,9 @@ export function outilsDeComposition(departs: AgentDeDepart[]): OutilsComposition
         if (erreur instanceof Error) return { ...texte(erreur.message), isError: true as const }
         throw erreur
       }
-      return texte("Proposition affichée à l'utilisateur. Ton tour est terminé : ne réponds rien de plus.")
+      return texte(
+        "Proposition affichée à l'utilisateur. Ton tour est terminé : ne réponds rien de plus."
+      )
     }
   )
 

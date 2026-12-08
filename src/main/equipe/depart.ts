@@ -139,7 +139,11 @@ export function installationNeuve(departs: FicheBrute[]): Installation {
   const chef = chefDeDepart(departs)
   return {
     aEcrire: [chef],
-    suivi: { fiches: { [chef.id]: { origine: empreinteDeDepart(chef) } }, ecartes: [], aComposer: true }
+    suivi: {
+      fiches: { [chef.id]: { origine: empreinteDeDepart(chef) } },
+      ecartes: [],
+      aComposer: true
+    }
   }
 }
 

@@ -31,7 +31,7 @@ export async function proposerComposition(
   entree: unknown
 ): Promise<PropositionComposition> {
   const echanges = echangesValides(entree)
-  if (enCours) throw new Error('Le chef d\'équipe répond déjà : attends sa réponse.')
+  if (enCours) throw new Error("Le chef d'équipe répond déjà : attends sa réponse.")
   enCours = true
   try {
     const outils = outilsDeComposition(departs)
@@ -57,7 +57,11 @@ export async function proposerComposition(
     }
     const proposition = outils.proposition()
     if (proposition) {
-      return { texte: proposition.explication, agentIds: proposition.agentIds, coutUsd: resultat.coutUsd }
+      return {
+        texte: proposition.explication,
+        agentIds: proposition.agentIds,
+        coutUsd: resultat.coutUsd
+      }
     }
     const reponse = resultat.texte.trim()
     if (reponse === '') throw new Error("Le chef d'équipe n'a rien répondu : réessaie.")

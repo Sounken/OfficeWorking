@@ -35,6 +35,13 @@ function echouerSansBoite(erreur: unknown): void {
   app.exit(CODE_SORTIE_ERREUR)
 }
 
+// Une copie cachée qui pilote les vraies données (fiches, réglages, connexions) contournerait la
+// garde du dossier de données : un lancement de vérification exige un dossier de remplacement.
+if (lancementDeVerification && !donneesDeRemplacement) {
+  console.error('Capture ou scénario refusé sans OFFICEWORKING_DONNEES.')
+  app.exit(CODE_SORTIE_ERREUR)
+}
+
 if (lancementDeVerification) {
   process.on('uncaughtException', echouerSansBoite)
   process.on('unhandledRejection', echouerSansBoite)

@@ -2,19 +2,26 @@
 
 Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026.
 
+## Lot 12 — publié en 0.7.0 le 08/12/2026
+
+Fait et vérifié (928 tests, captures ; publié sans relecture, à la demande de Damien) :
+finitions de `/clear` ; clé de fiche `lectureSeule` (Oscar) ; dixième teinte, indigo, pour
+Oscar ; projet choisi d'avance et choix visible dans la modale Nouveau fil ; les agents lisent
+tout le poste, sauf le fichier des connexions, et n'écrivent pas dans le dossier de données ;
+lancements de capture sans fenêtre ni boîte d'erreur.
+
+Reste :
+
+- Relecture du lot 12 à faire après coup (garde du dossier de données, `src/main/index.ts`).
+- Finitions de `/clear` et délai de 60 s des captures non rejoués en vrai.
+- Supprimer les anciennes copies de travail des agents (accord de Damien attendu).
+- `CLAUDE.md` parle encore de « cinq agents » au prénom de la série.
+
 ## Lot 11 — publié en 0.6.0 le 08/12/2026
 
 Fait et vérifié (921 tests, captures, relecture sans bloquant) : `/clear` dans la saisie d'un fil
 (vide la séance sans tour d'agent) ; Oscar, partenaire de réflexion, dans l'équipe de départ et
 dans la salle de réunion du bureau.
-
-Reste :
-
-- `/clear` est suggéré aussi dans un salon, où il est refusé ; avec une pièce jointe, il part à
-  l'agent comme un message ordinaire ; juste après « Arrêter », le refus dit d'arrêter le tour.
-- Tom et Oscar ont la même teinte (neuf teintes pour dix agents) : ajouter une dixième teinte.
-- Oscar ne modifie aucun fichier par consigne seulement : il a les mêmes outils que les autres.
-- `CLAUDE.md` parle encore de « cinq agents » au prénom de la série.
 
 ## Lot 10 — publié en 0.5.0 le 08/12/2026
 

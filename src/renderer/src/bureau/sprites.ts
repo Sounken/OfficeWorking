@@ -713,6 +713,12 @@ function bureaux(atlas: Atlas): void {
     objetsDeBureau(c, 2 + Math.floor(aleaSeul() * 3), 2, aleaSeul)
     objetsDeBureau(c, 34, 12, aleaSeul)
   })
+  // Bureau étroit, d'une case de large : l'écran, vu de dos, au bord de l'occupant, puis un
+  // cahier ouvert (la cinquième sorte d'objet de bureau).
+  ajouter(atlas, 'bureau:mural', 16, 32, (c) => {
+    plateau(c, 16, 32, [1, 13])
+    objetsDeBureau(c, 3, 15, () => 4 / 6)
+  })
 
   ajouter(atlas, 'bureau:patron', 80, 34, (c) => {
     c.r(0, 0, 80, 24, CONTOUR)

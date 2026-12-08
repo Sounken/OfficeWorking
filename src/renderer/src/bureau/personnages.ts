@@ -225,6 +225,24 @@ const APPARENCES_FIGURES: Record<Figure, Apparence> = {
     chemise: '#eef1f6',
     silhouette: 'normale',
     robe: false
+  },
+  // Dessiné pour l'application, pas d'après la série : barbe courte, cheveux bruns à la raie,
+  // gilet caramel ouvert sur une chemise bleu ciel. Le caramel tire vers l'orange pour ne pas
+  // se confondre avec la chemise moutarde de Dwight.
+  oscar: {
+    cle: 'figure-oscar',
+    coiffure: 'raie',
+    peau: 2,
+    // Un brun chaud plutôt que noir : plus sombre, la barbe ferait un masque sur le visage.
+    cheveux: '#4f3527',
+    vetement: '#b9772f',
+    pantalon: '#3f434d',
+    lunettes: false,
+    barbe: true,
+    cravate: null,
+    chemise: '#cfe0ef',
+    silhouette: 'normale',
+    robe: false
   }
 }
 

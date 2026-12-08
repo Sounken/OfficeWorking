@@ -109,6 +109,18 @@ describe('postes du plan', () => {
     expect(ryan.y).toBeLessThan(jim.y)
   })
 
+  it('installe Oscar dans la salle de réunion sans changer la place des autres', () => {
+    const avantOscar = ['Claude', 'Dwight', 'Jim', 'Kelly', 'Kevin', 'Léa', 'Pam', 'Ryan', 'Tom']
+    const salle = REPARTITION_DES_POSTES.filter((p) => p.zone === 'salle-de-reunion')
+    expect(salle).toHaveLength(1)
+    const sansSalle = REPARTITION_DES_POSTES.filter((p) => p.zone !== 'salle-de-reunion')
+    const avant = attribuerPostes(equipe(...avantOscar), sansSalle)
+    const apres = attribuerPostes(equipe(...avantOscar, 'Oscar'), REPARTITION_DES_POSTES)
+    expect(apres.get(`agent-${avantOscar.length}`)).toBe(salle[0].poste)
+    apres.delete(`agent-${avantOscar.length}`)
+    expect(apres).toEqual(avant)
+  })
+
   it('installe une équipe sans figure dans toutes les zones', () => {
     const prenoms = ['Claude', 'Hugo', 'Inès', 'Jeanne', 'Karim', 'Léa', 'Sarah', 'Tom']
     const attribution = attribuerPostes(equipe(...prenoms), REPARTITION_DES_POSTES)

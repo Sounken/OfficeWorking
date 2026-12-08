@@ -10,11 +10,13 @@ interface Modales {
   ouverte: Modale | null
   /** Projet de la modale « nouveau fil », s'il est imposé. */
   projetId: string | null
+  /** Agent coché d'avance dans la modale « nouveau fil » (« Lui écrire » du résumé d'un agent). */
+  agentId: string | null
   /** Échec à montrer dans la modale « nouveau fil » : celui de l'ouverture directe du fil du
    *  chef, qui se rabat sur la modale. */
   erreur: string | null
   ouvrirImport(): void
-  ouvrirNouveauFil(projetId?: string, erreur?: string): void
+  ouvrirNouveauFil(projetId?: string, erreur?: string, agentId?: string): void
   ouvrirUsage(): void
   fermer(): void
 }
@@ -37,11 +39,16 @@ export function useModales(): Modales {
   return {
     ouverte: estModale(valeur) ? valeur : null,
     projetId: parametres.get('projet'),
+    agentId: parametres.get('agent'),
     erreur: erreurDe(state),
     ouvrirImport: () => setParametres({ modale: 'importer' }),
-    ouvrirNouveauFil: (projetId, erreur) =>
+    ouvrirNouveauFil: (projetId, erreur, agentId) =>
       setParametres(
-        projetId ? { modale: 'nouveau-fil', projet: projetId } : { modale: 'nouveau-fil' },
+        {
+          modale: 'nouveau-fil',
+          ...(projetId && { projet: projetId }),
+          ...(agentId && { agent: agentId })
+        },
         erreur ? { state: { erreur } } : undefined
       ),
     ouvrirUsage: () => setParametres({ modale: 'usage' }),

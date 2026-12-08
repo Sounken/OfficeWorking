@@ -25,6 +25,8 @@ interface ProprietesModaleNouveauFil {
   /** Projet choisi d'avance (« Parler à un autre agent… » d'un projet) ; sinon, la modale le
    *  demande. */
   projetImpose: string | null
+  /** Agent coché d'avance ; sinon, aucun. */
+  agentInitial: string | null
   /** Échec de l'ouverture directe du fil du chef, à montrer dès l'ouverture. */
   erreurInitiale: string | null
   onFermer(): void
@@ -35,6 +37,7 @@ interface ProprietesModaleNouveauFil {
 export function ModaleNouveauFil({
   ouverte,
   projetImpose,
+  agentInitial,
   erreurInitiale,
   onFermer
 }: ProprietesModaleNouveauFil): React.JSX.Element {
@@ -42,8 +45,9 @@ export function ModaleNouveauFil({
     <Dialog open={ouverte} onOpenChange={(valeur) => !valeur && onFermer()}>
       <DialogContent className="flex flex-col sm:max-w-[720px]">
         <ContenuNouveauFil
-          key={projetImpose}
+          key={`${projetImpose}/${agentInitial}`}
           projetImpose={projetImpose}
+          agentInitial={agentInitial}
           erreurInitiale={erreurInitiale}
         />
       </DialogContent>
@@ -59,16 +63,18 @@ const CARTE_OPTION =
 /** Monté à chaque ouverture : les choix repartent de zéro. */
 function ContenuNouveauFil({
   projetImpose,
+  agentInitial,
   erreurInitiale
 }: {
   projetImpose: string | null
+  agentInitial: string | null
   erreurInitiale: string | null
 }): React.JSX.Element {
   const { projets, equipe, actions } = useMoteur()
   const modales = useModales()
   const navigate = useNavigate()
   const [projetId, setProjetId] = useState(projetImpose ?? projets[0]?.id ?? '')
-  const [agentId, setAgentId] = useState<string | null>(null)
+  const [agentId, setAgentId] = useState(agentInitial)
   const [reprise, setReprise] = useState(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)

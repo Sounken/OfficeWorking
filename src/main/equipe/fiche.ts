@@ -11,8 +11,8 @@ import {
 
 // Une fiche d'agent suit le format des sous-agents de Claude Code : un en-tête entre deux lignes
 // « --- », une clé par ligne, puis les consignes en Markdown. `name`, `description` et `model`
-// sont les clés de Claude Code ; `prenom`, `role`, `effort`, `teinte`, `chef` et `connaissances` et `skills`
-// (noms séparés par des virgules) sont propres à l'application. L'en-tête est un sous-ensemble
+// sont les clés de Claude Code ; `prenom`, `role`, `effort`, `teinte`, `chef`, `connaissances`, `skills`
+// (noms séparés par des virgules) et `lectureSeule` sont propres à l'application. L'en-tête est un sous-ensemble
 // de YAML (une valeur par ligne), lu à la main pour éviter une dépendance ; une clé inconnue
 // (`tools`, `color`…) est ignorée.
 
@@ -95,12 +95,16 @@ function parmi<T extends string>(
   return trouvee
 }
 
+/** Ce que l'équipe de départ dit d'un agent : une fiche écrite avant une clé le reprend. */
+export type RepriseDeDepart = Pick<Agent, 'skills' | 'lectureSeule'>
+
 /** Lit une fiche d'agent ; l'identifiant de l'agent est le nom du fichier, sans `.md`. */
 export function lireFiche(
   fichier: string,
   contenu: string,
-  /** Les skills d'une fiche écrite avant cette clé ; une fiche qui a la clé, même vide, garde la sienne. */
-  skillsSansCle: string[] = []
+  /** Les clés `skills` et `lectureSeule` d'une fiche écrite avant elles ; une fiche qui a la clé,
+   *  même vide ou fausse, garde la sienne. */
+  depart: RepriseDeDepart = { skills: [], lectureSeule: false }
 ): Agent {
   // Un éditeur Windows peut ajouter une marque d'ordre des octets (U+FEFF) en tête du fichier.
   const sansMarque = contenu.charCodeAt(0) === 0xfeff ? contenu.slice(1) : contenu
@@ -135,6 +139,11 @@ export function lireFiche(
     throw new Error(`La clé « chef » du fichier « ${fichier} » doit valoir true ou false.`)
   }
 
+  const lectureSeule = cles.get('lectureSeule') ?? String(depart.lectureSeule)
+  if (lectureSeule !== 'true' && lectureSeule !== 'false') {
+    throw new Error(`La clé « lectureSeule » du fichier « ${fichier} » doit valoir true ou false.`)
+  }
+
   return {
     id,
     nom: obligatoire('prenom'),
@@ -149,7 +158,8 @@ export function lireFiche(
     teinte: parmi<TeinteAgent>(TEINTES_AGENT, obligatoire('teinte'), fichier, 'teinte'),
     estChef: chef === 'true',
     connaissances: listeDeNoms(cles.get('connaissances')),
-    skills: cles.has('skills') ? listeDeNoms(cles.get('skills')) : skillsSansCle
+    skills: cles.has('skills') ? listeDeNoms(cles.get('skills')) : depart.skills,
+    lectureSeule: lectureSeule === 'true'
   }
 }
 
@@ -193,7 +203,9 @@ export function ecrireFiche(agent: Agent): string {
       ? [`connaissances: ${ecrireValeur(agent.connaissances.join(', '))}`]
       : []),
     // Toujours écrite, même vide : c'est ce qui distingue « aucune skill » d'une fiche ancienne.
-    `skills: ${ecrireValeur(agent.skills.join(', '))}`
+    `skills: ${ecrireValeur(agent.skills.join(', '))}`,
+    // Aussi toujours écrite : une case décochée ne doit pas redevenir cochée par la reprise du départ.
+    `lectureSeule: ${agent.lectureSeule}`
   ]
   return `${DELIMITEUR}\n${enTete.join('\n')}\n${DELIMITEUR}\n\n${agent.consignes.trim()}\n`
 }

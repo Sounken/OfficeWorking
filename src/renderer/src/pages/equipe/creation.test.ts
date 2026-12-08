@@ -14,7 +14,8 @@ function agent(id: string, nom: string): Agent {
     teinte: 'vert',
     estChef: false,
     connaissances: [],
-    skills: []
+    skills: [],
+    lectureSeule: false
   }
 }
 

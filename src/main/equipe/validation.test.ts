@@ -14,7 +14,8 @@ function agent(id: string, nom: string, estChef = false): Agent {
     teinte: 'vert',
     estChef,
     connaissances: [],
-    skills: []
+    skills: [],
+    lectureSeule: false
   }
 }
 
@@ -43,7 +44,10 @@ describe('validation d’un agent', () => {
   })
 
   it('refuse une skill qui n’a pas la forme « nom » ou « plugin:nom »', () => {
-    const outille = { ...agent('hugo', 'Hugo'), skills: ['CSTH-revue-code', 'frontend-design:frontend-design'] }
+    const outille = {
+      ...agent('hugo', 'Hugo'),
+      skills: ['CSTH-revue-code', 'frontend-design:frontend-design']
+    }
     expect(erreurAgent(outille, equipe)).toBeNull()
     for (const nom of ['a b', 'a:b:c', ':b', 'a/b', '']) {
       expect(erreurAgent({ ...outille, skills: [nom] }, equipe)).toMatch(/La skill/)

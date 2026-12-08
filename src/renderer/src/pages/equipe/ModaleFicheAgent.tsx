@@ -4,7 +4,7 @@ import { EFFORT_PAR_DEFAUT, TEINTES_AGENT, type Agent, type TeinteAgent } from '
 import { COULEURS_TEINTE } from '@shared/teintes'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { Button } from '@renderer/components/ui/button'
-import { AideChamp, Input, Label, Textarea } from '@renderer/components/ui/champs'
+import { AideChamp, Checkbox, Input, Label, Textarea } from '@renderer/components/ui/champs'
 import {
   Dialog,
   DialogClose,
@@ -46,9 +46,16 @@ export function ModaleFicheAgent({
 
 /** Ce que la modale modifie ; le reste de la fiche est repris de l'agent tel qu'il est à
  *  l'enregistrement, pour ne pas défaire un réglage fait entre-temps. */
-type Saisie = Pick<Agent, 'nom' | 'role' | 'description' | 'consignes' | 'teinte'>
+type Saisie = Pick<Agent, 'nom' | 'role' | 'description' | 'consignes' | 'teinte' | 'lectureSeule'>
 
-const CHAMPS_SAISIS: (keyof Saisie)[] = ['nom', 'role', 'description', 'consignes', 'teinte']
+const CHAMPS_SAISIS: (keyof Saisie)[] = [
+  'nom',
+  'role',
+  'description',
+  'consignes',
+  'teinte',
+  'lectureSeule'
+]
 
 /** Teinte la moins portée de l'équipe, pour qu'un nouvel agent se distingue d'emblée. */
 function teinteLibre(equipe: Agent[]): TeinteAgent {
@@ -75,9 +82,17 @@ function ContenuFiche({
           role: agent.role,
           description: agent.description,
           consignes: agent.consignes,
-          teinte: agent.teinte
+          teinte: agent.teinte,
+          lectureSeule: agent.lectureSeule
         }
-      : { nom: '', role: '', description: '', consignes: '', teinte: teinteLibre(equipe) }
+      : {
+          nom: '',
+          role: '',
+          description: '',
+          consignes: '',
+          teinte: teinteLibre(equipe),
+          lectureSeule: false
+        }
   )
   // Un nom par ligne ou séparés par des virgules ; la fiche garde la liste, pas ce texte.
   const [skillsSaisies, setSkillsSaisies] = useState(() => agent?.skills.join('\n') ?? '')
@@ -91,6 +106,8 @@ function ContenuFiche({
     libelleTeinte: useId(),
     skills: useId(),
     aideSkills: useId(),
+    lectureSeule: useId(),
+    aideLectureSeule: useId(),
     consignes: useId(),
     aideConsignes: useId(),
     erreur: useId()
@@ -266,6 +283,23 @@ function ContenuFiche({
                 ? 'Le chef d’équipe a toutes les skills du poste.'
                 : 'Un nom par ligne (ou séparés par des virgules), « plugin:nom » pour celles d’un plugin. Sans nom, aucune skill.'}
             </AideChamp>
+          </div>
+
+          <div className="flex items-start gap-2.5">
+            <Checkbox
+              id={ids.lectureSeule}
+              checked={saisie.lectureSeule}
+              onCheckedChange={(valeur) => changer('lectureSeule', valeur === true)}
+              aria-describedby={ids.aideLectureSeule}
+              className="mt-px"
+            />
+            <div className="space-y-0.5">
+              <Label htmlFor={ids.lectureSeule}>Lecture seule</Label>
+              <AideChamp id={ids.aideLectureSeule}>
+                Il lit, cherche sur le web et se sert des outils de l’application, sans modifier
+                aucun fichier ni lancer de commande.
+              </AideChamp>
+            </div>
           </div>
 
           {agent?.estChef && (

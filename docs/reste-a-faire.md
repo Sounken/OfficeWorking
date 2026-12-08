@@ -4,7 +4,16 @@ Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026 (so
 
 ## Lot 13 — demandes de Damien du 08/12/2026 (soir), après un tour d'idées avec Oscar
 
-En cours (trois missions de Léa, chacune dans sa copie `..\OfficeWorking-<nom>`) :
+Fait et fusionné le 08/12/2026 (1176 tests, captures) : les trois points ci-dessous, les
+garde-fous de `custom-agent` dans l'application (Darryl, nouvel agent TypeScript du moteur) et
+la grammaire des répliques du bureau (234 gabarits, scènes de 2 à 4 répliques, mémoire
+anti-répétition). Non vérifié en vrai : notifications Windows, clic Accorder / Refuser, un vrai
+tour du chef avec `poser_questionnaire`, un vrai refus des garde-fous. Reste : supprimer les
+copies `..\OfficeWorking-*` (accord de Damien), réponses du bureau assorties au contenu (scènes
+écrites en entier), répliques en réunion de salon, place de Darryl dans le bureau ; publier la
+version (attend `OFFICEWORKING_MAJ_DEPOT` et `GITHUB_JETON` dans `local.env`).
+
+Détail des trois missions de Léa :
 
 - Consignes alignées sur le mode d'accord réel, comptes rendus de 10 lignes au plus, note de
   suivi seulement pour un gros changement, une vérification complète par lot ; Jim et Léa en

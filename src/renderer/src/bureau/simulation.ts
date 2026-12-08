@@ -20,8 +20,10 @@ import {
   type Place
 } from './plan'
 import { attribuerPostes, type MembreEquipe } from './attribution'
-import { petitePhrase, reponseA } from './repliques'
+import { memoireVide, retenir, type Memoire, type Metier } from './grammaire'
+import { scene } from './repliques'
 import { trouverChemin } from './trajet'
+import { metierDe } from './vocabulaire'
 
 /** Vitesse de marche, en cases par seconde : celle de quelqu'un qui traverse un bureau. */
 export const VITESSE = 2.4
@@ -43,6 +45,8 @@ const SILENCE_MS = 500
 const ATTENTE_DU_COLLEGUE_MS = 3_000
 /** Part des pauses où l'on lâche une petite phrase : le bureau ne bavarde pas sans arrêt. */
 const PART_DES_PAUSES_BAVARDES = 0.6
+/** Heure supposée quand l'appelant n'en donne pas : le matin. */
+const HEURE_PAR_DEFAUT = 10
 /** Un voisin répond s'il se tient à cette distance au plus, en cases. */
 const PORTEE_DE_VOIX = 3
 
@@ -60,6 +64,9 @@ export interface Echange {
   de: string
   vers: Destinataire
   texte: string
+  /** Les gabarits dont viennent le texte et la réponse : le bureau les retient pour ne pas les
+   *  rejouer tout de suite en pause. */
+  cles?: readonly string[]
 }
 
 /** L'agent qu'on va voir, ou `null` quand c'est l'utilisateur. */
@@ -110,6 +117,8 @@ export interface Monde {
   paroles: Parole[]
   /** Échanges déjà lancés ou écartés : chacun n'a lieu qu'une fois. */
   echangesPris: string[]
+  /** Les phrases jouées récemment : rien d'écrit sur disque, elle vit avec le monde. */
+  memoire: Memoire
 }
 
 export interface EntreeSimulation {
@@ -121,10 +130,13 @@ export interface EntreeSimulation {
   mouvementReduit: boolean
   /** Ce que les agents ont à se dire. Un échange retiré de la liste est oublié. */
   echanges?: readonly Echange[]
+  /** L'heure de la journée (0 à 23,99), qui donne le moment dit dans les phrases ; le matin si
+   *  absente. */
+  heure?: number
 }
 
 export function creerMonde(): Monde {
-  return { temps: 0, personnages: [], paroles: [], echangesPris: [] }
+  return { temps: 0, personnages: [], paroles: [], echangesPris: [], memoire: memoireVide() }
 }
 
 /** Ce que dit le personnage en ce moment, ou `null`. */
@@ -197,14 +209,16 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
   }
 
   let paroles = monde.paroles.filter((q) => q.fin > temps)
-  /** Fait dire la phrase au personnage à partir de `debut` ; rend l'instant où elle s'efface. */
+  let memoire = monde.memoire
+  /** Fait dire la phrase au personnage à partir de `debut` ; rend l'instant où elle s'efface.
+   *  Ses phrases déjà prévues pour plus tôt restent : une scène en programme plusieurs. */
   const dire = (agentId: string, texte: string, debut: number): number => {
     const duree = Math.min(
       PAROLE_MAXIMUM_MS,
       PAROLE_SOCLE_MS + texte.length * PAROLE_PAR_CARACTERE_MS
     )
     paroles = [
-      ...paroles.filter((q) => q.agentId !== agentId),
+      ...paroles.filter((q) => q.agentId !== agentId || q.fin <= debut),
       { agentId, texte, debut, fin: debut + duree }
     ]
     return debut + duree
@@ -399,24 +413,50 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
       if (vers !== 'utilisateur' && present) {
         fin = dire(vers.agentId, vers.reponse, fin + SILENCE_MS)
       }
+      for (const cle of echange.cles ?? []) memoire = retenir(memoire, p.agentId, cle)
       p.sortie = { ...p.sortie, arriveA, finA: fin + SILENCE_MS }
       continue
     }
     const facteur = cible.genre === 'fenetre' || cible.genre === 'detente' ? 1.6 : 1
     let finA = temps + DUREE_SORTIE_MS * facteur * (1 + alea())
-    // Une petite phrase en arrivant, parfois ; le collègue visité ou un voisin lui répond.
-    const phrase = petitePhrase(cible.genre, alea())
-    if (phrase !== null && alea() < PART_DES_PAUSES_BAVARDES) {
-      let fin = dire(p.agentId, phrase, temps + SILENCE_MS)
+    // Une petite scène en arrivant, parfois : le collègue visité ou un voisin lui répond, et la
+    // conversation dure de deux à quatre répliques. Seul, on ne lâche qu'une remarque.
+    if (alea() < PART_DES_PAUSES_BAVARDES) {
       const voisin =
         cible.genre === 'visite' ? collegueDeLaVisite(cible) : voisinDe(p, personnages, entree)
-      if (voisin) fin = dire(voisin.agentId, reponseA(cible.genre, alea()), fin + SILENCE_MS)
+      const participant = (q: Personnage): { id: string; prenom: string; metier: Metier } => {
+        const membre = entree.equipe.find((m) => m.id === q.agentId)
+        return {
+          id: q.agentId,
+          prenom: membre?.prenom ?? '',
+          metier: metierDe(membre?.role, membre?.prenom ?? '')
+        }
+      }
+      const jouee = scene(
+        {
+          lieu: cible.genre,
+          a: participant(p),
+          b: voisin ? participant(voisin) : null,
+          heure: entree.heure ?? HEURE_PAR_DEFAUT
+        },
+        memoire,
+        alea
+      )
+      memoire = jouee.memoire
+      let debut = temps + SILENCE_MS
+      let fin = temps
+      for (const replique of jouee.repliques) {
+        const parleur = replique.locuteur === 0 ? p : voisin
+        if (!parleur) continue
+        fin = dire(parleur.agentId, replique.texte, debut)
+        debut = fin + SILENCE_MS
+      }
       finA = Math.max(finA, fin + SILENCE_MS)
     }
     p.sortie = { ...p.sortie, finA }
   }
 
-  return { temps, personnages, paroles, echangesPris: [...pris] }
+  return { temps, personnages, paroles, echangesPris: [...pris], memoire }
 }
 
 /** Le collègue libre et immobile le plus proche, à portée de voix. */

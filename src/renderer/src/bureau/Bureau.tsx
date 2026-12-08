@@ -169,10 +169,11 @@ export function Bureau({
       assurerApparence(atlas, patron)
 
       const entree: EntreeSimulation = {
-        equipe: equipe.map((a) => ({ id: a.id, prenom: a.nom })),
+        equipe: equipe.map((a) => ({ id: a.id, prenom: a.nom, role: a.role })),
         activites: Object.fromEntries(equipe.map((a) => [a.id, etats[a.id]?.activite ?? 'libre'])),
         mouvementReduit: mouvementReduit.matches,
-        echanges
+        echanges,
+        heure: new Date().getHours()
       }
       const monde = avancer(memoireMonde.current, entree, dt, Math.random)
       memoireMonde.current = monde

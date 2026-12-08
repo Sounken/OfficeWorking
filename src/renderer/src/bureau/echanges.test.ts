@@ -178,9 +178,44 @@ describe('échanges entre agents dans le bureau', () => {
         const phrase = paroleDe(m, id)
         if (phrase) phrases.add(phrase)
       }
-      expect(m.paroles.length).toBeLessThanOrEqual(IDS.length)
+      // Une scène programme plusieurs répliques d'avance, mais un personnage n'en dit qu'une à
+      // la fois.
+      for (const id of IDS) {
+        const enCours = m.paroles.filter(
+          (q) => q.agentId === id && q.debut <= m.temps && m.temps < q.fin
+        )
+        expect(enCours.length).toBeLessThanOrEqual(1)
+      }
     }
     expect(phrases.size).toBeGreaterThan(3)
+  })
+
+  it('joue de vraies conversations : trois répliques ou plus, sans rejouer la même phrase', () => {
+    const e = { ...entree([]), heure: 15 }
+    const alea = aleaFixe(11)
+    const vues: string[] = []
+    let plusLongue = 0
+    let m = creerMonde()
+    for (let t = 0; t < 1_800_000; t += IMAGE_MS) {
+      m = avancer(m, e, IMAGE_MS, alea)
+      plusLongue = Math.max(plusLongue, m.paroles.length)
+      for (const parole of m.paroles) {
+        if (!vues.includes(parole.texte)) vues.push(parole.texte)
+      }
+      expect(m.memoire.bureau.length).toBeLessThanOrEqual(20)
+    }
+    expect(plusLongue).toBeGreaterThanOrEqual(3)
+    expect(vues.length).toBeGreaterThan(30)
+    expect(vues.every((texte) => !texte.includes('{'))).toBe(true)
+  })
+
+  it('retient dans la mémoire du bureau ce qu’un échange de mission a dit', () => {
+    const e = entree([{ ...CONFIER, cles: ['clé-confier', 'clé-accepter'] }], {
+      chef: 'travaille',
+      jim: 'travaille'
+    })
+    const m = jusqua(creerMonde(), e, (monde) => paroleDe(monde, 'jim') !== null)
+    expect(m.memoire.parAgent.chef).toContain('clé-confier')
   })
 })
 
@@ -216,14 +251,20 @@ describe('échanges tirés des missions', () => {
       equipe,
       LANCEMENT
     )
-    expect(enCours).toEqual([
-      {
-        id: 'm1:confiee',
-        de: 'lea',
-        vers: { agentId: 'jim', reponse: 'Je m’en occupe.' },
-        texte: 'JIM, une mission : relire le plan'
-      }
-    ])
+    expect(enCours).toHaveLength(1)
+    const [confiee] = enCours
+    expect([confiee.id, confiee.de]).toEqual(['m1:confiee', 'lea'])
+    expect(confiee.vers !== 'utilisateur' && confiee.vers.agentId).toBe('jim')
+    // Le titre de la mission est dit tel quel, et aucun emplacement ne reste.
+    expect(confiee.texte).toContain('relire le plan')
+    expect(confiee.texte).toContain('JIM')
+    expect(confiee.texte).not.toContain('{')
+    expect(confiee.vers !== 'utilisateur' && confiee.vers.reponse).not.toContain('{')
+    expect(confiee.cles).toHaveLength(2)
+    // Un même échange redit les mêmes mots, même recalculé.
+    expect(
+      echangesDesMissions([mission('en_cours', LANCEMENT + 10, null)], fils, equipe, LANCEMENT)
+    ).toEqual(enCours)
     const livree = echangesDesMissions(
       [mission('livree', LANCEMENT + 10, LANCEMENT + 20)],
       fils,
@@ -234,7 +275,8 @@ describe('échanges tirés des missions', () => {
       ['m1:confiee', 'lea', 'jim'],
       ['m1:rendue', 'jim', 'lea']
     ])
-    expect(livree[1].texte).toBe('C’est fait : relire le plan')
+    expect(livree[1].texte).toContain('relire le plan')
+    expect(livree[1].texte).not.toContain('{')
   })
 
   it('prend le chef d’équipe quand la mission part d’un salon', () => {
@@ -265,7 +307,8 @@ describe('échanges tirés des missions', () => {
       LANCEMENT
     )
     expect(finieDepuis.map((e) => e.id)).toEqual(['m1:rendue'])
-    expect(finieDepuis[0].texte).toBe('Je bloque sur : relire le plan')
+    expect(finieDepuis[0].texte).toContain('relire le plan')
+    expect(finieDepuis[0].texte).not.toContain('{')
     expect(
       echangesDesMissions(
         [mission('interrompue', LANCEMENT - 20, LANCEMENT + 5)],
@@ -302,9 +345,12 @@ describe('échanges tirés des messages et des questions', () => {
       ],
       f2: [message('a-jim', 'f2', { type: 'utilisateur' }, LANCEMENT + 1)]
     }
-    expect(echangesDesMessages(messages, fils, equipe, LANCEMENT)).toEqual([
-      { id: 'nouveau:recu', de: 'chef', vers: 'utilisateur', texte: 'Bien reçu, je m’en occupe.' }
+    const recus = echangesDesMessages(messages, fils, equipe, LANCEMENT)
+    expect(recus.map((e) => [e.id, e.de, e.vers])).toEqual([
+      ['nouveau:recu', 'chef', 'utilisateur']
     ])
+    expect(recus[0].texte).toMatch(/\S/)
+    expect(recus[0].texte).not.toContain('{')
   })
 
   it('reconnaît une question : un agent en discussion sur le fil direct d’un collègue', () => {

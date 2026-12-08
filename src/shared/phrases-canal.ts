@@ -1,30 +1,18 @@
+import { BANQUE_CANAL, type Banque, type EntreeBanque, type SituationCanal } from './banque-canal'
+import type { MetierCanal } from './metiers'
 import { TEXTE_MAX } from './regles-canal'
 
-// Banque de phrases du canal : ce que les agents « disent » aux événements que le moteur connaît
-// déjà. Aucun appel à Claude, donc aucun coût d'usage. Les phrases sont écrites à la main, en
-// langage courant, au tutoiement ; une partie seulement porte un emoji. Elles ne s'accordent
-// jamais au genre de l'agent (« je bloque », pas « je suis bloqué »).
-//
-// Le bureau a sa propre banque (`renderer/bureau/repliques.ts`), que le moteur ne peut pas
-// importer : celle-ci est à part, partagée par le moteur et les tests.
+// Le tirage des phrases du canal : la banque (`banque-canal.ts`) est à part, écrite à la main.
+// Aucun appel à Claude, donc aucun coût d'usage. Le bureau a sa propre banque
+// (`renderer/bureau/repliques.ts`), que le moteur ne peut pas importer.
 
-export type SituationCanal =
-  /** Le chef d'équipe confie la mission à l'agent. */
-  | 'mission_confiee'
-  /** L'agent accuse réception. */
-  | 'mission_recue'
-  /** L'agent entame vraiment le travail (premier outil utilisé). */
-  | 'mission_commencee'
-  | 'mission_livree'
-  | 'mission_echouee'
-  | 'accord_attendu'
-  /** L'agent pose une question à un collègue. */
-  | 'question_posee'
-  /** Le collègue répond. */
-  | 'question_repondue'
+export { BANQUE_CANAL, type Banque, type EntreeBanque, type SituationCanal } from './banque-canal'
+
+export const SITUATIONS_CANAL = Object.keys(BANQUE_CANAL) as SituationCanal[]
 
 /** Ce que les phrases peuvent citer. Un emplacement fourni vide vaut absent : la phrase qui en
- *  a besoin n'est pas tirée. `titre` et `resume` sont du texte libre, raccourci à l'insertion. */
+ *  a besoin n'est pas tirée. `titre`, `precedente`, `resume` et `fait` sont du texte libre,
+ *  raccourci à l'insertion. */
 export interface VariablesPhrase {
   /** Prénom de l'agent à qui l'on s'adresse (confiée). */
   agent?: string
@@ -40,103 +28,47 @@ export interface VariablesPhrase {
   titre?: string
   /** Résumé d'une question ou d'une réponse. */
   resume?: string
+  /** Durée de la mission, lisible (`dureeLisible`). */
+  duree?: string
+  /** Collègues occupés, nom accordé (`collegues`). */
+  occupes?: string
+  /** Prénom d'un collègue qui attend un accord. */
+  attente?: string
+  /** Titre de la mission précédente du même agent dans ce projet. */
+  precedente?: string
+  /** Rubrique « Fait » du compte rendu. */
+  fait?: string
 }
 
 type NomVariable = keyof VariablesPhrase
 
-const TITRE_MAX = 80
+/** Textes courts, coupés à `TITRE_MAX`. */
+const LIBRES: ReadonlySet<NomVariable> = new Set(['titre', 'precedente'])
+/** Textes longs, Markdown possible, résumés dans la place qui reste. */
+const LONGUES: ReadonlySet<NomVariable> = new Set(['resume', 'fait'])
 
-/** `{nom}` dans un modèle : un emplacement à remplir. `@{nom}` désigne un collègue. */
-export const BANQUE_CANAL: Record<SituationCanal, readonly string[]> = {
-  mission_confiee: [
-    '@{agent}, j’ai une mission pour toi : {titre}',
-    '@{agent} tu peux prendre « {titre} » ?',
-    '@{agent} c’est pour toi : {titre}',
-    '@{agent}, on a besoin de toi sur « {titre} »',
-    'Je te confie « {titre} », @{agent}. Dis-moi si ça coince.',
-    '@{agent} petite mission : {titre} 🙂',
-    '@{agent} tu peux regarder ça ? « {titre} »',
-    'Nouvelle mission pour @{agent} : {titre}',
-    '@{agent}, à toi de jouer : {titre}',
-    '@{agent} tu es la bonne personne pour « {titre} »'
-  ],
-  mission_recue: [
-    'Je m’en occupe après mon café ☕',
-    'Bien reçu, je m’y mets.',
-    'OK, je regarde ça.',
-    'Noté 👍 je m’en occupe.',
-    'Ça marche, je prends.',
-    'Je m’en charge, je reviens vers toi quand c’est fini.',
-    'Reçu ! Je finis un truc et j’y vais.',
-    'Pas de souci, je m’y mets tout de suite.',
-    'Top, je prends la suite ✌️',
-    'Avec plaisir, je m’y colle.',
-    'Merci @{chef}, je m’en occupe.',
-    'OK @{chef}, c’est noté.'
-  ],
-  mission_commencee: [
-    'Je suis dessus, je reviens quand j’ai du concret.',
-    'Premier coup d’œil au code 👀',
-    'C’est parti, je suis dessus.',
-    'Café bu, je m’y mets ☕',
-    'Je démarre, je fais signe dès que c’est fini.',
-    'J’y suis, ça avance.',
-    'Je commence par comprendre l’existant.',
-    'En route !',
-    'Je plonge dedans 🤿'
-  ],
-  mission_livree: [
-    'C’est bon de mon côté, @{relecteur} tu peux relire ?',
-    'Terminé ! @{relecteur} tu veux bien jeter un œil ?',
-    'C’est fini. Le détail est dans le fil.',
-    'Livré ✅ le compte rendu est dans le fil.',
-    'Voilà, c’est fait. @{chef}, tout est dans le fil.',
-    'J’ai fini ! @{relecteur} ça t’embête de vérifier ?',
-    'C’est bouclé 🎉 le détail est dans le fil.',
-    'Fini pour moi, je te laisse regarder dans le fil @{chef}.',
-    'Mission terminée : « {titre} ». Compte rendu dans le fil.',
-    'Et voilà, « {titre} » est fait 👍',
-    'C’est prêt de mon côté, dites-moi si quelque chose cloche.'
-  ],
-  mission_echouee: [
-    'Aïe, ça coince sur « {titre} ». Je te laisse voir le fil.',
-    'Je n’ai pas réussi à finir. Tout est dans le fil, @{chef}.',
-    'Ça ne passe pas de mon côté 😕 le détail est dans le fil.',
-    'Je bloque sur « {titre} », un coup d’œil dans le fil @{chef} ?',
-    'Ça a planté en route. Le fil dit où.',
-    'Ça n’a pas abouti, je t’explique dans le fil.',
-    'Petit souci sur « {titre} » : regarde le fil quand tu peux.',
-    'Ça se complique. @{chef}, on en parle ? Tout est dans le fil.'
-  ],
-  accord_attendu: [
-    'J’ai besoin de ton feu vert pour continuer 🙏',
-    'Je suis en attente d’un accord de ta part.',
-    'Je ne peux pas avancer sans ton OK.',
-    'Un petit OK de ta part et je continue ?',
-    'Je patiente, il me faut ton accord.',
-    'Quand tu as une minute, j’ai besoin de ton feu vert.',
-    'Ton accord est attendu pour que je reprenne.',
-    'Un oui de ta part et je repars 👍'
-  ],
-  question_posee: [
-    '@{collegue} tu as deux minutes ? {resume}',
-    '@{collegue} un avis ? {resume}',
-    '@{collegue} un coup de main ? {resume}',
-    '@{collegue} c’est ton rayon, non ? {resume}',
-    'Question pour @{collegue} : {resume}',
-    '@{collegue} petite question 🙂 {resume}',
-    '@{collegue} je te dérange ? {resume}',
-    'Ce n’est pas ma spécialité… @{collegue}, {resume}'
-  ],
-  question_repondue: [
-    '@{demandeur} {resume}',
-    '@{demandeur} voilà ce que j’en pense : {resume}',
-    '@{demandeur} pour moi : {resume}',
-    '@{demandeur} j’ai regardé. {resume}',
-    '@{demandeur} alors : {resume}',
-    'Pas de souci @{demandeur}. {resume}',
-    '@{demandeur} {resume} 👍'
-  ]
+const TITRE_MAX = 80
+/** Place gardée à un texte long quand la phrase a aussi un titre. */
+const PLACE_LONGUE_MIN = 60
+
+/** Phrases retenues par projet et par situation, avant qu'une phrase puisse revenir. */
+export const MEMOIRE_CANAL = 10
+
+/** Phrases récentes, par clé (un projet) puis par situation : le modèle, pas le texte rempli, le
+ *  plus récent en dernier. Sérialisable tel quel. */
+export type MemoireCanal = Record<string, Partial<Record<SituationCanal, string[]>>>
+
+export function texteDeLEntree(entree: EntreeBanque): string {
+  return typeof entree === 'string' ? entree : entree.texte
+}
+
+function pourCeMetier(entree: EntreeBanque, metier: MetierCanal | null): boolean {
+  return typeof entree === 'string' || (metier !== null && entree.metiers.includes(metier))
+}
+
+/** Taille de la mémoire d'une situation : jamais toute la liste, sinon plus rien ne sortirait. */
+export function tailleMemoire(banque: Banque, situation: SituationCanal, memoire: number): number {
+  return Math.max(1, Math.min(memoire, banque[situation].length - 1))
 }
 
 const RE_EMPLACEMENT = /\{(\w+)\}/g
@@ -185,77 +117,133 @@ export function resumer(texte: string, max: number): string {
   return resume === '' ? couper(phrases[0] ?? net, max) : resume
 }
 
+/** Une durée en millisecondes, lisible : « moins d’une minute », « 12 min », « 1 h 05 ». */
+export function dureeLisible(ms: number): string | undefined {
+  if (!Number.isFinite(ms) || ms < 0) return undefined
+  const minutes = Math.floor(ms / 60_000)
+  if (minutes < 1) return 'moins d’une minute'
+  if (minutes < 60) return `${minutes} min`
+  const heures = Math.floor(minutes / 60)
+  const reste = minutes % 60
+  return reste === 0 ? `${heures} h` : `${heures} h ${String(reste).padStart(2, '0')}`
+}
+
+/** « 1 collègue », « 3 collègues » ; rien pour zéro. */
+export function collegues(nombre: number): string | undefined {
+  if (!Number.isInteger(nombre) || nombre < 1) return undefined
+  return nombre === 1 ? '1 collègue' : `${nombre} collègues`
+}
+
 /** Un tirage au sort, injectable pour les tests : un nombre dans [0, 1[. */
 export type Aleatoire = () => number
 
 export interface BanqueCanal {
-  /** La phrase de la situation, emplacements remplis, ou `null` si aucun modèle ne peut l'être. */
-  dire(cle: string, situation: SituationCanal, variables: VariablesPhrase): string | null
+  /** La phrase de la situation pour un agent de ce métier (`null` : phrases communes seules),
+   *  emplacements remplis, ou `null` si aucun modèle ne peut l'être. */
+  dire(
+    cle: string,
+    situation: SituationCanal,
+    variables: VariablesPhrase,
+    metier?: MetierCanal | null
+  ): string | null
+}
+
+export interface OptionsBanque {
+  aleatoire?: Aleatoire
+  /** Phrases retenues par projet et par situation (moins si la situation en a peu). */
+  memoire?: number
+  modeles?: Banque
+  /** Mémoire relue au démarrage. */
+  recents?: MemoireCanal
+  /** Appelé après chaque phrase dite, avec la mémoire à jour (à enregistrer). */
+  apresTirage?: (recents: MemoireCanal) => void
 }
 
 /** Banque avec mémoire : une phrase déjà dite pour cette clé (un projet) et cette situation ne
- *  revient pas avant que `memoire` autres soient passées (moins si la situation en a peu). */
-export function creerBanqueCanal(
-  options: { aleatoire?: Aleatoire; memoire?: number; modeles?: typeof BANQUE_CANAL } = {}
-): BanqueCanal {
-  const { aleatoire = Math.random, memoire = 4, modeles = BANQUE_CANAL } = options
-  const recents = new Map<string, number[]>()
+ *  revient pas avant que `memoire` autres soient passées (moins si les phrases possibles sont
+ *  moins nombreuses). */
+export function creerBanqueCanal(options: OptionsBanque = {}): BanqueCanal {
+  const {
+    aleatoire = Math.random,
+    memoire = MEMOIRE_CANAL,
+    modeles = BANQUE_CANAL,
+    apresTirage
+  } = options
+  const recents: MemoireCanal = structuredClone(options.recents ?? {})
 
   return {
-    dire(cle, situation, variables) {
-      const liste = modeles[situation]
-      const valeurs: Partial<Record<NomVariable, string>> = {}
-      for (const [nom, valeur] of Object.entries(variables) as [
-        NomVariable,
-        string | undefined
-      ][]) {
-        // Le résumé garde ses sauts de ligne : `resumer` s'en sert pour lire le Markdown.
-        const net = nom === 'resume' ? (valeur ?? '').trim() : aplatir(valeur ?? '')
-        if (net !== '') valeurs[nom] = net
-      }
-      const possibles = liste
-        .map((modele, rang) => ({ modele, rang }))
-        .filter(({ modele }) =>
-          variablesDuModele(modele).every((nom) => valeurs[nom] !== undefined)
-        )
+    dire(cle, situation, variables, metier = null) {
+      const valeurs = preparer(variables)
+      const possibles = modeles[situation]
+        .filter((entree) => pourCeMetier(entree, metier))
+        .map(texteDeLEntree)
+        .filter((modele) => variablesDuModele(modele).every((nom) => valeurs[nom] !== undefined))
       if (possibles.length === 0) return null
 
-      const entree = `${cle}|${situation}`
-      const deja = recents.get(entree) ?? []
-      const jamaisDits = possibles.filter(({ rang }) => !deja.includes(rang))
-      const dernier = deja.at(-1)
-      const sansLeDernier = possibles.filter(({ rang }) => rang !== dernier)
-      const tirage =
-        jamaisDits.length > 0 ? jamaisDits : sansLeDernier.length > 0 ? sansLeDernier : possibles
+      const parSituation = (recents[cle] ??= {})
+      const deja = parSituation[situation] ?? []
+      // Les dernières phrases dites sont écartées, pas plus que ce qui laisse un choix.
+      const ecartees = deja.slice(deja.length - Math.min(deja.length, possibles.length - 1))
+      const tirage = possibles.filter((modele) => !ecartees.includes(modele))
       const choix = tirage[Math.min(tirage.length - 1, Math.floor(aleatoire() * tirage.length))]
 
-      recents.set(
-        entree,
-        [...deja, choix.rang].slice(-Math.max(1, Math.min(memoire, liste.length - 1)))
+      parSituation[situation] = [...deja.filter((m) => m !== choix), choix].slice(
+        -tailleMemoire(modeles, situation, memoire)
       )
-      return remplir(choix.modele, valeurs)
+      apresTirage?.(recents)
+      return remplir(choix, valeurs)
     }
   }
 }
 
-/** Remplit les emplacements. `titre` est raccourci ; `resume` prend la place qui reste dans les
- *  `TEXTE_MAX` caractères du canal, résumé à ce qui tient. */
-function remplir(modele: string, valeurs: Partial<Record<NomVariable, string>>): string {
-  const sansResume = modele.replace(/\{resume\}/g, '')
-  const reste = TEXTE_MAX - [...substituer(sansResume, valeurs, true)].length
-  return substituer(modele, valeurs, false, reste).trim()
+type Valeurs = Partial<Record<NomVariable, string>>
+
+function preparer(variables: VariablesPhrase): Valeurs {
+  const valeurs: Valeurs = {}
+  for (const [nom, valeur] of Object.entries(variables) as [NomVariable, string | undefined][]) {
+    if (typeof valeur !== 'string') continue
+    if (LONGUES.has(nom)) {
+      // Un texte long garde ses sauts de ligne : `resumer` s'en sert pour lire le Markdown.
+      const net = valeur.trim()
+      if (resumer(net, TEXTE_MAX) !== '') valeurs[nom] = net
+    } else {
+      const net = aplatir(valeur)
+      if (net !== '') valeurs[nom] = net
+    }
+  }
+  return valeurs
 }
 
+/** Remplit les emplacements dans les `TEXTE_MAX` caractères du canal : les prénoms et nombres
+ *  d'abord, puis les titres (`TITRE_MAX` au plus, en laissant de la place à un texte long), puis
+ *  les textes longs, résumés à ce qui reste. */
+function remplir(modele: string, valeurs: Valeurs): string {
+  const noms = variablesDuModele(modele)
+  const libres = noms.filter((nom) => LIBRES.has(nom)).length
+  const longues = noms.filter((nom) => LONGUES.has(nom)).length
+  const longueur = (texte: string): number => [...texte].length
+
+  const fixe = longueur(substituer(modele, valeurs, null, null))
+  const placeTitres = TEXTE_MAX - fixe - (longues > 0 ? PLACE_LONGUE_MIN : 0)
+  const maxLibre =
+    libres === 0 ? null : Math.max(2, Math.min(TITRE_MAX, Math.floor(placeTitres / libres)))
+  const avecTitres = longueur(substituer(modele, valeurs, maxLibre, null))
+  const maxLongue =
+    longues === 0 ? null : Math.max(2, Math.floor((TEXTE_MAX - avecTitres) / longues))
+  return substituer(modele, valeurs, maxLibre, maxLongue).trim()
+}
+
+/** `null` pour une limite : l'emplacement est laissé vide (mesure de la place restante). */
 function substituer(
   modele: string,
-  valeurs: Partial<Record<NomVariable, string>>,
-  sansResume: boolean,
-  placeResume = 0
+  valeurs: Valeurs,
+  maxLibre: number | null,
+  maxLongue: number | null
 ): string {
   return modele.replace(RE_EMPLACEMENT, (_, nom: NomVariable) => {
     const valeur = valeurs[nom] ?? ''
-    if (nom === 'titre') return couper(valeur, TITRE_MAX)
-    if (nom === 'resume') return sansResume ? '' : resumer(valeur, placeResume)
+    if (LIBRES.has(nom)) return maxLibre === null ? '' : couper(valeur, maxLibre)
+    if (LONGUES.has(nom)) return maxLongue === null ? '' : resumer(valeur, maxLongue)
     return valeur
   })
 }

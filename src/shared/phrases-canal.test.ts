@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { BANQUE_CANAL, creerBanqueCanal, resumer, type SituationCanal } from './phrases-canal'
+import { METIERS_CANAL } from './metiers'
+import {
+  BANQUE_CANAL,
+  collegues,
+  creerBanqueCanal,
+  dureeLisible,
+  resumer,
+  texteDeLEntree,
+  type Banque,
+  type MemoireCanal,
+  type SituationCanal
+} from './phrases-canal'
 import { erreurTexte } from './regles-canal'
 
 const TOUTES = Object.keys(BANQUE_CANAL) as SituationCanal[]
@@ -11,7 +22,19 @@ const COMPLETES = {
   collegue: 'Kevin',
   demandeur: 'Jim',
   titre: 'Canal : une vraie discussion d’équipe',
-  resume: 'Tu peux me dire où se trouve la table des accords ? Je ne la trouve pas. Merci.'
+  resume: 'Tu peux me dire où se trouve la table des accords ? Je ne la trouve pas. Merci.',
+  duree: '12 min',
+  occupes: '2 collègues',
+  attente: 'Kevin',
+  precedente: 'Écran des accords',
+  fait: '- Ajouté `banque-canal.ts`.\n- Tests verts.'
+}
+
+/** Les phrases qui ne demandent aucune variable, communes à tous. */
+function sansEmplacement(situation: SituationCanal): string[] {
+  return BANQUE_CANAL[situation]
+    .filter((e): e is string => typeof e === 'string')
+    .filter((t) => !/\{\w+\}/.test(t))
 }
 
 /** Un tirage qui parcourt la liste, pour passer par tous les modèles. */
@@ -30,11 +53,28 @@ describe('banque de phrases du canal', () => {
     }
   })
 
+  it('ne contient aucune phrase en double dans une situation', () => {
+    for (const situation of TOUTES) {
+      const textes = BANQUE_CANAL[situation].map(texteDeLEntree)
+      expect(new Set(textes).size, situation).toBe(textes.length)
+    }
+  })
+
+  it('ne réserve une phrase qu’à des métiers connus, jamais à personne', () => {
+    for (const situation of TOUTES) {
+      for (const entree of BANQUE_CANAL[situation]) {
+        if (typeof entree === 'string') continue
+        expect(entree.metiers.length, entree.texte).toBeGreaterThan(0)
+        for (const m of entree.metiers) expect(METIERS_CANAL).toContain(m)
+      }
+    }
+  })
+
   it('ne laisse aucun emplacement vide, accolade ou espace double', () => {
     const banque = creerBanqueCanal({ aleatoire: alea(), memoire: 1 })
     for (const situation of TOUTES) {
       for (let i = 0; i < 60; i += 1) {
-        const texte = banque.dire('p', situation, COMPLETES)
+        const texte = banque.dire('p', situation, COMPLETES, METIERS_CANAL[i % 8])
         expect(texte, situation).not.toBeNull()
         expect(texte).not.toMatch(/[{}]/)
         expect(texte).not.toMatch(/\s{2,}/)
@@ -49,11 +89,13 @@ describe('banque de phrases du canal', () => {
     const long = {
       ...COMPLETES,
       titre: 'Un titre de mission vraiment trop long '.repeat(10),
-      resume: 'Une phrase interminable sans aucun point pour couper '.repeat(20)
+      precedente: 'Une mission précédente au titre bien trop long '.repeat(10),
+      resume: 'Une phrase interminable sans aucun point pour couper '.repeat(20),
+      fait: 'Un compte rendu qui ne finit pas '.repeat(40)
     }
     for (const situation of TOUTES) {
       for (let i = 0; i < 60; i += 1) {
-        const texte = banque.dire('p', situation, long) ?? ''
+        const texte = banque.dire('p', situation, long, METIERS_CANAL[i % 8]) ?? ''
         expect(erreurTexte(texte), `${situation} : ${texte}`).toBeNull()
       }
     }
@@ -82,6 +124,13 @@ describe('banque de phrases du canal', () => {
     expect(new Set(dites).size).toBe(5)
   })
 
+  it('retient dix phrases par défaut avant d’en redire une', () => {
+    const banque = creerBanqueCanal({ aleatoire: () => 0 })
+    const dites: string[] = []
+    for (let i = 0; i < 11; i += 1) dites.push(banque.dire('p', 'mission_livree', COMPLETES) ?? '')
+    expect(new Set(dites).size).toBe(11)
+  })
+
   it('ne dit jamais deux fois de suite la même phrase, sur un grand nombre de tirages', () => {
     const banque = creerBanqueCanal()
     for (const situation of TOUTES) {
@@ -105,7 +154,7 @@ describe('banque de phrases du canal', () => {
     const banque = creerBanqueCanal({ aleatoire: alea() })
     const vues = new Set<string>()
     for (let i = 0; i < 200; i += 1) vues.add(banque.dire('p', 'accord_attendu', {}) ?? '')
-    expect(vues.size).toBe(BANQUE_CANAL.accord_attendu.length)
+    expect(vues.size).toBe(sansEmplacement('accord_attendu').length)
   })
 
   it('met le titre, le collègue et le relecteur à leur place', () => {
@@ -119,8 +168,135 @@ describe('banque de phrases du canal', () => {
   })
 
   it('ne contient aucun accord de genre sur l’agent', () => {
-    const tout = TOUTES.flatMap((situation) => BANQUE_CANAL[situation]).join('\n')
+    const tout = TOUTES.flatMap((situation) => BANQUE_CANAL[situation].map(texteDeLEntree)).join(
+      '\n'
+    )
     expect(tout).not.toMatch(/\b(bloqué|coincé|prêt à|désolé|content|ravi|arrivé)\b/i)
+  })
+})
+
+describe('phrases par métier', () => {
+  const MODELES: Banque = {
+    ...BANQUE_CANAL,
+    mission_recue: [
+      'Commune',
+      { texte: 'Pour les devs', metiers: ['dev'] },
+      { texte: 'Pour les tests et la sécurité', metiers: ['test', 'securite'] }
+    ]
+  }
+
+  function tirages(
+    metier: Parameters<ReturnType<typeof creerBanqueCanal>['dire']>[3]
+  ): Set<string> {
+    const banque = creerBanqueCanal({ aleatoire: alea(), modeles: MODELES })
+    const vues = new Set<string>()
+    for (let i = 0; i < 30; i += 1) vues.add(banque.dire('p', 'mission_recue', {}, metier) ?? '')
+    return vues
+  }
+
+  it('tire parmi les phrases communes et celles du métier qui parle', () => {
+    expect(tirages('dev')).toEqual(new Set(['Commune', 'Pour les devs']))
+    expect(tirages('securite')).toEqual(new Set(['Commune', 'Pour les tests et la sécurité']))
+  })
+
+  it('ne donne que les phrases communes à un métier inconnu ou sans phrase', () => {
+    expect(tirages(null)).toEqual(new Set(['Commune']))
+    expect(tirages(undefined)).toEqual(new Set(['Commune']))
+    expect(tirages('design')).toEqual(new Set(['Commune']))
+  })
+
+  it('la vraie banque a des phrases propres à chaque métier à la réception', () => {
+    for (const metier of METIERS_CANAL.filter((m) => m !== 'chef')) {
+      const propres = BANQUE_CANAL.mission_recue.filter(
+        (e) => typeof e !== 'string' && e.metiers.includes(metier)
+      )
+      expect(propres.length, metier).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('faits réels', () => {
+  /** Tous les textes qu'une situation peut donner avec ces variables. */
+  function possibles(situation: SituationCanal, variables: object): Set<string> {
+    const banque = creerBanqueCanal({ aleatoire: alea() })
+    const vues = new Set<string>()
+    for (let i = 0; i < 300; i += 1) vues.add(banque.dire('p', situation, variables, 'dev') ?? '')
+    return vues
+  }
+
+  it('ne tire pas une phrase dont le fait est absent ou vide', () => {
+    for (const situation of TOUTES) {
+      const sansFaits = {
+        ...COMPLETES,
+        duree: '',
+        occupes: undefined,
+        attente: ' ',
+        precedente: undefined,
+        // Rien de lisible une fois le Markdown retiré : absent aussi.
+        fait: '```\ncode\n```'
+      }
+      for (const texte of possibles(situation, sansFaits)) {
+        expect(texte, situation).not.toMatch(
+          /\d min|collègues|Écran des accords|En bref|Fini en|comme Kevin|Kevin attend/
+        )
+      }
+    }
+  })
+
+  it('cite chaque fait quand il est connu', () => {
+    const livree = [...possibles('mission_livree', COMPLETES)].join('\n')
+    expect(livree).toContain('12 min')
+    expect(livree).toContain('Ajouté banque-canal.ts. Tests verts.')
+    const recue = [...possibles('mission_recue', COMPLETES)].join('\n')
+    expect(recue).toContain('« Écran des accords »')
+    expect(recue).toContain('2 collègues')
+    expect([...possibles('mission_commencee', COMPLETES)].join('\n')).toContain('Kevin attend')
+    expect([...possibles('accord_attendu', COMPLETES)].join('\n')).toContain('comme Kevin')
+  })
+
+  it('écrit une durée lisible', () => {
+    expect(dureeLisible(20_000)).toBe('moins d’une minute')
+    expect(dureeLisible(12 * 60_000 + 59_000)).toBe('12 min')
+    expect(dureeLisible(65 * 60_000)).toBe('1 h 05')
+    expect(dureeLisible(120 * 60_000)).toBe('2 h')
+    expect(dureeLisible(-1)).toBeUndefined()
+    expect(dureeLisible(Number.NaN)).toBeUndefined()
+  })
+
+  it('accorde le nombre de collègues, rien pour zéro', () => {
+    expect(collegues(0)).toBeUndefined()
+    expect(collegues(1)).toBe('1 collègue')
+    expect(collegues(3)).toBe('3 collègues')
+  })
+})
+
+describe('mémoire de la banque', () => {
+  it('repart de la mémoire donnée et signale chaque tirage', () => {
+    const premieres = sansEmplacement('accord_attendu').slice(0, 4)
+    const recents: MemoireCanal = { p: { accord_attendu: premieres } }
+    const etats: MemoireCanal[] = []
+    const banque = creerBanqueCanal({
+      aleatoire: () => 0,
+      recents,
+      apresTirage: (etat) => etats.push(structuredClone(etat))
+    })
+    const texte = banque.dire('p', 'accord_attendu', {})
+    expect(premieres).not.toContain(texte)
+    expect(etats).toHaveLength(1)
+    expect(etats[0].p?.accord_attendu?.at(-1)).toBe(texte)
+    // La mémoire donnée n'est pas modifiée sur place.
+    expect(recents.p?.accord_attendu).toHaveLength(4)
+  })
+
+  it('plafonne la mémoire à dix phrases, moins si la situation en a peu', () => {
+    let dernier: MemoireCanal = {}
+    const banque = creerBanqueCanal({ apresTirage: (etat) => (dernier = etat) })
+    for (let i = 0; i < 50; i += 1) {
+      banque.dire('p', 'mission_livree', COMPLETES)
+      banque.dire('p', 'question_repondue', COMPLETES)
+    }
+    expect(dernier.p?.mission_livree).toHaveLength(10)
+    expect(dernier.p?.question_repondue).toHaveLength(BANQUE_CANAL.question_repondue.length - 1)
   })
 })
 

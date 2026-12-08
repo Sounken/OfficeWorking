@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Agent, DemandeAccord, Evenement, Mission } from '@shared/contrat'
-import { creerBanqueCanal } from '@shared/phrases-canal'
+import { BANQUE_CANAL, creerBanqueCanal, type Banque } from '@shared/phrases-canal'
+import { extraireFait } from '../tableau-de-bord/point-du-jour'
 import {
   messagesPourEvenement,
   type MessageDuMoteur,
@@ -34,9 +35,10 @@ const EQUIPE = [
   agent('tom', 'Tom', 'Testeur')
 ]
 
-const contexte = (equipe: Agent[] = EQUIPE): ContexteCanal => ({
+const contexte = (equipe: Agent[] = EQUIPE, missions: Mission[] = []): ContexteCanal => ({
   agent: (id) => equipe.find((a) => a.id === id),
-  equipe: () => equipe
+  equipe: () => equipe,
+  missions: () => missions
 })
 
 function mission(surcharge: Partial<Mission> = {}): Mission {
@@ -204,6 +206,7 @@ describe('question à un collègue et réponse', () => {
     const texte = texteDeQuestion(
       banque,
       'p1',
+      lea,
       kevin,
       'Peux-tu me dire quelle table porte les accords ?\n\nJ’ai déjà regardé dans `Accord` sans succès. Voici le détail complet de ce que j’ai essayé…'
     )
@@ -217,6 +220,7 @@ describe('question à un collègue et réponse', () => {
     const texte = texteDeReponse(
       creerBanqueCanal({ aleatoire: () => 0 }),
       'p1',
+      kevin,
       lea,
       'C’est la table `Accords`. Elle est liée à `Projets`. Tout le reste est du bruit.'
     )
@@ -224,7 +228,140 @@ describe('question à un collègue et réponse', () => {
   })
 
   it('ne poste rien pour une question vide', () => {
-    expect(texteDeQuestion(banque, 'p1', kevin, '   ')).toBeNull()
+    expect(texteDeQuestion(banque, 'p1', lea, kevin, '   ')).toBeNull()
+  })
+})
+
+describe('ligne « Fait » du compte rendu', () => {
+  it('rend la rubrique Fait, sur sa ligne ou en paragraphe', () => {
+    expect(extraireFait('Fait : écran branché.\nPreuve : npm test')).toBe('écran branché.')
+    expect(extraireFait('**Fait**\n- contrat modifié\n- tests ajoutés\n\nNon vérifié : rien')).toBe(
+      '- contrat modifié\n- tests ajoutés'
+    )
+    expect(extraireFait('- **Fait** — moteur branché')).toBe('moteur branché')
+  })
+
+  it('est absente sans rubrique Fait, vide ou « rien »', () => {
+    expect(extraireFait('J’ai fait le ménage dans le code.')).toBeNull()
+    expect(extraireFait('Fait le ménage.')).toBeNull()
+    expect(extraireFait('Fait : rien\nPreuve : x')).toBeNull()
+    expect(extraireFait(null)).toBeNull()
+  })
+})
+
+describe('faits réels dans les annonces', () => {
+  /** Une banque d'une phrase par situation, pour voir chaque fait à sa place. */
+  const FAITS: Banque = {
+    ...BANQUE_CANAL,
+    mission_confiee: ['@{agent} {titre} ; avant : {precedente}', '@{agent} {titre}'],
+    mission_recue: ['{occupes} occupés, {attente} attend', 'Reçu'],
+    mission_commencee: ['{attente} attend', 'Parti'],
+    mission_livree: ['En {duree} : {fait}', 'Livré'],
+    mission_echouee: ['Après {duree}', 'Échec'],
+    accord_attendu: ['Comme {attente}', 'Accord']
+  }
+
+  const banque = (): ReturnType<typeof creerBanqueCanal> =>
+    creerBanqueCanal({ aleatoire: () => 0, modeles: FAITS })
+
+  const kevin = agent('kevin', 'Kevin', 'Spécialiste SQL Server')
+  const equipe = [...EQUIPE, kevin]
+
+  it('cite la mission précédente, les collègues occupés et ceux qui attendent un accord', () => {
+    const suivi = nouveauSuivi()
+    const b = banque()
+    const ctx = contexte(equipe, [
+      mission({ id: 'm0', titre: 'Écran des accords', debut: '2026-12-07T09:00:00.000Z' }),
+      mission({
+        id: 'mx',
+        titre: 'Autre projet',
+        projetId: 'p2',
+        debut: '2026-12-08T08:00:00.000Z'
+      })
+    ])
+    messagesPourEvenement(
+      { type: 'mission_modifiee', mission: mission({ id: 'k1', agentId: 'kevin', filId: 'fk' }) },
+      ctx,
+      suivi,
+      b
+    )
+    messagesPourEvenement(
+      {
+        type: 'accord_demande',
+        demande: {
+          id: 'd1',
+          agentId: 'kevin',
+          projetId: 'p1',
+          filId: 'fk',
+          missionId: null,
+          motif: 'suppression',
+          resume: '',
+          detail: '',
+          date: '2026-12-08T09:00:00.000Z'
+        }
+      },
+      ctx,
+      suivi,
+      b
+    )
+    const messages = messagesPourEvenement(
+      { type: 'mission_modifiee', mission: mission() },
+      ctx,
+      suivi,
+      b
+    )
+    expect(messages.map((m) => m.texte)).toEqual([
+      '@Léa Canal : une vraie discussion ; avant : Écran des accords',
+      '1 collègue occupés, Kevin attend'
+    ])
+
+    // L'accord résolu, Kevin n'attend plus.
+    messagesPourEvenement({ type: 'accord_resolu', demandeId: 'd1' }, ctx, suivi, b)
+    const commencee = messagesPourEvenement(
+      {
+        type: 'message_action',
+        filId: 'f1',
+        messageId: 'x',
+        action: { id: 'a', outil: 'Read', resume: '', etat: 'en_cours' }
+      },
+      ctx,
+      suivi,
+      b
+    )
+    expect(commencee[0].texte).toBe('Parti')
+  })
+
+  it('cite à la livraison la durée et la ligne Fait, sans Markdown', () => {
+    const suivi = nouveauSuivi()
+    const b = banque()
+    messagesPourEvenement({ type: 'mission_modifiee', mission: mission() }, contexte(), suivi, b)
+    const [livree] = messagesPourEvenement(
+      {
+        type: 'mission_modifiee',
+        mission: mission({
+          etat: 'livree',
+          fin: '2026-12-08T09:12:30.000Z',
+          compteRendu: 'Fait : **canal** branché sur `humain.ts`.\nPreuve : SECRET de la sortie'
+        })
+      },
+      contexte(),
+      suivi,
+      b
+    )
+    expect(livree.texte).toBe('En 12 min : canal branché sur humain.ts.')
+  })
+
+  it('se passe d’une phrase à fait quand il manque', () => {
+    const suivi = nouveauSuivi()
+    const b = banque()
+    messagesPourEvenement({ type: 'mission_modifiee', mission: mission() }, contexte(), suivi, b)
+    const [livree] = messagesPourEvenement(
+      { type: 'mission_modifiee', mission: mission({ etat: 'livree', fin: null }) },
+      contexte(),
+      suivi,
+      b
+    )
+    expect(livree.texte).toBe('Livré')
   })
 })
 

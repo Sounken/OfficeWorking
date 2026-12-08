@@ -1,14 +1,25 @@
 import type { Agent, Evenement, Mission } from '@shared/contrat'
-import type { BanqueCanal } from '@shared/phrases-canal'
+import { metierCanalDe } from '@shared/metiers'
+import {
+  collegues,
+  dureeLisible,
+  type BanqueCanal,
+  type VariablesPhrase
+} from '@shared/phrases-canal'
+import { extraireFait } from '../tableau-de-bord/point-du-jour'
 
 // Des événements du moteur aux messages du canal, sans Electron : les règles se testent seules.
 //
-// Le moteur parle au nom de l'agent, avec une phrase de la banque (aucun appel à Claude). Un
-// message ne cite jamais le contenu d'un fil : au plus le titre de la mission, comme avant.
+// Le moteur parle au nom de l'agent, avec une phrase de la banque (aucun appel à Claude), dans le
+// ton de son métier. Un message cite au plus des faits connus du moteur : titres de missions,
+// durée, collègues occupés ou en attente d'un accord, et, à la livraison, la rubrique « Fait »
+// du compte rendu, résumée. Jamais la consigne ni le reste du fil.
 
 export interface ContexteCanal {
   agent(agentId: string): Agent | undefined
   equipe(): Agent[]
+  /** Toutes les missions ; une liste vide si elle ne peut pas être lue. */
+  missions(): Mission[]
 }
 
 export interface MessageDuMoteur {
@@ -17,15 +28,17 @@ export interface MessageDuMoteur {
   texte: string
 }
 
-/** Ce que l'on sait des missions en cours, pour ne dire « j'ai commencé » qu'une fois. */
+/** Ce que l'on sait des missions en cours et des accords attendus depuis le lancement. */
 export interface SuiviMissions {
   /** Mission par fil où elle se mène. */
   parFil: Map<string, Mission>
   commencees: Set<string>
+  /** Agent qui attend, par demande d'accord. */
+  accords: Map<string, string>
 }
 
 export function nouveauSuivi(): SuiviMissions {
-  return { parFil: new Map(), commencees: new Set() }
+  return { parFil: new Map(), commencees: new Set(), accords: new Map() }
 }
 
 /** Qui peut relire le travail de `agentId` : un testeur de l'équipe, s'il y en a un. */
@@ -35,6 +48,47 @@ export function relecteurPour(equipe: Agent[], agentId: string): Agent | undefin
 
 function chefDeLEquipe(equipe: Agent[]): Agent | undefined {
   return equipe.find((a) => a.estChef)
+}
+
+/** Collègues de `agentId` occupés par une mission en cours, quel que soit le projet. */
+function occupes(suivi: SuiviMissions, agentId: string): string | undefined {
+  const autres = new Set(
+    [...suivi.parFil.values()].map((m) => m.agentId).filter((id) => id !== agentId)
+  )
+  return collegues(autres.size)
+}
+
+/** Prénom d'un collègue de `agentId` qui attend un accord, de préférence dans ce projet. */
+function enAttente(
+  suivi: SuiviMissions,
+  contexte: ContexteCanal,
+  agentId: string
+): string | undefined {
+  for (const id of suivi.accords.values()) {
+    if (id === agentId) continue
+    const nom = contexte.agent(id)?.nom
+    if (nom) return nom
+  }
+  return undefined
+}
+
+/** Titre de la mission d'avant du même agent dans le même projet. */
+function precedente(contexte: ContexteCanal, mission: Mission): string | undefined {
+  return contexte
+    .missions()
+    .filter(
+      (m) =>
+        m.id !== mission.id &&
+        m.agentId === mission.agentId &&
+        m.projetId === mission.projetId &&
+        m.debut < mission.debut
+    )
+    .sort((a, b) => b.debut.localeCompare(a.debut))[0]?.titre
+}
+
+function duree(mission: Mission): string | undefined {
+  if (!mission.fin) return undefined
+  return dureeLisible(Date.parse(mission.fin) - Date.parse(mission.debut))
 }
 
 /** Les messages à poster pour cet événement : aucun, un ou deux. Le suivi est mis à jour. */
@@ -51,15 +105,30 @@ export function messagesPourEvenement(
       const mission = suivi.parFil.get(evenement.filId)
       if (!mission || suivi.commencees.has(mission.id)) return []
       suivi.commencees.add(mission.id)
-      const texte = banque.dire(mission.projetId, 'mission_commencee', {})
+      const agent = contexte.agent(mission.agentId)
+      const texte = banque.dire(
+        mission.projetId,
+        'mission_commencee',
+        {
+          occupes: occupes(suivi, mission.agentId),
+          attente: enAttente(suivi, contexte, mission.agentId)
+        },
+        agent ? metierCanalDe(agent) : null
+      )
       return texte ? [{ projetId: mission.projetId, agentId: mission.agentId, texte }] : []
     }
     case 'accord_demande': {
-      const { agentId, projetId } = evenement.demande
-      if (!contexte.agent(agentId)) return []
-      const texte = banque.dire(projetId, 'accord_attendu', {})
+      const { id, agentId, projetId } = evenement.demande
+      const agent = contexte.agent(agentId)
+      if (!agent) return []
+      const attente = enAttente(suivi, contexte, agentId)
+      suivi.accords.set(id, agentId)
+      const texte = banque.dire(projetId, 'accord_attendu', { attente }, metierCanalDe(agent))
       return texte ? [{ projetId, agentId, texte }] : []
     }
+    case 'accord_resolu':
+      suivi.accords.delete(evenement.demandeId)
+      return []
     default:
       return []
   }
@@ -76,18 +145,28 @@ function pourMission(
   const equipe = contexte.equipe()
   const chef = chefDeLEquipe(equipe)
   const prenomChef = chef && chef.id !== agent.id ? chef.nom : undefined
+  const metier = metierCanalDe(agent)
   const { projetId } = mission
 
   if (mission.etat === 'en_cours') {
     if (suivi.parFil.has(mission.filId)) return []
+    const faits: VariablesPhrase = {
+      occupes: occupes(suivi, agent.id),
+      attente: enAttente(suivi, contexte, agent.id),
+      precedente: precedente(contexte, mission)
+    }
     suivi.parFil.set(mission.filId, mission)
     const messages: MessageDuMoteur[] = []
-    const confiee = banque.dire(projetId, 'mission_confiee', {
-      agent: agent.nom,
-      titre: mission.titre
-    })
+    const confiee = chef
+      ? banque.dire(
+          projetId,
+          'mission_confiee',
+          { ...faits, agent: agent.nom, titre: mission.titre },
+          metierCanalDe(chef)
+        )
+      : null
     if (chef && confiee) messages.push({ projetId, agentId: chef.id, texte: confiee })
-    const recue = banque.dire(projetId, 'mission_recue', { chef: prenomChef })
+    const recue = banque.dire(projetId, 'mission_recue', { ...faits, chef: prenomChef }, metier)
     if (recue) messages.push({ projetId, agentId: agent.id, texte: recue })
     return messages
   }
@@ -96,18 +175,27 @@ function pourMission(
   suivi.commencees.delete(mission.id)
 
   if (mission.etat === 'livree') {
-    const texte = banque.dire(projetId, 'mission_livree', {
-      titre: mission.titre,
-      chef: prenomChef,
-      relecteur: relecteurPour(equipe, agent.id)?.nom
-    })
+    const texte = banque.dire(
+      projetId,
+      'mission_livree',
+      {
+        titre: mission.titre,
+        chef: prenomChef,
+        relecteur: relecteurPour(equipe, agent.id)?.nom,
+        duree: duree(mission),
+        fait: extraireFait(mission.compteRendu) ?? undefined
+      },
+      metier
+    )
     return texte ? [{ projetId, agentId: agent.id, texte }] : []
   }
   if (mission.etat === 'echouee') {
-    const texte = banque.dire(projetId, 'mission_echouee', {
-      titre: mission.titre,
-      chef: prenomChef
-    })
+    const texte = banque.dire(
+      projetId,
+      'mission_echouee',
+      { titre: mission.titre, chef: prenomChef, duree: duree(mission) },
+      metier
+    )
     return texte ? [{ projetId, agentId: agent.id, texte }] : []
   }
   // Interrompue : l'utilisateur l'a arrêtée lui-même, il n'a pas besoin qu'on le lui dise.
@@ -118,18 +206,30 @@ function pourMission(
 export function texteDeQuestion(
   banque: BanqueCanal,
   projetId: string,
+  demandeur: Agent,
   collegue: Agent,
   question: string
 ): string | null {
-  return banque.dire(projetId, 'question_posee', { collegue: collegue.nom, resume: question })
+  return banque.dire(
+    projetId,
+    'question_posee',
+    { collegue: collegue.nom, resume: question },
+    metierCanalDe(demandeur)
+  )
 }
 
 /** La réponse de `collegue`, adressée à `demandeur`. */
 export function texteDeReponse(
   banque: BanqueCanal,
   projetId: string,
+  collegue: Agent,
   demandeur: Agent,
   reponse: string
 ): string | null {
-  return banque.dire(projetId, 'question_repondue', { demandeur: demandeur.nom, resume: reponse })
+  return banque.dire(
+    projetId,
+    'question_repondue',
+    { demandeur: demandeur.nom, resume: reponse },
+    metierCanalDe(collegue)
+  )
 }

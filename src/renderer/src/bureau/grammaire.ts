@@ -3,6 +3,7 @@
 // la même phrase. Aucun contenu ici (voir `repliques.ts` et `vocabulaire.ts`), aucun appel à
 // Claude, rien d'écrit sur disque : la mémoire est une valeur que l'appelant garde (dans le
 // monde de la simulation) et le hasard est injecté, donc tout se teste avec une graine.
+import type { Metier } from '@shared/metiers'
 import type { GenrePlace } from './plan'
 import { vocabulairePour } from './vocabulaire'
 
@@ -54,20 +55,7 @@ const MOMENT_DIT: Record<Moment, string> = {
   soir: 'ce soir'
 }
 
-export const METIERS = [
-  'dotnet',
-  'react',
-  'sql',
-  'test',
-  'securite',
-  'redaction',
-  'design',
-  'reflexion',
-  'chef',
-  'moteur',
-  'general'
-] as const
-export type Metier = (typeof METIERS)[number]
+export { METIERS, type Metier } from '@shared/metiers'
 
 /** Le ton d'une réplique tient au lieu : à la cuisine on se plaint du café, en pause on rêve, au
  *  poste d'un collègue on demande un service, en réunion on cadre. */

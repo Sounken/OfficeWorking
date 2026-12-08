@@ -15,12 +15,15 @@ const LONGUEUR_MAX_RUBRIQUE = 1000
 
 /** Rubriques d'un compte rendu (`consignes.ts` : Fait / Preuve / Non vérifié / À décider), et
  *  celles des consignes de mission, qui servent seulement à savoir où une rubrique s'arrête. */
-const RUBRIQUES: { cle: 'autre' | 'nonVerifie' | 'aDecider'; nom: string }[] = [
+type CleRubrique = 'autre' | 'fait' | 'nonVerifie' | 'aDecider'
+
+const RUBRIQUES: { cle: CleRubrique; nom: string }[] = [
   { cle: 'nonVerifie', nom: String.raw`non[ -]v[ée]rifi[ée]e?s?` },
   { cle: 'aDecider', nom: String.raw`[àa] d[ée]cider|ce que l'utilisateur doit d[ée]cider` },
+  { cle: 'fait', nom: String.raw`faits?|ce qui est fait` },
   {
     cle: 'autre',
-    nom: String.raw`faits?|ce qui est fait|preuves?|ce qui est v[ée]rifi[ée]|v[ée]rifi[ée]e?s?`
+    nom: String.raw`preuves?|ce qui est v[ée]rifi[ée]|v[ée]rifi[ée]e?s?`
   },
   { cle: 'autre', nom: String.raw`reste [àa] faire|ce qui reste|reste` }
 ]
@@ -37,16 +40,14 @@ const ENTETE = new RegExp(
 
 const VIDE = /^(?:rien|aucune?|néant|neant|ras|n\/a|—|–|-)\.?$/iu
 
-function cleDeLEntete(nom: string): 'autre' | 'nonVerifie' | 'aDecider' {
+function cleDeLEntete(nom: string): CleRubrique {
   for (const rubrique of RUBRIQUES) {
     if (new RegExp(`^(?:${rubrique.nom})$`, 'iu').test(nom)) return rubrique.cle
   }
   return 'autre'
 }
 
-function lireEntete(
-  ligne: string
-): { cle: 'autre' | 'nonVerifie' | 'aDecider'; contenu: string } | null {
+function lireEntete(ligne: string): { cle: CleRubrique; contenu: string } | null {
   const trouve = ENTETE.exec(ligne)
   if (!trouve) return null
   const [, nom, separateur, contenu] = trouve
@@ -63,17 +64,19 @@ function nettoyer(lignes: string[]): string | null {
     : `${texte.slice(0, LONGUEUR_MAX_RUBRIQUE - 1)}…`
 }
 
-/** Les rubriques « Non vérifié » et « À décider » d'un compte rendu : leur contenu, sur la ligne
- *  de l'en-tête et les lignes suivantes jusqu'à la rubrique d'après. La dernière occurrence fait
- *  foi (le compte rendu termine le message). Hors format, vide ou « rien » : `null`, jamais
- *  d'erreur. */
-export function extraireRubriques(compteRendu: string | null | undefined): {
-  nonVerifie: string | null
-  aDecider: string | null
-} {
-  const trouvees = { nonVerifie: null as string | null, aDecider: null as string | null }
+/** Les rubriques d'un compte rendu : leur contenu, sur la ligne de l'en-tête et les lignes
+ *  suivantes jusqu'à la rubrique d'après. La dernière occurrence fait foi (le compte rendu
+ *  termine le message). Hors format, vide ou « rien » : `null`, jamais d'erreur. */
+function lireRubriques(
+  compteRendu: string | null | undefined
+): Record<Exclude<CleRubrique, 'autre'>, string | null> {
+  const trouvees = {
+    fait: null as string | null,
+    nonVerifie: null as string | null,
+    aDecider: null as string | null
+  }
   if (typeof compteRendu !== 'string') return trouvees
-  let courante: { cle: 'autre' | 'nonVerifie' | 'aDecider'; lignes: string[] } | null = null
+  let courante: { cle: CleRubrique; lignes: string[] } | null = null
   const clore = (): void => {
     if (courante && courante.cle !== 'autre') trouvees[courante.cle] = nettoyer(courante.lignes)
   }
@@ -88,6 +91,20 @@ export function extraireRubriques(compteRendu: string | null | undefined): {
   }
   clore()
   return trouvees
+}
+
+/** Les rubriques « Non vérifié » et « À décider » d'un compte rendu (`lireRubriques`). */
+export function extraireRubriques(compteRendu: string | null | undefined): {
+  nonVerifie: string | null
+  aDecider: string | null
+} {
+  const { nonVerifie, aDecider } = lireRubriques(compteRendu)
+  return { nonVerifie, aDecider }
+}
+
+/** La rubrique « Fait » d'un compte rendu (`lireRubriques`), Markdown compris. */
+export function extraireFait(compteRendu: string | null | undefined): string | null {
+  return lireRubriques(compteRendu).fait
 }
 
 /** Les questionnaires d'un fil auxquels personne n'a répondu : ni par un message du fil, ni par

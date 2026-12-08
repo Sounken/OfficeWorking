@@ -13,7 +13,8 @@ function agent(id: string, nom: string): Agent {
     effort: 'high',
     teinte: 'vert',
     estChef: false,
-    connaissances: []
+    connaissances: [],
+    skills: []
   }
 }
 

@@ -41,11 +41,29 @@ function ordreDeLEquipe(a: Agent, b: Agent): number {
   return a.nom.localeCompare(b.nom, 'fr')
 }
 
+/** Les skills de chaque agent de départ, par identifiant : une fiche installée avant la clé
+ *  `skills` les reprend (le dossier de données n'est pas réécrit à chaque version). */
+function skillsDeDepart(): Map<string, string[]> {
+  return new Map(
+    Object.entries(EQUIPE_DE_DEPART).map(([chemin, contenu]) => {
+      const agent = lireFiche(basename(chemin), contenu)
+      return [agent.id, agent.skills]
+    })
+  )
+}
+
 export function listerEquipe(): Agent[] {
   const dossier = dossierEquipe()
   if (fichiersDesFiches(dossier).length === 0) installerEquipeDeDepart(dossier)
+  const depart = skillsDeDepart()
   return fichiersDesFiches(dossier)
-    .map((fichier) => lireFiche(fichier, readFileSync(join(dossier, fichier), 'utf8')))
+    .map((fichier) =>
+      lireFiche(
+        fichier,
+        readFileSync(join(dossier, fichier), 'utf8'),
+        depart.get(basename(fichier, '.md')) ?? []
+      )
+    )
     .sort(ordreDeLEquipe)
 }
 

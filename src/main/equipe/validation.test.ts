@@ -13,7 +13,8 @@ function agent(id: string, nom: string, estChef = false): Agent {
     effort: 'high',
     teinte: 'vert',
     estChef,
-    connaissances: []
+    connaissances: [],
+    skills: []
   }
 }
 
@@ -38,6 +39,14 @@ describe('validation d’un agent', () => {
     expect(erreurAgent(averti, equipe)).toBeNull()
     for (const nom of ['../reglages', 'Clinique', 'a/b', '']) {
       expect(erreurAgent({ ...averti, connaissances: [nom] }, equipe)).toMatch(/La connaissance/)
+    }
+  })
+
+  it('refuse une skill qui n’a pas la forme « nom » ou « plugin:nom »', () => {
+    const outille = { ...agent('hugo', 'Hugo'), skills: ['CSTH-revue-code', 'frontend-design:frontend-design'] }
+    expect(erreurAgent(outille, equipe)).toBeNull()
+    for (const nom of ['a b', 'a:b:c', ':b', 'a/b', '']) {
+      expect(erreurAgent({ ...outille, skills: [nom] }, equipe)).toMatch(/La skill/)
     }
   })
 

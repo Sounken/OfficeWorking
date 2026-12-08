@@ -79,6 +79,8 @@ function ContenuFiche({
         }
       : { nom: '', role: '', description: '', consignes: '', teinte: teinteLibre(equipe) }
   )
+  // Un nom par ligne ou séparés par des virgules ; la fiche garde la liste, pas ce texte.
+  const [skillsSaisies, setSkillsSaisies] = useState(() => agent?.skills.join('\n') ?? '')
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const ids = {
@@ -87,12 +89,21 @@ function ContenuFiche({
     role: useId(),
     description: useId(),
     libelleTeinte: useId(),
+    skills: useId(),
+    aideSkills: useId(),
     consignes: useId(),
     aideConsignes: useId(),
     erreur: useId()
   }
 
-  const modifiee = creation || CHAMPS_SAISIS.some((cle) => saisie[cle] !== agent[cle])
+  const skills = skillsSaisies
+    .split(/[\n,]/)
+    .map((nom) => nom.trim())
+    .filter((nom) => nom !== '')
+  const modifiee =
+    creation ||
+    CHAMPS_SAISIS.some((cle) => saisie[cle] !== agent[cle]) ||
+    skills.join('\n') !== agent.skills.join('\n')
   const apercu = { nom: saisie.nom.trim() || '?', teinte: saisie.teinte }
 
   function changer<C extends keyof Saisie>(cle: C, valeur: Saisie[C]): void {
@@ -102,7 +113,7 @@ function ContenuFiche({
   function ficheAEnregistrer(): Agent | null {
     if (!creation) {
       const actuel = equipe.find((membre) => membre.id === agent.id) ?? agent
-      return { ...actuel, ...saisie, nom: actuel.nom }
+      return { ...actuel, ...saisie, nom: actuel.nom, skills }
     }
     const nouveau = identifiantNouvelAgent(saisie.nom, equipe)
     if (nouveau.erreur !== null) {
@@ -115,7 +126,8 @@ function ContenuFiche({
       modele: 'opus',
       effort: EFFORT_PAR_DEFAUT,
       estChef: false,
-      connaissances: []
+      connaissances: [],
+      skills
     }
   }
 
@@ -234,6 +246,26 @@ function ContenuFiche({
                 </RadioGroupOption>
               ))}
             </RadioGroup>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor={ids.skills}>Skills</Label>
+            <Textarea
+              id={ids.skills}
+              value={skillsSaisies}
+              onChange={(e) => setSkillsSaisies(e.target.value)}
+              aria-describedby={ids.aideSkills}
+              readOnly={agent?.estChef}
+              rows={6}
+              spellCheck={false}
+              className="min-h-0 font-mono text-code read-only:bg-fond-page read-only:text-texte-doux"
+              placeholder={'CSTH-revue-code\nanthropic-skills:docx'}
+            />
+            <AideChamp id={ids.aideSkills}>
+              {agent?.estChef
+                ? 'Le chef d’équipe a toutes les skills du poste.'
+                : 'Un nom par ligne (ou séparés par des virgules), « plugin:nom » pour celles d’un plugin. Sans nom, aucune skill.'}
+            </AideChamp>
           </div>
 
           {agent?.estChef && (

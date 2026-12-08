@@ -70,6 +70,11 @@ interface → passerelle → moteur.
   `equipe/connaissances/` : ce que des agents savent d'avance du lieu (`clinique.md`). La clé
   `connaissances` d'une fiche joint ces textes aux consignes de l'agent ; la copie installée
   (`<données>\connaissances\`) se complète hors de Git.
+  La clé `skills` d'une fiche liste les skills de Claude Code de l'agent (`nom` ou `plugin:nom`),
+  passées à l'option `skills` du SDK ; le chef d'équipe les a toutes, un agent sans clé n'en a
+  aucune. Une fiche installée avant cette clé prend celles de l'agent de même identifiant dans
+  l'équipe de départ (`equipe.ts`) ; une fiche qui a la clé, même vide, garde la sienne. Damien
+  les modifie dans la fiche, page Équipe.
 - Tests : Vitest, à côté du code (`*.test.ts`), sur les règles seulement (accords, filtre de
   lecture SQL, tour de parole, déplacements du bureau, synthèse de consommation).
 

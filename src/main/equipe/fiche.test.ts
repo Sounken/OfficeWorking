@@ -14,7 +14,8 @@ const hugo: Agent = {
   effort: 'medium',
   teinte: 'bleu',
   estChef: false,
-  connaissances: []
+  connaissances: [],
+  skills: []
 }
 
 describe('fiche d’agent', () => {
@@ -25,6 +26,21 @@ describe('fiche d’agent', () => {
     const averti = { ...hugo, connaissances: ['clinique', 'reseau-interne'] }
     expect(ecrireFiche(averti)).toContain('\nconnaissances: clinique, reseau-interne\n')
     expect(lireFiche('hugo.md', ecrireFiche(averti))).toEqual(averti)
+  })
+
+  it('relit les skills, y compris celles d’un plugin', () => {
+    const outille = { ...hugo, skills: ['CSTH-revue-code', 'anthropic-skills:docx'] }
+    expect(ecrireFiche(outille)).toContain('\nskills: CSTH-revue-code, anthropic-skills:docx\n')
+    expect(lireFiche('hugo.md', ecrireFiche(outille))).toEqual(outille)
+  })
+
+  it('donne à une fiche sans clé « skills » celles de l’équipe de départ, et laisse sa clé à une fiche qui l’a', () => {
+    const sansCle = ecrireFiche(hugo).replace('\nskills: ""\n', '\n')
+    expect(sansCle).not.toContain('skills')
+    expect(lireFiche('hugo.md', sansCle, ['dataviz']).skills).toEqual(['dataviz'])
+    expect(lireFiche('hugo.md', ecrireFiche(hugo), ['dataviz']).skills).toEqual([])
+    const propre = { ...hugo, skills: ['pdf'] }
+    expect(lireFiche('hugo.md', ecrireFiche(propre), ['dataviz']).skills).toEqual(['pdf'])
   })
 
   it('garde les deux-points, guillemets, dièses et barres obliques inverses d’une valeur', () => {
@@ -106,6 +122,11 @@ describe('équipe de départ', () => {
     expect(equipe.filter((agent) => agent.estChef).map((agent) => agent.id)).toEqual(['claude'])
     expect(new Set(equipe.map((agent) => agent.nom)).size).toBe(equipe.length)
     expect(new Set(equipe.map((agent) => agent.teinte)).size).toBe(equipe.length)
+  })
+
+  it('donne des skills à chacun sauf au chef, à Jim et à Kevin', () => {
+    const sans = equipe.filter((agent) => agent.skills.length === 0).map((agent) => agent.id)
+    expect(sans.sort()).toEqual(['claude', 'jim', 'kevin'])
   })
 
   it('ne cite que des connaissances qui existent dans le dépôt', () => {

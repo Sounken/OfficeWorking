@@ -7,6 +7,13 @@ export function estNomDeConnaissance(nom: string): boolean {
   return FORMAT_IDENTIFIANT.test(nom)
 }
 
+/** Nom d'une skill : `nom` ou `plugin:nom`. */
+const FORMAT_SKILL = /^[A-Za-z0-9][\w.-]*(?::[A-Za-z0-9][\w.-]*)?$/
+
+export function estNomDeSkill(nom: string): boolean {
+  return FORMAT_SKILL.test(nom)
+}
+
 /** « Léa », « lea » et « LEA » sont le même prénom : un `@Lea` tapé vite ne doit pas hésiter. */
 function memePrenom(a: string, b: string): boolean {
   return a.localeCompare(b, 'fr', { sensitivity: 'base' }) === 0
@@ -48,6 +55,10 @@ export function erreurAgent(agent: Agent, equipe: Agent[]): string | null {
     return `L'effort « ${agent.effort} » n'existe pas ; choisir ${EFFORTS_AGENT.join(', ')}.`
   }
   if (!TEINTES_AGENT.includes(agent.teinte)) return `La teinte « ${agent.teinte} » n'existe pas.`
+  const skillRefusee = agent.skills.find((nom) => !estNomDeSkill(nom))
+  if (skillRefusee !== undefined) {
+    return `La skill « ${skillRefusee} » n'a pas la forme « nom » ou « plugin:nom ».`
+  }
   const nomRefuse = agent.connaissances.find((nom) => !estNomDeConnaissance(nom))
   if (nomRefuse !== undefined) {
     return `La connaissance « ${nomRefuse} » ne doit contenir que des minuscules, des chiffres et des tirets.`

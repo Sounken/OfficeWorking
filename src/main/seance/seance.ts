@@ -235,8 +235,9 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     // Seuls les outils de l'application : les connecteurs du compte n'ont rien à faire ici.
     strictMcpConfig: true,
     // Les skills du poste (plus de cinquante) pèsent près de 10 000 jetons à chaque séance neuve :
-    // seul le chef d'équipe les garde, car il relit et publie selon les règles du poste.
-    ...(demande.agent.estChef ? {} : { skills: [] }),
+    // le chef d'équipe les garde toutes, car il relit et publie selon les règles du poste ; les
+    // autres n'ont que celles de leur fiche.
+    ...(demande.agent.estChef ? {} : { skills: demande.agent.skills }),
     mcpServers: demande.outils,
     allowedTools: Object.keys(demande.outils).map((serveur) => `mcp__${serveur}__*`),
     // L'agent pose ses questions dans sa réponse : le fil est la seule fenêtre de dialogue.
@@ -255,7 +256,11 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
         ...communes,
         settingSources: REGLAGES_DU_POSTE,
         systemPrompt: consignesClaudeCode,
-        tools: OUTILS_DE_TRAVAIL,
+        // Sans l'outil `Skill`, l'option `skills` n'offrirait rien : la liste `tools` le retire.
+        tools:
+          demande.agent.estChef || demande.agent.skills.length > 0
+            ? [...OUTILS_DE_TRAVAIL, 'Skill']
+            : OUTILS_DE_TRAVAIL,
         permissionMode: 'default',
         hooks: { PreToolUse: [{ hooks: [garderLesActionsSensibles(suivi)] }] },
         canUseTool: arbitrer(demande, suivi)

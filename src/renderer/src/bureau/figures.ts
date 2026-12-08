@@ -4,7 +4,16 @@
 
 import { identifiantDepuisPrenom } from '@shared/identifiant-agent'
 
-export const FIGURES = ['dwight', 'jim', 'pam', 'kelly', 'kevin', 'ryan', 'oscar'] as const
+export const FIGURES = [
+  'dwight',
+  'jim',
+  'pam',
+  'kelly',
+  'kevin',
+  'ryan',
+  'oscar',
+  'darryl'
+] as const
 export type Figure = (typeof FIGURES)[number]
 
 /** Les zones où se trouvent des postes de travail. */
@@ -13,14 +22,16 @@ export const ZONES_DE_POSTE = [
   'vente',
   'comptabilite',
   'open-space',
-  'salle-de-reunion'
+  'salle-de-reunion',
+  'bureau-ferme'
 ] as const
 export type ZoneDePoste = (typeof ZONES_DE_POSTE)[number]
 
 /** Où travaille chaque figure : l'accueil, la grappe des commerciaux (deux bureaux en long, face
  *  à face, et l'alternant de Dwight au troisième, au bout), le coin de la comptabilité, le reste
  *  de l'open space, et le partenaire de réflexion dans la salle de réunion, où l'on réfléchit à
- *  plusieurs. Le plan s'arrête à la cuisine : il n'a pas d'annexe. */
+ *  plusieurs. Le plan s'arrête à la cuisine : il n'a pas d'annexe ni d'entrepôt ; Darryl, qui
+ *  dans la série tient l'entrepôt, a le bureau fermé du bas à droite, à l'écart de l'open space. */
 export const ZONE_DE_FIGURE: Record<Figure, ZoneDePoste> = {
   pam: 'accueil',
   jim: 'vente',
@@ -28,7 +39,8 @@ export const ZONE_DE_FIGURE: Record<Figure, ZoneDePoste> = {
   ryan: 'vente',
   kevin: 'comptabilite',
   kelly: 'open-space',
-  oscar: 'salle-de-reunion'
+  oscar: 'salle-de-reunion',
+  darryl: 'bureau-ferme'
 }
 
 /** La figure que désigne un prénom, sans tenir compte des majuscules ni des accents. */

@@ -20,7 +20,12 @@ function assisAuPoste(agentId: string): Personnage {
     distance: 0,
     sortie: null,
     prochaineSortieA: Infinity,
-    apparuA: 0
+    apparuA: 0,
+    jauges: { cafe: 0, bavarder: 0, fatigue: 0 },
+    present: true,
+    activite: 'libre',
+    reunion: null,
+    centPas: { bout: 0, repartA: null }
   }
 }
 

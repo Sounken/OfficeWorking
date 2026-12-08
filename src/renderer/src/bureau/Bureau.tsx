@@ -19,6 +19,7 @@ import {
   type EntreeSimulation,
   type Monde
 } from './simulation'
+import { reunionsDuBureau } from './echanges'
 import { genererDecor, type Atlas } from './sprites'
 import { cn } from '@renderer/lib/utils'
 
@@ -92,14 +93,14 @@ export function Bureau({
   const canevasRef = useRef<HTMLCanvasElement>(null)
   const calquesRef = useRef(new Map<string, HTMLElement>())
   const phrasesRef = useRef(new Map<string, HTMLElement>())
-  const entreesRef = useRef({ equipe, etats, echanges })
+  const entreesRef = useRef({ equipe, etats, echanges, reunions: reunionsDuBureau(etats) })
   const [{ facteur, surechantillon }, setAffichage] = useState<Affichage>({
     facteur: 0,
     surechantillon: 1
   })
 
   useEffect(() => {
-    entreesRef.current = { equipe, etats, echanges }
+    entreesRef.current = { equipe, etats, echanges, reunions: reunionsDuBureau(etats) }
   }, [equipe, etats, echanges])
 
   // En page : le plus grand facteur entier qui fait tenir le plan, compté en pixels de l'écran
@@ -155,7 +156,7 @@ export function Bureau({
     const image = (instant: number): void => {
       const dt = precedent === null ? 0 : Math.min(100, instant - precedent)
       precedent = instant
-      const { equipe, etats, echanges } = entreesRef.current
+      const { equipe, etats, echanges, reunions } = entreesRef.current
 
       for (const agent of equipe) {
         const signature = `${agent.nom}|${agent.teinte}|${agent.estChef}`
@@ -168,30 +169,35 @@ export function Bureau({
       const patron = apparencePatron()
       assurerApparence(atlas, patron)
 
+      const maintenant = new Date()
       const entree: EntreeSimulation = {
         equipe: equipe.map((a) => ({ id: a.id, prenom: a.nom, role: a.role })),
         activites: Object.fromEntries(equipe.map((a) => [a.id, etats[a.id]?.activite ?? 'libre'])),
         mouvementReduit: mouvementReduit.matches,
         echanges,
-        heure: new Date().getHours()
+        heure: maintenant.getHours() + maintenant.getMinutes() / 60,
+        reunions
       }
       const monde = avancer(memoireMonde.current, entree, dt, Math.random)
       memoireMonde.current = monde
       const echelle = canevas.width / LARGEUR_PX
       ctx.setTransform(echelle, 0, 0, echelle, 0, 0)
+      // Qui est rentré chez lui n'est pas dessiné : le soir, le bureau se vide.
+      const visibles = { ...monde, personnages: monde.personnages.filter((p) => p.present) }
       dessinerScene(ctx, atlas, fond, {
-        monde,
+        monde: visibles,
         entree,
         apparences,
         apparencePatron: patron.cle,
         orateur: orateurEnReunion(monde, entree),
         bullesDeParole: presentation === 'miniature',
-        maintenant: new Date()
+        maintenant
       })
 
       for (const p of monde.personnages) {
         const calque = calquesRef.current.get(p.agentId)
         if (!calque) continue
+        calque.dataset.present = p.present ? 'oui' : 'non'
         // La phrase s'écrit sans passer par React : elle change au rythme de la simulation.
         const phrase = paroleDe(monde, p.agentId) ?? ''
         const bulle = phrasesRef.current.get(p.agentId)
@@ -290,7 +296,7 @@ export function Bureau({
                       else calquesRef.current.delete(agent.id)
                     }}
                     data-cote="centre"
-                    className="group/perso absolute top-0 left-0 opacity-0 transition-opacity duration-(--duree-fondu) focus-within:z-30 hover:z-30 data-[parle=oui]:z-20 data-[place=oui]:opacity-100"
+                    className="group/perso absolute top-0 left-0 opacity-0 transition-opacity duration-(--duree-fondu) focus-within:z-30 hover:z-30 data-[parle=oui]:z-20 data-[place=oui]:opacity-100 data-[present=non]:invisible"
                     style={position('var(--x, 0)', 'var(--y, 0)')}
                   >
                     {/* Ce qu'il fait ; la phrase qu'il dit à un collègue prend sa place. */}

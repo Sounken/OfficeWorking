@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowUp, FolderX, Hash, Reply, SmilePlus, X } from 'lucide-react'
+import { ArrowUp, FolderX, Hash, MessagesSquare, Reply, SmilePlus, X } from 'lucide-react'
 import type { Agent, AuteurCanal, MessageCanal, TeinteAgent } from '@shared/contrat'
 import { TEXTE_MAX, erreurTexte, memeAuteur } from '@shared/regles-canal'
 import { COULEURS_TEINTE } from '@shared/teintes'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
+import { BoutonRond } from '@renderer/components/BoutonRond'
 import { EtatVide } from '@renderer/components/EtatVide'
+import { MessageErreur } from '@renderer/components/MessageErreur'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -41,13 +43,20 @@ export function PageCanal(): React.JSX.Element {
   const [reponseA, setReponseA] = useState<MessageCanal | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [projetEnEchec, setProjetEnEchec] = useState<string | null>(null)
+  const [tentative, setTentative] = useState(0)
   const projet = projets.find((candidat) => candidat.id === projetId)
   const messages = canaux[projetId]
   const lectureEnEchec = projetEnEchec === projetId
 
   useEffect(() => {
-    actions.chargerCanal(projetId).catch(() => setProjetEnEchec(projetId))
-  }, [projetId, actions])
+    let abandonne = false
+    actions.chargerCanal(projetId).catch(() => {
+      if (!abandonne) setProjetEnEchec(projetId)
+    })
+    return () => {
+      abandonne = true
+    }
+  }, [projetId, actions, tentative])
 
   // Calculés pendant le rendu : ils ne dépendent que de l'état du moteur.
   const elements = useMemo(() => composerCanal(messages ?? [], maintenant), [messages, maintenant])
@@ -133,14 +142,28 @@ export function PageCanal(): React.JSX.Element {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         {lectureEnEchec && (
-          <p role="alert" className="py-10 text-center text-danger-texte">
+          <MessageErreur
+            className="mx-auto max-w-2xl py-4"
+            onReessayer={() => {
+              setProjetEnEchec(null)
+              setTentative((n) => n + 1)
+            }}
+          >
             Le canal de ce projet n&apos;a pas pu être lu.
+          </MessageErreur>
+        )}
+        {!messages && !lectureEnEchec && (
+          <p role="status" className="py-10 text-center text-texte-doux">
+            Chargement du canal…
           </p>
         )}
         {messages && messages.length === 0 && (
-          <p className="py-10 text-center text-texte-doux">
-            Rien pour l&apos;instant. L&apos;équipe discutera ici au fil des missions.
-          </p>
+          <EtatVide
+            className="py-16"
+            icone={MessagesSquare}
+            titre="Le canal est calme."
+            description="L'équipe discutera ici au fil des missions. Vous pouvez aussi lui écrire un mot."
+          />
         )}
         <ul className="mx-auto max-w-2xl">
           {elements.map((element) =>
@@ -207,7 +230,7 @@ export function PageCanal(): React.JSX.Element {
               </Button>
             </div>
           )}
-          <div className="flex items-end gap-2">
+          <div className="flex items-end gap-2 rounded-lg border border-bordure bg-surface pr-2 transition-[border-color,box-shadow] duration-(--duree-etat) focus-within:border-bordure-forte focus-within:shadow-[var(--anneau-saisie)]">
             <textarea
               value={texte}
               onChange={(e) => setTexte(e.target.value)}
@@ -220,25 +243,27 @@ export function PageCanal(): React.JSX.Element {
               rows={1}
               aria-label="Message au canal"
               placeholder="Un mot pour l'équipe…"
-              className="min-h-9 flex-1 resize-none rounded-md border border-bordure bg-surface px-3 py-1.5 text-texte placeholder:text-texte-pale focus-visible:outline-2 focus-visible:outline-vert"
+              className="block max-h-[calc(8lh+1.5rem)] min-h-[calc(1lh+1.5rem)] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-3 pl-4 leading-normal text-texte outline-none field-sizing-content placeholder:text-texte-pale"
             />
-            <Button
-              type="submit"
-              size="icon"
-              aria-label="Envoyer"
-              disabled={texte.trim() === '' || refus !== null}
-            >
-              <ArrowUp strokeWidth={2} />
-            </Button>
+            <div className="flex h-[calc(1lh+1.5rem)] shrink-0 items-center leading-normal">
+              <BoutonRond
+                libelle="Envoyer"
+                type="submit"
+                disabled={texte.trim() === '' || refus !== null}
+              >
+                <ArrowUp aria-hidden="true" className="size-4" strokeWidth={2} />
+              </BoutonRond>
+            </div>
           </div>
-          <p
-            className={cn(
-              'mt-1 text-petite',
-              refus || erreur ? 'text-danger-texte' : 'text-texte-pale'
-            )}
-          >
-            {refus ?? erreur ?? `Deux lignes et ${TEXTE_MAX} caractères au plus.`}
-          </p>
+          {erreur ? (
+            <MessageErreur className="mt-2 px-1">{erreur}</MessageErreur>
+          ) : (
+            <p
+              className={cn('mt-1 px-1 text-petite', refus ? 'text-danger-texte' : 'text-texte-pale')}
+            >
+              {refus ?? `Deux lignes et ${TEXTE_MAX} caractères au plus.`}
+            </p>
+          )}
         </div>
       </form>
     </div>
@@ -336,16 +361,19 @@ function LigneCanal({
         <div className={cn('flex min-w-0 max-w-full gap-1', estMoi && 'flex-row-reverse')}>
           <div
             className={cn(
-              'min-w-0 rounded-xl border px-3 py-1.5 text-texte',
+              'min-w-0 rounded-xl border px-3 py-1.5 text-texte transition-colors duration-(--duree-etat)',
               estMoi
-                ? 'border-vert/30 bg-vert-voile'
-                : cn('border-bordure', debutDeGroupe && 'rounded-tl-sm')
+                ? 'border-vert/30 bg-vert-voile hover:bg-[color-mix(in_srgb,var(--vert-voile),var(--texte)_8%)]'
+                : cn(
+                    'border-bordure bg-(--fond-bulle) hover:bg-[color-mix(in_srgb,var(--fond-bulle),var(--texte)_8%)]',
+                    debutDeGroupe && 'rounded-tl-sm'
+                  )
             )}
             style={
               estMoi
                 ? undefined
                 : {
-                    backgroundColor: couleurs.fond,
+                    ['--fond-bulle' as string]: couleurs.fond,
                     borderColor: `color-mix(in srgb, ${couleurs.texte} 22%, ${couleurs.fond})`
                   }
             }

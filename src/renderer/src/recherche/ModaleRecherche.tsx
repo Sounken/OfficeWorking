@@ -270,7 +270,7 @@ function Extrait({ resultat }: { resultat: ResultatRecherche }): React.JSX.Eleme
   for (const { debut, fin } of resultat.surlignages) {
     if (debut > position) morceaux.push(resultat.extrait.slice(position, debut))
     morceaux.push(
-      <mark key={debut} className="rounded-[3px] bg-attention-fond px-0.5 text-attention-texte">
+      <mark key={debut} className="rounded-[2px] bg-attention-fond text-attention-texte">
         {resultat.extrait.slice(debut, fin)}
       </mark>
     )

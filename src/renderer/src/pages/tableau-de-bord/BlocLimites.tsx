@@ -1,0 +1,81 @@
+import type { Quota } from '@shared/contrat'
+import { dateComplete, echeance, useMaintenant } from '@renderer/lib/dates'
+import { formaterPourcentage } from '@renderer/lib/format'
+import { cn } from '@renderer/lib/utils'
+import { BarreQuota } from '@renderer/usage/BarreQuota'
+import { tonQuota, type TonQuota } from '@renderer/usage/ton-quota'
+import { Carte, ContenuLecture, Squelette } from './Carte'
+import type { Lecture } from './lecture'
+
+// Classes écrites en entier pour que Tailwind les trouve. Le chiffre prend le ton de la barre :
+// la couleur ne porte pas seule l'alerte, le pourcentage reste écrit.
+const TEXTE_DU_TON: Record<TonQuota, string> = {
+  normal: 'text-texte',
+  attention: 'text-attention-texte',
+  danger: 'text-danger-texte'
+}
+
+/** Part utilisée de chaque limite de l'abonnement, et quand elle repart de zéro. */
+export function BlocLimites({
+  lecture,
+  rang
+}: {
+  lecture: Lecture<Quota[]>
+  rang: number
+}): React.JSX.Element {
+  return (
+    <Carte titre="Limites de l'abonnement" rang={rang}>
+      <ContenuLecture
+        lecture={lecture}
+        objet="L'état des limites"
+        squelette={
+          <div className="space-y-5 pt-1">
+            <Squelette className="h-11 w-full" />
+            <Squelette className="h-11 w-full" />
+          </div>
+        }
+      >
+        {(quotas) =>
+          quotas.length === 0 ? (
+            <p className="px-5 pb-5 text-pretty text-texte-doux">
+              Claude Code les communique pendant un tour : elles apparaîtront après le prochain
+              échange avec un agent.
+            </p>
+          ) : (
+            <ul className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
+              {quotas.map((quota) => (
+                <JaugeLimite key={quota.cle} quota={quota} />
+              ))}
+            </ul>
+          )
+        }
+      </ContenuLecture>
+    </Carte>
+  )
+}
+
+function JaugeLimite({ quota }: { quota: Quota }): React.JSX.Element {
+  const maintenant = useMaintenant()
+
+  return (
+    <li>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="truncate text-libelle font-medium text-texte">{quota.libelle}</span>
+        <span
+          className={cn(
+            'shrink-0 text-[15px] font-semibold tabular-nums',
+            TEXTE_DU_TON[tonQuota(quota.pourcentage)]
+          )}
+        >
+          {formaterPourcentage(quota.pourcentage)}
+        </span>
+      </div>
+      <BarreQuota quota={quota} className="mt-1.5" />
+      {quota.remiseAZero && (
+        <p className="mt-1 text-petite text-texte-doux" title={dateComplete(quota.remiseAZero)}>
+          Remise à zéro {echeance(quota.remiseAZero, maintenant)}
+        </p>
+      )}
+    </li>
+  )
+}

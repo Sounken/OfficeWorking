@@ -6,7 +6,7 @@ Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026.
 
 Intégré dans `dev/lot-10`, vérifié (885 tests, captures), **pas publié** : liste de l'équipe
 équilibrée, barre de défilement fine du fil, focus de la visionneuse, chemins d'images en `/`,
-taille du contexte sous la saisie, import limité aux vrais projets (`.wdp` compris).
+taille du contexte sous la saisie, import limité aux vrais projets (`.wdp` compris), agents libres assis normalement (gorgée de café, étirement rare ; `bureau/gestes.ts`).
 
 En cours au moment de l'arrêt, chacun dans son dossier `.claude\worktrees\<nom>` :
 

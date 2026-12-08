@@ -255,6 +255,11 @@ export interface ResultatTest {
   message: string
 }
 
+/** Une image lue sur le disque, ou la raison pour laquelle elle ne s'affiche pas. */
+export type ResultatImage =
+  | { reussi: true; adresse: string }
+  | { reussi: false; message: string }
+
 export interface LectureBase {
   date: string
   agentId: string
@@ -445,6 +450,10 @@ export interface Api {
     lire(): Promise<Reglages>
     ecrire(reglages: Reglages): Promise<Reglages>
   }
+  fichiers: {
+    /** Lit une image citée par un message (chemin Windows absolu). Refus attendus rendus en valeur. */
+    lireImage(chemin: string): Promise<ResultatImage>
+  }
   miseAJour: {
     etat(): Promise<SituationMiseAJour>
     /** Lance une recherche tout de suite ; l'état suit par les événements. Sans effet si une
@@ -478,6 +487,7 @@ export const APPELS = {
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
   tableauDeBord: ['consommation', 'quotas', 'machine'],
   reglages: ['lire', 'ecrire'],
+  fichiers: ['lireImage'],
   miseAJour: ['etat', 'rechercher', 'installer']
 } as const satisfies { [D in keyof Api]: readonly (keyof Api[D])[] }
 

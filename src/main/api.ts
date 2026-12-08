@@ -2,6 +2,7 @@ import type { Api } from '@shared/contrat'
 import { serviceAccords } from './accords/accords'
 import { serviceConnexions } from './connexions/connexions'
 import { serviceEquipe } from './equipe/equipe'
+import { serviceFichiers } from './fichiers/fichiers'
 import { serviceFils } from './fils/fils'
 import { serviceMiseAJour } from './mise-a-jour/mise-a-jour'
 import { serviceMissions } from './missions/missions'
@@ -19,5 +20,6 @@ export const api: Api = {
   connexions: serviceConnexions,
   tableauDeBord: serviceTableauDeBord,
   reglages: serviceReglages,
+  fichiers: serviceFichiers,
   miseAJour: serviceMiseAJour
 }

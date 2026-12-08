@@ -25,6 +25,14 @@ describe('chemins d’images cités', () => {
     expect(extraireCheminsImages(source)).toHaveLength(4)
   })
 
+  it('reconnaît aussi les chemins écrits avec des barres obliques', () => {
+    expect(extraireCheminsImages('Voir C:/Projets/x/out-captures/a.png et D:/c/2.jpg.')).toEqual([
+      'C:/Projets/x/out-captures/a.png',
+      'D:/c/2.jpg'
+    ])
+    expect(extraireCheminsImages('https://exemple.invalid/a.png C:/Projets/')).toEqual([])
+  })
+
   it('ignore un dossier, un nom seul, un chemin relatif et une autre extension', () => {
     expect(extraireCheminsImages('C:\\Projets\\out-captures\\')).toEqual([])
     expect(extraireCheminsImages('6-app-page.png')).toEqual([])

@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { avatarsParLigne, TAILLE_AVATAR } from './avatars-par-ligne'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { LIBELLES_ACTIVITE } from '@renderer/components/statuts'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
@@ -8,6 +10,16 @@ import { etatDe } from '@renderer/moteur/selecteurs'
 /** Synthèse de l'équipe en bas de la colonne : qui est occupé, d'un coup d'œil. */
 export function BlocEquipe(): React.JSX.Element | null {
   const { equipe, etats } = useMoteur()
+  const [liste, setListe] = useState<HTMLUListElement | null>(null)
+  const [largeur, setLargeur] = useState(0)
+
+  useEffect(() => {
+    if (!liste) return
+    const observateur = new ResizeObserver(([entree]) => setLargeur(entree.contentRect.width))
+    observateur.observe(liste)
+    return () => observateur.disconnect()
+  }, [liste])
+
   if (equipe.length === 0) return null
 
   const occupes = equipe.filter((agent) => etatDe(etats, agent.id).activite !== 'libre').length
@@ -30,7 +42,13 @@ export function BlocEquipe(): React.JSX.Element | null {
             : `${compter(occupes, 'occupé', 'occupés')} sur ${equipe.length}`}
         </p>
       </div>
-      <ul className="mt-2.5 grid grid-cols-8 justify-items-start gap-1">
+      <ul
+        ref={setListe}
+        className="mt-2.5 grid justify-start gap-1"
+        style={{
+          gridTemplateColumns: `repeat(${avatarsParLigne(equipe.length, largeur)}, ${TAILLE_AVATAR}px)`
+        }}
+      >
         {equipe.map((agent) => {
           const etat = etatDe(etats, agent.id)
           return (

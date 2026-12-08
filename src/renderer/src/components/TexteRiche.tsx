@@ -42,35 +42,40 @@ export function TexteRiche({
   const [horsListe, setHorsListe] = useState<string | null>(null)
   const chemins = useMemo(() => extraireCheminsImages(texte), [texte])
 
-  const composants: Components = {
-    ...composantsCommuns,
-    a: ({ href, title, children }) => {
-      const chemin = cheminDeLAdresse(href)
-      if (chemin === null) {
+  // Stable tant que les chemins cités ne changent pas : sinon les liens sont remontés à chaque
+  // rendu, et le focus que la visionneuse rend au lien à sa fermeture tombe sur `body`.
+  const composants = useMemo<Components>(
+    () => ({
+      ...composantsCommuns,
+      a: ({ href, title, children }) => {
+        const chemin = cheminDeLAdresse(href)
+        if (chemin === null) {
+          return (
+            <a href={href} title={title} target="_blank" rel="noreferrer">
+              {children}
+            </a>
+          )
+        }
+        const position = chemins.indexOf(chemin)
         return (
-          <a href={href} title={title} target="_blank" rel="noreferrer">
+          <a
+            href="#"
+            title="Voir l'image"
+            onClick={(evenement) => {
+              evenement.preventDefault()
+              // Un chemin que le texte brut ne contient pas (caractère échappé en Markdown)
+              // s'ouvre seul plutôt que de montrer une autre image.
+              setHorsListe(position === -1 ? chemin : null)
+              setOuverte(position === -1 ? 0 : position)
+            }}
+          >
             {children}
           </a>
         )
       }
-      const position = chemins.indexOf(chemin)
-      return (
-        <a
-          href="#"
-          title="Voir l'image"
-          onClick={(evenement) => {
-            evenement.preventDefault()
-            // Un chemin que le texte brut ne contient pas (caractère échappé en Markdown)
-            // s'ouvre seul plutôt que de montrer une autre image.
-            setHorsListe(position === -1 ? chemin : null)
-            setOuverte(position === -1 ? 0 : position)
-          }}
-        >
-          {children}
-        </a>
-      )
-    }
-  }
+    }),
+    [chemins]
+  )
 
   return (
     <div className={cn('texte-riche', className)}>

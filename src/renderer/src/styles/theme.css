@@ -160,6 +160,19 @@
   [role='button']:not([aria-disabled='true']) {
     cursor: pointer;
   }
+  /* Barre de défilement du fil : 3 px, discrète au repos, plus nette au survol. Chromium seul
+     (Electron) : `scrollbar-width` n'en règle pas l'épaisseur. Limitée au fil : à 3 px, une
+     liste de modale serait difficile à saisir. */
+  .barre-fine::-webkit-scrollbar {
+    width: 3px;
+  }
+  .barre-fine::-webkit-scrollbar-thumb {
+    background: var(--bordure-forte);
+    border-radius: 3px;
+  }
+  .barre-fine:hover::-webkit-scrollbar-thumb {
+    background: var(--texte-pale);
+  }
   ::selection {
     background: var(--vert-voile);
     color: var(--texte);

@@ -1,8 +1,10 @@
-// Chemins d'images cités dans un message : seul un chemin Windows absolu complet, qui finit par
+// Chemins d'images cités dans un message : seul un chemin Windows absolu complet (`\` ou `/`), qui finit par
 // une extension d'image, devient un lien. Un nom de dossier ou de fichier seul n'est pas deviné.
 
 const INTERDITS = String.raw`\\/:*?"<>|\r\n\x60`
-const DEBUT = String.raw`[A-Za-z]:\\(?:[^${INTERDITS}]+\\)*`
+const SEPARATEUR = String.raw`[\\/]`
+/** Le moteur accepte `C:/…` comme `C:\…`. Le lecteur de disque ne suit pas une lettre (`https://`). */
+const DEBUT = String.raw`(?<![A-Za-z])[A-Za-z]:${SEPARATEUR}(?:[^${INTERDITS}]+${SEPARATEUR})*`
 const EXTENSION = String.raw`\.(?:png|jpe?g|gif|webp)`
 /** Dans un texte, le nom du fichier n'a pas d'espace : la phrase qui suit ne s'y rattache pas. */
 const MOTIF_TEXTE = `${DEBUT}[^${INTERDITS}\\s]+?${EXTENSION}(?![\\p{L}\\p{N}_])`

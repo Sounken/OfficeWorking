@@ -78,7 +78,7 @@ export function FilMessages({
       <div
         ref={zone}
         onScroll={surDefilement}
-        className="h-full overflow-y-auto [scrollbar-gutter:stable]"
+        className="barre-fine h-full overflow-y-auto [scrollbar-gutter:stable]"
       >
         <div
           ref={contenu}

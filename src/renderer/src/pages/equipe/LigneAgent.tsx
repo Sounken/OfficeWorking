@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CircleAlert, Crown, Pencil, Trash2 } from 'lucide-react'
+import { CircleAlert, Crown, Pencil, Trash2, TriangleAlert } from 'lucide-react'
 import { EFFORTS_AGENT, MODELES_AGENT, type Agent } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
@@ -14,6 +14,7 @@ import {
 } from '@renderer/components/ui/select'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 import { messageErreur } from '@renderer/lib/erreurs'
+import { presentationAgent } from '@renderer/lib/presentation-agent'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { etatDe } from '@renderer/moteur/selecteurs'
@@ -45,6 +46,8 @@ export function LigneAgent({
   const [erreur, setErreur] = useState<string | null>(null)
 
   const affiche = { ...agent, ...enregistrement }
+  const presentation = presentationAgent(agent)
+  const avertissements = agent.avertissements ?? []
 
   async function regler(reglage: Reglage): Promise<void> {
     setEnregistrement(reglage)
@@ -86,16 +89,34 @@ export function LigneAgent({
                   </span>
                 )}
               </p>
-              <p className="mt-0.5 truncate text-petite text-texte-doux" title={agent.role}>
-                {agent.role}
-              </p>
             </div>
           </div>
         </td>
         <td className={cellule}>
-          <p className="line-clamp-2 text-libelle text-texte-doux" title={agent.description}>
-            {agent.description}
+          {/* Le rôle ouvre la description : il n'a pas de ligne à lui. */}
+          <p className="line-clamp-2 text-libelle text-texte-doux" title={presentation}>
+            {presentation}
           </p>
+          {avertissements.length > 0 && (
+            <ul className="mt-1 space-y-0.5">
+              {avertissements.map((phrase) => (
+                <li
+                  key={phrase}
+                  className="flex items-start gap-1.5 text-petite text-attention-texte"
+                >
+                  <TriangleAlert
+                    aria-hidden="true"
+                    className="mt-0.5 size-3.5 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  <span className="line-clamp-2" title={phrase}>
+                    <span className="sr-only">Avertissement : </span>
+                    {phrase}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </td>
         <td className={cellule}>
           <Select

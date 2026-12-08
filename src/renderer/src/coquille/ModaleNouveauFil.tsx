@@ -16,6 +16,7 @@ import {
 } from '@renderer/components/ui/dialog'
 import { dateRelative, useMaintenant } from '@renderer/lib/dates'
 import { messageErreur } from '@renderer/lib/erreurs'
+import { presentationAgent } from '@renderer/lib/presentation-agent'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { etatDe, projetParDefaut } from '@renderer/moteur/selecteurs'
@@ -234,9 +235,8 @@ function ContenuNouveauFil({
                 <AvatarAgent agent={agent} taille={34} />
                 <span className="min-w-0 flex-1 leading-snug">
                   <span className="block font-medium text-texte">{agent.nom}</span>
-                  <span className="block text-petite text-texte-doux">{agent.role}</span>
-                  <span className="mt-1 line-clamp-2 text-petite text-texte-doux">
-                    {agent.description}
+                  <span className="mt-0.5 line-clamp-3 text-petite text-texte-doux">
+                    {presentationAgent(agent)}
                   </span>
                 </span>
                 <MarqueChoix className="mt-0.5" />

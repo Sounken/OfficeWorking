@@ -69,12 +69,17 @@ export const COUP_DE_MOU = [14.75, 15.75] as const
 const dans = (heure: number, [debut, fin]: readonly [number, number]): boolean =>
   heure >= debut && heure < fin
 
-/** Les envies telles que l'heure les fait sentir : le café le matin, la fatigue vers 15 h. */
+/** La fatigue de la soirée, ajoutée à celle qu'on ressent. */
+const FATIGUE_DU_SOIR = 0.4
+
+/** Les envies telles que l'heure les fait sentir : le café le matin, la fatigue vers 15 h et le
+ *  soir. */
 export function jaugesRessenties(j: Jauges, heure: number): Jauges {
+  const soir = estLeSoir(heure)
   return {
     cafe: borner(j.cafe + (dans(heure, CAFE_DU_MATIN) ? 0.5 : 0)),
     bavarder: j.bavarder,
-    fatigue: borner(j.fatigue + (dans(heure, COUP_DE_MOU) ? 0.5 : 0))
+    fatigue: borner(j.fatigue + (dans(heure, COUP_DE_MOU) ? 0.5 : 0) + (soir ? FATIGUE_DU_SOIR : 0))
   }
 }
 
@@ -121,18 +126,22 @@ export function affinite(a: string, b: string): number {
 
 // ---------- Horaires ----------
 
-/** Arrivée entre 8 h et 9 h, départ entre 17 h 30 et 19 h, propres à chacun. */
-export function horaireDe(agentId: string): { arrivee: number; depart: number } {
-  return {
-    arrivee: 8 + tirage(`${agentId}:arrivee`),
-    depart: 17.5 + tirage(`${agentId}:depart`) * 1.5
-  }
+/** Arrivée entre 8 h et 9 h, propre à chacun. Personne ne repart : tant que l'application est
+ *  ouverte, l'équipe est là, le soir aussi. */
+export function heureDArrivee(agentId: string): number {
+  return 8 + tirage(`${agentId}:arrivee`)
 }
 
-/** L'agent libre est-il au bureau à cette heure ? */
-export function auBureau(agentId: string, heure: number): boolean {
-  const { arrivee, depart } = horaireDe(agentId)
-  return heure >= arrivee && heure < depart
+/** Avant 8 h, l'application ouverte trouve tout le monde déjà là ; entre 8 h et 9 h, chacun
+ *  arrive à son heure ; ensuite tout le monde est là. */
+export function estArriveAuBureau(agentId: string, heure: number): boolean {
+  return heure < 8 || heure >= heureDArrivee(agentId)
+}
+
+/** La soirée, de 18 h 30 au matin : moins de sorties, plus de fatigue. */
+export const DEBUT_DE_SOIREE = 18.5
+export function estLeSoir(heure: number): boolean {
+  return heure >= DEBUT_DE_SOIREE || heure < 6
 }
 
 /** Le déjeuner, de 12 h à 13 h 30, à la cuisine. */
@@ -147,10 +156,15 @@ export function heureDuDejeuner(agentId: string): number {
 }
 
 /** Nombre d'agents libres qui peuvent être en pause à la fois : deux ou trois, pas plus, pour
- *  que le bureau ne s'agite pas. Le déjeuner a son propre plafond : les places de la cuisine. */
-export function plafondDesPauses(libresAuBureau: number): number {
-  return Math.min(3, Math.max(1, Math.floor(libresAuBureau / 2)))
+ *  que le bureau ne s'agite pas ; le soir, deux au plus. Le déjeuner a son propre plafond : les
+ *  places de la cuisine. */
+export function plafondDesPauses(libresAuBureau: number, soir = false): number {
+  const plafond = Math.min(3, Math.max(1, Math.floor(libresAuBureau / 2)))
+  return soir ? Math.min(2, plafond) : plafond
 }
+
+/** Le soir, on attend plus longtemps entre deux sorties. */
+export const ESPACEMENT_DU_SOIR = 2
 
 // ---------- Places de la vie ----------
 
@@ -214,7 +228,7 @@ function casesAutour(depart: Case, portee: number): { c: Case; d: number }[] {
   return resultat
 }
 
-/** L'ascenseur, dans le couloir de l'entrée : on y part le soir, on en sort le matin. */
+/** L'ascenseur, dans le couloir de l'entrée : on en sort le matin. */
 export const PLACES_ASCENSEUR: readonly Place[] = [
   { x: 2, y: 3 },
   { x: 1, y: 3 },

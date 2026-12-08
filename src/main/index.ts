@@ -6,6 +6,7 @@ import { api } from './api'
 import { synchroniserEquipeDeDepart } from './equipe/equipe'
 import { brancherApi } from './ipc'
 import { demarrerMisesAJour } from './mise-a-jour/mise-a-jour'
+import { demarrerCanalHumain } from './canal/humain'
 import { demarrerNotifications } from './notifications/notifications'
 import { lireReglages } from './reglages/reglages'
 import { appliquerTheme } from './reglages/theme'
@@ -147,6 +148,7 @@ app.whenReady().then(() => {
     console.error("Mise à jour de l'équipe de départ impossible :", erreur)
   }
   demarrerNotifications()
+  demarrerCanalHumain()
   appliquerTheme(lireReglages().theme)
   // Le thème change par les réglages ou, en mode « comme Windows », par le système.
   nativeTheme.on('updated', () => {

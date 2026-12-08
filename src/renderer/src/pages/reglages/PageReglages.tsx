@@ -5,6 +5,7 @@ import { BlocIdentite } from './BlocIdentite'
 import { BlocMiseAJour } from './BlocMiseAJour'
 import { BlocModeAccord } from './BlocModeAccord'
 import { BlocSalonsEtLectures } from './BlocSalonsEtLectures'
+import { BlocVerificationPoste } from './BlocVerificationPoste'
 
 /** Une pile de blocs indépendants : chacun lit les réglages et enregistre les siens. Ajouter un
  *  bloc, c'est ajouter une ligne ici. */
@@ -22,6 +23,7 @@ export function PageReglages(): React.JSX.Element {
         <BlocModeAccord rang={2} />
         <BlocAlertes rang={3} />
         <BlocSalonsEtLectures rang={4} />
+        <BlocVerificationPoste rang={5} />
         <BlocMiseAJour />
       </div>
     </div>

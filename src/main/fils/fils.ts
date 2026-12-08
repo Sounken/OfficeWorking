@@ -17,6 +17,7 @@ import {
 import { echangeDepuisSession } from './historique'
 import { lireContenuPiece, supprimerPiecesDuFil } from './pieces'
 import { enregistrerMessagesRepris, messagesDuFil, supprimerMessagesDuFil } from './messages'
+import { rechercherDansLesFils } from './recherche'
 import {
   definirSessionDuFil,
   enregistrerFil,
@@ -192,5 +193,8 @@ export const serviceFils: Api['fils'] = {
   },
   async supprimer(filId) {
     supprimerFil(filId)
+  },
+  async rechercher(texte) {
+    return rechercherDansLesFils(listerFils(), messagesDuFil, texte)
   }
 }

@@ -72,7 +72,12 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
         ) : (
           <span className="block truncate text-libelle text-texte">{fil.titre}</span>
         )}
-        <span className="mt-0.5 block truncate text-petite text-texte-doux">
+        <span
+          className={cn(
+            'mt-0.5 block truncate text-petite',
+            activiteIci === 'attend_accord' ? 'font-medium text-attention-texte' : 'text-texte-doux'
+          )}
+        >
           {agent?.nom ?? 'Agent retiré'}
           {' · '}
           {activiteIci === 'libre'
@@ -117,7 +122,7 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
           <Button
             variant="ghost"
             size="icon-xs"
-            className="absolute top-1/2 right-1.5 -translate-y-1/2 opacity-0 transition-opacity duration-(--duree-etat) group-hover/fil:opacity-100 hover:bg-surface focus-visible:opacity-100 data-[state=open]:bg-surface data-[state=open]:opacity-100"
+            className="absolute top-1/2 right-1 size-7 -translate-y-1/2 opacity-0 transition-opacity duration-(--duree-etat) group-hover/fil:opacity-100 hover:bg-surface focus-visible:opacity-100 data-[state=open]:bg-surface data-[state=open]:opacity-100"
             aria-label={`Actions du fil ${fil.titre}`}
           >
             <Ellipsis strokeWidth={1.75} />

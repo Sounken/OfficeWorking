@@ -268,6 +268,42 @@ export interface FileDAttente {
   enPause: boolean
 }
 
+// ---------- Recherche dans les fils ----------
+
+/** Bornes de la recherche : longueur du texte cherché, nombre de résultats, durée. Au-delà de
+ *  l'une ou l'autre des deux dernières, la recherche s'arrête et se dit incomplète. */
+export const RECHERCHE_TEXTE_MIN = 2
+export const RECHERCHE_TEXTE_MAX = 200
+export const RECHERCHE_RESULTATS_MAX = 50
+export const RECHERCHE_DUREE_MAX_MS = 1500
+
+/** Passage surligné d'un extrait : position de début et de fin (exclue) dans `extrait`. */
+export interface Surlignage {
+  debut: number
+  fin: number
+}
+
+/** Un endroit où le texte cherché apparaît : le titre d'un fil, ou l'un de ses messages. */
+export interface ResultatRecherche {
+  filId: string
+  /** Le message trouvé ; `null` quand c'est le titre du fil. */
+  messageId: string | null
+  /** Auteur du message ; `null` pour un titre. */
+  auteur: Auteur | null
+  /** Date du message, ou de la dernière modification du fil pour un titre. */
+  date: string
+  /** Le passage autour du texte trouvé, sur une ligne, avec « … » s'il est coupé. */
+  extrait: string
+  surlignages: Surlignage[]
+}
+
+export interface RechercheFils {
+  /** Fils les plus récents d'abord ; dans un fil, le titre puis les messages les plus récents. */
+  resultats: ResultatRecherche[]
+  /** Vrai si la recherche s'est arrêtée à l'une de ses bornes avant d'avoir tout lu. */
+  incomplete: boolean
+}
+
 // ---------- Missions ----------
 
 export type EtatMission = 'en_cours' | 'livree' | 'echouee' | 'interrompue'
@@ -599,6 +635,8 @@ export interface MessageCanal {
   texte: string
   date: string
   reactions: ReactionCanal[]
+  /** Message du même canal auquel celui-ci répond : l'interface le cite au-dessus du texte. */
+  citeId?: string
 }
 
 // ---------- Mises à jour ----------
@@ -626,7 +664,12 @@ export type Evenement =
   | { type: 'message_texte'; filId: string; messageId: string; ajout: string }
   | { type: 'message_action'; filId: string; messageId: string; action: Action }
   /** Le chef d'équipe pose un questionnaire dans son message en cours. */
-  | { type: 'message_questionnaire'; filId: string; messageId: string; questionnaire: Questionnaire }
+  | {
+      type: 'message_questionnaire'
+      filId: string
+      messageId: string
+      questionnaire: Questionnaire
+    }
   | {
       type: 'message_termine'
       filId: string
@@ -722,11 +765,15 @@ export interface Api {
      *  par `fil_modifie`, sans que le fil remonte. Un titre invalide lève une erreur en une phrase. */
     renommer(filId: string, titre: string): Promise<Fil>
     supprimer(filId: string): Promise<void>
+    /** Cherche le texte dans les titres et les messages de tous les fils, casse et accents
+     *  ignorés. Lit les journaux à chaque appel : rien n'est indexé ni copié. Un texte trop
+     *  court ou trop long lève une erreur en une phrase. */
+    rechercher(texte: string): Promise<RechercheFils>
   }
   canal: {
     lire(projetId: string): Promise<MessageCanal[]>
     /** Message de l'utilisateur. Un refus de règle (trop long, vide…) lève une erreur en une phrase. */
-    poster(projetId: string, texte: string): Promise<void>
+    poster(projetId: string, texte: string, citeId?: string): Promise<void>
     /** Pose la réaction de l'utilisateur, ou la retire si elle y est déjà. */
     reagir(projetId: string, messageId: string, emoji: string): Promise<void>
   }
@@ -803,7 +850,8 @@ export const APPELS = {
     'interrompre',
     'viderContexte',
     'renommer',
-    'supprimer'
+    'supprimer',
+    'rechercher'
   ],
   canal: ['lire', 'poster', 'reagir'],
   missions: ['lister', 'interrompre'],

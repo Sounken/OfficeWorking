@@ -71,9 +71,8 @@ export function MessageApplication({
 
   return (
     <aside
-      id={`message-${message.id}`}
       aria-label="Message de l'application"
-      className="cascade-page flex scroll-mt-6 flex-col items-center gap-1.5 text-petite text-texte-pale"
+      className="cascade-page flex flex-col items-center gap-1.5 text-petite text-texte-pale"
     >
       <div className="flex w-full items-center gap-3">
         <span aria-hidden="true" className="h-px flex-1 bg-bordure-ligne" />

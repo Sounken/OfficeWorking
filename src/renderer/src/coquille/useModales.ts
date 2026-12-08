@@ -3,7 +3,7 @@ import { useLocation, useSearchParams } from 'react-router'
 /** Les modales de la coquille, ouvertes depuis n'importe quel écran. La modale ouverte vit
  *  dans l'adresse (`?modale=nouveau-fil&projet=…`) : une seule instance de chaque, posée par
  *  la coquille, et un lien peut l'ouvrir. */
-export const MODALES = ['importer', 'nouveau-fil', 'usage'] as const
+export const MODALES = ['importer', 'nouveau-fil', 'usage', 'recherche'] as const
 const CLES_MODALE = ['modale', 'projet', 'agent']
 export type Modale = (typeof MODALES)[number]
 
@@ -19,6 +19,8 @@ interface Modales {
   ouvrirImport(): void
   ouvrirNouveauFil(projetId?: string, erreur?: string, agentId?: string): void
   ouvrirUsage(): void
+  /** Recherche dans les fils, aussi par Ctrl+K. */
+  ouvrirRecherche(): void
   fermer(): void
 }
 
@@ -66,6 +68,7 @@ export function useModales(): Modales {
         erreur ? { state: { erreur } } : undefined
       ),
     ouvrirUsage: () => ouvrir({ modale: 'usage' }),
+    ouvrirRecherche: () => ouvrir({ modale: 'recherche' }),
     fermer: () =>
       setParametres(
         (courants) => {

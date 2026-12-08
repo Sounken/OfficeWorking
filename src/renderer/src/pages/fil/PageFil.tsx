@@ -1,5 +1,5 @@
 import { Fragment, useEffect } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { MessageSquareOff } from 'lucide-react'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { Button } from '@renderer/components/ui/button'
@@ -20,6 +20,8 @@ import { Saisie } from './Saisie'
 /** Route `/fil/:filId` : la conversation avec un agent. */
 export function PageFil(): React.JSX.Element {
   const { filId = '' } = useParams()
+  // `?message=…` : le message trouvé par la recherche, où le fil s'ouvre.
+  const [parametres] = useSearchParams()
   const {
     fils,
     equipe,
@@ -78,6 +80,7 @@ export function PageFil(): React.JSX.Element {
           erreur={erreursMessages[filId]}
           agent={agent}
           etatDansLeFil={occupeDansLeFil(etat, filId) ? etat : null}
+          cible={parametres.get('message')}
         />
         {file && <MessagesEnAttente filId={filId} file={file} />}
         <Saisie

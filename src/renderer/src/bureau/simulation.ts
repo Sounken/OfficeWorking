@@ -23,10 +23,11 @@ import {
 } from './plan'
 import { attribuerPostes, type MembreEquipe } from './attribution'
 import { memoireVide, retenir, type Memoire, type Participant } from './grammaire'
-import { scene } from './repliques'
+import { scene, sceneGroupe } from './repliques'
 import { trouverChemin } from './trajet'
 import {
   CENT_PAS,
+  ESPACEMENT_DU_SOIR,
   PLACES_ASCENSEUR,
   PLACES_AUTOUR,
   PLACES_CUISINE,
@@ -34,7 +35,8 @@ import {
   affinite,
   apaiser,
   apresDejeuner,
-  auBureau,
+  estArriveAuBureau,
+  estLeSoir,
   estMidi,
   fairePasserLeTemps,
   heureDuDejeuner,
@@ -114,7 +116,7 @@ function collegueVise(echange: Echange): string | null {
 }
 
 /** Pourquoi un agent a quitté son poste. */
-export type Motif = 'echange' | 'pause' | 'attroupement' | 'dejeuner' | 'depart'
+export type Motif = 'echange' | 'pause' | 'attroupement' | 'dejeuner'
 
 export interface Sortie {
   motif: Motif
@@ -151,7 +153,7 @@ export interface Personnage {
   direction: Direction
   /** Cases qui restent à parcourir, la prochaine en premier. */
   chemin: Case[]
-  /** Place visée ; `null` quand il n'en reste aucune de libre, ou qu'il est rentré chez lui. */
+  /** Place visée ; `null` quand il n'en reste aucune de libre, ou qu'il n'est pas encore arrivé. */
   placeId: string | null
   /** Distance parcourue depuis son apparition : rythme l'animation des pas. */
   distance: number
@@ -160,7 +162,8 @@ export interface Personnage {
   apparuA: number
   /** Ses envies du moment. */
   jauges: Jauges
-  /** Au bureau : faux quand, libre, il est rentré chez lui (il n'est pas dessiné). */
+  /** Au bureau : faux quand, libre, il n'est pas encore arrivé le matin (il n'est pas dessiné).
+   *  Une fois là, il le reste tant que l'application est ouverte. */
   present: boolean
   /** Son activité à l'image précédente : on voit qui sort d'une réunion. */
   activite: ActiviteAgent
@@ -201,9 +204,9 @@ export interface EntreeSimulation {
   mouvementReduit: boolean
   /** Ce que les agents ont à se dire. Un échange retiré de la liste est oublié. */
   echanges?: readonly Echange[]
-  /** L'heure de la journée (0 à 23,99, minutes en décimales) : elle règle les rituels (café du
-   *  matin, déjeuner, coup de mou, départ du soir) et le moment dit dans les phrases. Le matin
-   *  si absente. */
+  /** L'heure de la journée (0 à 23,99, minutes en décimales) : elle règle les rituels (arrivée
+   *  du matin, café, déjeuner, coup de mou, soirée plus calme) et le moment dit dans les
+   *  phrases. Le matin si absente. */
   heure?: number
   /** Les réunions en cours, par salon. Absentes : tous les agents en réunion sont ensemble. */
   reunions?: readonly Reunion[]
@@ -273,6 +276,7 @@ function tirerPondere<T>(choix: readonly { valeur: T; poids: number }[], alea: A
 export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, alea: Alea): Monde {
   const temps = monde.temps + dtMs
   const heure = entree.heure ?? HEURE_PAR_DEFAUT
+  const soir = estLeSoir(heure)
   const anciens = new Map(monde.personnages.map((p) => [p.agentId, p]))
   const nouveaux = new Set<string>()
   const personnages = entree.equipe.map(({ id }): Personnage => {
@@ -291,7 +295,7 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
       prochaineSortieA: temps + PAUSE_ENTRE_SORTIES_MS * 0.15 + alea() * PAUSE_ENTRE_SORTIES_MS,
       apparuA: temps,
       jauges: jaugesInitiales(id),
-      present: activiteDe(entree, id) !== 'libre' || auBureau(id, heure),
+      present: activiteDe(entree, id) !== 'libre' || estArriveAuBureau(id, heure),
       activite: activiteDe(entree, id),
       reunion: null,
       centPas: { bout: 0, repartA: null }
@@ -323,7 +327,7 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
       metier: metierDe(membre?.role, membre?.prenom ?? '') ?? 'general'
     }
   }
-  /** Fait entrer par l'ascenseur un agent rentré chez lui. */
+  /** Fait entrer par l'ascenseur un agent qui arrive. */
   const faireRevenir = (p: Personnage): void => {
     if (p.present) return
     const porte = PLACES_ASCENSEUR[0]
@@ -352,8 +356,9 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     p.sortie = null
     const envie = jaugesRessenties(p.jauges, heure)
     const presse = Math.max(envie.cafe, envie.bavarder, envie.fatigue)
+    const espacement = soir ? ESPACEMENT_DU_SOIR : 1
     p.prochaineSortieA =
-      temps + (delai ?? PAUSE_ENTRE_SORTIES_MS * (1 + alea()) * (1.3 - 0.6 * presse))
+      temps + (delai ?? PAUSE_ENTRE_SORTIES_MS * espacement * (1 + alea()) * (1.3 - 0.6 * presse))
   }
 
   let paroles = monde.paroles.filter((q) => q.fin > temps)
@@ -396,6 +401,30 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     }
     return fin
   }
+  /** Joue une scène à plusieurs : à trois ou quatre, une scène de groupe écrite ; à deux, une
+   *  scène à deux. Rend l'instant où la dernière réplique s'efface. */
+  const jouerEnGroupe = (
+    lieu: GenrePlace,
+    membres: readonly Personnage[],
+    debut: number
+  ): number => {
+    if (membres.length < 3) return jouer(lieu, membres[0], membres[1], debut)
+    const jouee = sceneGroupe(
+      { lieu, participants: membres.map(participant), heure },
+      memoire,
+      alea
+    )
+    memoire = jouee.memoire
+    let instant = debut
+    let fin = debut
+    for (const replique of jouee.repliques) {
+      const parleur = membres[replique.locuteur]
+      if (!parleur) continue
+      fin = dire(parleur.agentId, replique.texte, instant)
+      instant = fin + SILENCE_MS
+    }
+    return fin
+  }
 
   // Les envies montent, pour qui est au bureau.
   for (const p of personnages) {
@@ -404,9 +433,9 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
   }
 
   // 0. Les sorties qui se terminent, ou qui n'ont plus lieu d'être ; ceux qui arrivent le matin
-  //    ou qu'une activité rappelle.
+  //    ou qu'une activité appelle.
   for (const p of personnages) {
-    if (!p.present && (!libre(p) || auBureau(p.agentId, heure))) faireRevenir(p)
+    if (!p.present && (!libre(p) || estArriveAuBureau(p.agentId, heure))) faireRevenir(p)
     if (!p.sortie) continue
     const sortie = p.sortie
     const finie = sortie.finA !== null && temps >= sortie.finA
@@ -417,10 +446,6 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
       continue
     }
     const plusLibre = !libre(p)
-    if (sortie.motif === 'depart') {
-      if (plusLibre || auBureau(p.agentId, heure) || abandonnee) terminerSortie(p, NOUVEL_ESSAI_MS)
-      continue
-    }
     if (sortie.motif === 'dejeuner') {
       if (plusLibre || !estMidi(heure) || abandonnee) terminerSortie(p)
       continue
@@ -557,11 +582,11 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     if (poste) reservees.set(poste.id, p.agentId)
   }
 
-  // 4. Les agents libres à leur poste : le soir ils rentrent chez eux, à midi ils vont déjeuner,
-  //    et le reste du temps ils sortent au gré de leurs envies, jamais plus de deux ou trois à
-  //    la fois. Celui qu'un collègue vient voir l'attend à son poste.
+  // 4. Les agents libres à leur poste : à midi ils vont déjeuner, et le reste du temps ils
+  //    sortent au gré de leurs envies, jamais plus de deux ou trois à la fois (deux le soir,
+  //    moins souvent). Celui qu'un collègue vient voir l'attend à son poste.
   const libresAuBureau = personnages.filter((p) => p.present && libre(p) && posteDe(p) !== null)
-  const maximum = plafondDesPauses(libresAuBureau.length)
+  const maximum = plafondDesPauses(libresAuBureau.length, soir)
   let enPause = libresAuBureau.filter(estEnPause).length
   const partir = (
     p: Personnage,
@@ -576,12 +601,6 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
   }
   for (const p of libresAuBureau) {
     if (p.sortie || !auPoste(p) || attendus.has(p.agentId)) continue
-    // Le soir : chacun part à son heure, sans plafond.
-    if (!auBureau(p.agentId, heure)) {
-      const ascenseur = PLACES_ASCENSEUR.find((pl) => !reservees.has(pl.id))
-      if (ascenseur) partir(p, ascenseur, { motif: 'depart' })
-      continue
-    }
     if (estMidi(heure) && heure >= heureDuDejeuner(p.agentId)) {
       const table = PLACES_CUISINE.find((pl) => !reservees.has(pl.id))
       if (table) {
@@ -641,7 +660,6 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
                 !c.sortie &&
                 auPoste(c) &&
                 !attendus.has(c.agentId) &&
-                auBureau(c.agentId, heure) &&
                 affinite(p.agentId, c.agentId) >= 0.5
             )
             .sort((a, b) => affinite(p.agentId, b.agentId) - affinite(p.agentId, a.agentId))
@@ -691,14 +709,6 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     }
     const sortie = p.sortie
     if (!sortie) continue
-    if (sortie.motif === 'depart') {
-      // Arrivé à l'ascenseur : il rentre chez lui.
-      p.present = false
-      p.sortie = null
-      p.placeId = null
-      p.chemin = []
-      continue
-    }
     if (sortie.motif === 'dejeuner') {
       if (sortie.finA === null) {
         p.sortie = {
@@ -740,8 +750,8 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
       continue
     }
     if (sortie.motif === 'attroupement' && sortie.groupe) {
-      // On attend que le groupe soit là (un moment au plus), puis le premier lance la
-      // conversation ; à trois, le dernier arrivé enchaîne.
+      // On attend que le groupe soit là (un moment au plus), puis la conversation part : une
+      // scène de groupe à trois ou quatre, une scène à deux sinon.
       const arriveA = sortie.arriveA ?? temps
       const membres = sortie.groupe
         .map((id) => parAgent.get(id))
@@ -753,13 +763,11 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
       }
       let fin = temps
       if (arrives.length >= 2) {
-        fin = jouer(
+        fin = jouerEnGroupe(
           TOUTES_LES_PLACES.get(arrives[0].sortie?.placeId ?? '')?.genre ?? cible.genre,
-          arrives[0],
-          arrives[1],
+          arrives.slice(0, 4),
           temps + SILENCE_MS
         )
-        if (arrives[2]) fin = jouer(cible.genre, arrives[2], arrives[0], fin + SILENCE_MS)
       }
       const finA = Math.max(temps + DUREE_SORTIE_MS, fin + SILENCE_MS)
       for (const q of membres) {
@@ -790,7 +798,8 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     p.sortie = { ...sortie, finA, aBavarde }
   }
 
-  // 6. Les réunions : ceux d'un même salon, assis en salle de réunion, parlent à tour de rôle ;
+  // 6. Les réunions : ceux d'un même salon, assis en salle de réunion, parlent à tour de rôle,
+  //    par scènes de groupe dès qu'ils sont trois (quatre au plus par scène, la table tourne) ;
   //    en sortant, l'un d'eux lâche une phrase dans le couloir.
   const reunions = reunionsDe(entree)
   const etats: Record<string, EtatReunion> = { ...monde.reunions }
@@ -824,10 +833,17 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     )
     if (assis.length < 2 || temps < etat.prochaineA) continue
     if (assis.some((q) => parleOuVaParler(q.agentId))) continue
-    const a = assis[etat.tour % assis.length]
-    const b = assis[(etat.tour + 1) % assis.length]
-    const fin = jouer('reunion', a, b, temps)
-    etats[reunion.id] = { ...etat, prochaineA: fin + SILENCE_MS * 2, tour: etat.tour + 1 }
+    const taille = Math.min(4, assis.length)
+    const autourDeLaTable = Array.from(
+      { length: taille },
+      (_, i) => assis[(etat.tour + i) % assis.length]
+    )
+    const fin = jouerEnGroupe('reunion', autourDeLaTable, temps)
+    etats[reunion.id] = {
+      ...etat,
+      prochaineA: fin + SILENCE_MS * 2,
+      tour: etat.tour + (taille >= 3 ? taille : 1)
+    }
   }
   for (const id of Object.keys(etats)) {
     if (!enCours.has(id) && !personnages.some((p) => p.reunion === id)) delete etats[id]

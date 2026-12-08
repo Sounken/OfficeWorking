@@ -54,11 +54,11 @@ export function serveurCanal(agentId: string, projet: Projet): McpSdkServerConfi
     tools: [
       tool(
         'canal_poster',
-        'Message de 1-2 lignes (200 caractères) au canal du projet.',
-        { texte: z.string() },
-        async ({ texte }) =>
+        'Message de 1-2 lignes (200 caractères) au canal du projet. repondreA : id du message cité.',
+        { texte: z.string(), repondreA: z.string().optional() },
+        async ({ texte, repondreA }) =>
           repondre(() => {
-            posterDansLeCanal(projet.id, moi, texte)
+            posterDansLeCanal(projet.id, moi, texte, repondreA)
             return 'Posté.'
           })
       ),

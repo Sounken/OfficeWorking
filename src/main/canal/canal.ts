@@ -37,19 +37,25 @@ function enregistrer(projetId: string, messages: MessageCanal[]): void {
 export function posterDansLeCanal(
   projetId: string,
   auteur: AuteurCanal,
-  texte: string
+  texte: string,
+  citeId?: string
 ): MessageCanal {
   exigerProjet(projetId)
   const refus = erreurTexte(texte)
   if (refus) throw new Error(refus)
+  const existants = lireCanal(projetId)
+  if (citeId !== undefined && !existants.some((m) => m.id === citeId)) {
+    throw new Error("Le message auquel tu réponds n'existe plus dans le canal.")
+  }
   const message: MessageCanal = {
     id: randomUUID(),
     auteur,
     texte: texte.trim(),
     date: new Date().toISOString(),
-    reactions: []
+    reactions: [],
+    ...(citeId !== undefined ? { citeId } : {})
   }
-  enregistrer(projetId, ajouterEnGardantLesDerniers(lireCanal(projetId), message))
+  enregistrer(projetId, ajouterEnGardantLesDerniers(existants, message))
   return message
 }
 
@@ -86,8 +92,8 @@ export const serviceCanal: Api['canal'] = {
   async lire(projetId) {
     return lireCanal(projetId)
   },
-  async poster(projetId, texte) {
-    posterDansLeCanal(projetId, UTILISATEUR, texte)
+  async poster(projetId, texte, citeId) {
+    posterDansLeCanal(projetId, UTILISATEUR, texte, typeof citeId === 'string' ? citeId : undefined)
   },
   async reagir(projetId, messageId, emoji) {
     reagirDansLeCanal(projetId, messageId, emoji, UTILISATEUR)

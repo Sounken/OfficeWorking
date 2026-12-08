@@ -35,7 +35,7 @@ export function BandeauBoucle({
     if (!cible) return
     const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     document
-      .getElementById(`message-${cible.id}`)
+      .querySelector(`[data-message-id="${CSS.escape(cible.id)}"]`)
       ?.scrollIntoView({ block: 'center', behavior: reduit ? 'instant' : 'smooth' })
   }
 

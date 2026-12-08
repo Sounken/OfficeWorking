@@ -121,6 +121,18 @@
   <textarea placeholder="Commentaire"></textarea>
 </div>
 
+<div class="carte" data-id="canal">
+  <div class="tete"><input type="checkbox"><span class="titre">Canal façon messagerie</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Ouvrir le #Canal d'un projet : bulles par agent, messages groupés, ton message à droite, « Répondre » pour citer, réactions.</li><li>Confier une mission : l'agent écrit lui-même en langage courant (« Ça marche, je prends », « Café bu, je m'y mets ☕ »), sans consommer l'abonnement.</li><li>Quand un agent demande de l'aide à un collègue, la question et la réponse apparaissent dans le canal (un extrait du contenu : à valider vis-à-vis du secret, voir les décisions).</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="ergonomie">
+  <div class="tete"><input type="checkbox"><span class="titre">Ergonomie (revue de Pam)</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Quand un bandeau s'affiche en haut (accord, consommation), l'aperçu du bureau descend en dessous au lieu de le cacher.</li><li>Dans la colonne, le « + » pour un nouveau fil est toujours visible ; un fil dont l'agent attend ton accord est écrit en couleur.</li><li>Une erreur de mise à jour s'affiche en rouge, pas en vert.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
 <div class="carte" data-id="guide">
   <div class="tete"><input type="checkbox"><span class="titre">Guide de prise en main pour les collègues (à relire)</span><span class="etiquette pret">prêt</span></div>
   <ol><li>Lire <code>docs/prise-en-main.md</code> (Kelly) : environ 1 200 mots, pour des collègues peu techniques.</li><li>Il conseille « Demander pour le sensible » au départ : voir la décision en bas.</li></ol>
@@ -129,38 +141,45 @@
 
 <div class="carte" data-id="tests">
   <div class="tete"><input type="checkbox"><span class="titre">Tests triés : 1 176 → 554 (Tom)</span><span class="etiquette pret">fait</span></div>
-  <ul><li>65 cas vraiment inutiles retirés, les autres regroupés en un test par règle ; couverture identique. Rien à tester à l'écran.</li></ul>
+  <ul><li>65 cas vraiment inutiles retirés, les autres regroupés en un test par règle ; couverture identique. Rien à tester à l'écran.</li><li>768 aujourd'hui : ce sont les tests des nouvelles fonctions de la journée, pas un retour du doublonnage.</li></ul>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="soiree">
+  <div class="tete"><input type="checkbox"><span class="titre">Bureau : présents le soir, scènes à plusieurs, prénoms qui ne se chevauchent plus</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Ouvrir le Bureau après 18 h 30 : toute l'équipe est là (plus de départs le soir), sorties plus espacées, bâillements, phrases du soir.</li><li>Attendre quelques minutes : des attroupements de 3 ou 4 et des réunions où chacun prend la parole à son tour.</li><li>Quand deux agents sont côte à côte, leurs prénoms ne se recouvrent plus (l'un descend d'un cran ou se masque).</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="accueil">
+  <div class="tete"><input type="checkbox"><span class="titre">Accueil : missions en cours ; recherche dans les fils (Ctrl+K)</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Accueil : le bloc Missions liste chaque mission (agent, titre, projet, durée, état : attend un accord, en cours, en file, échouée, livrée), avec un lien vers son fil ; les missions finies disparaissent au bout d'un jour.</li><li>Appuyer sur Ctrl+K (ou « Rechercher » dans la colonne), taper un mot vu dans un ancien fil, sans se soucier des accents ni des majuscules.</li><li>Cliquer un résultat : le fil s'ouvre sur le message trouvé, surligné un instant.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="fiches-ui">
+  <div class="tete"><input type="checkbox"><span class="titre">Mises à jour des fiches de départ ; vérification du poste</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Page Équipe : si une fiche de départ a changé alors que tu as modifié la tienne, un bandeau discret l'annonce ; la modale montre la différence ligne à ligne, avec Accepter / Refuser. Un nouvel agent de départ se propose avec sa fiche (Ajouter / Ne pas l'ajouter).</li><li>Réglages, bloc « Vérification du poste » : Claude Code installé et connecté, sa version, bouton « Vérifier à nouveau ».</li><li>Réglages, mode « Tout demander » : le texte précise que les lectures dans le projet partent sans question.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="correctif-dev">
+  <div class="tete"><input type="checkbox"><span class="titre">Erreur « useProprietesBureau doit être appelé sous &lt;Coquille&gt; »</span><span class="etiquette pret">corrigé</span></div>
+  <ul><li>Venait du rechargement à chaud de <code>npm run dev</code> après une fusion, pas de la version construite. Corrigé : relancer <code>npm run dev</code> (ou Ctrl+R) ; elle ne doit plus revenir après une mise à jour du code.</li></ul>
   <textarea placeholder="Commentaire"></textarea>
 </div>
 
 <h2>En cours (arrive dans les 2 heures, selon l'avancée)</h2>
 
-<div class="carte" data-id="soiree">
-  <div class="tete"><input type="checkbox"><span class="titre">Bureau : présents le soir, scènes à plusieurs, prénoms qui ne se chevauchent plus</span><span class="etiquette cours">Darryl, ensuite</span></div>
-  <ul><li>Aujourd'hui, après 19 h, les agents libres sont rentrés chez eux : le bureau paraît vide. Corrigé dans cette mission : l'équipe reste tant que l'application est ouverte.</li></ul>
-  <textarea placeholder="Commentaire"></textarea>
-</div>
-
-<div class="carte" data-id="canal">
-  <div class="tete"><input type="checkbox"><span class="titre">Canal façon messagerie</span><span class="etiquette cours">Léa</span></div>
-  <ul><li>Bulles par agent, « … écrit », citations, réactions.</li><li>Messages en langage courant (« je m'en occupe après mon café »), sans consommer l'abonnement.</li><li>Demandes d'aide entre collègues visibles.</li></ul>
-  <textarea placeholder="Commentaire"></textarea>
-</div>
-
-<div class="carte" data-id="ergonomie">
-  <div class="tete"><input type="checkbox"><span class="titre">Ergonomie (revue de Pam)</span><span class="etiquette cours">Léa, ensuite</span></div>
-  <ul><li>L'aperçu du bureau ne masque plus les bandeaux du haut.</li><li>« + Nouveau fil » toujours visible, agent en attente d'accord repérable, erreurs lisibles, saisie du canal comme celle d'un fil.</li></ul>
-  <textarea placeholder="Commentaire"></textarea>
-</div>
-
-<div class="carte" data-id="accueil">
-  <div class="tete"><input type="checkbox"><span class="titre">Accueil : missions en cours ; recherche dans les fils (Ctrl+K)</span><span class="etiquette cours">Andy, ensuite</span></div>
+<div class="carte" data-id="canal-finitions">
+  <div class="tete"><input type="checkbox"><span class="titre">Canal : finitions (états vide / échec, saisie comme un fil)</span><span class="etiquette cours">Léa</span></div>
   <textarea placeholder="Commentaire"></textarea>
 </div>
 
 
 <div class="carte" data-id="suivi-missions">
-  <div class="tete"><input type="checkbox"><span class="titre">Fichiers touchés par mission, alerte de boucle, point du jour (idées d'Oscar)</span><span class="etiquette cours">Darryl, ensuite</span></div>
+  <div class="tete"><input type="checkbox"><span class="titre">Fichiers touchés par mission, alerte de boucle, point du jour (idées d'Oscar)</span><span class="etiquette cours">Andy, écrans</span></div>
+  <ul><li>Moteur fusionné (Darryl) : je reçois déjà la liste des fichiers touchés avec chaque compte rendu ; un message apparaît dans le fil quand un agent relance 3 fois la même commande en échec.</li><li>Écrans à venir (Andy) : « Point du jour » en tête de l'accueil, alerte visible dans la colonne.</li></ul>
   <textarea placeholder="Commentaire"></textarea>
 </div>
 
@@ -171,11 +190,6 @@
   <textarea placeholder="Commentaire"></textarea>
 </div>
 
-<div class="carte" data-id="fiches-ui">
-  <div class="tete"><input type="checkbox"><span class="titre">Écrans : mises à jour des fiches proposées, vérification du poste</span><span class="etiquette cours">Andy, ensuite</span></div>
-  <ul><li>Le moteur est fait et fusionné (Darryl) : une fiche que tu n'as jamais modifiée suit l'équipe de départ ; une fiche modifiée garde ta version et la nouvelle t'est proposée.</li></ul>
-  <textarea placeholder="Commentaire"></textarea>
-</div>
 
 
 <h2>À décider par toi (idées d'Oscar)</h2>
@@ -195,6 +209,12 @@
 <div class="carte" data-id="idee-reprise">
   <div class="tete"><input type="checkbox"><span class="titre">Reprise automatique des missions coupées par la limite des 5 heures</span></div>
   <ul><li>Consomme en ton absence. Recommandation : non, sauf si tu atteins souvent la limite.</li></ul>
+  <textarea placeholder="Ta décision"></textarea>
+</div>
+
+<div class="carte" data-id="decision-canal-extraits">
+  <div class="tete"><input type="checkbox"><span class="titre">Extraits des questions entre agents dans le canal</span></div>
+  <ul><li>Quand un agent demande de l'aide, la question et la réponse sont recopiées en une ou deux phrases dans le canal du projet (tout reste sur ton poste). Recommandation : garder, c'est ce qui rend le canal vivant ; à retirer si tu partages ton écran souvent.</li></ul>
   <textarea placeholder="Ta décision"></textarea>
 </div>
 

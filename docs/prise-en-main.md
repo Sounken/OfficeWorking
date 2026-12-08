@@ -44,7 +44,7 @@ Quand un agent a besoin de votre feu vert, une demande apparaît avec son motif 
 - **Accorder pour ce tour** : il peut enchaîner les gestes du même type jusqu'à la fin de sa réponse en cours.
 - **Refuser** : il ne le fait pas.
 
-Dans le doute, refusez et demandez-lui de réexpliquer. Un refus ne casse rien.
+Dans le doute, refusez : un refus ne casse rien.
 
 ### Répondre à un questionnaire de décisions
 
@@ -52,9 +52,7 @@ Parfois le chef d'équipe vous pose plusieurs questions d'un coup, dans le fil. 
 
 ### La consommation et l'alerte des 5 heures
 
-Votre abonnement Claude a une limite sur une période glissante de 5 heures. Le **Tableau de bord** montre ce que vous avez dépensé aujourd'hui et sur les 7 derniers jours, par agent et par modèle. Dans **Réglages**, « Alertes et notifications » : activez « Me prévenir quand la limite des 5 heures se remplit » et choisissez le seuil en pourcentage. Un bandeau s'affiche alors en haut de l'écran tant que le seuil est dépassé. Les « Notifications Windows » sont facultatives et ne disent jamais le contenu des échanges. Elles peuvent ne pas s'afficher si votre poste les bloque.
-
-Pour économiser, confiez les gros travaux en début de période et évitez de relancer plusieurs missions en parallèle sans raison.
+Votre abonnement Claude a une limite sur une période glissante de 5 heures. Le **Tableau de bord** montre ce que vous avez dépensé aujourd'hui et sur les 7 derniers jours, par agent et par modèle. Dans **Réglages**, « Alertes et notifications » : activez « Me prévenir quand la limite des 5 heures se remplit » et choisissez le seuil en pourcentage. Un bandeau s'affiche alors en haut de l'écran tant que le seuil est dépassé. Les « Notifications Windows » sont facultatives et ne disent jamais le contenu des échanges.
 
 ## 5. Ce que l'application protège, et ce qu'elle ne protège pas
 
@@ -62,7 +60,7 @@ Pour économiser, confiez les gros travaux en début de période et évitez de r
 
 - Les mots de passe des bases sont chiffrés par Windows sur votre poste. Les agents ne les voient jamais : ils passent par l'outil de lecture de l'application.
 - L'outil de lecture des bases refuse tout ce qui n'est pas une simple lecture.
-- Elle refuse aux agents d'écrire dans son propre dossier de données et dans la configuration de Claude Code, et elle bloque certains gestes dangereux (envoyer un secret avec `git`, par exemple).
+- Elle refuse aux agents d'écrire dans son dossier de données et dans la configuration de Claude Code.
 
 **Ce qu'elle ne protège pas**
 
@@ -85,6 +83,3 @@ Non, l'application utilise votre abonnement Claude Code. Le Tableau de bord affi
 
 **Un agent a fait une erreur dans mes fichiers.**
 Dites-le-lui dans le fil : il corrigera. Si vos dossiers sont suivis par un outil de versions, vous pouvez aussi revenir à l'état précédent. Sinon, gardez une copie des dossiers importants avant de débuter.
-
-**L'application peut-elle se mettre à jour ?**
-Oui, elle cherche une nouvelle version au démarrage puis régulièrement, et l'installe à la fermeture ou sur « Redémarrer ». Le bloc de mise à jour est dans les **Réglages**.

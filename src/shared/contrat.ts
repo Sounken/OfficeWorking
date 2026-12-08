@@ -54,6 +54,10 @@ export interface Agent {
   /** L'agent ne modifie rien : en séance de travail il n'a que les outils de lecture, la
    *  recherche web et ceux de l'application (ni `Edit`, `Write`, shell, ni sous-agents). */
   lectureSeule: boolean
+  /** Ce que le moteur relève dans la fiche sans l'écarter (nom de skill mal formé, que Claude
+   *  Code ignorerait sans rien dire), une phrase par point. Absent si rien n'est à signaler ;
+   *  jamais écrit dans la fiche. */
+  avertissements?: string[]
 }
 
 export type ActiviteAgent = 'libre' | 'travaille' | 'en_reunion' | 'attend_accord'

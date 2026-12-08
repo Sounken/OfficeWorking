@@ -1,6 +1,9 @@
 import { app } from 'electron'
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
+import { analyserJson, estProtege, sansMarqueOctets } from './json'
+
+export { lireJson, lireJsonTolerant } from './json'
 
 // Les données de l'application vivent dans le dossier de l'utilisateur, hors du dépôt :
 // projets importés, équipe, fils, journaux. Des fichiers JSON suffisent à ce volume.
@@ -12,14 +15,13 @@ export function cheminDonnees(...segments: string[]): string {
   return chemin
 }
 
-/** Lit un fichier JSON écrit par l'application ; rend `defaut` s'il n'existe pas encore. */
-export function lireJson<T>(chemin: string, defaut: T): T {
-  if (!existsSync(chemin)) return defaut
-  return JSON.parse(readFileSync(chemin, 'utf8')) as T
-}
-
 /** Écrit le fichier en entier, par renommage : une coupure ne laisse jamais un fichier tronqué. */
 export function ecrireJson(chemin: string, valeur: unknown): void {
+  if (estProtege(chemin)) {
+    throw new Error(
+      `Le fichier « ${chemin} » est illisible et n'a pas pu être mis de côté : il n'est pas remplacé. Déplacez-le, puis relancez l'application.`
+    )
+  }
   const provisoire = `${chemin}.tmp`
   writeFileSync(provisoire, JSON.stringify(valeur, null, 2), 'utf8')
   renameSync(provisoire, chemin)
@@ -33,8 +35,8 @@ export function ajouterLigne(chemin: string, valeur: unknown): void {
 /** Lit un journal écrit par `ajouterLigne` ; rend une liste vide s'il n'existe pas encore. */
 export function lireLignes<T>(chemin: string): T[] {
   if (!existsSync(chemin)) return []
-  return readFileSync(chemin, 'utf8')
+  return sansMarqueOctets(readFileSync(chemin, 'utf8'))
     .split('\n')
     .filter((ligne) => ligne.trim() !== '')
-    .map((ligne) => JSON.parse(ligne) as T)
+    .map((ligne) => analyserJson<T>(ligne))
 }

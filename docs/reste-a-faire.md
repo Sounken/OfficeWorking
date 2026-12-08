@@ -279,7 +279,9 @@ Moteur
   (`connexions/erreurs.ts`).
 - En mode « demander », le résumé de la demande d'accord vient de l'agent (`resume-action.ts`).
 - `-WhatIf` lève la demande d'accord pour tout programme, pas seulement les commandes PowerShell.
-- Une fiche d'agent mal formée bloque le chargement de toute l'équipe.
+- ~~Une fiche d'agent mal formée bloque le chargement de toute l'équipe~~ : écartée avec un
+  message au journal, les autres se chargent ; seule une fiche de chef mal formée bloque, avec
+  un message qui le dit (`equipe/chargement.ts`). L'interface ne voit pas encore les fiches écartées.
 - La clé qui protège les mots de passe (`Local State`) est lisible par un programme de la
   session : exposition à vérifier. Proposition : chiffrer ensemble serveur, compte et mot de passe.
 - Outils du SDK à interdire d'office, à vérifier : `Artifact`, `PushNotification`,
@@ -370,7 +372,10 @@ locale), la fiche du projet dans le coffre.
   disque, Prettier attend LF) : un `.gitattributes` avec `* text=auto eol=lf` les ferait taire.
 - `OFFICEWORKING_DONNEES` reçoit un sous-dossier `donnees` : les fiches sont dans
   `<dossier>\donnees\equipe`.
-- Un fichier de réglages illisible (par exemple enregistré avec une marque d'ordre des octets)
-  bloque le démarrage sans message : l'application reste lancée sans fenêtre.
+- Un fichier de réglages illisible ne bloque plus le démarrage (corrigé le 08/12/2026) : la
+  marque d'ordre des octets est tolérée dans tous les JSON du noyau ; un JSON cassé est renommé
+  en `reglages.json.illisible` et les réglages par défaut s'appliquent, sans message dans
+  l'interface. Les autres fichiers JSON (projets, fils, missions…) lèvent encore une erreur s'ils
+  sont cassés.
 - L'usage affiché est un équivalent au tarif de l'API, calculé par Claude Code ; avec un
   abonnement, ce n'est pas une facture.

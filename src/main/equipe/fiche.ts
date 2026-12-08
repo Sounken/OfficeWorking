@@ -8,6 +8,7 @@ import {
   type ModeleAgent,
   type TeinteAgent
 } from '@shared/contrat'
+import { estNomDeSkill } from './validation'
 
 // Une fiche d'agent suit le format des sous-agents de Claude Code : un en-tête entre deux lignes
 // « --- », une clé par ligne, puis les consignes en Markdown. `name`, `description` et `model`
@@ -144,6 +145,14 @@ export function lireFiche(
     throw new Error(`La clé « lectureSeule » du fichier « ${fichier} » doit valoir true ou false.`)
   }
 
+  const skills = cles.has('skills') ? listeDeNoms(cles.get('skills')) : depart.skills
+  const avertissements = skills
+    .filter((nom) => !estNomDeSkill(nom))
+    .map(
+      (nom) =>
+        `La skill « ${nom} » du fichier « ${fichier} » n'a pas la forme « nom » ou « plugin:nom » : Claude Code l'ignorera.`
+    )
+
   return {
     id,
     nom: obligatoire('prenom'),
@@ -158,8 +167,9 @@ export function lireFiche(
     teinte: parmi<TeinteAgent>(TEINTES_AGENT, obligatoire('teinte'), fichier, 'teinte'),
     estChef: chef === 'true',
     connaissances: listeDeNoms(cles.get('connaissances')),
-    skills: cles.has('skills') ? listeDeNoms(cles.get('skills')) : depart.skills,
-    lectureSeule: lectureSeule === 'true'
+    skills,
+    lectureSeule: lectureSeule === 'true',
+    ...(avertissements.length > 0 ? { avertissements } : {})
   }
 }
 

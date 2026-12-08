@@ -22,6 +22,12 @@ const OUTILS_DE_TRAVAIL = [
 /** Un agent en lecture seule lit et cherche sur le web, sans rien modifier ni lancer. */
 const OUTILS_EN_LECTURE_SEULE = [...OUTILS_DE_LECTURE, 'WebSearch', 'WebFetch']
 
+/** Un agent en lecture seule n'a pas le serveur `bases` (`outils.ts`) : il garde `WebSearch` et
+ *  `WebFetch`, par lesquels une page piégée pourrait faire sortir le résultat d'une requête. */
+export function aLOutilDesBases(agent: Agent): boolean {
+  return !agent.lectureSeule
+}
+
 /** Les outils d'un agent au travail. `Skill` s'ajoute pour le chef et pour qui a des skills : sans
  *  lui, l'option `skills` n'offrirait rien. */
 export function outilsDeTravailDe(agent: Agent): string[] {

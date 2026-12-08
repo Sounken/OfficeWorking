@@ -3,14 +3,14 @@ import type { Agent } from '@shared/contrat'
 import { serveurCanal } from '../canal/outils'
 import { serveurBases } from '../connexions/outil'
 import { serveurEquipe, type ActionsEquipe, type ContexteEquipe } from '../equipe/outils-equipe'
+import { aLOutilDesBases } from './outils-integres'
 
 type Outils = Record<string, McpSdkServerConfigWithInstance>
 
-/** Le serveur de lecture des bases, sauf pour un agent en lecture seule : il garde `WebSearch` et
- *  `WebFetch`, et une page piégée pourrait lui faire envoyer le résultat d'une requête dans une
- *  adresse. Sans `bases`, il n'a rien de sensible à y envoyer. */
+/** Le serveur de lecture des bases, pour qui l'a (`aLOutilDesBases`) : la consigne qui en parle
+ *  suit la même règle. */
 function basesDe(agent: Agent): Outils {
-  return agent.lectureSeule ? {} : { bases: serveurBases(agent.id) }
+  return aLOutilDesBases(agent) ? { bases: serveurBases(agent.id) } : {}
 }
 
 /** Outils de l'application pour un tour de travail : lire une base (sauf en lecture seule),

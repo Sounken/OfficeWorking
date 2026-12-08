@@ -84,6 +84,14 @@ describe('règles de travail composées', () => {
     expect(texte).toContain('gros besoin ou un gros changement')
   })
 
+  it('ne parlent de l’outil des bases qu’à l’agent qui l’a', () => {
+    expect(travail('automatique')).toContain('mcp__bases__lire')
+    const lecteur = { ...equipe[0], lectureSeule: true }
+    const texte = composerConsignes(lecteur, equipe, 'travail', null, [], 'automatique')
+    expect(texte).not.toContain('mcp__bases__lire')
+    expect(texte).toContain('- Canal du projet')
+  })
+
   it('n’apparaissent pas dans une discussion', () => {
     const discussion = composerConsignes(equipe[0], equipe, 'discussion', null, [], 'demander')
     expect(discussion).not.toContain("Règles de l'application")

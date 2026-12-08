@@ -35,6 +35,17 @@ describe('fiche d’agent', () => {
     expect(lireFiche('hugo.md', ecrireFiche(outille))).toEqual(outille)
   })
 
+  it('signale un nom de skill mal formé sans écarter la fiche', () => {
+    const fiche = ecrireFiche(hugo).replace('skills: ""', 'skills: pdf, revue code, plugin:')
+    const agent = lireFiche('hugo.md', fiche)
+    expect(agent.skills).toEqual(['pdf', 'revue code', 'plugin:'])
+    expect(agent.avertissements).toHaveLength(2)
+    expect(agent.avertissements?.[0]).toMatch(/« revue code » du fichier « hugo\.md »/)
+    expect(agent.avertissements?.[1]).toMatch(/« plugin: »/)
+    expect(ecrireFiche(agent)).not.toContain('avertissement')
+    expect(lireFiche('hugo.md', ecrireFiche(hugo))).not.toHaveProperty('avertissements')
+  })
+
   it('donne à une fiche sans clé « skills » ou « lectureSeule » celles de l’équipe de départ, et laisse sa clé à une fiche qui l’a', () => {
     const depart = { skills: ['dataviz'], lectureSeule: true }
     const sansCles = ecrireFiche(hugo)

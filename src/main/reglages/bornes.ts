@@ -47,3 +47,18 @@ export function erreurReglages(reglages: Reglages): string | null {
   }
   return null
 }
+
+/** Les réglages lus dans le fichier, clé par clé : une clé inconnue est écartée, une valeur d'un
+ *  autre type ou hors bornes prend sa valeur par défaut (le fichier a pu être retouché à la main). */
+export function reglagesRetenus(brut: unknown, defaut: Reglages): Reglages {
+  if (typeof brut !== 'object' || brut === null || Array.isArray(brut)) return { ...defaut }
+  const lus = brut as Record<string, unknown>
+  const retenus: Reglages = { ...defaut }
+  for (const cle of Object.keys(defaut) as (keyof Reglages)[]) {
+    const valeur = lus[cle]
+    if (typeof valeur !== typeof defaut[cle]) continue
+    const essai = { ...retenus, [cle]: valeur } as Reglages
+    if (erreurReglages(essai) === null) Object.assign(retenus, { [cle]: valeur })
+  }
+  return retenus
+}

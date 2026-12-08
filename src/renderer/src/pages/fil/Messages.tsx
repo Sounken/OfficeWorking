@@ -5,6 +5,7 @@ import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { FichiersTouches } from '@renderer/components/FichiersTouches'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { TexteRiche } from '@renderer/components/TexteRiche'
+import { apercuTexteSimple } from '@renderer/lib/apercu-texte'
 import { dateComplete, horodatage } from '@renderer/lib/dates'
 import { formaterCout, formaterDuree } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
@@ -86,7 +87,7 @@ export function MessageApplication({
               repliable && 'line-clamp-2 [overflow-wrap:anywhere]'
             )}
           >
-            {repliable ? texte.replace(/\*\*|`/g, '') : texte} ·{' '}
+            {repliable ? apercuTexteSimple(texte) : texte} ·{' '}
             <Heure iso={message.date} maintenant={maintenant} />
           </p>
         )}

@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -25,6 +26,11 @@ import {
   versPiecesAEnvoyer,
   type PieceEnAttente
 } from './pieces-en-attente'
+import {
+  ecrirePiecesEnAttente,
+  lirePiecesEnAttente,
+  retirerPiecesEnvoyees
+} from './pieces-par-fil'
 
 interface ProprietesSaisie {
   filId: string
@@ -40,8 +46,8 @@ interface ProprietesSaisie {
 }
 
 /** Zone de saisie d'un fil : texte, et pièces jointes choisies, collées (une capture d'écran
- *  arrive ainsi) ou déposées. À remonter pour chaque fil : le brouillon est celui du fil ; les
- *  pièces, elles, ne survivent pas au changement de fil. */
+ *  arrive ainsi) ou déposées. À remonter pour chaque fil : le brouillon et les pièces sont ceux
+ *  du fil, et survivent au changement de fil (pas au rechargement de la fenêtre). */
 export function Saisie({
   filId,
   salon,
@@ -55,11 +61,16 @@ export function Saisie({
   const champ = useRef<HTMLTextAreaElement>(null)
   const choixFichiers = useRef<HTMLInputElement>(null)
   const [texte, setTexte] = useState(() => lireBrouillon(filId))
-  const [pieces, setPieces] = useState<PieceEnAttente[]>([])
+  const [pieces, setPieces] = useState<PieceEnAttente[]>(() => lirePiecesEnAttente(filId))
   const [depotEnCours, setDepotEnCours] = useState(false)
   const [envoiEnCours, setEnvoiEnCours] = useState(false)
   const [arretEnCours, setArretEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+
+  // Les pièces suivent le fil comme le texte : la mémoire du fil les rend au retour.
+  useEffect(() => {
+    ecrirePiecesEnAttente(filId, pieces)
+  }, [filId, pieces])
 
   const suggestions = salon ? [] : commandesSuggerees(texte)
   const peutEnvoyer = !envoiEnCours && (texte.trim().length > 0 || pieces.length > 0)
@@ -100,6 +111,8 @@ export function Saisie({
       // Ce qui a été tapé ou joint pendant l'envoi n'est pas effacé.
       setTexte((actuel) => (actuel === envoye ? '' : actuel))
       setPieces((actuelles) => actuelles.filter((piece) => !jointes.includes(piece)))
+      // Fil quitté pendant l'envoi : la saisie n'est plus là, la mémoire du fil se vide seule.
+      retirerPiecesEnvoyees(filId, jointes)
       if (lireBrouillon(filId) === envoye) ecrireBrouillon(filId, '')
     } catch (e) {
       setErreur(messageErreur(e))

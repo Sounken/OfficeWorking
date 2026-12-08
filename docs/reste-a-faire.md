@@ -114,7 +114,6 @@ Reste :
 - À vérifier : un tour interrompu sur une session reprise pourrait voir ses jetons comptés deux
   fois (`en-cours.ts`, `partDuTour`).
 - Un nom de skill mal tapé dans une fiche est ignoré sans avertissement.
-- L'aperçu d'un retour de mission replié laisse les titres et puces Markdown bruts.
 - Installeur non signé. Les versions passent désormais par GitHub, en HTTPS (le Gitea en HTTP
   est abandonné).
 - Publication sur GitHub (`npm run publier`) jamais faite en vrai : l'essai du 08/12/2026
@@ -297,7 +296,6 @@ Interface
 - **L'écran des demandes d'accord est vide** (`accords/DemandesAccord.tsx` ne rend rien) : un
   agent qui demande un accord reste bloqué. Le mode automatique (lot 6) évite ce blocage ;
   l'écran reste à faire pour les deux autres modes.
-- `useModales.fermer` efface tous les paramètres de l'adresse, pas seulement la modale.
 - Le rendu Markdown d'un message se recalcule à chaque morceau reçu.
 - `pieces-en-attente.ts` n'a pas de test. L'horodatage d'un vieux message n'a pas l'année.
 - Banc du comparatif (`scripts/comparatif/`) : lecture possible hors du dossier de la tâche,
@@ -364,10 +362,8 @@ locale), la fiche du projet dans le coffre.
   les façons de supprimer ou d'atteindre une base.
 - Les connecteurs du compte Claude (MCP) sont coupés dans les séances des agents.
 - Vitest échoue depuis Git Bash sur ce poste : lancer `npm test` depuis PowerShell.
-- Les pièces jointes en attente se perdent quand on change de fil (le texte, lui, reste en
-  brouillon). Un agent lit les images, les PDF et le texte, pas Word, Excel ni l'audio.
-- L'accueil d'un fil vide répète le rôle de l'agent (« Développeur .NET. Développeur .NET. »).
-- Dans le bureau, cliquer un agent sans fil ouvre la modale sans projet ni agent choisi d'avance.
+- Les pièces jointes en attente suivent le fil (en mémoire de la fenêtre : un rechargement les
+  perd). Un agent lit les images, les PDF et le texte, pas Word, Excel ni l'audio.
 - Le linter signale environ 1 200 avertissements de fins de ligne (fichiers en CRLF sur le
   disque, Prettier attend LF) : un `.gitattributes` avec `* text=auto eol=lf` les ferait taire.
 - `OFFICEWORKING_DONNEES` reçoit un sous-dossier `donnees` : les fiches sont dans

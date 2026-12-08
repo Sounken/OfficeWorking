@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Agent, AlerteBoucle, EtatAgent, Fil, Mission } from '@shared/contrat'
-import { alerteDuFil, filsDuChef, tacheDe } from './selecteurs'
+import { alerteDuFil, filAOuvrirPour, filsDuChef, tacheDe } from './selecteurs'
 
 function agent(id: string, estChef = false): Agent {
   return {
@@ -42,6 +42,28 @@ describe('filsDuChef', () => {
 
   it("ne liste rien tant que l'équipe n'a pas de chef", () => {
     expect(filsDuChef([fil('f1', 'claude')], [agent('lea')])).toEqual([])
+  })
+})
+
+describe('filAOuvrirPour', () => {
+  const libre: EtatAgent = { activite: 'libre', filId: null, detail: null }
+  const ancien = { ...fil('f1', 'lea'), modifieLe: '2026-12-01T09:00:00.000Z' }
+  const recent = { ...fil('f2', 'lea'), modifieLe: '2026-12-07T09:00:00.000Z' }
+
+  it("ouvre le fil où l'agent est occupé, même si un autre est plus récent", () => {
+    const etats: Record<string, EtatAgent> = {
+      lea: { activite: 'travaille', filId: 'f1', detail: null }
+    }
+    expect(filAOuvrirPour(etats, [ancien, recent], 'lea')).toBe('f1')
+  })
+
+  it('sinon ouvre son fil direct le plus récent', () => {
+    expect(filAOuvrirPour({ lea: libre }, [ancien, recent], 'lea')).toBe('f2')
+  })
+
+  it("ignore les salons et les fils d'un autre agent", () => {
+    const fils = [fil('s1', 'lea', 'salon'), fil('f9', 'claude')]
+    expect(filAOuvrirPour({}, fils, 'lea')).toBeUndefined()
   })
 })
 

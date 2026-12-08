@@ -8,6 +8,7 @@ import { separerFichiersTouches } from '@renderer/lib/fichiers-touches'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
+import { presentationAgent } from './accueil-fil'
 import { equipeDuTour, ligneDeDuree } from './duree-du-tour'
 import { LigneTravail } from './LigneTravail'
 import { MessageAgent, MessageApplication, MessageUtilisateur } from './Messages'
@@ -135,7 +136,7 @@ export function FilMessages({
               className="my-auto"
               visuel={<AvatarAgent agent={agent} taille={44} className="mb-4" />}
               titre={`Début du fil avec ${agent.nom}`}
-              description={`${agent.role}. ${agent.description} Écrivez votre demande ci-dessous.`}
+              description={`${presentationAgent(agent)} Écrivez votre demande ci-dessous.`}
             />
           )}
           {messages?.map((message) => {

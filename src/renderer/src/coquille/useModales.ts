@@ -24,6 +24,13 @@ interface Modales {
   fermer(): void
 }
 
+/** L'adresse sans les paramètres de la modale : ceux de l'écran (filtre, onglet…) restent. */
+export function sansParametresModale(parametres: URLSearchParams): URLSearchParams {
+  const restants = new URLSearchParams(parametres)
+  for (const cle of CLES_MODALE) restants.delete(cle)
+  return restants
+}
+
 function estModale(valeur: string | null): valeur is Modale {
   return MODALES.some((modale) => modale === valeur)
 }
@@ -45,8 +52,7 @@ export function useModales(): Modales {
     options?: { state: { erreur: string } }
   ): void {
     setParametres((courants) => {
-      const suivants = new URLSearchParams(courants)
-      for (const cle of CLES_MODALE) suivants.delete(cle)
+      const suivants = sansParametresModale(courants)
       for (const [cle, valeur] of Object.entries(modale)) suivants.set(cle, valeur)
       return suivants
     }, options)
@@ -70,13 +76,6 @@ export function useModales(): Modales {
     ouvrirUsage: () => ouvrir({ modale: 'usage' }),
     ouvrirRecherche: () => ouvrir({ modale: 'recherche' }),
     fermer: () =>
-      setParametres(
-        (courants) => {
-          const restants = new URLSearchParams(courants)
-          for (const cle of CLES_MODALE) restants.delete(cle)
-          return restants
-        },
-        { replace: true }
-      )
+      setParametres((courants) => sansParametresModale(courants), { replace: true })
   }
 }

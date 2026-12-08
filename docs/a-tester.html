@@ -163,6 +163,18 @@
   <textarea placeholder="Commentaire"></textarea>
 </div>
 
+<div class="carte" data-id="point-du-jour">
+  <div class="tete"><input type="checkbox"><span class="titre">Point du jour, alerte de boucle, fichiers touchés par mission</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Accueil : le bloc « Point du jour » en tête (missions finies, à trancher ou à vérifier, dépense d'hier).</li><li>Sous une mission finie, déplier « N fichiers touchés ».</li><li>Quand un agent relance 3 fois la même commande en échec : un bandeau dans le fil (bouton « Voir ») et un signal sur le fil dans la colonne. Difficile à provoquer exprès : à remarquer si ça arrive.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="barrieres">
+  <div class="tete"><input type="checkbox"><span class="titre">Plus de fenêtre blanche quand un écran plante</span><span class="etiquette pret">prêt</span></div>
+  <ul><li>Une erreur d'affichage s'arrête à sa zone (page, colonne, bandeau, vignette) avec « Réessayer » ; le reste de l'application reste utilisable. Changer de page reprend une page tombée.</li></ul>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
 <div class="carte" data-id="correctif-dev">
   <div class="tete"><input type="checkbox"><span class="titre">Erreur « useProprietesBureau doit être appelé sous &lt;Coquille&gt; »</span><span class="etiquette pret">corrigé</span></div>
   <ul><li>Venait du rechargement à chaud de <code>npm run dev</code> après une fusion, pas de la version construite. Corrigé : relancer <code>npm run dev</code> (ou Ctrl+R) ; elle ne doit plus revenir après une mise à jour du code.</li></ul>
@@ -184,9 +196,14 @@
 <h2>En cours (arrive dans les 2 heures, selon l'avancée)</h2>
 
 
-<div class="carte" data-id="suivi-missions">
-  <div class="tete"><input type="checkbox"><span class="titre">Fichiers touchés par mission, alerte de boucle, point du jour (idées d'Oscar)</span><span class="etiquette cours">Andy, écrans</span></div>
-  <ul><li>Moteur fusionné (Darryl) : je reçois déjà la liste des fichiers touchés avec chaque compte rendu ; un message apparaît dans le fil quand un agent relance 3 fois la même commande en échec.</li><li>Écrans à venir (Andy) : « Point du jour » en tête de l'accueil, alerte visible dans la colonne.</li></ul>
+<div class="carte" data-id="vignette">
+  <div class="tete"><input type="checkbox"><span class="titre">Accueil sans doublon ; la vignette du bureau ne cache plus le contenu</span><span class="etiquette cours">Andy</span></div>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="premier-lancement">
+  <div class="tete"><input type="checkbox"><span class="titre">Premier lancement : choisir ses agents, ou les faire proposer par le chef</span><span class="etiquette cours">Léa, écran</span></div>
+  <ul><li>Moteur fusionné (Darryl) : une installation neuve démarre avec le chef seul ; ton installation n'est pas touchée.</li><li>Écran à venir : cocher les agents, ou décrire son métier au chef qui pré-coche une équipe ; « Plus tard » garde le chef seul et l'écran revient au démarrage suivant. Pas de publication avant cet écran.</li></ul>
   <textarea placeholder="Commentaire"></textarea>
 </div>
 

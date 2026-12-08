@@ -83,4 +83,9 @@ describe('chemins d’images cités', () => {
     remarkImagesCitees()(arbre, source)
     expect(cheminDeLAdresse(arbre.children?.[0].children?.[1].url)).toBe(chemin)
   })
+
+  it('ne lève pas sur une adresse mal encodée écrite par un agent', () => {
+    expect(cheminDeLAdresse('image-locale:%FF')).toBeNull()
+    expect(cheminDeLAdresse('https://exemple.invalid')).toBeNull()
+  })
 })

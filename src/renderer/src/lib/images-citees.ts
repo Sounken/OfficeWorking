@@ -18,8 +18,15 @@ export function extraireCheminsImages(texte: string): string[] {
   return [...new Set(texte.match(texteEnChemins()) ?? [])]
 }
 
+/** Une adresse mal encodée (écrite par un agent) n'est pas un chemin : le lien reste ordinaire,
+ *  au lieu de faire tomber l'affichage du fil. */
 export function cheminDeLAdresse(href: string | undefined): string | null {
-  return href?.startsWith(SCHEMA_IMAGE) ? decodeURIComponent(href.slice(SCHEMA_IMAGE.length)) : null
+  if (!href?.startsWith(SCHEMA_IMAGE)) return null
+  try {
+    return decodeURIComponent(href.slice(SCHEMA_IMAGE.length))
+  } catch {
+    return null
+  }
 }
 
 export interface Noeud {
@@ -30,8 +37,13 @@ export interface Noeud {
   position?: { start: { offset?: number }; end: { offset?: number } }
 }
 
+/** Un chemin qui ne s'encode pas (caractère invalide) reste du texte. */
 function lien(chemin: string, contenu: Noeud): Noeud {
-  return { type: 'link', url: SCHEMA_IMAGE + encodeURIComponent(chemin), children: [contenu] }
+  try {
+    return { type: 'link', url: SCHEMA_IMAGE + encodeURIComponent(chemin), children: [contenu] }
+  } catch {
+    return contenu
+  }
 }
 
 /** Les antislashs d'échappement Markdown (`\.`, `\_`) retirés du texte hors chemin. */

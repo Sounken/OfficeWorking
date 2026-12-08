@@ -1,4 +1,4 @@
-import { open, stat } from 'fs/promises'
+import { open } from 'fs/promises'
 import { win32 } from 'path'
 import type { ResultatImage } from '@shared/contrat'
 import { citeLeDossier, type DossierDeDonnees } from '../accords/dossier-donnees'
@@ -49,16 +49,17 @@ export async function lireImage(chemin: string, dossier: DossierDeDonnees): Prom
     return refus("Le dossier de données d'OfficeWorking n'est pas ouvert aux images.")
   }
 
-  const infos = await stat(chemin).catch(() => null)
-  if (!infos?.isFile()) return refus(`L'image est introuvable : ${chemin}`)
-  if (infos.size > TAILLE_MAX_IMAGE) {
-    return refus(`L'image dépasse 20 Mo : ${chemin}`)
-  }
-
   const fichier = await open(chemin, 'r').catch(() => null)
-  if (!fichier) return refus(`L'image n'a pas pu être ouverte : ${chemin}`)
+  if (!fichier) return refus(`L'image est introuvable ou n'a pas pu être ouverte : ${chemin}`)
   try {
-    const octets = await fichier.readFile()
+    // Taille lue sur le fichier ouvert, et lecture bornée : un fichier qui grossit entre-temps
+    // ne se charge pas en entier en mémoire.
+    const infos = await fichier.stat()
+    if (!infos.isFile()) return refus(`L'image est introuvable : ${chemin}`)
+    if (infos.size > TAILLE_MAX_IMAGE) return refus(`L'image dépasse 20 Mo : ${chemin}`)
+    const tampon = Buffer.alloc(infos.size)
+    const { bytesRead } = await fichier.read(tampon, 0, infos.size, 0)
+    const octets = tampon.subarray(0, bytesRead)
     const type = typeSelonSignature(octets.subarray(0, LONGUEUR_SIGNATURE))
     if (!type) return refus(`Le contenu n'est pas celui d'une image : ${chemin}`)
     return { reussi: true, adresse: `data:${type};base64,${octets.toString('base64')}` }

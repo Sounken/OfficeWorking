@@ -2,6 +2,23 @@
 
 Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026.
 
+## Lot 10 — arrêté le 08/12/2026 à 80 % de la limite des 5 heures (branche `dev/lot-10`)
+
+Intégré dans `dev/lot-10`, vérifié (885 tests, captures), **pas publié** : liste de l'équipe
+équilibrée, barre de défilement fine du fil, focus de la visionneuse, chemins d'images en `/`,
+taille du contexte sous la saisie, import limité aux vrais projets (`.wdp` compris).
+
+En cours au moment de l'arrêt, chacun dans son dossier `.claude\worktrees\<nom>` :
+
+- `lot-10-canal` (Jim) : canal de l'équipe par projet, messages courts, réactions emoji.
+- `lot-10-agent` (Léa) : résumé d'un agent au clic dans la liste de l'équipe.
+- `lot-10-poses` (Pam) : poses des agents libres (fin des « bras en l'air »).
+
+Pour reprendre : regarder l'état de chaque branche (commits, fichiers non commités), relancer la
+mission avec « reprise », vérifier, fusionner dans `dev/lot-10`, relecture avant push, version
+0.5.0, `npm run publier`. Puis : personnage d'Oscar (nouvel agent de réflexion) dans le bureau et
+sa fiche `equipe/oscar.md` dans l'équipe de départ.
+
 ## Lots 7 et 8 — demandes de Damien du 08/12/2026 (publiés en 0.2.0 et 0.3.0)
 
 Fait et vérifié (tests, captures) : incrustation jusqu'en bas puis en haut à droite par défaut ;

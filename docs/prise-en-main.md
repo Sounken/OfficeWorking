@@ -8,7 +8,7 @@ OfficeWorking réunit sur un seul écran une équipe d'assistants (appelés « a
 
 ## 2. Avant de commencer
 
-- **Claude Code installé et connecté.** OfficeWorking s'appuie dessus. L'installation se fait sur la page officielle : <https://docs.claude.com/fr/docs/claude-code>. Une fois connecté, lancez-le une fois pour vérifier qu'il répond.
+- **Claude Code installé et connecté.** OfficeWorking s'appuie dessus. L'installation se fait depuis la page officielle de Claude Code, sur le site d'Anthropic. Une fois connecté, lancez-le une fois pour vérifier qu'il répond.
 - **Un compte SQL en lecture seule, seulement si vous voulez que l'agent SQL lise une base.** Demandez-le à la personne qui gère la base. Un compte « en lecture seule » ne peut rien modifier, même par erreur. Sans lui, ne reliez aucune base : le reste fonctionne.
 
 ## 3. Premiers pas
@@ -73,7 +73,7 @@ Votre abonnement Claude a une limite sur une période glissante de 5 heures. Le 
 ## 6. Questions fréquentes
 
 **Je ne veux que quelques agents. Puis-je en retirer ?**
-La page **Équipe** liste les agents et permet de modifier leur fiche. Le retrait d'un agent et le choix des agents au premier lancement sont prévus mais pas encore disponibles (à confirmer). En attendant, parlez simplement au chef d'équipe : il fait appel à ceux qu'il faut.
+Oui. La page **Équipe** liste les agents : chaque ligne a un bouton **Supprimer**. Le chef d'équipe, lui, reste toujours. Le choix des agents dès le premier lancement est prévu dans une prochaine version.
 
 **L'agent ne répond plus, que faire ?**
 Regardez si une demande d'accord attend votre réponse : c'est la cause la plus fréquente. Sinon, vérifiez que Claude Code est toujours connecté (§ 2).

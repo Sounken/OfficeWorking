@@ -337,6 +337,25 @@ export interface Reglages {
   plafondLignesLecture: number
 }
 
+// ---------- Canal de l'équipe ----------
+
+/** Qui écrit ou réagit dans le canal : un agent ou l'utilisateur. */
+export type AuteurCanal = Exclude<Auteur, { type: 'application' }>
+
+export interface ReactionCanal {
+  emoji: string
+  auteurs: AuteurCanal[]
+}
+
+/** Message très court laissé dans le canal d'un projet. */
+export interface MessageCanal {
+  id: string
+  auteur: AuteurCanal
+  texte: string
+  date: string
+  reactions: ReactionCanal[]
+}
+
 // ---------- Mises à jour ----------
 
 /** Où en est la recherche d'une nouvelle version. `inactive` : rien ne se cherche (application
@@ -379,6 +398,8 @@ export type Evenement =
   | { type: 'accord_demande'; demande: DemandeAccord }
   | { type: 'accord_resolu'; demandeId: string }
   | { type: 'consommation_modifiee' }
+  /** Le canal du projet a changé : sa liste complète (200 messages au plus). */
+  | { type: 'canal_modifie'; projetId: string; messages: MessageCanal[] }
   | { type: 'mise_a_jour_modifiee'; situation: SituationMiseAJour }
 
 // ---------- Appels de l'interface vers le moteur ----------
@@ -425,6 +446,13 @@ export interface Api {
     contenuPiece(filId: string, pieceId: string): Promise<Uint8Array>
     interrompre(filId: string): Promise<void>
     supprimer(filId: string): Promise<void>
+  }
+  canal: {
+    lire(projetId: string): Promise<MessageCanal[]>
+    /** Message de l'utilisateur. Un refus de règle (trop long, vide…) lève une erreur en une phrase. */
+    poster(projetId: string, texte: string): Promise<void>
+    /** Pose la réaction de l'utilisateur, ou la retire si elle y est déjà. */
+    reagir(projetId: string, messageId: string, emoji: string): Promise<void>
   }
   missions: {
     lister(): Promise<Mission[]>
@@ -482,6 +510,7 @@ export const APPELS = {
     'interrompre',
     'supprimer'
   ],
+  canal: ['lire', 'poster', 'reagir'],
   missions: ['lister', 'interrompre'],
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],

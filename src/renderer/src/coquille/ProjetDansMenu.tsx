@@ -1,6 +1,14 @@
 import { useState } from 'react'
-import { useMatch, useNavigate } from 'react-router'
-import { ChevronRight, Ellipsis, FolderMinus, MessageSquarePlus, Plus, Users } from 'lucide-react'
+import { NavLink, useMatch, useNavigate } from 'react-router'
+import {
+  ChevronRight,
+  Ellipsis,
+  FolderMinus,
+  Hash,
+  MessageSquarePlus,
+  Plus,
+  Users
+} from 'lucide-react'
 import type { Fil, Projet } from '@shared/contrat'
 import { Confirmation } from '@renderer/components/Confirmation'
 import { Button } from '@renderer/components/ui/button'
@@ -114,6 +122,19 @@ export function ProjetDansMenu({
 
       {deplie && (
         <div id={idListe} className="fondu">
+          <NavLink
+            to={`/canal/${projet.id}`}
+            draggable={false}
+            className={({ isActive }) =>
+              cn(
+                'mt-px flex h-8 items-center gap-2 rounded-md pl-6 text-libelle text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol-page hover:text-texte focus-visible:outline-2 focus-visible:outline-vert',
+                isActive && 'bg-vert-voile text-texte'
+              )
+            }
+          >
+            <Hash aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+            Canal
+          </NavLink>
           {fils.length > 0 ? (
             <ul className="mt-px space-y-px">
               {fils.map((fil) => (

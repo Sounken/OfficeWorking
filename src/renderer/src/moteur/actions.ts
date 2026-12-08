@@ -11,6 +11,12 @@ export interface ActionsMoteur {
   /** (Re)charge les messages d'un fil. Une réponse dépassée par une requête plus récente
    *  du même fil est ignorée. */
   chargerMessages(filId: string): Promise<void>
+  /** (Re)charge le canal d'un projet ; la suite arrive par les événements. */
+  chargerCanal(projetId: string): Promise<void>
+  /** Un refus de règle lève une erreur en une phrase. */
+  posterDansLeCanal(projetId: string, texte: string): Promise<void>
+  /** Pose la réaction de l'utilisateur, ou la retire si elle y est déjà. */
+  reagirDansLeCanal(projetId: string, messageId: string, emoji: string): Promise<void>
   /** Sans chemin, ouvre le choix d'un dossier ; rend `null` si l'utilisateur annule. */
   importerProjet(chemin?: string): Promise<Projet | null>
   retirerProjet(projetId: string): Promise<void>
@@ -57,6 +63,18 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
         envoyer({ type: 'messages_en_echec', filId, message: messageErreur(erreur) })
       }
     },
+
+    async chargerCanal(projetId) {
+      envoyer({
+        type: 'canal_charge',
+        projetId,
+        messages: await window.bureau.canal.lire(projetId)
+      })
+    },
+    // Le canal suit par l'événement `canal_modifie`.
+    posterDansLeCanal: (projetId, texte) => window.bureau.canal.poster(projetId, texte),
+    reagirDansLeCanal: (projetId, messageId, emoji) =>
+      window.bureau.canal.reagir(projetId, messageId, emoji),
 
     async importerProjet(chemin) {
       const projet = await window.bureau.projets.importer(chemin)

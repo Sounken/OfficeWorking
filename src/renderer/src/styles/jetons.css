@@ -294,6 +294,17 @@
   animation: fondu var(--duree-fondu) ease both;
 }
 
+/* Texte qui se déplie sous son résumé : il glisse à peine en apparaissant. */
+@keyframes deplier {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+.deplier {
+  animation: deplier var(--duree-cascade-page) var(--courbe-sortie) both;
+}
+
 /* Activité en cours (un agent qui travaille) : un point qui respire, lent, pour se voir du
    coin de l'œil sans attirer le regard. */
 @keyframes respiration {
@@ -316,6 +327,11 @@
     }
   }
   @keyframes cascade-champ {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes deplier {
     from {
       opacity: 0;
     }

@@ -38,17 +38,21 @@ Après `npx electron-vite build`, lancer `npx electron .`. Un scénario qui appe
 
 ### Mises à jour automatiques
 
-La version installée interroge l'API Gitea du dépôt (`releases/latest`, adresse figée à la
-construction depuis `OFFICEWORKING_MAJ_DEPOT` de `local.env`), puis laisse electron-updater lire
-`latest.yml` et télécharger l'installeur joint à cette version. Recherche au démarrage puis toutes
-les 4 h ; installation à la fermeture ou sur « Redémarrer ».
+Les versions sont publiées sur GitHub. La version installée interroge l'API GitHub du dépôt
+(`releases/latest`, adresse figée à la construction depuis `OFFICEWORKING_MAJ_DEPOT` de
+`local.env`, de la forme `https://github.com/proprietaire/depot`), puis laisse electron-updater
+lire `latest.yml` et télécharger l'installeur joint à cette version. Le dépôt doit rester public :
+l'application lit sans jeton. Recherche au démarrage puis toutes les 4 h ; installation à la
+fermeture ou sur « Redémarrer ».
 
 Publier : depuis le dossier principal, sur `main` à jour et propre, version de `package.json`
-changée, `GITEA_JETON` dans `local.env` : `npm run publier` (`-- --essai` construit et liste ce
-qui partirait, sans rien envoyer). Pour vérifier le mécanisme sans rien installer : servir un
-faux dépôt (API `releases/latest` et dossier `releases/download/v<version>/`) avec un fichier qui
-n'est pas un exécutable, et lancer l'application avec `OFFICEWORKING_MAJ_ESSAI` ; le cache
-d'essai est `%LOCALAPPDATA%\officeworking-updater-essai` (`dev-app-update.yml`).
+changée, `GITHUB_JETON` dans `local.env` (jeton à grain fin, limité au dépôt, droit « Contents »
+en écriture) : `npm run publier` (`-- --essai` construit et liste ce qui partirait, sans rien
+envoyer). Pour vérifier le mécanisme sans rien installer : servir un faux dépôt (API
+`/api/v3/repos/<proprietaire>/<depot>/releases/latest`, comme un GitHub Enterprise, et dossier
+`/<proprietaire>/<depot>/releases/download/v<version>/`) avec un fichier qui n'est pas un
+exécutable, et lancer l'application avec `OFFICEWORKING_MAJ_ESSAI` ; le cache d'essai est
+`%LOCALAPPDATA%\officeworking-updater-essai` (`dev-app-update.yml`).
 
 ## Architecture
 
@@ -148,11 +152,11 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
   d'après deux plans montrés par Damien. Cela remplace « décor original » du 04/12/2026 pour la
   disposition. Choix de Claude, à confirmer : ni le nom ni le logo de la série ou de son
   entreprise dans l'application, et les deux plans, qui ont des auteurs, ne vont pas dans le dépôt.
-- **Cinq agents portent un prénom de la série**, avec le personnage en pixel qui va avec et sa
+- **Des agents portent un prénom de la série**, avec le personnage en pixel qui va avec et sa
   place dans le bureau (`src/renderer/src/bureau/figures.ts`) : Dwight (sécurité, ex-Karim), Jim
   (.NET, ex-Hugo), Pam (designer, ex-Inès, à l'accueil), Kelly (rédactrice, ex-Jeanne, à
-  l'annexe), Kevin (SQL Server, ex-Sarah, à la comptabilité). Claude, Léa et Tom gardent leur
-  prénom. Les rôles et les consignes ne changent pas.
+  l'annexe), Kevin (SQL Server, ex-Sarah, à la comptabilité), puis Ryan (lot 5) et Oscar
+  (lot 11). Claude, Léa et Tom gardent leur prénom. Les rôles et les consignes ne changent pas.
 - **Deux agents pour la sécurité, qui connaissent la clinique** : Dwight devient RSSI
   (gouvernance, risque, conformité) ; Ryan, son alternant, est l'expert technique (failles,
   CVE vérifiées dans les sources à jour, jamais de mémoire). Tous deux reçoivent
@@ -194,4 +198,6 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
   suivants se fusionnent sans demander.
 - **Le chef d'équipe tranche les questions courantes** et ne pose que les vraies, groupées en
   questionnaire (fiche `equipe/claude.md`).
+- **La lecture d'une base par l'outil de l'application ne demande pas l'accord**, quel que soit
+  le mode : seule l'écriture est refusée. Tranche le point de la revue du 07/12/2026.
 - **Agents en lecture seule** (clé de fiche `lectureSeule`, case dans la page Équipe) : Oscar ne modifie rien, et l'outillage de sa séance de travail le garantit (`src/main/seance/outils-integres.ts`), pas seulement sa consigne. Il garde `WebSearch` et `WebFetch`, qui ne font que lire.

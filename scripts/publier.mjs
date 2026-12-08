@@ -1,11 +1,11 @@
-// Publie la version de `package.json` sur le Gitea du projet : construit l'installeur, crée la
-// version `v<version>` et y joint l'installeur, son `.blockmap` et `latest.yml`. Les
+// Publie la version de `package.json` sur le dépôt GitHub du projet : construit l'installeur,
+// crée la version `v<version>` et y joint l'installeur, son `.blockmap` et `latest.yml`. Les
 // applications installées la trouvent et se mettent à jour seules.
 //
 //   npm run publier              publie
 //   npm run publier -- --essai   fait tout sauf l'envoi, et liste ce qui partirait
 //
-// Lit `local.env` : OFFICEWORKING_MAJ_DEPOT (adresse du dépôt) et GITEA_JETON (envoi).
+// Lit `local.env` : OFFICEWORKING_MAJ_DEPOT (adresse du dépôt) et GITHUB_JETON (envoi).
 import { spawnSync, execFileSync } from 'node:child_process'
 import { existsSync, openAsBlob, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,7 +16,7 @@ if (existsSync('local.env')) process.loadEnvFile('local.env')
 const paquet = JSON.parse(readFileSync('package.json', 'utf8'))
 const etiquette = `v${paquet.version}`
 const depot = process.env.OFFICEWORKING_MAJ_DEPOT
-const jeton = process.env.GITEA_JETON
+const jeton = process.env.GITHUB_JETON
 
 function arreter(message) {
   console.error(`\nPublication arrêtée : ${message}`)
@@ -30,23 +30,33 @@ function git(...args) {
 if (!depot) {
   arreter(
     'OFFICEWORKING_MAJ_DEPOT est absente. Ajoutez dans local.env la ligne ' +
-      'OFFICEWORKING_MAJ_DEPOT=http://hote:port/proprietaire/depot (voir local.env.exemple).'
+      'OFFICEWORKING_MAJ_DEPOT=https://github.com/proprietaire/depot (voir local.env.exemple).'
   )
 }
 const adresseDepot = URL.parse(depot)
 if (!adresseDepot || !/^\/[^/]+\/[^/]+\/?$/.test(adresseDepot.pathname)) {
   arreter(
-    "OFFICEWORKING_MAJ_DEPOT n'est pas une adresse de dépôt (http://hote:port/proprietaire/depot)."
+    "OFFICEWORKING_MAJ_DEPOT n'est pas une adresse de dépôt (https://github.com/proprietaire/depot)."
   )
 }
-const api = `${adresseDepot.origin}/api/v1/repos${adresseDepot.pathname.replace(/\/$/, '')}`
+const cheminDepot = adresseDepot.pathname.replace(/\/$/, '')
+// github.com a son API et son serveur d'envoi à part ; GitHub Enterprise les sert sous /api.
+const surGithubCom = adresseDepot.origin === 'https://github.com'
+const api = `${surGithubCom ? 'https://api.github.com' : `${adresseDepot.origin}/api/v3`}/repos${cheminDepot}`
+const apiEnvoi = `${surGithubCom ? 'https://uploads.github.com' : `${adresseDepot.origin}/api/uploads`}/repos${cheminDepot}`
 
 async function appeler(chemin, options = {}) {
-  const entetes = { ...(jeton ? { Authorization: `token ${jeton}` } : {}), ...options.headers }
-  const reponse = await fetch(`${api}${chemin}`, {
-    ...options,
-    headers: entetes,
-    signal: AbortSignal.timeout(options.delaiMs ?? 30_000)
+  const { racine = api, delaiMs = 30_000, ...reste } = options
+  const reponse = await fetch(`${racine}${chemin}`, {
+    ...reste,
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28',
+      'User-Agent': 'officeworking-publier',
+      ...(jeton ? { Authorization: `Bearer ${jeton}` } : {}),
+      ...reste.headers
+    },
+    signal: AbortSignal.timeout(delaiMs)
   })
   return reponse
 }
@@ -64,9 +74,9 @@ async function refus() {
   const reponseBranche = await appeler('/branches/main')
   if (!reponseBranche.ok) {
     raisons.push(`le dépôt ne répond pas sur la branche main (code ${reponseBranche.status}).`)
-  } else if ((await reponseBranche.json()).commit?.id !== git('rev-parse', 'HEAD')) {
+  } else if ((await reponseBranche.json()).commit?.sha !== git('rev-parse', 'HEAD')) {
     raisons.push(
-      'le dernier commit local n’est pas celui de « main » sur le Gitea : poussez d’abord.'
+      'le dernier commit local n’est pas celui de « main » sur GitHub : poussez d’abord.'
     )
   }
 
@@ -81,8 +91,9 @@ async function refus() {
 
   if (!jeton) {
     raisons.push(
-      'GITEA_JETON est absent. Dans Gitea : Paramètres > Applications > Générer un nouveau jeton ' +
-        '(droit « repository » en écriture), puis ajoutez GITEA_JETON=<le jeton> dans local.env.'
+      'GITHUB_JETON est absent. Dans GitHub : Settings > Developer settings > Fine-grained tokens, ' +
+        'limité à ce dépôt avec le droit « Contents » en lecture et écriture, puis ajoutez ' +
+        'GITHUB_JETON=<le jeton> dans local.env.'
     )
   }
   return raisons
@@ -116,7 +127,7 @@ function fichiersAEnvoyer() {
 
 async function lireOuArreter(reponse, action) {
   if (reponse.ok) return reponse.json()
-  throw new Error(`${action} : le Gitea a répondu ${reponse.status} (${await reponse.text()}).`)
+  throw new Error(`${action} : GitHub a répondu ${reponse.status} (${await reponse.text()}).`)
 }
 
 /** Crée la version en brouillon, y joint les fichiers, puis la publie : une application ne la
@@ -138,18 +149,19 @@ async function envoyer(fichiers, sha) {
   try {
     for (const { nom, chemin } of fichiers) {
       console.log(`Envoi de ${nom}…`)
-      const formulaire = new FormData()
-      formulaire.append('attachment', await openAsBlob(chemin), nom)
       await lireOuArreter(
         await appeler(`/releases/${brouillon.id}/assets?name=${encodeURIComponent(nom)}`, {
+          racine: apiEnvoi,
           method: 'POST',
-          body: formulaire,
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: await openAsBlob(chemin),
           delaiMs: 30 * 60_000
         }),
         `Envoi de ${nom}`
       )
     }
-    await lireOuArreter(
+    // L'adresse d'un brouillon est provisoire : celle de la version publiée vient de cette réponse.
+    const publiee = await lireOuArreter(
       await appeler(`/releases/${brouillon.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -157,11 +169,11 @@ async function envoyer(fichiers, sha) {
       }),
       'Publication de la version'
     )
+    return publiee.html_url
   } catch (erreur) {
     await appeler(`/releases/${brouillon.id}`, { method: 'DELETE' })
     throw erreur
   }
-  return brouillon.html_url
 }
 
 // ---------- Déroulé ----------

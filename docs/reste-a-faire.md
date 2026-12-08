@@ -15,7 +15,9 @@ Reste :
 - Relecture du lot 12 à faire après coup (garde du dossier de données, `src/main/index.ts`).
 - Finitions de `/clear` et délai de 60 s des captures non rejoués en vrai.
 - Supprimer les anciennes copies de travail des agents (accord de Damien attendu).
-- `CLAUDE.md` parle encore de « cinq agents » au prénom de la série.
+
+Fait depuis : `CLAUDE.md` ne parle plus de « cinq agents » ; avatars de l'équipe agrandis
+(24 à 40 px) pour remplir le bloc du bas de la colonne, vérifié par capture.
 
 ## Lot 11 — publié en 0.6.0 le 08/12/2026
 
@@ -60,7 +62,10 @@ Reste :
   fois (`en-cours.ts`, `partDuTour`).
 - Un nom de skill mal tapé dans une fiche est ignoré sans avertissement.
 - L'aperçu d'un retour de mission replié laisse les titres et puces Markdown bruts.
-- Mises à jour en HTTP et installeur non signé : passer le Gitea en HTTPS.
+- Installeur non signé. Les versions passent désormais par GitHub, en HTTPS (le Gitea en HTTP
+  est abandonné).
+- Publication sur GitHub (`npm run publier`) jamais faite en vrai : faire d'abord un
+  `npm run publier -- --essai`, puis une première version.
 - La consommation en cours de tour relit tout le journal à chaque message : à espacer si le
   journal grossit.
 
@@ -214,8 +219,8 @@ sont lus. Reste, non corrigé :
 
 Moteur
 
-- **La lecture d'une base par l'outil de l'application ne demande jamais l'accord**, alors que
-  « toucher à une base de données » est une des trois familles sensibles. À décider par Damien.
+- ~~La lecture d'une base ne demande jamais l'accord~~ : voulu, décision de Damien du
+  08/12/2026 (seule l'écriture est refusée).
 - Le message d'erreur de SQL Server relayé à l'agent peut nommer le compte et la base
   (`connexions/erreurs.ts`).
 - En mode « demander », le résumé de la demande d'accord vient de l'agent (`resume-action.ts`).
@@ -244,7 +249,9 @@ Interface
 
 Divers
 
-- **Le dépôt est lisible sans compte sur le Gitea** : le passer en privé.
+- **Le dépôt GitHub est public**, et doit le rester tant que l'application installée lit ses
+  versions sans jeton. Le passer en privé demanderait un autre lieu pour les versions : un jeton
+  de lecture dans l'installeur serait lisible par quiconque l'a.
 - L'identité Git n'est pas réglée sur le poste : les commits portent le nom du compte Windows.
 
 ## Fait et vérifié en vrai

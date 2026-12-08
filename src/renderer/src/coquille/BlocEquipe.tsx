@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Agent } from '@shared/contrat'
-import { avatarsParLigne, TAILLE_AVATAR } from './avatars-par-ligne'
+import { avatarsParLigne, tailleAvatar } from './avatars-par-ligne'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { LIBELLES_ACTIVITE } from '@renderer/components/statuts'
 import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
@@ -26,6 +26,10 @@ export function BlocEquipe(): React.JSX.Element | null {
   if (equipe.length === 0) return null
 
   const occupes = equipe.filter((agent) => etatDe(etats, agent.id).activite !== 'libre').length
+  const parLigne = avatarsParLigne(equipe.length, largeur)
+  // La grille n'a pas d'écart de colonne : justify-between répartit ce qui reste, si bien
+  // qu'une ligne de taille de base tient toujours dans la largeur.
+  const taille = tailleAvatar(parLigne, largeur)
 
   return (
     <section
@@ -47,14 +51,12 @@ export function BlocEquipe(): React.JSX.Element | null {
       </div>
       <ul
         ref={setListe}
-        className="mt-2.5 grid justify-start gap-1"
-        style={{
-          gridTemplateColumns: `repeat(${avatarsParLigne(equipe.length, largeur)}, ${TAILLE_AVATAR}px)`
-        }}
+        className="mt-2.5 grid justify-between gap-y-2"
+        style={{ gridTemplateColumns: `repeat(${parLigne}, ${taille}px)` }}
       >
         {equipe.map((agent) => (
           <li key={agent.id} className="flex">
-            <AgentDansListe agent={agent} />
+            <AgentDansListe agent={agent} taille={taille} />
           </li>
         ))}
       </ul>
@@ -64,7 +66,7 @@ export function BlocEquipe(): React.JSX.Element | null {
 
 /** L'avatar d'un agent : le survol donne l'essentiel, le clic (ou Entrée, Espace) ouvre son
  *  résumé. */
-function AgentDansListe({ agent }: { agent: Agent }): React.JSX.Element {
+function AgentDansListe({ agent, taille }: { agent: Agent; taille: number }): React.JSX.Element {
   const { etats } = useMoteur()
   const [ouvert, setOuvert] = useState(false)
   const etat = etatDe(etats, agent.id)
@@ -82,7 +84,7 @@ function AgentDansListe({ agent }: { agent: Agent }): React.JSX.Element {
                   ne diraient rien. */}
               <AvatarAgent
                 agent={agent}
-                taille={24}
+                taille={taille}
                 activite={etat.activite === 'libre' ? undefined : etat.activite}
               />
               {etat.activite === 'libre' && <span className="sr-only">, libre</span>}

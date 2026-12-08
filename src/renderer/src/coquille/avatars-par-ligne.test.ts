@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { avatarsParLigne } from './avatars-par-ligne'
+import { avatarsParLigne, tailleAvatar } from './avatars-par-ligne'
+
+describe('taille des avatars', () => {
+  it('remplit la largeur', () => {
+    // 5 x 40 + 4 x 8 = 232
+    expect(tailleAvatar(5, 234)).toBe(40)
+  })
+
+  it('reste entre la taille de base et le plafond', () => {
+    expect(tailleAvatar(2, 234)).toBe(40)
+    expect(tailleAvatar(9, 234)).toBe(24)
+  })
+})
 
 // 8 avatars tiennent dans 220 px (8 x 24 + 7 x 4).
 describe('avatars par ligne', () => {

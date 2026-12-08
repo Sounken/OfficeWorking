@@ -25,7 +25,7 @@ function changerEtat(etat: EtatMiseAJour): void {
 }
 
 /** Dossier de la dernière version publiée. Une panne du serveur, une réponse illisible ou
- *  introuvable lève une exception : la vérification n'a pas pu se faire. Gitea répond 404 aussi
+ *  introuvable lève une exception : la vérification n'a pas pu se faire. GitHub répond 404 aussi
  *  pour un dépôt privé ou une adresse fausse : ce n'est jamais « à jour ». */
 async function dossierDeLaDerniereVersion(adresseDuDepot: string): Promise<string> {
   const api = adresseDerniereVersion(adresseDuDepot)

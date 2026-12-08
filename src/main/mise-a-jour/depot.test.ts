@@ -4,8 +4,14 @@ import { adresseDerniereVersion, adresseTelechargement, etiquetteDeLaReponse } f
 const DEPOT = 'http://depot.exemple:3000/equipe/projet'
 
 describe('adresseDerniereVersion', () => {
-  it("construit l'adresse de l'API, avec ou sans barre finale", () => {
-    const attendue = 'http://depot.exemple:3000/api/v1/repos/equipe/projet/releases/latest'
+  it("passe par api.github.com pour un dépôt de github.com", () => {
+    const attendue = 'https://api.github.com/repos/equipe/projet/releases/latest'
+    expect(adresseDerniereVersion('https://github.com/equipe/projet')).toBe(attendue)
+    expect(adresseDerniereVersion('https://github.com/equipe/projet/')).toBe(attendue)
+  })
+
+  it("passe par /api/v3 pour un autre serveur, avec ou sans barre finale", () => {
+    const attendue = 'http://depot.exemple:3000/api/v3/repos/equipe/projet/releases/latest'
     expect(adresseDerniereVersion(DEPOT)).toBe(attendue)
     expect(adresseDerniereVersion(`${DEPOT}/`)).toBe(attendue)
   })
@@ -46,6 +52,9 @@ describe('adresseTelechargement', () => {
   it('rend le dossier des pièces jointes de la version', () => {
     expect(adresseTelechargement(DEPOT, 'v0.2.0')).toBe(
       'http://depot.exemple:3000/equipe/projet/releases/download/v0.2.0'
+    )
+    expect(adresseTelechargement('https://github.com/equipe/projet', 'v0.2.0')).toBe(
+      'https://github.com/equipe/projet/releases/download/v0.2.0'
     )
   })
 

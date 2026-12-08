@@ -147,6 +147,15 @@ export function installationNeuve(departs: FicheBrute[]): Installation {
   }
 }
 
+/** Le chef de départ seul, intact, sans suivi : l'installation neuve d'une version qui écrivait la
+ *  fiche avant le suivi, coupée entre les deux. À reprendre comme neuve, pas comme ancienne. */
+export function installationInterrompue(installees: FicheBrute[], departs: FicheBrute[]): boolean {
+  if (installees.length !== 1) return false
+  const chef = chefDeDepart(departs)
+  const [seule] = installees
+  return seule.id === chef.id && empreinteFiche(seule.id, seule.contenu) === empreinteDeDepart(chef)
+}
+
 /** Choix du premier lancement : les agents choisis sont installés, chef compris ; les autres
  *  sont écartés comme un nouvel agent refusé. Une fiche déjà installée n'est pas réécrite.
  *  Lève une erreur en une phrase si l'équipe est déjà composée ou si un identifiant est inconnu. */

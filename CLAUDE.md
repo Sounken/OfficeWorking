@@ -177,3 +177,13 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
   Tom, Kevin, Pam). D'après `docs/comparatif-agents.html`. Exception à la règle globale « Opus
   pour écrire du code » : elle vaut pour les agents de l'application, pas pour les sous-agents
   qui développent OfficeWorking.
+
+## Décisions de Damien (08/12/2026)
+
+- **Effort moyen pour Jim, Léa et Kelly**, qui exécutent des missions cadrées ; élevé pour les
+  autres. Pour économiser l'abonnement.
+- **Publication sans demande** : le chef d'équipe relit ce que livrent les agents ; s'il le juge
+  bon, il fusionne dans `main`, pousse et publie la version (`npm run publier`). Les lots
+  suivants se fusionnent sans demander.
+- **Le chef d'équipe tranche les questions courantes** et ne pose que les vraies, groupées en
+  questionnaire (fiche `equipe/claude.md`).

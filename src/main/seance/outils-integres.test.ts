@@ -28,7 +28,7 @@ describe('outils d’un agent au travail', () => {
 
   it('ne donne à un agent en lecture seule que la lecture et la recherche web', () => {
     const outils = outilsDeTravailDe({ ...agent, lectureSeule: true })
-    expect(outils).toEqual(['Read', 'Grep', 'Glob', 'WebSearch'])
+    expect(outils).toEqual(['Read', 'Grep', 'Glob', 'WebSearch', 'WebFetch'])
     for (const outil of OUTILS_QUI_MODIFIENT) expect(outils).not.toContain(outil)
   })
 
@@ -37,6 +37,6 @@ describe('outils d’un agent au travail', () => {
     expect(outilsDeTravailDe({ ...agent, skills: ['pdf'] })).toContain('Skill')
     expect(outilsDeTravailDe({ ...agent, estChef: true })).toContain('Skill')
     const lecteur = outilsDeTravailDe({ ...agent, skills: ['pdf'], lectureSeule: true })
-    expect(lecteur).toEqual(['Read', 'Grep', 'Glob', 'WebSearch', 'Skill'])
+    expect(lecteur).toEqual(['Read', 'Grep', 'Glob', 'WebSearch', 'WebFetch', 'Skill'])
   })
 })

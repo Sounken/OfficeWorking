@@ -4,6 +4,7 @@ import type { Agent, EtatAgent, Message } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { useMaintenant } from '@renderer/lib/dates'
+import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
 import { LigneTravail } from './LigneTravail'
@@ -19,7 +20,12 @@ interface ProprietesFilMessages {
   agent: Agent | undefined
   /** État de l'agent du fil quand il y est occupé, sinon `null`. */
   etatDansLeFil: EtatAgent | null
+  /** Message où aller à l'ouverture (résultat d'une recherche), au lieu du bas du fil. */
+  cible?: string | null
 }
+
+/** Durée pendant laquelle le message visé reste surligné. */
+const DUREE_SURLIGNAGE_MS = 2400
 
 /** La conversation, qui défile seule. Elle suit le bas tant que l'utilisateur y est, ne
  *  bouge plus s'il remonte, et propose alors d'y revenir. À remonter pour chaque fil. */
@@ -27,7 +33,8 @@ export function FilMessages({
   messages,
   erreur,
   agent,
-  etatDansLeFil
+  etatDansLeFil,
+  cible = null
 }: ProprietesFilMessages): React.JSX.Element {
   const { equipe } = useMoteur()
   const maintenant = useMaintenant()
@@ -61,6 +68,29 @@ export function FilMessages({
   useLayoutEffect(() => {
     if (dernierDeLUtilisateur) allerEnBas('instant')
   }, [dernierDeLUtilisateur])
+
+  // Arrivée depuis la recherche : déclaré après le retour en bas, il passe après lui. Une fois
+  // par message visé, dès qu'il est chargé.
+  const [surligne, setSurligne] = useState<string | null>(null)
+  const cibleAtteinte = useRef<string | null>(null)
+  const cibleChargee = cible !== null && (messages?.some((m) => m.id === cible) ?? false)
+  useLayoutEffect(() => {
+    if (!cible || !cibleChargee || cibleAtteinte.current === cible) return
+    const element = contenu.current?.querySelector<HTMLElement>(
+      `[data-message-id="${CSS.escape(cible)}"]`
+    )
+    if (!element) return
+    cibleAtteinte.current = cible
+    element.scrollIntoView({ block: 'center' })
+    // Le fil ne suit plus le bas, sauf si le message visé y est déjà (fil court).
+    surDefilement()
+    setSurligne(cible)
+  }, [cible, cibleChargee])
+  useEffect(() => {
+    if (!surligne) return
+    const minuterie = setTimeout(() => setSurligne(null), DUREE_SURLIGNAGE_MS)
+    return () => clearTimeout(minuterie)
+  }, [surligne])
 
   function surDefilement(): void {
     const element = zone.current
@@ -104,29 +134,34 @@ export function FilMessages({
               description={`${agent.role}. ${agent.description} Écrivez votre demande ci-dessous.`}
             />
           )}
-          {messages?.map((message) => {
-            switch (message.auteur.type) {
-              case 'utilisateur':
-                return (
-                  <MessageUtilisateur key={message.id} message={message} maintenant={maintenant} />
-                )
-              case 'application':
-                return (
-                  <MessageApplication key={message.id} message={message} maintenant={maintenant} />
-                )
-              case 'agent':
-                return (
-                  <MessageAgent
-                    key={message.id}
-                    message={message}
-                    agent={agentParId(equipe, message.auteur.agentId)}
-                    etatDansLeFil={etatDansLeFil}
-                    maintenant={maintenant}
-                    reponses={reponsesParQuestionnaire.get(message.id)}
-                  />
-                )
-            }
-          })}
+          {messages?.map((message) => (
+            // Repère du message, pour y arriver depuis la recherche.
+            <div
+              key={message.id}
+              data-message-id={message.id}
+              className={cn(
+                'scroll-my-6 rounded-md transition-[background-color,box-shadow] duration-700',
+                message.id === surligne &&
+                  'bg-attention-fond shadow-[0_0_0_8px_var(--color-attention-fond)]'
+              )}
+            >
+              {message.auteur.type === 'utilisateur' && (
+                <MessageUtilisateur message={message} maintenant={maintenant} />
+              )}
+              {message.auteur.type === 'application' && (
+                <MessageApplication message={message} maintenant={maintenant} />
+              )}
+              {message.auteur.type === 'agent' && (
+                <MessageAgent
+                  message={message}
+                  agent={agentParId(equipe, message.auteur.agentId)}
+                  etatDansLeFil={etatDansLeFil}
+                  maintenant={maintenant}
+                  reponses={reponsesParQuestionnaire.get(message.id)}
+                />
+              )}
+            </div>
+          ))}
           {/* L'agent est au travail mais sa réponse n'a pas encore commencé. */}
           {messages && etatDansLeFil && !reponseEnCours && agent && (
             <div className="flex items-center gap-3">

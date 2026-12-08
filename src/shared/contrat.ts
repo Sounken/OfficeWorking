@@ -599,6 +599,8 @@ export interface MessageCanal {
   texte: string
   date: string
   reactions: ReactionCanal[]
+  /** Message du même canal auquel celui-ci répond : l'interface le cite au-dessus du texte. */
+  citeId?: string
 }
 
 // ---------- Mises à jour ----------
@@ -726,7 +728,7 @@ export interface Api {
   canal: {
     lire(projetId: string): Promise<MessageCanal[]>
     /** Message de l'utilisateur. Un refus de règle (trop long, vide…) lève une erreur en une phrase. */
-    poster(projetId: string, texte: string): Promise<void>
+    poster(projetId: string, texte: string, citeId?: string): Promise<void>
     /** Pose la réaction de l'utilisateur, ou la retire si elle y est déjà. */
     reagir(projetId: string, messageId: string, emoji: string): Promise<void>
   }

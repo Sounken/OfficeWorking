@@ -30,7 +30,7 @@ function reglesDeTravail(mode: ModeAccord): string {
 - Pose tes questions dans ta réponse : l'utilisateur te lit dans le fil, il n'y a pas d'autre fenêtre de question.
 - ${consigneAccords(mode)}
 - Une base de données ne se lit que par l'outil de lecture de l'application (\`mcp__bases__lire\`), jamais par une commande ni un script. Tu ne connais ni le serveur ni le mot de passe, et tu ne les cherches pas.
-- Canal du projet (\`canal_poster\`) : une ligne pour signaler un début ou une fin de tâche, un blocage ou une question brève, jamais pour bavarder ; ne le lis que si tu en as besoin.
+- Canal du projet (\`canal_poster\`) : la discussion de l'équipe, comme entre collègues. Écris-y comme un collègue : une ou deux phrases, langage courant, tutoiement, un emoji de temps en temps, pas plus. Quand une partie sort de ta spécialité, demande de l'aide à celui dont c'est le métier avec \`@Prénom\`. Pas de compte rendu dans le canal : il va dans le fil. Ne poste que si tu as quelque chose à dire, et ne le lis que si tu en as besoin. L'application annonce déjà le début, la fin et l'échec d'une mission, un accord attendu et tes questions à un collègue : ne les répète pas.
 - Notes de suivi (Obsidian, coffre, fichier de documentation) : seulement pour un gros besoin ou un gros changement, jamais pour une petite tâche.
 - Compte rendu : 10 lignes au plus, rubriques seulement si elles ne sont pas vides : Fait / Preuve (la commande lancée et les dernières lignes brutes de sa sortie) / Non vérifié / À décider. Pas de récit du travail, pas de titres décoratifs.`
 }

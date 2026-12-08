@@ -234,9 +234,9 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     abortController: arret,
     // Seuls les outils de l'application : les connecteurs du compte n'ont rien à faire ici.
     strictMcpConfig: true,
-    // Aucune skill : la liste de celles du poste (plus de cinquante) pèse près de 10 000 jetons à
-    // chaque séance neuve, pour des agents qui n'en lancent pas.
-    skills: [],
+    // Les skills du poste (plus de cinquante) pèsent près de 10 000 jetons à chaque séance neuve :
+    // seul le chef d'équipe les garde, car il relit et publie selon les règles du poste.
+    ...(demande.agent.estChef ? {} : { skills: [] }),
     mcpServers: demande.outils,
     allowedTools: Object.keys(demande.outils).map((serveur) => `mcp__${serveur}__*`),
     // L'agent pose ses questions dans sa réponse : le fil est la seule fenêtre de dialogue.

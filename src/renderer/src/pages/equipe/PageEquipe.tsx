@@ -7,7 +7,9 @@ import { EnTetePage } from '@renderer/components/EnTetePage'
 import { Button } from '@renderer/components/ui/button'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { LigneAgent } from './LigneAgent'
+import { BandeauMisesAJour, ModaleMisesAJour } from './MisesAJourEquipe'
 import { ModaleFicheAgent } from './ModaleFicheAgent'
+import { useMisesAJourEquipe } from './useMisesAJourEquipe'
 
 // La fiche ouverte vit dans l'adresse : `?agent=<id>` pour modifier, `?creer` pour créer. Deux
 // paramètres plutôt qu'une valeur réservée, qu'un prénom pourrait reprendre.
@@ -24,6 +26,10 @@ export function PageEquipe(): React.JSX.Element {
   // du titre en plein fondu.
   const [aSupprimer, setASupprimer] = useState<Agent | null>(null)
   const [confirmationOuverte, setConfirmationOuverte] = useState(false)
+  const { misesAJour, accepter, refuser } = useMisesAJourEquipe()
+  const [misesAJourOuvertes, setMisesAJourOuvertes] = useState(false)
+  // La liste se ferme d'elle-même quand la dernière décision est prise.
+  const listeOuverte = misesAJourOuvertes && misesAJour.length > 0
 
   const agentOuvert = equipe.find((agent) => agent.id === parametres.get(PARAMETRE_AGENT))
   const creation = parametres.has(PARAMETRE_CREATION)
@@ -43,6 +49,14 @@ export function PageEquipe(): React.JSX.Element {
             </Button>
           }
         />
+
+        {misesAJour.length > 0 && (
+          <BandeauMisesAJour
+            nombre={misesAJour.length}
+            rang={1}
+            onOuvrir={() => setMisesAJourOuvertes(true)}
+          />
+        )}
 
         <section
           aria-label="Membres de l'équipe"
@@ -126,6 +140,14 @@ export function PageEquipe(): React.JSX.Element {
         ouverte={creation || agentOuvert !== undefined}
         agent={creation ? null : (agentOuvert ?? null)}
         onFermer={() => setParametres({}, { replace: true })}
+      />
+
+      <ModaleMisesAJour
+        ouverte={listeOuverte}
+        onOuvertureChange={setMisesAJourOuvertes}
+        misesAJour={misesAJour}
+        onAccepter={accepter}
+        onRefuser={refuser}
       />
 
       <Confirmation

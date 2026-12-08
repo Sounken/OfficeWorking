@@ -296,7 +296,7 @@ describe('mémoire de la banque', () => {
       banque.dire('p', 'question_repondue', COMPLETES)
     }
     expect(dernier.p?.mission_livree).toHaveLength(10)
-    expect(dernier.p?.question_repondue).toHaveLength(BANQUE_CANAL.question_repondue.length - 1)
+    expect(dernier.p?.question_repondue).toHaveLength(10)
   })
 })
 

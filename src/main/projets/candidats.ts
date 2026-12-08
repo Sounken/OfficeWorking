@@ -5,7 +5,8 @@ import { cleDeDossier } from './registre'
 
 /** Fichiers ou dossiers dont la présence dans un dossier le désigne comme un projet. */
 const MARQUES_FIXES = ['.git', 'package.json', 'CLAUDE.md', 'pyproject.toml']
-const EXTENSIONS_DE_MARQUE = ['.sln', '.csproj']
+// `.wdp` : projet WinDev, courant à la clinique.
+const EXTENSIONS_DE_MARQUE = ['.sln', '.csproj', '.wdp']
 
 export type RaisonEcartee = 'temporaire' | 'travail-agent' | 'sans-marque'
 

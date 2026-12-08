@@ -10,26 +10,65 @@ export const MESSAGES_GARDES = 200
 /** Messages qu'un agent reçoit en lisant le canal : le contexte d'un tour coûte cher. */
 export const MESSAGES_LUS_PAR_UN_AGENT = 10
 
-const RE_PICTOGRAMME = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u
+/** Réactions distinctes par message : au-delà, la ligne de réactions déborde l'écran. */
+export const REACTIONS_MAX = 8
+
+/** Les seuls emojis acceptés en réaction. Liste fermée : un emoji suivi de caractères invisibles
+ *  (tags, accents empilés) passerait pour un seul caractère et ferait voyager du texte caché. */
+export const EMOJIS_AUTORISES: readonly string[] = [
+  '👍',
+  '👎',
+  '👀',
+  '🎉',
+  '✅',
+  '❓',
+  '🙏',
+  '❌',
+  '❤️',
+  '😄',
+  '🤔',
+  '⚠️',
+  '🚀',
+  '🔥',
+  '👏'
+]
+
+// Cc : caractères de contrôle ; Cf : caractères de format invisibles (largeur nulle, inversions
+// de sens, tags). Permis : les sauts de ligne, et le liant U+200D d'un emoji composé (le
+// sélecteur U+FE0F n'est pas un Cf).
+const RE_INVISIBLE_REFUSE = /(?![\n\r\u200D])[\p{Cc}\p{Cf}]/u
+const RE_SAUT_DE_LIGNE = /\r\n|[\n\r\u2028\u2029]/
 
 /** `null` si le texte est acceptable ; sinon la phrase de refus. */
 export function erreurTexte(texte: string): string | null {
   const net = texte.trim()
   if (net === '') return 'Le message est vide.'
+  if (RE_INVISIBLE_REFUSE.test(net)) {
+    return 'Le message contient un caractère invisible : retire-le.'
+  }
   if ([...net].length > TEXTE_MAX) {
     return `Le message dépasse ${TEXTE_MAX} caractères : raccourcis-le.`
   }
-  if (net.split(/\r?\n/).length > LIGNES_MAX) {
+  if (net.split(RE_SAUT_DE_LIGNE).length > LIGNES_MAX) {
     return `Le message dépasse ${LIGNES_MAX} lignes : raccourcis-le.`
   }
   return null
 }
 
-/** Un emoji, c'est un seul caractère perçu (un drapeau ou une famille en sont un). */
+/** Une réaction est un emoji de la liste fermée. */
 export function erreurEmoji(emoji: string): string | null {
-  const caracteres = [...new Intl.Segmenter('fr', { granularity: 'grapheme' }).segment(emoji)]
-  if (caracteres.length !== 1 || !RE_PICTOGRAMME.test(emoji)) {
-    return 'Une réaction est un seul emoji.'
+  return EMOJIS_AUTORISES.includes(emoji) ? null : "Cet emoji n'est pas proposé en réaction."
+}
+
+/** Refuse une nouvelle réaction distincte quand le message en porte déjà `REACTIONS_MAX`. */
+export function erreurReactions(reactions: ReactionCanal[], emoji: string): string | null {
+  const refus = erreurEmoji(emoji)
+  if (refus) return refus
+  if (
+    reactions.length >= REACTIONS_MAX &&
+    !reactions.some((reaction) => reaction.emoji === emoji)
+  ) {
+    return `Ce message porte déjà ${REACTIONS_MAX} réactions différentes.`
   }
   return null
 }

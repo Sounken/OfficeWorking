@@ -4,7 +4,10 @@ import {
   MESSAGES_GARDES,
   ajouterEnGardantLesDerniers,
   basculerReaction,
+  EMOJIS_AUTORISES,
+  REACTIONS_MAX,
   erreurEmoji,
+  erreurReactions,
   erreurTexte
 } from './regles-canal'
 
@@ -39,14 +42,62 @@ describe('erreurTexte', () => {
   })
 })
 
+describe('erreurTexte : caractères invisibles', () => {
+  it('refuse les caractères de format et de contrôle', () => {
+    for (const piege of [
+      'a\u200Bb', // largeur nulle
+      'a\u202Eb', // inversion de sens
+      'a\u{E0041}b', // tag
+      'a\u0007b', // contrôle
+      'a\tb'
+    ])
+      expect(erreurTexte(piege)).not.toBeNull()
+  })
+
+  it('compte U+2028 et U+2029 comme des sauts de ligne', () => {
+    expect(erreurTexte('a\u2028b')).toBeNull()
+    expect(erreurTexte('a\u2028b\u2029c')).not.toBeNull()
+  })
+
+  it('garde un emoji composé : liant U+200D et sélecteur U+FE0F', () => {
+    expect(erreurTexte('Équipe 👨‍👩‍👧 ❤️ ⚠️')).toBeNull()
+  })
+})
+
 describe('erreurEmoji', () => {
-  it('accepte un seul emoji, même composé', () => {
-    for (const emoji of ['👍', '❤️', '🇫🇷', '👨‍👩‍👧', '👍🏽']) expect(erreurEmoji(emoji)).toBeNull()
+  it('accepte les emojis de la liste fermée', () => {
+    for (const emoji of EMOJIS_AUTORISES) expect(erreurEmoji(emoji)).toBeNull()
+    for (const emoji of ['👍', '❤️', '⚠️']) expect(erreurEmoji(emoji)).toBeNull()
   })
 
   it('refuse du texte, plusieurs emojis ou rien', () => {
     for (const emoji of ['', 'a', 'ok', '👍👍', '👍 ', '1'])
       expect(erreurEmoji(emoji)).not.toBeNull()
+  })
+
+  it('refuse un emoji hors liste, même valide', () => {
+    for (const emoji of ['🇫🇷', '👨‍👩‍👧', '👍🏽']) expect(erreurEmoji(emoji)).not.toBeNull()
+  })
+
+  it('refuse un emoji qui cache des tags ou des accents empilés', () => {
+    const tags = [...'secret'].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join('')
+    expect(erreurEmoji(`👍${tags}`)).not.toBeNull()
+    expect(erreurEmoji(`👍${'\u0301'.repeat(2000)}`)).not.toBeNull()
+  })
+})
+
+describe('erreurReactions', () => {
+  const huit = EMOJIS_AUTORISES.slice(0, REACTIONS_MAX).map((emoji) => ({
+    emoji,
+    auteurs: [jim]
+  }))
+
+  it('refuse une neuvième réaction distincte', () => {
+    expect(erreurReactions(huit, EMOJIS_AUTORISES[REACTIONS_MAX])).not.toBeNull()
+  })
+
+  it('laisse basculer une réaction déjà présente', () => {
+    expect(erreurReactions(huit, huit[0].emoji)).toBeNull()
   })
 })
 

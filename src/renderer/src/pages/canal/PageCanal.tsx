@@ -32,11 +32,13 @@ export function PageCanal(): React.JSX.Element {
   const fin = useRef<HTMLDivElement>(null)
   const [texte, setTexte] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
+  const [projetEnEchec, setProjetEnEchec] = useState<string | null>(null)
   const projet = projets.find((candidat) => candidat.id === projetId)
   const messages = canaux[projetId]
+  const lectureEnEchec = projetEnEchec === projetId
 
   useEffect(() => {
-    actions.chargerCanal(projetId).catch(() => undefined)
+    actions.chargerCanal(projetId).catch(() => setProjetEnEchec(projetId))
   }, [projetId, actions])
 
   // Un nouveau message amène en bas : le canal se lit du plus ancien au plus récent.
@@ -102,6 +104,11 @@ export function PageCanal(): React.JSX.Element {
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+        {lectureEnEchec && (
+          <p role="alert" className="py-10 text-center text-danger-texte">
+            Le canal de ce projet n&apos;a pas pu être lu.
+          </p>
+        )}
         {messages && messages.length === 0 && (
           <p className="py-10 text-center text-texte-doux">
             Rien pour l&apos;instant. Les agents y signalent le début et la fin de leurs tâches.

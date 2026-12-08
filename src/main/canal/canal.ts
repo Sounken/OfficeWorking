@@ -2,11 +2,12 @@ import { randomUUID } from 'crypto'
 import { rmSync } from 'fs'
 import type { Api, AuteurCanal, MessageCanal } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
+import { projetParId } from '../projets/registre'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import {
   ajouterEnGardantLesDerniers,
   basculerReaction,
-  erreurEmoji,
+  erreurReactions,
   erreurTexte
 } from '@shared/regles-canal'
 
@@ -18,7 +19,13 @@ function fichierCanal(projetId: string): string {
   return cheminDonnees('canaux', `${projetId}.json`)
 }
 
+/** Un identifiant qui n'est pas celui d'un projet importé n'atteint jamais un chemin de fichier. */
+function exigerProjet(projetId: string): void {
+  if (!projetParId(projetId)) throw new Error("Ce projet n'existe pas dans l'application.")
+}
+
 export function lireCanal(projetId: string): MessageCanal[] {
+  if (!projetParId(projetId)) return []
   return lireJson<MessageCanal[]>(fichierCanal(projetId), [])
 }
 
@@ -32,6 +39,7 @@ export function posterDansLeCanal(
   auteur: AuteurCanal,
   texte: string
 ): MessageCanal {
+  exigerProjet(projetId)
   const refus = erreurTexte(texte)
   if (refus) throw new Error(refus)
   const message: MessageCanal = {
@@ -51,12 +59,12 @@ export function reagirDansLeCanal(
   emoji: string,
   auteur: AuteurCanal
 ): void {
-  const refus = erreurEmoji(emoji)
-  if (refus) throw new Error(refus)
+  exigerProjet(projetId)
   const messages = lireCanal(projetId)
-  if (!messages.some((message) => message.id === messageId)) {
-    throw new Error("Ce message n'existe plus dans le canal.")
-  }
+  const cible = messages.find((message) => message.id === messageId)
+  if (!cible) throw new Error("Ce message n'existe plus dans le canal.")
+  const refus = erreurReactions(cible.reactions, emoji)
+  if (refus) throw new Error(refus)
   enregistrer(
     projetId,
     messages.map((message) =>

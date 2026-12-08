@@ -32,7 +32,9 @@ export function raisonEcartee(
   const sousWorktrees = segments.some(
     (segment, i) => segment === '.claude' && segments[i + 1] === 'worktrees'
   )
-  const dossierDeSortie = segments.some((segment) => segment === 'out' || segment.startsWith('out-'))
+  const dossierDeSortie = segments.some(
+    (segment) => segment === 'out' || segment.startsWith('out-')
+  )
   if (sousWorktrees || dossierDeSortie) return 'travail-agent'
 
   const minuscules = fichiers.map((fichier) => fichier.toLowerCase())
@@ -42,7 +44,7 @@ export function raisonEcartee(
   return marque ? null : 'sans-marque'
 }
 
-/** Même règle sur le disque ; rend `null` pour un vrai projet, ou si le dossier est illisible. */
+/** Même règle sur le disque ; rend `null` pour un vrai projet ; un dossier illisible est écarté comme `sans-marque`. */
 export function raisonEcarteeSurDisque(chemin: string): RaisonEcartee | null {
   let fichiers: string[]
   try {

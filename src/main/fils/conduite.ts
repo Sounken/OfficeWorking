@@ -195,13 +195,6 @@ function confierMission(tour: TourDeFil, demande: DemandeMission): Mission {
     filId: fil.id,
     toucheInterface: demande.toucheInterface
   })
-  // L'annonce est écrite par le moteur : elle ne coûte aucun jeton et ne dépend pas d'un oubli.
-  const resume = titre.replace(/\s+/g, ' ').slice(0, 120)
-  posterDansLeCanal(
-    tour.projet.id,
-    { type: 'agent', agentId: chef.id },
-    `📋 ${agent.nom} : ${resume}`
-  )
   lancerTour({
     filId: fil.id,
     agent,
@@ -209,7 +202,19 @@ function confierMission(tour: TourDeFil, demande: DemandeMission): Mission {
     texte: `Mission « ${titre} », confiée par ${chef.nom} :\n\n${consigne}`,
     mission
   })
+  annoncerLaMission(tour.projet.id, chef, agent, titre)
   return mission
+}
+
+/** L'annonce est écrite par le moteur : elle ne coûte aucun jeton et ne dépend pas d'un oubli.
+ *  Accessoire : si elle échoue, la mission est déjà partie, on n'annonce pas et on le journalise. */
+function annoncerLaMission(projetId: string, chef: Agent, agent: Agent, titre: string): void {
+  const resume = titre.replace(/\s+/g, ' ').slice(0, 120)
+  try {
+    posterDansLeCanal(projetId, { type: 'agent', agentId: chef.id }, `📋 ${agent.nom} : ${resume}`)
+  } catch (erreur) {
+    console.error('Annonce de mission au canal en échec', erreur)
+  }
 }
 
 /** Enregistre la fin de la mission, puis la rapporte au fil d'où elle est partie. */

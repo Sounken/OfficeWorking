@@ -7,6 +7,8 @@ import { ZONE_DE_FIGURE, figureDe, type ZoneDePoste } from './figures'
 export interface MembreEquipe {
   id: string
   prenom: string
+  /** Son métier en quelques mots (« Développeuse React ») : il fixe de quoi il parle. */
+  role?: string
 }
 
 /** Un poste de travail du plan : son numéro, sa zone et l'îlot (groupe de bureaux) dont il fait

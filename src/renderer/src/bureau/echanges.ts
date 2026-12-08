@@ -1,14 +1,40 @@
 // Ce que les agents ont à se dire dans le bureau, tiré de l'état réel de l'équipe : celui qui
 // confie une mission va la donner à son collègue, qui revient lui dire qu'elle est finie ; celui
 // qui pose une question à un collègue va le voir à son poste ; le chef d'équipe passe au bureau
-// de l'utilisateur quand celui-ci lui écrit. Rien n'est demandé à Claude.
+// de l'utilisateur quand celui-ci lui écrit. Rien n'est demandé à Claude : les phrases viennent
+// de la grammaire du bureau (`repliques.ts`). Elles se tirent d'une graine faite de l'identifiant
+// de l'échange, donc un même échange redit toujours les mêmes mots, quel que soit le nombre de
+// fois où la liste est recalculée.
 import type { Agent, EtatAgent, Fil, Message, Mission } from '@shared/contrat'
+import { creerAlea, graineDepuis } from './grammaire'
+import { dit, type Intention } from './repliques'
 import type { Echange } from './simulation'
+import { metierDe } from './vocabulaire'
 
 const prenomDans =
   (equipe: readonly Agent[]) =>
   (id: string): string =>
     equipe.find((agent) => agent.id === id)?.nom ?? ''
+
+/** L'heure de la journée à cet instant : l'appelant la passe en test. */
+const heureActuelle = (): number => new Date().getHours()
+
+/** Une phrase pour cet échange : `parleurId` la dit, `prenom` est celui à qui il parle. */
+function phraseDe(
+  equipe: readonly Agent[],
+  echangeId: string,
+  intention: Intention,
+  parleurId: string,
+  contexte: { prenom?: string; titre?: string; heure: number }
+): { texte: string; cle: string } {
+  const agent = equipe.find((a) => a.id === parleurId)
+  const parleur = {
+    id: parleurId,
+    prenom: agent?.nom ?? '',
+    metier: metierDe(agent?.role, agent?.nom ?? '')
+  }
+  return dit(intention, parleur, contexte, creerAlea(graineDepuis(`${echangeId}:${intention}`)))
+}
 
 /** Celui qui a confié la mission : l'agent du fil d'où elle est partie ; dans un salon, le chef
  *  d'équipe, qui le modère. */
@@ -28,7 +54,8 @@ export function echangesDesMissions(
   missions: readonly Mission[],
   fils: readonly Fil[],
   equipe: readonly Agent[],
-  depuis: number
+  depuis: number,
+  heure: number = heureActuelle()
 ): Echange[] {
   const prenom = prenomDans(equipe)
   const echanges: Echange[] = []
@@ -36,24 +63,43 @@ export function echangesDesMissions(
     const donneur = donneurDe(mission, fils, equipe)
     if (donneur === null || donneur === mission.agentId) continue
     if (Date.parse(mission.debut) >= depuis) {
+      const id = `${mission.id}:confiee`
+      const confier = phraseDe(equipe, id, 'confier', donneur, {
+        prenom: prenom(mission.agentId),
+        titre: mission.titre,
+        heure
+      })
+      const accepter = phraseDe(equipe, id, 'accepter', mission.agentId, {
+        prenom: prenom(donneur),
+        heure
+      })
       echanges.push({
-        id: `${mission.id}:confiee`,
+        id,
         de: donneur,
-        vers: { agentId: mission.agentId, reponse: 'Je m’en occupe.' },
-        texte: `${prenom(mission.agentId)}, une mission : ${mission.titre}`
+        vers: { agentId: mission.agentId, reponse: accepter.texte },
+        texte: confier.texte,
+        cles: [confier.cle, accepter.cle]
       })
     }
     const rendue = mission.etat === 'livree' || mission.etat === 'echouee'
     if (!rendue || mission.fin === null || Date.parse(mission.fin) < depuis) continue
     const livree = mission.etat === 'livree'
+    const id = `${mission.id}:rendue`
+    const rendre = phraseDe(equipe, id, livree ? 'livrer' : 'bloquer', mission.agentId, {
+      prenom: prenom(donneur),
+      titre: mission.titre,
+      heure
+    })
+    const repondre = phraseDe(equipe, id, livree ? 'remercier' : 'aider', donneur, {
+      prenom: prenom(mission.agentId),
+      heure
+    })
     echanges.push({
-      id: `${mission.id}:rendue`,
+      id,
       de: mission.agentId,
-      vers: {
-        agentId: donneur,
-        reponse: livree ? `Merci ${prenom(mission.agentId)}.` : 'On regarde ça ensemble.'
-      },
-      texte: livree ? `C’est fait : ${mission.titre}` : `Je bloque sur : ${mission.titre}`
+      vers: { agentId: donneur, reponse: repondre.texte },
+      texte: rendre.texte,
+      cles: [rendre.cle, repondre.cle]
     })
   }
   return echanges
@@ -66,7 +112,8 @@ export function echangesDesMessages(
   messages: Readonly<Record<string, readonly Message[]>>,
   fils: readonly Fil[],
   equipe: readonly Agent[],
-  depuis: number
+  depuis: number,
+  heure: number = heureActuelle()
 ): Echange[] {
   const chef = equipe.find((agent) => agent.estChef)
   if (!chef) return []
@@ -75,12 +122,17 @@ export function echangesDesMessages(
     .flatMap((fil) => messages[fil.id] ?? [])
     .filter((message) => message.auteur.type === 'utilisateur')
     .filter((message) => Date.parse(message.date) >= depuis)
-    .map((message) => ({
-      id: `${message.id}:recu`,
-      de: chef.id,
-      vers: 'utilisateur' as const,
-      texte: 'Bien reçu, je m’en occupe.'
-    }))
+    .map((message) => {
+      const id = `${message.id}:recu`
+      const recu = phraseDe(equipe, id, 'recevoir', chef.id, { heure })
+      return {
+        id,
+        de: chef.id,
+        vers: 'utilisateur' as const,
+        texte: recu.texte,
+        cles: [recu.cle]
+      }
+    })
 }
 
 /** Une question en cours : `de` l'a posée depuis son fil, `vers` y répond. */
@@ -111,15 +163,28 @@ export function questionsEnCours(
 /** Celui qui pose la question va voir son collègue à son poste. */
 export function echangesDesQuestions(
   questions: readonly Question[],
-  equipe: readonly Agent[]
+  equipe: readonly Agent[],
+  heure: number = heureActuelle()
 ): Echange[] {
   const prenom = prenomDans(equipe)
-  return questions.map((question) => ({
-    id: `${question.filId}:question:${question.vers}`,
-    de: question.de,
-    vers: { agentId: question.vers, reponse: 'Je regarde.' },
-    texte: `${prenom(question.vers)}, une question pour toi.`
-  }))
+  return questions.map((question) => {
+    const id = `${question.filId}:question:${question.vers}`
+    const demander = phraseDe(equipe, id, 'questionner', question.de, {
+      prenom: prenom(question.vers),
+      heure
+    })
+    const ecouter = phraseDe(equipe, id, 'ecouter', question.vers, {
+      prenom: prenom(question.de),
+      heure
+    })
+    return {
+      id,
+      de: question.de,
+      vers: { agentId: question.vers, reponse: ecouter.texte },
+      texte: demander.texte,
+      cles: [demander.cle, ecouter.cle]
+    }
+  })
 }
 
 /** Dans le bureau, celui qui répond à une question reste à son poste et y travaille, au lieu

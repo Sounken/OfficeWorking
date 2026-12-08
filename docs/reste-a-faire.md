@@ -12,7 +12,6 @@ En cours au moment de l'arrêt, chacun dans son dossier `.claude\worktrees\<nom>
 
 - `lot-10-canal` (Jim) : canal de l'équipe par projet, messages courts, réactions emoji.
 - `lot-10-agent` (Léa) : résumé d'un agent au clic dans la liste de l'équipe.
-- `lot-10-poses` (Pam) : poses des agents libres (fin des « bras en l'air »).
 
 Pour reprendre : regarder l'état de chaque branche (commits, fichiers non commités), relancer la
 mission avec « reprise », vérifier, fusionner dans `dev/lot-10`, relecture avant push, version

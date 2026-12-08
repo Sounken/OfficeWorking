@@ -1256,7 +1256,8 @@ function bulles(atlas: Atlas): void {
           (x + 0.5 - LUEUR_L / 2) / (LUEUR_L / 2),
           (y + 0.5 - LUEUR_H / 2) / (LUEUR_H / 2)
         )
-        const opacite = d < 0.4 ? 0.55 : d < 0.7 ? 0.32 : d < 1 ? 0.14 : 0
+        // Adoucie d'un tiers à la demande de Damien (08/12/2026) : présente, sans éblouir.
+        const opacite = d < 0.4 ? 0.36 : d < 0.7 ? 0.21 : d < 1 ? 0.09 : 0
         if (opacite > 0) c.p(x, y, `rgba(120, 200, 255, ${opacite})`)
       }
     }

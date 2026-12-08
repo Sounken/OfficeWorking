@@ -1,11 +1,13 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
 import { basename, join } from 'path'
-import type { Agent, Api, MiseAJourFiche } from '@shared/contrat'
+import type { Agent, AgentDeDepart, Api, MiseAJourFiche } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import {
+  composition,
   empreinteDeDepart,
   examinerEquipe,
+  installationNeuve,
   SUIVI_VIDE,
   suiviApresAcceptation,
   suiviApresRefus,
@@ -14,12 +16,14 @@ import {
   type FicheBrute,
   type SuiviDepart
 } from './depart'
+import { proposerComposition } from './discussion-composition'
 import { etatsDesAgents } from './etats'
 import { ecrireFiche, lireFiche, type RepriseDeDepart } from './fiche'
 import { erreurAgent, erreurSuppression, normaliserAgent } from './validation'
 
-// L'équipe de départ vit dans le dépôt (`equipe/`) et part dans le build du moteur : elle est
-// copiée dans les données de l'application au premier lancement, puis chaque fiche y est
+// L'équipe de départ vit dans le dépôt (`equipe/`) et part dans le build du moteur : au premier
+// lancement, le chef y est copié seul et l'utilisateur choisit le reste (`composerEquipe`) ; une
+// installation d'avant ce choix garde son équipe. Chaque fiche installée est ensuite
 // modifiable. Une fiche jamais modifiée suit l'équipe de départ à chaque démarrage ; une fiche
 // modifiée, ou un nouvel agent, attend l'accord de l'utilisateur (`depart.ts`). Les fiches sont relues à chaque appel : quelques petits fichiers, et une fiche
 // retouchée à la main est prise en compte sans relancer l'application.
@@ -79,11 +83,50 @@ function lireSuivi(): SuiviDepart {
   return suivi ?? SUIVI_VIDE
 }
 
+/** Installation neuve : le chef seul ; l'utilisateur choisit le reste (`composerEquipe`). */
 function installerEquipeDeDepart(dossier: string): void {
   const fiches = fichesDeDepart()
   if (fiches.length === 0) throw new Error("L'équipe de départ est absente de l'application.")
-  for (const fiche of fiches) ecrireFichier(dossier, fiche.id, fiche.contenu)
-  ecrireJson(cheminSuivi(), examinerEquipe(fiches, fiches, SUIVI_VIDE).suivi)
+  const installation = installationNeuve(fiches)
+  for (const fiche of installation.aEcrire) ecrireFichier(dossier, fiche.id, fiche.contenu)
+  ecrireJson(cheminSuivi(), installation.suivi)
+}
+
+export function equipeAComposer(): boolean {
+  dossierEquipeInstallee()
+  return lireSuivi().aComposer === true
+}
+
+/** Le dossier de l'équipe, installé s'il est vide. */
+function dossierEquipeInstallee(): string {
+  const dossier = dossierEquipe()
+  if (fichiersDesFiches(dossier).length === 0) installerEquipeDeDepart(dossier)
+  return dossier
+}
+
+export function listerEquipeDeDepart(): AgentDeDepart[] {
+  return fichesDeDepart()
+    .map((fiche) => lireFiche(`${fiche.id}.md`, fiche.contenu))
+    .sort(ordreDeLEquipe)
+    .map(({ id, nom, role, description, teinte, estChef }) => ({
+      id,
+      nom,
+      role,
+      description,
+      teinte,
+      estChef
+    }))
+}
+
+/** Réservé à l'utilisateur : aucun outil d'agent n'y mène. */
+export function composerEquipe(agentIds: string[]): Agent[] {
+  const dossier = dossierEquipeInstallee()
+  const installees = fichesInstallees(dossier).map((fiche) => fiche.id)
+  const installation = composition(fichesDeDepart(), installees, lireSuivi(), agentIds)
+  for (const fiche of installation.aEcrire) ecrireFichier(dossier, fiche.id, fiche.contenu)
+  ecrireJson(cheminSuivi(), installation.suivi)
+  annoncerEquipe()
+  return listerEquipe()
 }
 
 /** Au démarrage : une fiche jamais modifiée prend la version de départ de cette version de
@@ -153,8 +196,7 @@ function reprisesDeDepart(): Map<string, RepriseDeDepart> {
 }
 
 export function listerEquipe(): Agent[] {
-  const dossier = dossierEquipe()
-  if (fichiersDesFiches(dossier).length === 0) installerEquipeDeDepart(dossier)
+  const dossier = dossierEquipeInstallee()
   const departs = reprisesDeDepart()
   return fichiersDesFiches(dossier)
     .map((fichier) =>
@@ -223,7 +265,29 @@ export const serviceEquipe: Api['equipe'] = {
   },
   async refuserMiseAJour(agentId) {
     return refuserMiseAJour(identifiantRecu(agentId))
+  },
+  async aComposer() {
+    return equipeAComposer()
+  },
+  async depart() {
+    return listerEquipeDeDepart()
+  },
+  async proposerComposition(echanges) {
+    if (!equipeAComposer()) throw new Error("L'équipe est déjà composée.")
+    return proposerComposition(chefDEquipe(), listerEquipeDeDepart(), echanges)
+  },
+  async composer(agentIds) {
+    return composerEquipe(identifiantsRecus(agentIds))
   }
+}
+
+/** La liste vient de la fenêtre : des chaînes, sans doublon ; `composition` vérifie qu'elles
+ *  sont toutes dans l'équipe de départ avant d'en faire des noms de fichiers. */
+function identifiantsRecus(agentIds: unknown): string[] {
+  if (!Array.isArray(agentIds) || !agentIds.every((id) => typeof id === 'string')) {
+    throw new Error("Choix illisible : une liste d'identifiants est attendue.")
+  }
+  return [...new Set(agentIds)]
 }
 
 /** L'identifiant vient de la fenêtre : on le vérifie avant d'en faire un nom de fichier. */

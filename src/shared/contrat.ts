@@ -329,6 +329,24 @@ export interface Reglages {
   plafondLignesLecture: number
 }
 
+// ---------- Mises à jour ----------
+
+/** Où en est la recherche d'une nouvelle version. `inactive` : rien ne se cherche (application
+ *  lancée hors de la version installée, ou adresse des versions absente à la construction).
+ *  `impossible` : la vérification a échoué (réseau, serveur) ; la suivante réessaiera seule. */
+export type EtatMiseAJour =
+  | { type: 'inactive' }
+  | { type: 'a_jour' }
+  | { type: 'recherche' }
+  | { type: 'telechargement'; version: string; pourcentage: number }
+  | { type: 'prete'; version: string }
+  | { type: 'impossible' }
+
+export interface SituationMiseAJour {
+  versionActuelle: string
+  etat: EtatMiseAJour
+}
+
 // ---------- Événements du moteur vers l'interface ----------
 
 export type Evenement =
@@ -353,6 +371,7 @@ export type Evenement =
   | { type: 'accord_demande'; demande: DemandeAccord }
   | { type: 'accord_resolu'; demandeId: string }
   | { type: 'consommation_modifiee' }
+  | { type: 'mise_a_jour_modifiee'; situation: SituationMiseAJour }
 
 // ---------- Appels de l'interface vers le moteur ----------
 
@@ -423,6 +442,14 @@ export interface Api {
     lire(): Promise<Reglages>
     ecrire(reglages: Reglages): Promise<Reglages>
   }
+  miseAJour: {
+    etat(): Promise<SituationMiseAJour>
+    /** Lance une recherche tout de suite ; l'état suit par les événements. Sans effet si une
+     *  recherche ou un téléchargement est déjà en cours. */
+    rechercher(): Promise<void>
+    /** Ferme l'application et installe la version téléchargée. Échoue si aucune n'est prête. */
+    installer(): Promise<void>
+  }
 }
 
 /** Noms des appels, par domaine : la passerelle et le moteur se construisent à partir d'eux,
@@ -447,7 +474,8 @@ export const APPELS = {
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
   tableauDeBord: ['consommation', 'quotas', 'machine'],
-  reglages: ['lire', 'ecrire']
+  reglages: ['lire', 'ecrire'],
+  miseAJour: ['etat', 'rechercher', 'installer']
 } as const satisfies { [D in keyof Api]: readonly (keyof Api[D])[] }
 
 export const CANAL_EVENEMENT = 'evenement'

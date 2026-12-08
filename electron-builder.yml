@@ -23,3 +23,9 @@ nsis:
   uninstallDisplayName: ${productName}
   createDesktopShortcut: always
 npmRebuild: false
+# Ce bloc fait seulement produire `latest.yml` et `app-update.yml`. L'application ne lit pas cette
+# adresse : elle interroge le dépôt dont l'adresse est fixée à la construction du code
+# (src/main/mise-a-jour), et publie par `npm run publier`.
+publish:
+  provider: generic
+  url: https://mise-a-jour.invalid/

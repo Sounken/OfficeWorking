@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { adresseDerniereVersion, adresseTelechargement, etiquetteDeLaReponse } from './depot'
+
+const DEPOT = 'http://depot.exemple:3000/equipe/projet'
+
+describe('adresseDerniereVersion', () => {
+  it("construit l'adresse de l'API, avec ou sans barre finale", () => {
+    const attendue = 'http://depot.exemple:3000/api/v1/repos/equipe/projet/releases/latest'
+    expect(adresseDerniereVersion(DEPOT)).toBe(attendue)
+    expect(adresseDerniereVersion(`${DEPOT}/`)).toBe(attendue)
+  })
+
+  it.each(['', 'pas une adresse', 'ftp://depot.exemple/equipe/projet', 'http://depot.exemple/'])(
+    'refuse %j',
+    (adresse) => {
+      expect(adresseDerniereVersion(adresse)).toBeNull()
+    }
+  )
+
+  it("refuse une adresse qui n'est pas « /proprietaire/depot »", () => {
+    expect(adresseDerniereVersion('http://depot.exemple/equipe')).toBeNull()
+    expect(adresseDerniereVersion('http://depot.exemple/equipe/projet/releases')).toBeNull()
+  })
+})
+
+describe('etiquetteDeLaReponse', () => {
+  it("lit l'étiquette d'une version", () => {
+    expect(etiquetteDeLaReponse({ tag_name: 'v0.2.0', draft: false })).toBe('v0.2.0')
+    expect(etiquetteDeLaReponse({ tag_name: 'v1.0.0-beta.1' })).toBe('v1.0.0-beta.1')
+  })
+
+  it.each([null, 'v0.2.0', {}, { tag_name: 3 }, { tag_name: 'latest' }, { tag_name: '0.2.0' }])(
+    'refuse %j',
+    (reponse) => {
+      expect(etiquetteDeLaReponse(reponse)).toBeNull()
+    }
+  )
+
+  it('refuse une étiquette qui sortirait du dossier de la version', () => {
+    expect(etiquetteDeLaReponse({ tag_name: 'v1.0.0/../../x' })).toBeNull()
+    expect(etiquetteDeLaReponse({ tag_name: 'v1.0.0?a=b' })).toBeNull()
+  })
+})
+
+describe('adresseTelechargement', () => {
+  it('rend le dossier des pièces jointes de la version', () => {
+    expect(adresseTelechargement(DEPOT, 'v0.2.0')).toBe(
+      'http://depot.exemple:3000/equipe/projet/releases/download/v0.2.0'
+    )
+  })
+
+  it('refuse une étiquette douteuse ou un dépôt invalide', () => {
+    expect(adresseTelechargement(DEPOT, 'v0.2.0/../x')).toBeNull()
+    expect(adresseTelechargement('rien', 'v0.2.0')).toBeNull()
+  })
+})

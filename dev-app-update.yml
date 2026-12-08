@@ -1,0 +1,5 @@
+# Lu par electron-updater hors version installée, pour vérifier le mécanisme de mise à jour
+# (OFFICEWORKING_MAJ_ESSAI). Le dossier de cache est distinct de celui de l'application installée.
+provider: generic
+url: https://mise-a-jour.invalid/
+updaterCacheDirName: officeworking-updater-essai

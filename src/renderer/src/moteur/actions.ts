@@ -34,6 +34,10 @@ export interface ActionsMoteur {
   enregistrerAgent(agent: Agent): Promise<Agent>
   supprimerAgent(agentId: string): Promise<void>
   ecrireReglages(reglages: Reglages): Promise<Reglages>
+  /** Cherche une nouvelle version tout de suite ; l'état suit par les événements. */
+  rechercherMiseAJour(): Promise<void>
+  /** Ferme l'application et installe la version téléchargée. */
+  installerMiseAJour(): Promise<void>
 }
 
 export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
@@ -93,6 +97,8 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
     repondreAccord: (demandeId, reponse) => window.bureau.accords.repondre(demandeId, reponse),
     enregistrerAgent: (agent) => window.bureau.equipe.enregistrer(agent),
     supprimerAgent: (agentId) => window.bureau.equipe.supprimer(agentId),
+    rechercherMiseAJour: () => window.bureau.miseAJour.rechercher(),
+    installerMiseAJour: () => window.bureau.miseAJour.installer(),
 
     async ecrireReglages(reglages) {
       const enregistres = await window.bureau.reglages.ecrire(reglages)

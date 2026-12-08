@@ -15,11 +15,13 @@
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "install-electron && electron-builder install-app-deps",
-    "build:win": "npm run build && electron-builder --win"
+    "build:win": "npm run build && electron-builder --win --publish never",
+    "publier": "node scripts/publier.mjs"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.336",
     "@electron-toolkit/utils": "^4.0.0",
+    "electron-updater": "^6.8.11",
     "mssql": "^12.8.4",
     "zod": "^4.6.7"
   },

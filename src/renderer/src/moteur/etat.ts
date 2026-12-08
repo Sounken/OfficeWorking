@@ -9,7 +9,8 @@ import type {
   Message,
   Mission,
   Projet,
-  Reglages
+  Reglages,
+  SituationMiseAJour
 } from '@shared/contrat'
 
 /** Ce que l'interface sait du moteur. Tenu à jour par les événements, sans aucune requête. */
@@ -32,6 +33,7 @@ export interface EtatMoteur {
   /** Demandes d'accord qui attendent la réponse de l'utilisateur. */
   accords: DemandeAccord[]
   reglages: Reglages
+  miseAJour: SituationMiseAJour
   /** Augmente à chaque tour compté : ce qui affiche la consommation la relit quand il change. */
   versionConsommation: number
 }
@@ -56,6 +58,7 @@ export const ETAT_INITIAL: EtatMoteur = {
     budgetToursParDefaut: 0,
     plafondLignesLecture: 0
   },
+  miseAJour: { versionActuelle: '', etat: { type: 'inactive' } },
   versionConsommation: 0
 }
 
@@ -70,6 +73,7 @@ export type ActionMoteur =
       missions: Mission[]
       accords: DemandeAccord[]
       reglages: Reglages
+      miseAJour: SituationMiseAJour
     }
   | { type: 'chargement_echoue'; message: string }
   | { type: 'chargement_relance' }
@@ -96,7 +100,8 @@ export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteu
         files: action.files,
         missions: action.missions,
         accords: action.accords,
-        reglages: action.reglages
+        reglages: action.reglages,
+        miseAJour: action.miseAJour
       }
     case 'chargement_echoue':
       return { ...etat, chargement: 'erreur', erreurChargement: action.message }
@@ -176,6 +181,8 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, accords: etat.accords.filter((d) => d.id !== evenement.demandeId) }
     case 'consommation_modifiee':
       return { ...etat, versionConsommation: etat.versionConsommation + 1 }
+    case 'mise_a_jour_modifiee':
+      return { ...etat, miseAJour: evenement.situation }
   }
 }
 

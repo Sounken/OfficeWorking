@@ -2,9 +2,11 @@ import { win32 } from 'path'
 import type { AppelOutil } from './regles'
 
 // Le dossier de données de l'application (fiches de l'équipe, connexions aux bases, fils,
-// réglages) est interdit aux agents, en lecture comme en écriture : une fiche réécrite ou une
-// adresse de serveur changée modifierait ce que l'application fait ensuite. Refus net, sans
-// demande d'accord. Fonctions pures : le moteur passe les dossiers en paramètre.
+// réglages) est protégé contre les agents. Ils peuvent le lire (`Read`, `Glob`, `Grep`), pièces
+// jointes comprises, sauf le fichier des connexions aux bases. Ils ne peuvent rien y écrire ni
+// supprimer : une fiche réécrite ou un réglage changé leur donnerait des droits. Une commande
+// (Bash, PowerShell) qui le cite est refusée, car elle peut écrire. Refus net, sans demande
+// d'accord. Fonctions pures : le moteur passe les dossiers en paramètre.
 // Limite : un filet, pas une frontière ; un chemin construit à l'exécution, un joker dans une
 // commande (`office*`), un nom court (`APPDAT~1`), un lien symbolique ou un script lancé par
 // la commande lui échappent.
@@ -19,8 +21,13 @@ export interface DossierDeDonnees {
 }
 
 export const REFUS_DOSSIER_DE_DONNEES =
-  "Le dossier de données d'OfficeWorking est interdit aux agents : continue sans le lire ni le modifier."
+  "Le dossier de données d'OfficeWorking est interdit aux agents en écriture : tu peux le lire, pas le modifier."
+export const REFUS_CONNEXIONS =
+  "Le fichier des connexions aux bases d'OfficeWorking est interdit aux agents : passe par l'outil de lecture des bases."
 
+/** Le fichier des connexions, dans le dossier de données (`connexions/coffre.ts`). */
+const FICHIER_CONNEXIONS = 'donnees/connexions.json'
+const MOT_CONNEXIONS = /connexions\.json/
 /** Texte qu'un outil d'écriture met dans un fichier : du contenu, pas un chemin. */
 const CLES_DE_CONTENU = new Set(['content', 'old_string', 'new_string', 'new_source', 'edits'])
 /** Écritures de `%APPDATA%` et du dossier personnel, après `normaliser`. */
@@ -30,6 +37,8 @@ const ALIAS_HOME = ['~', '$home', '$env:home', '$env:userprofile', '$userprofile
 const CARACTERE_DE_NOM = '[\\p{L}\\p{N}_-]'
 /** Outils qui parcourent un dossier entier : leur point de départ compte autant que leur cible. */
 const OUTILS_DE_RECHERCHE = new Set(['Grep', 'Glob'])
+/** Outils qui ne font que lire : ils ont le droit de parcourir le dossier de données. */
+const OUTILS_DE_LECTURE = new Set(['Read', 'Glob', 'Grep'])
 const JOKER = /[*?[{]/
 /** Le groupe d'accolades le plus intérieur d'un motif. */
 const ACCOLADES = /\{([^{}]*)\}/
@@ -37,27 +46,41 @@ const VARIANTES_MAX = 64
 /** Un dossier suivi de `..` : les deux s'annulent (`a/b/../c` vaut `a/c`). */
 const ALLER_RETOUR = /\/(?!\.\.?(?:\/|\s|$))[^/\s]+\/\.\.(?=\/|\s|$)/
 
-/** `null` : l'appel ne touche pas au dossier de données. Les outils de l'application
- *  (`mcp__…`) lisent ce dossier pour l'agent, par construction. */
+/** `null` : l'appel est permis. Les outils de l'application (`mcp__…`) lisent ce dossier pour
+ *  l'agent, par construction. */
 export function refusDossierDeDonnees(
   appel: AppelOutil,
   dossier: DossierDeDonnees,
   dossierCourant: string
 ): string | null {
   if (appel.outil.startsWith('mcp__')) return null
-  const refuse =
-    textesDeLEntree(appel.entree).some((texte) => citeLeDossier(texte, dossier)) ||
-    chercheDepuisUnParent(appel, dossier, dossierCourant)
-  return refuse ? REFUS_DOSSIER_DE_DONNEES : null
+  const textes = textesDeLEntree(appel.entree)
+  if (!OUTILS_DE_LECTURE.has(appel.outil)) {
+    const refuse =
+      textes.some((texte) => citeLeDossier(texte, dossier)) ||
+      chercheDepuisUnParent(appel, dossier, dossierCourant, normaliserChemin(dossier.chemin))
+    return refuse ? REFUS_DOSSIER_DE_DONNEES : null
+  }
+  const fichier = `${normaliserChemin(dossier.chemin)}/${FICHIER_CONNEXIONS}`
+  const vise = textes.some(
+    (texte) => citeLeDossier(texte, dossier) && MOT_CONNEXIONS.test(normaliser(texte))
+  )
+  // `Grep` lit le contenu de tout ce qu'il parcourt ; `Glob` ne liste que des noms, il n'est
+  // refusé que s'il cherche le fichier.
+  const parcourt =
+    (appel.outil === 'Grep' || textes.some((texte) => MOT_CONNEXIONS.test(normaliser(texte)))) &&
+    chercheDepuisUnParent(appel, dossier, dossierCourant, fichier)
+  return vise || parcourt ? REFUS_CONNEXIONS : null
 }
 
-/** Une recherche lancée depuis un dossier qui contient le dossier de données le parcourrait :
- *  `Grep` à la racine du disque, `Glob` sur un motif qui part de `C:/Users`. Sans point de
- *  départ, la recherche part du dossier courant. */
+/** Une recherche lancée depuis un dossier qui contient `cible` la parcourrait : `Grep` à la
+ *  racine du disque, `Glob` sur un motif qui part de `C:/Users`. Sans point de départ, la
+ *  recherche part du dossier courant. */
 function chercheDepuisUnParent(
   appel: AppelOutil,
   dossier: DossierDeDonnees,
-  dossierCourant: string
+  dossierCourant: string,
+  cible: string
 ): boolean {
   if (!OUTILS_DE_RECHERCHE.has(appel.outil)) return false
   const { path: depart, pattern } = appel.entree
@@ -75,10 +98,9 @@ function chercheDepuisUnParent(
       departs.push(win32.resolve(racine, enCheminWindows(partieFixe(motif), dossier)))
     }
   }
-  const chemin = normaliserChemin(dossier.chemin)
   return departs.some((candidat) => {
     const parent = normaliserChemin(candidat)
-    return chemin === parent || chemin.startsWith(`${parent}/`)
+    return cible === parent || cible.startsWith(`${parent}/`)
   })
 }
 

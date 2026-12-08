@@ -24,6 +24,26 @@ const routeInitiale = app.isPackaged ? undefined : process.env['OFFICEWORKING_RO
 const fichierScenario = app.isPackaged ? undefined : process.env['OFFICEWORKING_SCENARIO']
 if (donneesDeRemplacement) app.setPath('userData', donneesDeRemplacement)
 
+// Un lancement de vérification (capture ou scénario) ne doit ni apparaître sur l'écran de
+// l'utilisateur, ni rester bloqué sur une boîte d'erreur, ni rester ouvert sans fin.
+const lancementDeVerification = Boolean(fichierCapture || fichierScenario)
+const DELAI_MAX_VERIFICATION_MS = 60_000
+const CODE_SORTIE_ERREUR = 1
+
+function echouerSansBoite(erreur: unknown): void {
+  console.error(erreur instanceof Error ? (erreur.stack ?? erreur.message) : String(erreur))
+  app.exit(CODE_SORTIE_ERREUR)
+}
+
+if (lancementDeVerification) {
+  process.on('uncaughtException', echouerSansBoite)
+  process.on('unhandledRejection', echouerSansBoite)
+  setTimeout(
+    () => echouerSansBoite(new Error('Délai maximal du lancement de vérification dépassé.')),
+    DELAI_MAX_VERIFICATION_MS
+  ).unref()
+}
+
 async function capturer(fenetre: BrowserWindow, fichier: string): Promise<void> {
   const image = await fenetre.webContents.capturePage()
   writeFileSync(fichier, image.toPNG())
@@ -81,11 +101,13 @@ function ouvrirFenetre(): void {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: true
+      sandbox: true,
+      // Une fenêtre cachée doit continuer à dessiner pour que la capture ne soit pas vide.
+      backgroundThrottling: !lancementDeVerification
     }
   })
 
-  fenetre.on('ready-to-show', () => fenetre.show())
+  if (!lancementDeVerification) fenetre.on('ready-to-show', () => fenetre.show())
 
   // Un lien d'une réponse s'ouvre dans le navigateur du poste, jamais dans l'application.
   fenetre.webContents.setWindowOpenHandler(({ url }) => {

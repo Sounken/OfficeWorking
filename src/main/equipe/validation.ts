@@ -1,7 +1,7 @@
 import { EFFORTS_AGENT, MODELES_AGENT, TEINTES_AGENT, type Agent } from '@shared/contrat'
 
 /** Identifiant du chef d'équipe de l'équipe de départ (`equipe/claude.md`). */
-const ID_CHEF = 'claude'
+export const ID_CHEF = 'claude'
 const FORMAT_IDENTIFIANT = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 /** Le nom d'une connaissance devient un nom de fichier : même forme qu'un identifiant. */
@@ -21,8 +21,11 @@ function memePrenom(a: string, b: string): boolean {
   return a.localeCompare(b, 'fr', { sensitivity: 'base' }) === 0
 }
 
-/** Retire les espaces autour des textes saisis, avant validation et enregistrement. */
-export function normaliserAgent(agent: Agent): Agent {
+/** Retire les espaces autour des textes saisis, avant validation et enregistrement. Les
+ *  avertissements reçus avec la fiche sont ceux de sa lecture précédente : ils ne la suivent pas. */
+export function normaliserAgent(saisie: Agent): Agent {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- retiré de la saisie
+  const { avertissements, ...agent } = saisie
   return {
     ...agent,
     id: agent.id.trim(),

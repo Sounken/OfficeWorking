@@ -16,6 +16,7 @@ import {
   type FicheBrute,
   type SuiviDepart
 } from './depart'
+import { lireEquipe } from './chargement'
 import { proposerComposition } from './discussion-composition'
 import { etatsDesAgents } from './etats'
 import { ecrireFiche, lireFiche, type RepriseDeDepart } from './fiche'
@@ -195,18 +196,33 @@ function reprisesDeDepart(): Map<string, RepriseDeDepart> {
   )
 }
 
+/** Ce qui a déjà été écrit au journal : l'équipe est relue à chaque appel, le journal ne
+ *  répète pas le même message à chaque fois. */
+const dejaSignales = new Set<string>()
+
+function signalerUneFois(message: string): void {
+  if (dejaSignales.has(message)) return
+  dejaSignales.add(message)
+  console.error(message)
+}
+
 export function listerEquipe(): Agent[] {
   const dossier = dossierEquipeInstallee()
   const departs = reprisesDeDepart()
-  return fichiersDesFiches(dossier)
-    .map((fichier) =>
-      lireFiche(
-        fichier,
-        readFileSync(join(dossier, fichier), 'utf8'),
-        departs.get(basename(fichier, '.md'))
-      )
-    )
-    .sort(ordreDeLEquipe)
+  const { agents, ecartees } = lireEquipe(
+    fichiersDesFiches(dossier).map((fichier) => ({
+      fichier,
+      contenu: readFileSync(join(dossier, fichier), 'utf8'),
+      depart: departs.get(basename(fichier, '.md'))
+    }))
+  )
+  for (const { fichier, erreur } of ecartees) {
+    signalerUneFois(`Fiche d'agent écartée (« ${fichier} ») : ${erreur}`)
+  }
+  for (const avertissement of agents.flatMap((agent) => agent.avertissements ?? [])) {
+    signalerUneFois(`Fiche d'agent : ${avertissement}`)
+  }
+  return agents.sort(ordreDeLEquipe)
 }
 
 export function agentParId(agentId: string): Agent | undefined {

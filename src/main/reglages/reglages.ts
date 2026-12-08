@@ -1,8 +1,8 @@
 import { userInfo } from 'os'
 import { SEUIL_ALERTE_PAR_DEFAUT } from '@shared/alerte-consommation'
 import type { Api, Reglages } from '@shared/contrat'
-import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
-import { erreurReglages } from './bornes'
+import { cheminDonnees, ecrireJson, lireJsonTolerant } from '../noyau/stockage'
+import { erreurReglages, reglagesRetenus } from './bornes'
 import { appliquerTheme } from './theme'
 
 const REGLAGES_PAR_DEFAUT: Reglages = {
@@ -20,9 +20,12 @@ function fichierReglages(): string {
   return cheminDonnees('reglages.json')
 }
 
-/** Un réglage absent du fichier (ajouté dans une version plus récente) prend sa valeur par défaut. */
+/** Un réglage absent du fichier (ajouté dans une version plus récente) ou invalide prend sa
+ *  valeur par défaut. Un fichier illisible est gardé à côté (`.illisible`) : le démarrage, qui lit
+ *  le thème avant d'ouvrir la fenêtre, ne doit pas s'arrêter là. */
 export function lireReglages(): Reglages {
-  return { ...REGLAGES_PAR_DEFAUT, ...lireJson<Partial<Reglages>>(fichierReglages(), {}) }
+  const lecture = lireJsonTolerant<unknown>(fichierReglages(), {})
+  return reglagesRetenus(lecture.valeur, REGLAGES_PAR_DEFAUT)
 }
 
 export const serviceReglages: Api['reglages'] = {

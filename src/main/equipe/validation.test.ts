@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Agent } from '@shared/contrat'
-import { erreurAgent, erreurSuppression } from './validation'
+import { erreurAgent, erreurSuppression, normaliserAgent } from './validation'
 
 function agent(id: string, nom: string, estChef = false): Agent {
   return {
@@ -22,6 +22,13 @@ function agent(id: string, nom: string, estChef = false): Agent {
 const equipe = [agent('claude', 'Claude', true), agent('lea', 'Léa')]
 
 describe('validation d’un agent', () => {
+  it('ne garde pas les avertissements renvoyés par la fenêtre avec la fiche', () => {
+    const recu = { ...agent('lea', ' Léa '), avertissements: ['ancien'] }
+    const normalise = normaliserAgent(recu)
+    expect(normalise).not.toHaveProperty('avertissements')
+    expect(normalise.nom).toBe('Léa')
+  })
+
   it('refuse la lecture seule pour le chef d’équipe, repéré par son rôle ou son identifiant', () => {
     expect(erreurAgent({ ...agent('claude', 'Claude', true), lectureSeule: true }, equipe)).toMatch(
       /chef d'équipe : il ne peut pas être en lecture seule/

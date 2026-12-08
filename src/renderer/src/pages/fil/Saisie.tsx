@@ -147,7 +147,7 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
   }
 
   return (
-    <form onSubmit={soumettre} className="shrink-0 px-10 pt-1 pb-5">
+    <form onSubmit={soumettre} className="shrink-0 px-10 pt-1">
       <div className="mx-auto max-w-[800px]">
         {erreur && (
           <p
@@ -172,29 +172,24 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
           <label htmlFor={idChamp} className="sr-only">
             Message à {nomAgent}
           </label>
-          <textarea
-            ref={champ}
-            id={idChamp}
-            aria-describedby={idAide}
-            autoFocus
-            rows={1}
-            value={texte}
-            onChange={(evenement) => changer(evenement.target.value)}
-            onKeyDown={surTouche}
-            onPaste={surCollage}
-            placeholder={`Écrire à ${nomAgent}…`}
-            className="block max-h-[calc(8lh+1rem)] min-h-[calc(1lh+1rem)] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3 pb-1 leading-normal text-texte outline-none field-sizing-content placeholder:text-texte-pale"
-          />
-          <div className="flex items-center justify-between gap-3 pt-1 pr-2.5 pb-2.5 pl-4">
-            <p id={idAide} className="truncate text-petite text-texte-pale">
-              {depotEnCours
-                ? 'Déposez les fichiers pour les joindre au message.'
-                : tourEnCours
-                  ? "Une réponse est en cours. Vous pouvez préparer la suite, ou l'arrêter."
-                  : ''}
-            </p>
-            {/* Les boutons d'ajout (fichiers, et plus tard la voix) précèdent le bouton plein. */}
-            <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex items-end gap-2 pr-2">
+            <textarea
+              ref={champ}
+              id={idChamp}
+              aria-describedby={idAide}
+              autoFocus
+              rows={1}
+              value={texte}
+              onChange={(evenement) => changer(evenement.target.value)}
+              onKeyDown={surTouche}
+              onPaste={surCollage}
+              placeholder={`Écrire à ${nomAgent}…`}
+              className="block max-h-[calc(8lh+1.5rem)] min-h-[calc(1lh+1.5rem)] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-3 pl-4 leading-normal text-texte outline-none field-sizing-content placeholder:text-texte-pale"
+            />
+            {/* Haut d'une ligne du champ : les boutons restent centrés sur sa dernière ligne
+                quand le texte s'allonge. Les ajouts (fichiers, plus tard la voix) précèdent le
+                bouton plein. */}
+            <div className="flex h-[calc(1lh+1.5rem)] shrink-0 items-center gap-1.5 leading-normal">
               <RoueCinqHeures onOuvrirLeDetail={ouvrirUsage} />
               <input
                 ref={choixFichiers}
@@ -228,6 +223,15 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
             </div>
           </div>
         </div>
+        {/* La ligne d'aide garde sa place même vide : la saisie ne saute pas quand un tour
+            commence. */}
+        <p id={idAide} className="h-5 truncate px-4 pt-1 text-petite leading-4 text-texte-pale">
+          {depotEnCours
+            ? 'Déposez les fichiers pour les joindre au message.'
+            : tourEnCours
+              ? "Une réponse est en cours. Vous pouvez préparer la suite, ou l'arrêter."
+              : ''}
+        </p>
       </div>
     </form>
   )

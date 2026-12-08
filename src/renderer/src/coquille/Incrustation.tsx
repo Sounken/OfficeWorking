@@ -34,18 +34,15 @@ const SENS_DES_FLECHES: Partial<Record<string, 1 | -1>> = {
 const SEUIL_GLISSER_PX = 4
 const TRANSITION_RANGEMENT = 'translate var(--duree-modale) var(--courbe-sortie)'
 
-const PREFIXE_ROUTE_FIL = '/fil/'
-
 const GAUCHE = 'left-4'
 const DROITE = 'right-4'
 const HAUT = 'top-[calc(var(--hauteur-barre-titre)+--spacing(4))]'
+/** Le même bas sur tous les écrans, saisie d'un fil comprise : l'incrustation peut la couvrir,
+ *  et se déplace d'un glisser si elle gêne. */
 const BAS = 'bottom-4'
-/** Sur un fil, la saisie occupe le bas de l'écran : l'incrustation se pose au-dessus d'elle,
- *  à sa hauteur de repos, pour ne jamais cacher le bouton d'envoi. */
-const BAS_SUR_UN_FIL = 'bottom-32'
 
-function placement(coin: Coin, surUnFil: boolean): string {
-  const vertical = coin.startsWith('haut') ? HAUT : surUnFil ? BAS_SUR_UN_FIL : BAS
+function placement(coin: Coin): string {
+  const vertical = coin.startsWith('haut') ? HAUT : BAS
   const horizontal = coin.endsWith('gauche') ? GAUCHE : DROITE
   return `${vertical} ${horizontal}`
 }
@@ -238,7 +235,7 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
       }}
       className={cn(
         'group/incrustation fixed z-40 cursor-grab touch-none overflow-hidden rounded-lg border border-bordure bg-fond-page shadow-calque select-none [app-region:no-drag] active:cursor-grabbing',
-        placement(coin, pathname.startsWith(PREFIXE_ROUTE_FIL)),
+        placement(coin),
         etat === 'en_fermeture' ? 'fermeture-calque pointer-events-none' : 'apparition-calque'
       )}
       style={{

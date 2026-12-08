@@ -114,6 +114,8 @@ export const serviceProjets: Api['projets'] = {
   importer,
   /** Le dossier du projet n'est jamais touché : seules les données de l'application partent. */
   async retirer(projetId) {
+    // Un identifiant inconnu ne doit jamais devenir un chemin de fichier à supprimer.
+    if (!projetParId(projetId)) return
     supprimerFilsDuProjet(projetId)
     supprimerCanal(projetId)
     enregistrerProjets(listerProjets().filter((projet) => projet.id !== projetId))

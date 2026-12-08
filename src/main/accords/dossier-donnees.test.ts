@@ -116,6 +116,122 @@ describe('protéger le dossier de données contre les agents', () => {
     expect(verdict(outil, entree)).toBe(REFUS_DOSSIER_DE_DONNEES)
   })
 
+  describe('commandes qui désignent le dossier sans le citer en chemin complet', () => {
+    it.each([
+      // Racine AppData + `..` : le chemin ne se lit plus d'un bloc.
+      [
+        'PowerShell',
+        'Set-Content $env:APPDATA\\..\\Roaming\\OfficeWorking\\donnees\\reglages.json "{}"'
+      ],
+      [
+        'PowerShell',
+        'Set-Content $env:LOCALAPPDATA\\..\\Roaming\\OfficeWorking\\donnees\\reglages.json "{}"'
+      ],
+      ['Bash', 'echo x > "$LOCALAPPDATA/../Roaming/OfficeWorking/donnees/equipe/jim.md"'],
+      // Déplacement vers AppData, puis chemin relatif.
+      [
+        'PowerShell',
+        'Set-Location $env:APPDATA; Set-Content OfficeWorking\\donnees\\reglages.json "{}"'
+      ],
+      ['Bash', 'cd "$APPDATA" && echo x >> OfficeWorking/donnees/equipe/jim.md'],
+      ['Bash', 'cd ~/AppData/Roaming && echo x > OfficeWorking/donnees/equipe/jim.md'],
+      ['Bash', 'pushd /c/Users/agent/AppData/Roaming; echo x > officeworking/donnees/fils.json'],
+      // Chemin construit.
+      [
+        'PowerShell',
+        'Set-Content (Join-Path -Path $env:APPDATA -ChildPath OfficeWorking\\donnees\\reglages.json) "{}"'
+      ],
+      ['PowerShell', '$d = Join-Path $env:APPDATA "Office`Working"; Remove-Item -Recurse $d'],
+      ['PowerShell', 'Remove-Item "$env:LOCALAPPDATA\\..\\Roaming\\OfficeWorking" -Recurse'],
+      // `GetFolderPath` : lecture comprise, le message cite alors le fichier des connexions.
+      [
+        'PowerShell',
+        "Get-Content ([Environment]::GetFolderPath('ApplicationData') + '\\OfficeWorking\\donnees\\connexions.json')"
+      ],
+      [
+        'PowerShell',
+        "Remove-Item ([Environment]::GetFolderPath([Environment+SpecialFolder]::ApplicationData) + '\\OfficeWorking') -Recurse"
+      ],
+      // Même outil qu'une commande : un outil qui a un champ `command`.
+      ['Monitor', 'cd $env:APPDATA && tail -f OfficeWorking/donnees/fils.json']
+    ])('%s « %s » est refusée', (outil, commande) => {
+      const refus = verdict(outil, { command: commande })
+      expect(refus).not.toBeNull()
+      expect([REFUS_DOSSIER_DE_DONNEES, REFUS_CONNEXIONS]).toContain(refus)
+    })
+
+    it('un accès à connexions.json par ce filet reçoit le refus des connexions', () => {
+      expect(
+        verdict('PowerShell', {
+          command:
+            "Get-Content ([Environment]::GetFolderPath('ApplicationData') + '\\OfficeWorking\\donnees\\connexions.json')"
+        })
+      ).toBe(REFUS_CONNEXIONS)
+      expect(
+        verdict('Bash', { command: 'cd $APPDATA && echo x > OfficeWorking/donnees/reglages.json' })
+      ).toBe(REFUS_DOSSIER_DE_DONNEES)
+    })
+
+    it('refuse un chemin relatif quand le dossier courant est sous AppData', () => {
+      const depuisAppData = (commande: string): string | null =>
+        refusDossierDeDonnees(
+          { outil: 'Bash', entree: { command: commande } },
+          INSTALLE,
+          'C:\\Users\\agent\\AppData\\Roaming'
+        )
+      expect(depuisAppData('echo x > OfficeWorking/donnees/reglages.json')).toBe(
+        REFUS_DOSSIER_DE_DONNEES
+      )
+      expect(depuisAppData('ls Code/User')).toBeNull()
+    })
+
+    it.each([
+      // Un dépôt qui porte le nom de l'application, avec ou sans racine de type AppData.
+      ['Bash', 'cd ~/projets/OfficeWorking && npm test'],
+      ['Bash', 'cd $HOME/projets/OfficeWorking && npm test'],
+      ['PowerShell', 'Set-Location $env:USERPROFILE\\projets\\OfficeWorking; npm test'],
+      ['PowerShell', 'git -C C:\\Users\\x\\Downloads\\dev\\OfficeWorking status'],
+      ['Bash', 'git -C /c/Users/x/Downloads/dev/OfficeWorking log --oneline'],
+      ['PowerShell', 'cd C:\\Projets\\perso\\OfficeWorking; npm run build'],
+      // Le dépôt cité en chemin complet, et une racine AppData ailleurs dans la commande.
+      ['Bash', 'cd ~/projets/OfficeWorking && rg -n "getFolderPath|APPDATA" src'],
+      [
+        'PowerShell',
+        'Select-String -Pattern appdata C:\\Projets\\perso\\OfficeWorking\\src\\main\\index.ts'
+      ],
+      [
+        'PowerShell',
+        'cd C:\\Projets\\perso\\OfficeWorking; Get-ChildItem $env:APPDATA\\Code\\User'
+      ],
+      // Une racine AppData seule.
+      ['PowerShell', 'Get-ChildItem $env:APPDATA\\Code\\User'],
+      ['Bash', 'ls "$LOCALAPPDATA/Programs"'],
+      ['PowerShell', "[Environment]::GetFolderPath('ApplicationData')"],
+      // Un autre dossier dont le nom commence pareil.
+      ['PowerShell', 'Get-ChildItem $env:APPDATA\\OfficeWorking-ancien'],
+      ['Bash', 'ls $APPDATA/MonOfficeWorking']
+    ])('%s « %s » passe', (outil, commande) => {
+      expect(verdict(outil, { command: commande })).toBeNull()
+    })
+
+    it('ne s’applique pas à un dossier de remplacement hors d’AppData', () => {
+      const essai = (commande: string): string | null =>
+        refusDossierDeDonnees(
+          { outil: 'Bash', entree: { command: commande } },
+          REMPLACEMENT,
+          PROJET
+        )
+      expect(essai('cd "$APPDATA" && ls OfficeWorking')).toBeNull()
+      expect(essai('cat D:\\essais\\donnees-ow\\donnees\\fils.json')).toBe(REFUS_DOSSIER_DE_DONNEES)
+    })
+
+    it('limite connue : un faux refus quand `OfficeWorking` est un mot cherché à côté d’AppData', () => {
+      expect(verdict('Bash', { command: 'rg "APPDATA|OfficeWorking" src' })).toBe(
+        REFUS_DOSSIER_DE_DONNEES
+      )
+    })
+  })
+
   it('un fichier du projet passe, même s’il parle du dossier de données', () => {
     const entree = {
       file_path: 'C:\\Projets\\perso\\OfficeWorking\\docs\\donnees.md',

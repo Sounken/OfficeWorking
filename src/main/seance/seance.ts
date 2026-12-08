@@ -11,6 +11,7 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'path'
 import type { Action, ContexteFil, EtatAction } from '@shared/contrat'
 import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
+import { refusConfigClaude, type ConfigClaude } from '../accords/config-claude'
 import { refusDossierDeDonnees, type DossierDeDonnees } from '../accords/dossier-donnees'
 import { motifSensible, OUTILS_HORS_APPLICATION } from '../accords/regles'
 import { connaissancesDe } from '../equipe/connaissances'
@@ -108,13 +109,19 @@ function dossierDeDonnees(): DossierDeDonnees {
 /** L'action sensible part en demande d'accord même si un réglage du poste l'autorisait
  *  d'avance : un hook passe avant les règles d'autorisation. Il voit aussi les lectures, que
  *  Claude Code autorise d'office sans passer par `arbitrer` : le refus du dossier de données
- *  se place donc ici. */
+ *  se place donc ici, avec celui de la configuration de Claude Code (`config-claude.ts`). */
 function garderLesActionsSensibles(suivi: SuiviTour): HookCallback {
   const dossier = dossierDeDonnees()
+  const configClaude: ConfigClaude = {
+    home: dossier.home,
+    dossierConfig: process.env.CLAUDE_CONFIG_DIR ?? null
+  }
   return async (entree) => {
     if (entree.hook_event_name !== 'PreToolUse' || !estObjet(entree.tool_input)) return {}
     const appel = { outil: entree.tool_name, entree: entree.tool_input }
-    const refus = refusDossierDeDonnees(appel, dossier, entree.cwd)
+    const refus =
+      refusDossierDeDonnees(appel, dossier, entree.cwd) ??
+      refusConfigClaude(appel, configClaude, entree.cwd)
     if (refus) {
       return {
         hookSpecificOutput: {

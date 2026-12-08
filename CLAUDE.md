@@ -117,7 +117,24 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
   l'écriture dans le dossier de données de l'application et la lecture du fichier des
   connexions** (`src/main/accords/dossier-donnees.ts`). Le dossier contient les fiches de
   l'équipe et les réglages des accords ; une commande qui le cite est refusée, car elle peut
-  écrire. Le refus est net, sans demande d'accord.
+  écrire. Le refus est net, sans demande d'accord. Une commande est aussi refusée quand elle
+  contient une racine de type AppData (`appdata`, `roaming`, `GetFolderPath`, `SpecialFolder`, ou
+  un dossier courant sous AppData) et le nom du dossier de l'application (`OfficeWorking`) hors
+  d'un chemin absolu littéral : `cd $env:APPDATA; … OfficeWorking\donnees\x`. `~` et `$HOME` seuls
+  n'en font pas partie (le dossier vit sous AppData : `cd ~/projets/OfficeWorking` passe). Faux
+  refus connus : `OfficeWorking` cherché comme un mot à côté de `APPDATA`, un dépôt voisin écrit
+  en relatif ; l'agent passe par `Grep`/`Read`. Un filet, pas une frontière (chemin construit à
+  l'exécution, joker, lien, `cd` d'une commande précédente, script lancé).
+- **Configuration de Claude Code interdite en écriture** (`src/main/accords/config-claude.ts`),
+  car elle est chargée à chaque séance (`settingSources`) et fixerait les droits des agents :
+  tout `~/.claude/` (ou `CLAUDE_CONFIG_DIR`), `~/.claude.json`, et, dans n'importe quel dossier,
+  `.claude/settings.json` et `.claude/settings.local.json`. Refus net, message distinct. Le
+  `CLAUDE.md` d'un projet et le reste de son `.claude` (agents, commands) restent modifiables ;
+  la lecture est permise (par `Read`, pas par une commande). Mêmes limites de filet. À confirmer
+  par Damien : `~/.claude.json` ajouté (serveurs MCP de l'utilisateur), pas demandé.
+- **Un agent en lecture seule n'a pas le serveur `bases`** (`src/main/seance/outils.ts`) : il
+  garde `WebSearch` et `WebFetch`, par lesquels une page piégée aurait pu faire sortir le
+  résultat d'une requête.
 - **Un outil que les règles ne connaissent pas demande l'accord**, et les outils qui agissent
   hors de l'application (tâches planifiées, déclencheurs distants) sont retirés aux agents.
 - **Un agent ne se donne pas de connaissances** : le chef d'équipe crée un agent sans ; elles se

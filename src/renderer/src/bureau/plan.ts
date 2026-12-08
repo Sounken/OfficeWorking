@@ -190,7 +190,7 @@ export type GenrePlace =
   | 'frigo'
   | 'fenetre'
   | 'bibliotheque'
-  /** Couloir de l'entrée : on y part le soir (places de la vie, `vie.ts`). */
+  /** Couloir de l'entrée : on en sort le matin (places de la vie, `vie.ts`). */
   | 'ascenseur'
 
 /** Côté vers lequel s'étire la bulle d'un personnage arrivé à sa place, pour ne pas

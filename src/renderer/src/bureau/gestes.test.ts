@@ -87,6 +87,31 @@ describe('gestes d’un agent libre', () => {
   })
 })
 
+describe('bâillements', () => {
+  const compter = (soir: boolean): number => {
+    let n = 0
+    for (const id of AGENTS)
+      for (let t = 0; t < DUREE_MS; t += PAS_MS) if (gesteDuLibre(id, t, 0, soir) === 'baille') n++
+    return n
+  }
+
+  it('ne bâille pas en journée quand il est reposé, bâille le soir', () => {
+    expect(compter(false)).toBe(0)
+    expect(compter(true)).toBeGreaterThan(0)
+  })
+
+  it('fait bâiller aussi celui qui travaille le soir, jamais en journée', () => {
+    const jour = new Set<string>()
+    const soir = new Set<string>()
+    for (let t = 0; t < DUREE_MS; t += PAS_MS) {
+      jour.add(poseDe(assisAuPoste('jim'), 'travaille', t, false))
+      soir.add(poseDe(assisAuPoste('jim'), 'travaille', t, false, true))
+    }
+    expect(jour.has('baille')).toBe(false)
+    expect(soir.has('baille')).toBe(true)
+  })
+})
+
 describe('pose à son poste', () => {
   it('fait taper celui qui travaille', () => {
     const poses = new Set<string>()

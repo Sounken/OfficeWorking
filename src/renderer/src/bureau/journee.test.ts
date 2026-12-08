@@ -16,7 +16,14 @@ import {
   type Monde,
   type Personnage
 } from './simulation'
-import { CENT_PAS, PLACES_CUISINE, affinite, auBureau, horaireDe, plafondDesPauses } from './vie'
+import {
+  CENT_PAS,
+  PLACES_CUISINE,
+  affinite,
+  estArriveAuBureau,
+  heureDArrivee,
+  plafondDesPauses
+} from './vie'
 
 function aleaFixe(graine = 1): () => number {
   let etat = graine
@@ -211,33 +218,78 @@ describe('une journée de bureau (8 h simulées, de 9 h à 17 h)', () => {
 })
 
 describe('le soir', () => {
-  it('vide le bureau des agents libres, et garde ceux qui travaillent', () => {
-    const alea = aleaFixe(5)
+  /** Simule de `debut` à `fin` (heures) ; rend le monde et le pire nombre d'absents vu. */
+  function soiree(
+    debut: number,
+    fin: number,
+    alea = aleaFixe(5)
+  ): { m: Monde; absents: number; sorties: number } {
     let m = creerMonde()
-    // De 17 h à 19 h 30 : chacun part à son heure, par l'ascenseur.
-    for (let t = (17 - HEURE_DE_DEPART) * 3_600_000; t < (19.5 - HEURE_DE_DEPART) * 3_600_000;) {
-      m = avancer(m, entreeA(t), IMAGE_MS, alea)
-      t += IMAGE_MS
+    let absents = 0
+    let sorties = 0
+    const vues = new Set<Personnage['sortie']>()
+    for (let t = 0; debut + t / 3_600_000 < fin; t += IMAGE_MS) {
+      m = avancer(m, { ...entreeA(0), heure: debut + t / 3_600_000 }, IMAGE_MS, alea)
+      absents = Math.max(absents, m.personnages.filter((p) => !p.present).length)
+      for (const p of m.personnages) {
+        if (p.sortie && estEnPause(p) && !vues.has(p.sortie)) {
+          vues.add(p.sortie)
+          sorties++
+        }
+      }
     }
-    for (const p of m.personnages) {
-      expect(p.present, p.agentId).toBe(Boolean(OCCUPES[p.agentId]))
-    }
-    // Le lendemain matin, ils reviennent.
-    for (let t = 0; t < 30 * 60_000; t += IMAGE_MS) {
-      m = avancer(m, { ...entreeA(0), heure: 9.5 + t / 3_600_000 }, IMAGE_MS, alea)
-    }
+    return { m, absents, sorties }
+  }
+
+  it('garde toute l’équipe au bureau de 17 h à 23 h, l’application restée ouverte', () => {
+    const { m, absents } = soiree(17, 23)
+    expect(absents).toBe(0)
     expect(m.personnages.every((p) => p.present)).toBe(true)
   })
 
-  it('fait partir chacun entre 17 h 30 et 19 h, et arriver entre 8 h et 9 h', () => {
+  it('trouve tout le monde là quand on ouvre l’application à 19 h 47', () => {
+    const m = avancer(creerMonde(), { ...entreeA(0), heure: 19 + 47 / 60 }, IMAGE_MS, aleaFixe(3))
+    expect(m.personnages.every((p) => p.present)).toBe(true)
+  })
+
+  it('sort moins le soir que l’après-midi', () => {
+    const apresMidi = soiree(15.75, 17.25, aleaFixe(7)).sorties
+    const soir = soiree(19.5, 21, aleaFixe(7)).sorties
+    expect(apresMidi).toBeGreaterThan(5)
+    expect(soir).toBeLessThan(apresMidi)
+  })
+
+  it('passe la nuit sans départ, et le matin tout le monde est encore là', () => {
+    const { m, absents } = soiree(23.5, 24)
+    let monde = m
+    const alea = aleaFixe(11)
+    for (let t = 0; t < 30 * 60_000; t += IMAGE_MS) {
+      monde = avancer(monde, { ...entreeA(0), heure: 8 + t / 3_600_000 }, IMAGE_MS, alea)
+      expect(monde.personnages.every((p) => p.present)).toBe(true)
+    }
+    expect(absents).toBe(0)
+  })
+
+  it('ouverte avant 8 h, l’application trouve toute l’équipe déjà là', () => {
+    const m = avancer(creerMonde(), { ...entreeA(0), heure: 7.5 }, IMAGE_MS, aleaFixe(2))
+    expect(m.personnages.every((p) => p.present)).toBe(true)
+  })
+
+  it('ouverte à 8 h, chacun arrive à son heure, avant 9 h', () => {
+    const debut = avancer(creerMonde(), { ...entreeA(0), heure: 8 }, IMAGE_MS, aleaFixe(4))
+    expect(debut.personnages.filter((p) => !p.present).length).toBeGreaterThan(0)
+    const { m } = soiree(8, 9.05)
+    expect(m.personnages.every((p) => p.present)).toBe(true)
+  })
+
+  it('fait arriver chacun entre 8 h et 9 h', () => {
     for (const { id } of EQUIPE) {
-      const { arrivee, depart } = horaireDe(id)
+      const arrivee = heureDArrivee(id)
       expect(arrivee).toBeGreaterThanOrEqual(8)
       expect(arrivee).toBeLessThan(9)
-      expect(depart).toBeGreaterThanOrEqual(17.5)
-      expect(depart).toBeLessThan(19)
-      expect(auBureau(id, 12)).toBe(true)
-      expect(auBureau(id, 7)).toBe(false)
+      expect(estArriveAuBureau(id, 12)).toBe(true)
+      expect(estArriveAuBureau(id, 21)).toBe(true)
+      expect(estArriveAuBureau(id, 7)).toBe(true)
     }
   })
 })

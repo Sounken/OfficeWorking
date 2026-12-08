@@ -20,6 +20,7 @@ import {
   type Monde
 } from './simulation'
 import { reunionsDuBureau } from './echanges'
+import { largeurEtiquette, placerEtiquettes } from './etiquettes'
 import { genererDecor, type Atlas } from './sprites'
 import { cn } from '@renderer/lib/utils'
 
@@ -98,10 +99,15 @@ export function Bureau({
     facteur: 0,
     surechantillon: 1
   })
+  const facteurRef = useRef(facteur)
 
   useEffect(() => {
     entreesRef.current = { equipe, etats, echanges, reunions: reunionsDuBureau(etats) }
   }, [equipe, etats, echanges])
+
+  useEffect(() => {
+    facteurRef.current = facteur
+  }, [facteur])
 
   // En page : le plus grand facteur entier qui fait tenir le plan, compté en pixels de l'écran
   // pour que chaque pixel du dessin reste un carré net, même avec une mise à l'échelle de
@@ -152,6 +158,8 @@ export function Bureau({
     const cles = new Map<string, string>()
     let requete = 0
     let precedent: number | null = null
+    let signatureEtiquettes = ''
+    let descentes = new Map<string, number | null>()
 
     const image = (instant: number): void => {
       const dt = precedent === null ? 0 : Math.min(100, instant - precedent)
@@ -182,7 +190,7 @@ export function Bureau({
       memoireMonde.current = monde
       const echelle = canevas.width / LARGEUR_PX
       ctx.setTransform(echelle, 0, 0, echelle, 0, 0)
-      // Qui est rentré chez lui n'est pas dessiné : le soir, le bureau se vide.
+      // Qui n'est pas encore arrivé le matin n'est pas dessiné.
       const visibles = { ...monde, personnages: monde.personnages.filter((p) => p.present) }
       dessinerScene(ctx, atlas, fond, {
         monde: visibles,
@@ -194,6 +202,35 @@ export function Bureau({
         maintenant
       })
 
+      // Les prénoms qui se recouvriraient descendent d'un cran ou s'effacent ; recalculé
+      // seulement quand un personnage bouge ou que l'échelle change.
+      const ancres = new Map(monde.personnages.map((p) => [p.agentId, ancrePersonnage(p)]))
+      const presents = monde.personnages.filter((p) => p.present)
+      const signature = `${facteurRef.current}|${presents
+        .map((p) => {
+          const a = ancres.get(p.agentId)
+          return `${p.agentId}:${a?.x},${a?.y},${a?.etiquetteDecalee}`
+        })
+        .join(';')}`
+      if (signature !== signatureEtiquettes) {
+        signatureEtiquettes = signature
+        const noms = new Map(equipe.map((a) => [a.id, a.nom]))
+        descentes = placerEtiquettes(
+          presents.map((p) => {
+            const a = ancres.get(p.agentId) ?? ancrePersonnage(p)
+            return {
+              id: p.agentId,
+              x: a.x,
+              y: a.y,
+              basse: a.etiquetteDecalee,
+              largeur: largeurEtiquette(noms.get(p.agentId) ?? ''),
+              immobile: p.chemin.length === 0
+            }
+          }),
+          facteurRef.current
+        )
+      }
+
       for (const p of monde.personnages) {
         const calque = calquesRef.current.get(p.agentId)
         if (!calque) continue
@@ -203,7 +240,7 @@ export function Bureau({
         const bulle = phrasesRef.current.get(p.agentId)
         if (bulle && bulle.textContent !== phrase) bulle.textContent = phrase
         calque.dataset.parle = phrase === '' ? 'non' : 'oui'
-        const ancre = ancrePersonnage(p)
+        const ancre = ancres.get(p.agentId) ?? ancrePersonnage(p)
         calque.style.setProperty('--x', String(ancre.x))
         calque.style.setProperty('--y', String(ancre.y))
         calque.dataset.cote = ancre.cote
@@ -212,7 +249,9 @@ export function Bureau({
         calque.dataset.infobulle = ancre.y < 70 ? 'dessous' : 'dessus'
         calque.dataset.bord =
           ancre.x < 90 ? 'gauche' : ancre.x > LARGEUR_PX - 90 ? 'droite' : 'aucun'
-        calque.dataset.etiquette = ancre.etiquetteDecalee ? 'basse' : 'normale'
+        const descente = descentes.get(p.agentId)
+        calque.dataset.etiquette = descente === null ? 'masquee' : 'visible'
+        calque.style.setProperty('--descente', `${descente ?? 0}px`)
         calque.dataset.place = 'oui'
       }
       requete = requestAnimationFrame(image)
@@ -320,8 +359,9 @@ export function Bureau({
                       onClick={() => onChoisirAgent(agent.id)}
                       className="peer absolute top-[calc(var(--k)*-2px)] left-[calc(var(--k)*-7px)] h-[calc(var(--k)*23px)] w-[calc(var(--k)*14px)] rounded-[4px] outline-offset-2 focus-visible:outline-2 focus-visible:outline-vert"
                     />
-                    {/* Décalé, le prénom descend de la hauteur d'une étiquette, à toute échelle. */}
-                    <div className="pointer-events-none absolute top-[calc(var(--k)*21px)] left-0 -translate-x-1/2 group-data-[etiquette=basse]/perso:top-[calc(var(--k)*21px_+_18px)]">
+                    {/* Sur une place collée à une autre, ou quand des prénoms se recouvriraient,
+                    il descend d'une hauteur d'étiquette, à toute échelle (`etiquettes.ts`). */}
+                    <div className="pointer-events-none absolute top-[calc(var(--k)*21px_+_var(--descente,0px))] left-0 -translate-x-1/2 group-data-[etiquette=masquee]/perso:invisible">
                       <Etiquette nom={agent.nom} couleur={COULEURS_TEINTE[agent.teinte].point} />
                     </div>
                     <div

@@ -75,13 +75,13 @@ export function ProjetDansMenu({
           />
           <span className="truncate">{projet.nom}</span>
         </button>
-        <div className="flex items-center gap-0.5 pr-1 opacity-0 transition-opacity duration-(--duree-etat) group-focus-within/projet:opacity-100 group-hover/projet:opacity-100 has-data-[state=open]:opacity-100">
+        <div className="flex items-center gap-0.5 pr-1">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 variant="ghost"
                 size="icon-xs"
-                className="hover:bg-surface"
+                className="size-7 text-texte-pale hover:bg-surface hover:text-texte"
                 aria-label={`Nouveau fil avec le chef d'équipe dans ${projet.nom}`}
                 onClick={() => ouvrirFilDuChef(projet.id)}
               >
@@ -95,7 +95,7 @@ export function ProjetDansMenu({
               <Button
                 variant="ghost"
                 size="icon-xs"
-                className="hover:bg-surface data-[state=open]:bg-surface"
+                className="size-7 opacity-0 transition-opacity duration-(--duree-etat) group-focus-within/projet:opacity-100 group-hover/projet:opacity-100 hover:bg-surface data-[state=open]:bg-surface data-[state=open]:opacity-100"
                 aria-label={`Actions du projet ${projet.nom}`}
               >
                 <Ellipsis strokeWidth={1.75} />

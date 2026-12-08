@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowUp, FolderX, Hash, SmilePlus } from 'lucide-react'
+import { ArrowUp, CircleAlert, FolderX, Hash, SmilePlus } from 'lucide-react'
 import type { Agent, AuteurCanal, MessageCanal } from '@shared/contrat'
 import { TEXTE_MAX, erreurTexte, memeAuteur } from '@shared/regles-canal'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
+import { BoutonRond } from '@renderer/components/BoutonRond'
 import { EtatVide } from '@renderer/components/EtatVide'
+import { MessageErreur } from '@renderer/components/MessageErreur'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -24,6 +26,12 @@ type Presentation = Pick<Agent, 'nom' | 'teinte'>
 /** Les réactions proposées à l'utilisateur : peu, et courantes. */
 const EMOJIS_COURANTS = ['👍', '👀', '🎉', '✅', '❓', '🙏']
 
+interface ErreurCanal {
+  message: string
+  /** Présente, la reprise de l'action qui a échoué. */
+  reprise?: () => void
+}
+
 /** Route `/canal/:projetId` : les messages très courts que l'équipe laisse sur un projet. */
 export function PageCanal(): React.JSX.Element {
   const { projetId = '' } = useParams()
@@ -31,15 +39,24 @@ export function PageCanal(): React.JSX.Element {
   const maintenant = useMaintenant()
   const fin = useRef<HTMLDivElement>(null)
   const [texte, setTexte] = useState('')
-  const [erreur, setErreur] = useState<string | null>(null)
+  const [erreur, setErreur] = useState<ErreurCanal | null>(null)
+  const [envoiEnCours, setEnvoiEnCours] = useState(false)
   const [projetEnEchec, setProjetEnEchec] = useState<string | null>(null)
+  /** Chaque « Réessayer » de la lecture relance la requête. */
+  const [tentative, setTentative] = useState(0)
   const projet = projets.find((candidat) => candidat.id === projetId)
   const messages = canaux[projetId]
   const lectureEnEchec = projetEnEchec === projetId
 
   useEffect(() => {
-    actions.chargerCanal(projetId).catch(() => setProjetEnEchec(projetId))
-  }, [projetId, actions])
+    let perimee = false
+    actions.chargerCanal(projetId).catch(() => {
+      if (!perimee) setProjetEnEchec(projetId)
+    })
+    return () => {
+      perimee = true
+    }
+  }, [projetId, actions, tentative])
 
   // Un nouveau message amène en bas : le canal se lit du plus ancien au plus récent.
   useEffect(() => {
@@ -71,16 +88,26 @@ export function PageCanal(): React.JSX.Element {
   }
 
   const refus = texte.trim() === '' ? null : erreurTexte(texte)
+  const peutEnvoyer = !envoiEnCours && texte.trim() !== '' && refus === null
 
-  async function envoyer(evenement: FormEvent): Promise<void> {
-    evenement.preventDefault()
-    if (texte.trim() === '' || refus) return
+  function relire(): void {
+    setProjetEnEchec(null)
+    setTentative((n) => n + 1)
+  }
+
+  async function envoyer(): Promise<void> {
+    if (!peutEnvoyer) return
+    const envoye = texte
+    setEnvoiEnCours(true)
     setErreur(null)
     try {
-      await actions.posterDansLeCanal(projetId, texte)
-      setTexte('')
+      await actions.posterDansLeCanal(projetId, envoye)
+      // Ce qui a été tapé pendant l'envoi n'est pas effacé.
+      setTexte((actuel) => (actuel === envoye ? '' : actuel))
     } catch (e) {
-      setErreur(messageErreur(e))
+      setErreur({ message: messageErreur(e), reprise: () => void envoyer() })
+    } finally {
+      setEnvoiEnCours(false)
     }
   }
 
@@ -89,7 +116,7 @@ export function PageCanal(): React.JSX.Element {
     try {
       await actions.reagirDansLeCanal(projetId, messageId, emoji)
     } catch (e) {
-      setErreur(messageErreur(e))
+      setErreur({ message: messageErreur(e), reprise: () => void reagir(messageId, emoji) })
     }
   }
 
@@ -103,67 +130,101 @@ export function PageCanal(): React.JSX.Element {
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-        {lectureEnEchec && (
-          <p role="alert" className="py-10 text-center text-danger-texte">
-            Le canal de ce projet n&apos;a pas pu être lu.
-          </p>
-        )}
-        {messages && messages.length === 0 && (
-          <p className="py-10 text-center text-texte-doux">
-            Rien pour l&apos;instant. Les agents y signalent le début et la fin de leurs tâches.
-          </p>
-        )}
-        <ul className="mx-auto max-w-2xl space-y-1">
-          {messages?.map((message) => (
-            <LigneCanal
-              key={message.id}
-              message={message}
-              maintenant={maintenant}
-              qui={qui}
-              onReagir={(emoji) => void reagir(message.id, emoji)}
-            />
-          ))}
-        </ul>
-        <div ref={fin} />
-      </div>
+      {messages === undefined && !lectureEnEchec && (
+        <EtatVide
+          className="min-h-0 flex-1"
+          icone={Hash}
+          titre="Chargement du canal…"
+          description="Les messages de l'équipe arrivent."
+        />
+      )}
+      {messages === undefined && lectureEnEchec && (
+        <EtatVide
+          className="min-h-0 flex-1"
+          icone={CircleAlert}
+          titre="Le canal de ce projet n'a pas pu être lu."
+          description="La lecture a échoué. Réessayez dans un instant."
+          action={
+            <Button variant="outline" onClick={relire}>
+              Réessayer
+            </Button>
+          }
+        />
+      )}
+      {messages?.length === 0 && (
+        <EtatVide
+          className="min-h-0 flex-1"
+          icone={Hash}
+          titre="Rien pour l'instant."
+          description="Les agents y signalent le début et la fin de leurs tâches. Vous pouvez aussi laisser un mot à l'équipe."
+        />
+      )}
+      {messages !== undefined && messages.length > 0 && (
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+          {lectureEnEchec && (
+            <MessageErreur className="mx-auto mb-3 max-w-2xl px-2" onReessayer={relire}>
+              Le canal n&apos;a pas pu être relu : ces messages ne sont peut-être pas les derniers.
+            </MessageErreur>
+          )}
+          <ul className="mx-auto max-w-2xl space-y-1">
+            {messages.map((message) => (
+              <LigneCanal
+                key={message.id}
+                message={message}
+                maintenant={maintenant}
+                qui={qui}
+                onReagir={(emoji) => void reagir(message.id, emoji)}
+              />
+            ))}
+          </ul>
+          <div ref={fin} />
+        </div>
+      )}
 
       <form
-        onSubmit={(e) => void envoyer(e)}
-        className="shrink-0 border-t border-bordure-ligne px-6 py-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void envoyer()
+        }}
+        className="shrink-0 px-6 pt-1 pb-4"
       >
         <div className="mx-auto max-w-2xl">
-          <div className="flex items-end gap-2">
-            <textarea
-              value={texte}
-              onChange={(e) => setTexte(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
+          {erreur && (
+            <MessageErreur className="mb-2 px-1" onReessayer={erreur.reprise}>
+              {erreur.message}
+            </MessageErreur>
+          )}
+          {/* Le cadre de la saisie d'un fil : même rayon, même anneau de focus, même bouton. */}
+          <div className="rounded-lg border border-bordure bg-surface transition-[border-color,box-shadow] duration-(--duree-etat) focus-within:border-bordure-forte focus-within:shadow-[var(--anneau-saisie)]">
+            <div className="flex items-end gap-2 pr-2">
+              <textarea
+                value={texte}
+                onChange={(e) => setTexte(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
                   e.preventDefault()
-                  e.currentTarget.form?.requestSubmit()
-                }
-              }}
-              rows={1}
-              aria-label="Message au canal"
-              placeholder="Un mot pour l'équipe…"
-              className="min-h-9 flex-1 resize-none rounded-md border border-bordure bg-surface px-3 py-1.5 text-texte placeholder:text-texte-pale focus-visible:outline-2 focus-visible:outline-vert"
-            />
-            <Button
-              type="submit"
-              size="icon"
-              aria-label="Envoyer"
-              disabled={texte.trim() === '' || refus !== null}
-            >
-              <ArrowUp strokeWidth={2} />
-            </Button>
+                  void envoyer()
+                }}
+                rows={1}
+                aria-label="Message au canal"
+                aria-invalid={refus !== null}
+                placeholder="Un mot pour l'équipe…"
+                className="block max-h-[calc(2lh+1.5rem)] min-h-[calc(1lh+1.5rem)] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-3 pl-4 leading-normal text-texte outline-none field-sizing-content placeholder:text-texte-pale"
+              />
+              <div className="flex h-[calc(1lh+1.5rem)] shrink-0 items-center leading-normal">
+                <BoutonRond libelle="Envoyer" type="submit" disabled={!peutEnvoyer}>
+                  <ArrowUp aria-hidden="true" className="size-4" strokeWidth={2} />
+                </BoutonRond>
+              </div>
+            </div>
           </div>
           <p
             className={cn(
-              'mt-1 text-petite',
-              refus || erreur ? 'text-danger-texte' : 'text-texte-pale'
+              'mt-1.5 px-1 text-petite',
+              refus ? 'text-danger-texte' : 'text-texte-pale'
             )}
           >
-            {refus ?? erreur ?? `Deux lignes et ${TEXTE_MAX} caractères au plus.`}
+            {refus ?? `Deux lignes et ${TEXTE_MAX} caractères au plus.`}
           </p>
         </div>
       </form>
@@ -188,7 +249,7 @@ function LigneCanal({
   const moi: AuteurCanal = { type: 'utilisateur' }
 
   return (
-    <li className="group/canal flex gap-3 rounded-md px-2 py-1.5 hover:bg-fond-survol-page">
+    <li className="group/canal flex gap-3 rounded-md px-2 py-1.5 transition-colors duration-(--duree-etat) hover:bg-fond-survol">
       <AvatarAgent agent={{ nom, teinte }} taille={30} className="mt-0.5" />
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline gap-2">

@@ -49,6 +49,16 @@ import type { MetierCanal } from './metiers'
 //   {precedente} titre de la mission précédente du même agent dans ce projet (mission_confiee,
 //                mission_recue)
 //   {fait}       la rubrique « Fait » du compte rendu de l'agent, résumée (mission_livree)
+//   {livreur}    prénom de l'agent qui a livré la mission et interpellé le relecteur
+//                (reponse_relecteur)
+//
+// RÉPONSE DU RELECTEUR (reponse_relecteur)
+//
+// Quand une phrase de livraison interpelle @{relecteur}, celui-ci répond par l'une de ces phrases,
+// quelques secondes plus tard. Aucune relecture n'est lancée pour autant : une phrase ne doit donc
+// JAMAIS dire que la relecture est faite, ni promettre qu'elle aura lieu (pas de « j'ai relu »,
+// « je relis », « je vais relire », « c'est validé », « je m'en occupe »). Elle accuse réception,
+// félicite, ou dit honnêtement que rien n'a encore été testé. Un test du dépôt surveille cette règle.
 //
 // RÈGLES D'ÉCRITURE
 //
@@ -74,6 +84,8 @@ export type SituationCanal =
   | 'question_posee'
   /** Le collègue répond. */
   | 'question_repondue'
+  /** Le relecteur interpellé à la livraison répond, sans qu'aucune relecture soit lancée. */
+  | 'reponse_relecteur'
 
 export type EntreeBanque = string | { texte: string; metiers: readonly MetierCanal[] }
 
@@ -753,5 +765,77 @@ export const BANQUE_CANAL: Banque = {
     { texte: '@{demandeur}, après réflexion : {resume}', metiers: ['reflexion'] },
     { texte: '@{demandeur}, voilà une piste. {resume}', metiers: ['reflexion'] },
     { texte: '@{demandeur}, à tête reposée : {resume}', metiers: ['reflexion'] }
+  ],
+  // Le relecteur répond à l'interpellation. Rien n'est relu ni promis : voir l'en-tête.
+  reponse_relecteur: [
+    // Phrases communes (le relecteur n'a pas toujours un rôle reconnu comme testeur).
+    'Bien reçu, @{livreur} 👍',
+    'Vu, merci @{livreur}.',
+    'J’ai vu passer ça, beau boulot.',
+    'Noté, @{livreur}.',
+    'Merci pour l’info, @{livreur}.',
+    'Joli travail, @{livreur}.',
+    'Je vois ça passer dans le canal 👀',
+    'Ça avance bien, @{livreur}.',
+    // Testeur.
+    { texte: 'Bien vu @{livreur}, je note ça dans ma liste 🧪', metiers: ['test'] },
+    {
+      texte: 'Joli. Si {chef} me le confie, je chercherai la petite bête.',
+      metiers: ['test']
+    },
+    { texte: 'Ça sent le livrable propre, ça.', metiers: ['test'] },
+    {
+      texte: 'Ça a l’air solide, @{livreur}. Je garde ça sous le coude 🧪',
+      metiers: ['test']
+    },
+    { texte: 'Je te crois sur parole pour l’instant, @{livreur} 😉', metiers: ['test'] },
+    { texte: 'Message reçu. Mes cas de test attendent leur heure.', metiers: ['test'] },
+    { texte: 'Je garde mes scénarios au chaud, @{livreur}.', metiers: ['test'] },
+    { texte: 'Bien noté. La petite bête reste à sa place pour le moment.', metiers: ['test'] },
+    {
+      texte: 'Si on me demande de chercher la petite bête, je sais par où commencer.',
+      metiers: ['test']
+    },
+    { texte: 'Livré, noté, rangé dans ma liste 🧪', metiers: ['test'] },
+    {
+      texte: 'Je note la livraison, @{livreur}. Pas de verdict de ma part à ce stade.',
+      metiers: ['test']
+    },
+    {
+      texte: '@{livreur}, je suis au courant. Rien n’est lancé de mon côté pour l’instant.',
+      metiers: ['test']
+    },
+    { texte: 'Je ne fais que passer pour l’instant. Beau travail, @{livreur}.', metiers: ['test'] },
+    { texte: 'Ça m’a l’air propre vu d’ici, mais je n’ai rien testé 😅', metiers: ['test'] },
+    {
+      texte: 'Merci pour le signal, @{livreur}. Je n’ai encore touché à rien.',
+      metiers: ['test']
+    },
+    {
+      texte: 'Mon avis ? Aucun pour l’instant, je n’ai pas ouvert le livrable.',
+      metiers: ['test']
+    },
+    {
+      texte: 'Livraison vue. Mes tests restent au repos tant qu’on ne me confie rien.',
+      metiers: ['test']
+    },
+    { texte: 'Si {chef} me le demande, je ressors mes cas limites 🧪', metiers: ['test'] },
+    { texte: '{chef} sait où me trouver pour tester ça, @{livreur}.', metiers: ['test'] },
+    { texte: 'Bravo @{livreur}. Les cas limites patientent dans mon coin.', metiers: ['test'] },
+    {
+      texte: 'Pas de cas rejoué de mon côté pour l’instant, juste un coucou @{livreur} 👋',
+      metiers: ['test']
+    },
+    { texte: 'Je lève un sourcil approbateur, @{livreur} 🧪', metiers: ['test'] },
+    { texte: 'Je ne promets rien, @{livreur}, mais ça a bonne mine.', metiers: ['test'] },
+    {
+      texte: 'Ça a bonne mine, @{livreur}. Reste à savoir ce que ça donne dans mes mains.',
+      metiers: ['test']
+    },
+    {
+      texte: 'Bonne livraison ! Je ne casse rien tant qu’on ne me le demande pas.',
+      metiers: ['test']
+    },
+    { texte: 'Pour l’instant : vu, noté, pas testé. À suivre.', metiers: ['test'] }
   ]
 }

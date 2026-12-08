@@ -4,6 +4,7 @@ import {
   collegues,
   dureeLisible,
   type BanqueCanal,
+  type SituationCanal,
   type VariablesPhrase
 } from '@shared/phrases-canal'
 import { extraireFait } from '../tableau-de-bord/point-du-jour'
@@ -26,6 +27,8 @@ export interface MessageDuMoteur {
   projetId: string
   agentId: string
   texte: string
+  /** La situation de la banque d'où vient la phrase, quand la suite en dépend. */
+  situation?: SituationCanal
 }
 
 /** Ce que l'on sait des missions en cours et des accords attendus depuis le lancement. */
@@ -187,7 +190,7 @@ function pourMission(
       },
       metier
     )
-    return texte ? [{ projetId, agentId: agent.id, texte }] : []
+    return texte ? [{ projetId, agentId: agent.id, texte, situation: 'mission_livree' }] : []
   }
   if (mission.etat === 'echouee') {
     const texte = banque.dire(
@@ -200,6 +203,44 @@ function pourMission(
   }
   // Interrompue : l'utilisateur l'a arrêtée lui-même, il n'a pas besoin qu'on le lui dise.
   return []
+}
+
+/** Délai avant la réponse du relecteur : quelques secondes, au hasard (2 à 6 s). */
+export function delaiReponseRelecteurMs(aleatoire: () => number = Math.random): number {
+  return 2000 + Math.floor(Math.min(0.999, Math.max(0, aleatoire())) * 4000)
+}
+
+function interpelle(texte: string, prenom: string): boolean {
+  const echappe = prenom.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`@${echappe}(?![\\p{L}\\p{N}_])`, 'u').test(texte)
+}
+
+/**
+ * La réponse du relecteur à une phrase de livraison qui l'interpelle, ou `null`. Une phrase écrite
+ * d'avance : aucune relecture n'est lancée, la banque ne promet donc rien. Pas de réponse si le
+ * message n'est pas une livraison, s'il n'y a pas de relecteur (testeur autre que l'auteur), ou si
+ * la phrase tirée ne contient pas `@relecteur`.
+ */
+export function reponseDuRelecteur(
+  message: MessageDuMoteur,
+  contexte: ContexteCanal,
+  banque: BanqueCanal
+): MessageDuMoteur | null {
+  if (message.situation !== 'mission_livree') return null
+  const equipe = contexte.equipe()
+  const relecteur = relecteurPour(equipe, message.agentId)
+  if (!relecteur || relecteur.id === message.agentId) return null
+  if (!interpelle(message.texte, relecteur.nom)) return null
+  const livreur = contexte.agent(message.agentId)
+  if (!livreur) return null
+  const chef = chefDeLEquipe(equipe)
+  const texte = banque.dire(
+    message.projetId,
+    'reponse_relecteur',
+    { livreur: livreur.nom, chef: chef && chef.id !== relecteur.id ? chef.nom : undefined },
+    metierCanalDe(relecteur)
+  )
+  return texte ? { projetId: message.projetId, agentId: relecteur.id, texte } : null
 }
 
 /** La question que `demandeur` pose à `collegue`, telle qu'elle apparaît dans le canal. */

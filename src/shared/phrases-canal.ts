@@ -38,6 +38,8 @@ export interface VariablesPhrase {
   precedente?: string
   /** Rubrique « Fait » du compte rendu. */
   fait?: string
+  /** Prénom de l'agent qui a livré et interpellé le relecteur (`reponse_relecteur`). */
+  livreur?: string
 }
 
 type NomVariable = keyof VariablesPhrase

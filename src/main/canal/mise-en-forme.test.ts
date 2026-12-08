@@ -3,10 +3,12 @@ import type { Agent, DemandeAccord, Evenement, Mission } from '@shared/contrat'
 import { BANQUE_CANAL, creerBanqueCanal, type Banque } from '@shared/phrases-canal'
 import { extraireFait } from '../tableau-de-bord/point-du-jour'
 import {
+  delaiReponseRelecteurMs,
   messagesPourEvenement,
   type MessageDuMoteur,
   nouveauSuivi,
   relecteurPour,
+  reponseDuRelecteur,
   texteDeQuestion,
   texteDeReponse,
   type ContexteCanal
@@ -369,5 +371,87 @@ describe('relecteur', () => {
   it('est un testeur, jamais l’agent lui-même', () => {
     expect(relecteurPour(EQUIPE, 'lea')?.nom).toBe('Tom')
     expect(relecteurPour(EQUIPE, 'tom')).toBeUndefined()
+  })
+})
+
+describe('réponse du relecteur', () => {
+  const livraison = (equipe: Agent[] = EQUIPE, texte?: string): MessageDuMoteur => {
+    const banque = creerBanqueCanal({ aleatoire: () => 0 })
+    const [message] = messagesPourEvenement(
+      {
+        type: 'mission_modifiee',
+        mission: mission({ etat: 'livree', fin: '2026-12-08T09:12:00.000Z' })
+      },
+      contexte(equipe),
+      nouveauSuivi(),
+      banque
+    )
+    return texte === undefined ? message : { ...message, texte }
+  }
+  const reponse = (message: MessageDuMoteur, equipe: Agent[] = EQUIPE): MessageDuMoteur | null =>
+    reponseDuRelecteur(message, contexte(equipe), creerBanqueCanal({ aleatoire: () => 0 }))
+
+  it('vient du testeur, dans le même projet, quand la livraison l’interpelle', () => {
+    const message = livraison()
+    expect(message.situation).toBe('mission_livree')
+    expect(message.texte).toContain('@Tom')
+    const r = reponse(message)
+    expect(r?.agentId).toBe('tom')
+    expect(r?.projetId).toBe('p1')
+    expect(r?.texte).toBeTruthy()
+  })
+
+  it('n’est pas produite sans relecteur dans l’équipe', () => {
+    const sansTesteur = EQUIPE.filter((a) => a.id !== 'tom')
+    expect(reponse(livraison(), sansTesteur)).toBeNull()
+  })
+
+  it('n’est pas produite quand le testeur est celui qui a livré', () => {
+    const message: MessageDuMoteur = { ...livraison(), agentId: 'tom', texte: 'Fini ! @Tom' }
+    expect(reponse(message)).toBeNull()
+  })
+
+  it('n’est pas produite si la phrase tirée n’interpelle pas le relecteur', () => {
+    expect(reponse(livraison(EQUIPE, 'C’est livré, bonne journée.'))).toBeNull()
+    // Un prénom plus long qui commence pareil n’est pas le relecteur.
+    expect(reponse(livraison(EQUIPE, 'Fini ! @Tomas, un œil ?'))).toBeNull()
+    expect(reponse(livraison(EQUIPE, 'Fini ! Tom, un œil ?'))).toBeNull()
+  })
+
+  it('n’est produite que pour une livraison, pas pour une mission confiée à un testeur', () => {
+    const banque = creerBanqueCanal({ aleatoire: () => 0 })
+    const messages = messagesPourEvenement(
+      { type: 'mission_modifiee', mission: mission({ agentId: 'tom' }) },
+      contexte(),
+      nouveauSuivi(),
+      banque
+    )
+    expect(messages.length).toBeGreaterThan(0)
+    for (const m of messages) expect(reponse(m)).toBeNull()
+  })
+
+  it('ne cite ni la consigne ni le compte rendu', () => {
+    expect(reponse(livraison())?.texte).not.toMatch(/SECRET/)
+  })
+
+  it('passe par la mémoire anti-redite : pas de répétition avant dix autres phrases', () => {
+    const banque = creerBanqueCanal({ aleatoire: () => 0 })
+    const message = livraison()
+    const dites = new Set<string>()
+    for (let i = 0; i < 10; i += 1) {
+      dites.add(reponseDuRelecteur(message, contexte(), banque)?.texte ?? '')
+    }
+    expect(dites.size).toBe(10)
+  })
+
+  it('part après quelques secondes, au hasard', () => {
+    expect(delaiReponseRelecteurMs(() => 0)).toBe(2000)
+    expect(delaiReponseRelecteurMs(() => 0.9999)).toBeLessThan(6000)
+    expect(delaiReponseRelecteurMs(() => 0.5)).toBe(4000)
+    for (let i = 0; i < 50; i += 1) {
+      const d = delaiReponseRelecteurMs()
+      expect(d).toBeGreaterThanOrEqual(2000)
+      expect(d).toBeLessThan(6000)
+    }
   })
 })

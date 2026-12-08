@@ -27,7 +27,8 @@ const COMPLETES = {
   occupes: '2 collègues',
   attente: 'Kevin',
   precedente: 'Écran des accords',
-  fait: '- Ajouté `banque-canal.ts`.\n- Tests verts.'
+  fait: '- Ajouté `banque-canal.ts`.\n- Tests verts.',
+  livreur: 'Léa'
 }
 
 /** Les phrases qui ne demandent aucune variable, communes à tous. */
@@ -172,6 +173,57 @@ describe('banque de phrases du canal', () => {
       '\n'
     )
     expect(tout).not.toMatch(/\b(bloqué|coincé|prêt à|désolé|content|ravi|arrivé)\b/i)
+  })
+})
+
+describe('réponse du relecteur', () => {
+  const textes = BANQUE_CANAL.reponse_relecteur.map(texteDeLEntree)
+
+  it('a une trentaine de phrases, dont plus de la moitié de ton testeur', () => {
+    expect(textes.length).toBeGreaterThanOrEqual(30)
+    const testeur = BANQUE_CANAL.reponse_relecteur.filter(
+      (e) => typeof e !== 'string' && e.metiers.includes('test')
+    )
+    expect(testeur.length).toBeGreaterThan(textes.length / 2)
+  })
+
+  it('ne dit jamais que la relecture est faite ni ne la promet : rien n’est lancé', () => {
+    for (const texte of textes) {
+      expect(texte).not.toMatch(
+        /relu|relis|relire|relecture|valid|je vais|je m[’']en occupe|je regarde|je jette|je passe sur/i
+      )
+    }
+  })
+
+  it('remplit toutes les variables et reste dans les règles du canal', () => {
+    for (const metier of [null, ...METIERS_CANAL]) {
+      for (const variables of [COMPLETES, { livreur: 'Léa' }]) {
+        const banque = creerBanqueCanal({ aleatoire: alea(), memoire: 1 })
+        for (let i = 0; i < 60; i += 1) {
+          const texte = banque.dire('p', 'reponse_relecteur', variables, metier)
+          expect(texte, String(metier)).not.toBeNull()
+          expect(texte).not.toMatch(/[{}]/)
+          expect(erreurTexte(texte ?? '')).toBeNull()
+        }
+      }
+    }
+  })
+
+  it('n’emploie que des variables que la réponse sait remplir', () => {
+    for (const texte of textes) {
+      for (const [, nom] of texte.matchAll(/\{(\w+)\}/g)) expect(['livreur', 'chef']).toContain(nom)
+    }
+  })
+
+  it('ne cite pas le chef quand il n’y en a pas, et n’interpelle que le livreur', () => {
+    const banque = creerBanqueCanal({ aleatoire: alea(), memoire: 1 })
+    for (let i = 0; i < 120; i += 1) {
+      const texte = banque.dire('p', 'reponse_relecteur', { livreur: 'Léa' }, 'test') ?? ''
+      expect(texte).not.toMatch(/Claude/)
+      expect(texte.match(/@\p{L}+/gu) ?? []).toSatisfy((m: string[]) =>
+        m.every((mention) => mention === '@Léa')
+      )
+    }
   })
 })
 

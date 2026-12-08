@@ -8,11 +8,14 @@ import { listerProjets } from '../projets/registre'
 import { posterDansLeCanal } from './canal'
 import { creerEnregistreurMemoire, lireMemoire } from './memoire'
 import {
+  delaiReponseRelecteurMs,
   messagesPourEvenement,
   nouveauSuivi,
+  reponseDuRelecteur,
   texteDeQuestion,
   texteDeReponse,
-  type ContexteCanal
+  type ContexteCanal,
+  type MessageDuMoteur
 } from './mise-en-forme'
 
 // Le canal vu comme une discussion entre collègues : le moteur y écrit au nom des agents, avec
@@ -62,8 +65,24 @@ function poster(projetId: string, agentId: string, texte: string, citeId?: strin
 
 function surEvenement(evenement: Evenement): void {
   for (const message of messagesPourEvenement(evenement, contexte, suivi, laBanque())) {
-    poster(message.projetId, message.agentId, message.texte)
+    const id = poster(message.projetId, message.agentId, message.texte)
+    if (id) programmerReponseDuRelecteur(message, id)
   }
+}
+
+/** Le relecteur interpellé répond sous le message, après quelques secondes : une phrase de la
+ *  banque, aucun tour d'agent. Le tirage se fait à l'envoi, pour que l'équipe soit celle d'alors. */
+function programmerReponseDuRelecteur(message: MessageDuMoteur, citeId: string): void {
+  if (message.situation !== 'mission_livree') return
+  const minuteur = setTimeout(() => {
+    try {
+      const reponse = reponseDuRelecteur(message, contexte, laBanque())
+      if (reponse) poster(reponse.projetId, reponse.agentId, reponse.texte, citeId)
+    } catch (erreur) {
+      console.error('Réponse du relecteur en échec', erreur)
+    }
+  }, delaiReponseRelecteurMs())
+  minuteur.unref()
 }
 
 export function demarrerCanalHumain(): void {

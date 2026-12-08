@@ -61,6 +61,20 @@ export function enregistrerFil(fil: Fil): Fil {
   return misAJour
 }
 
+/** Change le titre du fil et l'annonce à l'interface. La date de modification ne bouge pas : un
+ *  fil renommé garde sa place dans la liste, qui suit l'activité de la conversation. */
+export function renommerFil(filId: string, titre: string): Fil {
+  const donnees = lireDonnees()
+  const rang = donnees.fils.findIndex((fil) => fil.id === filId)
+  const fil = donnees.fils[rang]
+  if (!fil) throw new Error("Ce fil n'existe plus.")
+  const renomme: Fil = { ...fil, titre }
+  donnees.fils[rang] = renomme
+  ecrireJson(fichierFils(), donnees)
+  diffuser({ type: 'fil_modifie', fil: renomme })
+  return renomme
+}
+
 /** Retire le fil et sa session du registre, sans rien annoncer. */
 export function retirerFil(filId: string): void {
   const donnees = lireDonnees()

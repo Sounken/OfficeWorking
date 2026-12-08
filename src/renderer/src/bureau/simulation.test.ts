@@ -118,8 +118,13 @@ describe('simulation du bureau', () => {
       // Toujours sur un axe : jamais en diagonale entre deux cases.
       expect(Number.isInteger(b.x) || Number.isInteger(b.y)).toBe(true)
     })
+    // Il attend un accord : il fait les cent pas entre deux places d'attente près de son poste.
     expect(placeDe(personnage(m, 'agent-0'))?.genre).toBe('attente')
-    expect(estArrive(personnage(m, 'agent-0'))).toBe(true)
+    let arrive = false
+    simuler(m, entree(ids, { 'agent-0': 'attend_accord' }), 10_000, aleaFixe(), (s) => {
+      arrive ||= estArrive(personnage(s, 'agent-0'))
+    })
+    expect(arrive).toBe(true)
   })
 
   it('ne donne jamais la même place à deux agents', () => {
@@ -165,11 +170,11 @@ describe('simulation du bureau', () => {
     const ids = equipe(3)
     let m = simuler(
       creerMonde(),
-      entree(ids, { 'agent-1': 'attend_accord', 'agent-2': 'libre' }),
+      entree(ids, { 'agent-1': 'en_reunion', 'agent-2': 'libre' }),
       30_000
     )
     const premiere = personnage(m, 'agent-1').placeId
-    m = simuler(m, entree(ids, { 'agent-0': 'attend_accord', 'agent-1': 'attend_accord' }), 30_000)
+    m = simuler(m, entree(ids, { 'agent-0': 'en_reunion', 'agent-1': 'en_reunion' }), 30_000)
     expect(personnage(m, 'agent-1').placeId).toBe(premiere)
     expect(personnage(m, 'agent-0').placeId).not.toBe(premiere)
   })
@@ -242,7 +247,8 @@ describe('simulation du bureau', () => {
     const e = entree(ids, Object.fromEntries(ids.map((id) => [id, 'en_reunion' as const])))
     let m = simuler(creerMonde(), e, 200)
     const orateurs = new Set<string>()
-    m = simuler(m, e, 20_000, aleaFixe(), (s) => {
+    // Les scènes durent jusqu'à quatre répliques : il faut plusieurs tours pour que chacun parle.
+    m = simuler(m, e, 90_000, aleaFixe(), (s) => {
       const o = orateurEnReunion(s, e)
       if (o) orateurs.add(o)
     })

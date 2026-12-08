@@ -21,7 +21,9 @@ import { occuper, type OccupationEnCours } from '../equipe/etats'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import { lireReglages } from '../reglages/reglages'
 import { toursEnCours } from '../tableau-de-bord/consommation'
+import { enregistrerDureeTour, mesurerTour } from '../tableau-de-bord/durees'
 import { noterQuota } from '../tableau-de-bord/quotas'
+import { avecSortie, commandeDepuisEntree } from './commande'
 import { composerConsignes } from './consignes'
 import { fenetreDuModele, jetonsDeLAppel } from './contexte'
 import { partDuTour, type Cumul } from './cumul'
@@ -66,6 +68,8 @@ interface SuiviTour {
   dernierAppel: { modele: string; jetons: number } | null
   /** Commandes en échec relancées : de quoi prévenir d'une boucle. */
   boucle: SuiviBoucle
+  /** Temps passé à attendre la réponse de l'utilisateur à une demande d'accord. */
+  attenteAccordMs: number
 }
 
 function estObjet(valeur: unknown): valeur is Record<string, unknown> {
@@ -185,7 +189,13 @@ function arbitrer(demande: DemandeTour, suivi: SuiviTour): CanUseTool {
         : null)
     if (!objet) return autoriser
 
-    const reponse = await demanderAccord(contexte, objet, options.signal)
+    const demandeeLe = Date.now()
+    let reponse: Awaited<ReturnType<typeof demanderAccord>>
+    try {
+      reponse = await demanderAccord(contexte, objet, options.signal)
+    } finally {
+      suivi.attenteAccordMs += Date.now() - demandeeLe
+    }
     if (reponse === 'refuser') {
       suivi.refuses.add(options.toolUseID)
       return {
@@ -347,7 +357,13 @@ function suivreLeMessage(
     for (const bloc of message.message.content) {
       if (bloc.type !== 'tool_use' || !estObjet(bloc.input)) continue
       const resume = resumerAction(bloc.name, bloc.input, demande.projet.chemin)
-      noterAction(demande, suivi, bloc.id, { outil: bloc.name, resume, etat: 'en_cours' })
+      const commande = commandeDepuisEntree(bloc.name, bloc.input)
+      noterAction(demande, suivi, bloc.id, {
+        outil: bloc.name,
+        resume,
+        etat: 'en_cours',
+        ...(commande ? { commande } : {})
+      })
       noterAppel(suivi.boucle, bloc.id, bloc.name, bloc.input)
       occupation.preciser(resume)
     }
@@ -361,7 +377,12 @@ function suivreLeMessage(
         : bloc.is_error
           ? 'en_erreur'
           : 'faite'
-      noterAction(demande, suivi, bloc.tool_use_id, { etat })
+      // La sortie d'une commande est gardée, bornée, dans son action : on la relit dans le fil.
+      const commande = suivi.actions.get(bloc.tool_use_id)?.commande
+      noterAction(demande, suivi, bloc.tool_use_id, {
+        etat,
+        ...(commande ? { commande: avecSortie(commande, bloc.content) } : {})
+      })
       const boucle = noterResultat(suivi.boucle, bloc.tool_use_id, bloc.is_error === true)
       if (boucle) demande.surBoucle?.(boucle)
     }
@@ -404,6 +425,7 @@ function phraseDErreur(message: Extract<SDKMessage, { type: 'result' }>, suivi: 
 /** Pose une question à un agent et suit sa réponse jusqu'au bout.
  *  Un tour qui échoue ou qu'on interrompt est un résultat, pas une exception. */
 export async function executerTour(demande: DemandeTour): Promise<ResultatTour> {
+  const debut = Date.now()
   const suivi: SuiviTour = {
     interfaceAutorisee: demande.interfaceAutorisee,
     texte: '',
@@ -413,7 +435,8 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
     erreurClaude: null,
     cleConsommation: randomUUID(),
     dernierAppel: null,
-    boucle: nouveauSuiviBoucle()
+    boucle: nouveauSuiviBoucle(),
+    attenteAccordMs: 0
   }
   toursEnCours.ouvrir(suivi.cleConsommation, {
     agentId: demande.agent.id,
@@ -431,12 +454,22 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
     demande.filId
   )
   let fenetre: number | null = null
-  const rendre = (resultat: Pick<ResultatTour, 'etat' | 'erreur' | 'coutUsd'>): ResultatTour => ({
-    ...resultat,
-    texte: suivi.texte,
-    sessionClaudeId: suivi.sessionClaudeId,
-    contexte: contexteDuTour(suivi, fenetre)
-  })
+  let rendu: ResultatTour | null = null
+  const rendre = (resultat: Pick<ResultatTour, 'etat' | 'erreur' | 'coutUsd'>): ResultatTour => {
+    rendu = {
+      ...resultat,
+      texte: suivi.texte,
+      sessionClaudeId: suivi.sessionClaudeId,
+      contexte: contexteDuTour(suivi, fenetre),
+      duree: mesurerTour({
+        debut,
+        fin: Date.now(),
+        attenteAccordMs: suivi.attenteAccordMs,
+        enFileDepuis: demande.enFileDepuis ?? null
+      })
+    }
+    return rendu
+  }
 
   try {
     const reponse = query({
@@ -480,5 +513,21 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
     toursEnCours.terminer(suivi.cleConsommation, null)
     demande.signal.removeEventListener('abort', arreter)
     occupation.liberer()
+    noterLaDuree(demande, rendu)
   }
+}
+
+/** Le journal des durées garde les tours de travail et de discussion ; une décision de
+ *  modérateur, de quelques secondes, n'y apprendrait rien. */
+function noterLaDuree(demande: DemandeTour, resultat: ResultatTour | null): void {
+  if (!resultat || demande.profil === 'moderation') return
+  enregistrerDureeTour({
+    date: new Date().toISOString(),
+    agentId: demande.agent.id,
+    projetId: demande.projet.id,
+    filId: demande.filId,
+    missionId: demande.missionId,
+    etat: resultat.etat,
+    ...resultat.duree
+  })
 }

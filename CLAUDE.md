@@ -65,7 +65,9 @@ interface → passerelle → moteur.
   - `noyau` : stockage en fichiers JSON dans le dossier de l'utilisateur, diffusion des événements.
   - `seance` : un tour d'un agent, par le Claude Agent SDK. Seul endroit qui appelle le SDK.
   - `equipe`, `projets`, `fils`, `missions`, `salons`, `canal`, `accords`, `connexions`,
-    `tableau-de-bord`, `reglages`.
+    `tableau-de-bord`, `reglages`, `poste` (vérification du poste : Claude Code installé et
+    connecté, règles du poste ; lecture seule, la connexion n'est vue que par la présence de son
+    fichier, jamais lu).
 - `src/preload` : la passerelle. La fenêtre ne reçoit que les appels du contrat, sous
   `window.bureau`.
 - `src/renderer` : l'interface. React, TypeScript strict, Tailwind, shadcn/ui. Thème de la
@@ -79,6 +81,13 @@ interface → passerelle → moteur.
   aucune. Une fiche installée avant cette clé prend celles de l'agent de même identifiant dans
   l'équipe de départ (`equipe.ts`) ; une fiche qui a la clé, même vide, garde la sienne. Damien
   les modifie dans la fiche, page Équipe.
+  Suivi des fiches (`src/main/equipe/depart.ts`, `<données>\equipe-depart.json`) : l'empreinte
+  du sens de la version de départ dont vient chaque fiche. Au démarrage, une fiche intacte prend
+  la nouvelle version ; une fiche modifiée, ou sans empreinte (installation ancienne), est gardée
+  et la nouvelle version est proposée ; un nouvel agent est proposé. Accepter ou refuser passe
+  par le contrat (`equipe.accepterMiseAJour`, `refuserMiseAJour`), jamais par un outil d'agent.
+  Une version refusée n'est plus proposée (la suivante l'est) ; un agent de départ refusé ou
+  supprimé ne l'est plus du tout.
 - Tests : Vitest, à côté du code (`*.test.ts`), sur les règles seulement (accords, filtre de
   lecture SQL, tour de parole, déplacements du bureau, synthèse de consommation).
 

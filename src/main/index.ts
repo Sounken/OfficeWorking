@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { api } from './api'
+import { synchroniserEquipeDeDepart } from './equipe/equipe'
 import { brancherApi } from './ipc'
 import { demarrerMisesAJour } from './mise-a-jour/mise-a-jour'
 import { demarrerNotifications } from './notifications/notifications'
@@ -139,6 +140,12 @@ app.whenReady().then(() => {
   electronApp.setAppUserModelId('fr.officeworking')
   app.on('browser-window-created', (_, fenetre) => optimizer.watchWindowShortcuts(fenetre))
   brancherApi(api)
+  try {
+    synchroniserEquipeDeDepart()
+  } catch (erreur) {
+    // L'équipe installée reste telle quelle : l'application démarre quand même.
+    console.error("Mise à jour de l'équipe de départ impossible :", erreur)
+  }
   demarrerNotifications()
   appliquerTheme(lireReglages().theme)
   // Le thème change par les réglages ou, en mode « comme Windows », par le système.

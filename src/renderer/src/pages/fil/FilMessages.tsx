@@ -6,6 +6,7 @@ import { EtatVide } from '@renderer/components/EtatVide'
 import { useMaintenant } from '@renderer/lib/dates'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
+import { equipeDuTour, ligneDeDuree } from './duree-du-tour'
 import { LigneTravail } from './LigneTravail'
 import { MessageAgent, MessageApplication, MessageUtilisateur } from './Messages'
 
@@ -29,7 +30,7 @@ export function FilMessages({
   agent,
   etatDansLeFil
 }: ProprietesFilMessages): React.JSX.Element {
-  const { equipe } = useMoteur()
+  const { equipe, missions } = useMoteur()
   const maintenant = useMaintenant()
   const zone = useRef<HTMLDivElement>(null)
   const contenu = useRef<HTMLDivElement>(null)
@@ -114,17 +115,28 @@ export function FilMessages({
                 return (
                   <MessageApplication key={message.id} message={message} maintenant={maintenant} />
                 )
-              case 'agent':
+              case 'agent': {
+                const auteur = agentParId(equipe, message.auteur.agentId)
                 return (
                   <MessageAgent
                     key={message.id}
                     message={message}
-                    agent={agentParId(equipe, message.auteur.agentId)}
+                    agent={auteur}
                     etatDansLeFil={etatDansLeFil}
                     maintenant={maintenant}
                     reponses={reponsesParQuestionnaire.get(message.id)}
+                    ligneDuree={
+                      auteur?.estChef
+                        ? ligneDeDuree(
+                            message,
+                            equipeDuTour(message, messages, missions),
+                            (id) => agentParId(equipe, id)?.nom ?? 'Agent retiré'
+                          )
+                        : null
+                    }
                   />
                 )
+              }
             }
           })}
           {/* L'agent est au travail mais sa réponse n'a pas encore commencé. */}

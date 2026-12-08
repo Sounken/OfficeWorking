@@ -4,28 +4,28 @@ import { adresseDerniereVersion, adresseTelechargement, etiquetteDeLaReponse } f
 const DEPOT = 'http://depot.exemple:3000/equipe/projet'
 
 describe('adresseDerniereVersion', () => {
-  it("passe par api.github.com pour un dépôt de github.com", () => {
+  it('passe par api.github.com pour un dépôt de github.com', () => {
     const attendue = 'https://api.github.com/repos/equipe/projet/releases/latest'
     expect(adresseDerniereVersion('https://github.com/equipe/projet')).toBe(attendue)
     expect(adresseDerniereVersion('https://github.com/equipe/projet/')).toBe(attendue)
   })
 
-  it("passe par /api/v3 pour un autre serveur, avec ou sans barre finale", () => {
+  it('passe par /api/v3 pour un autre serveur, avec ou sans barre finale', () => {
     const attendue = 'http://depot.exemple:3000/api/v3/repos/equipe/projet/releases/latest'
     expect(adresseDerniereVersion(DEPOT)).toBe(attendue)
     expect(adresseDerniereVersion(`${DEPOT}/`)).toBe(attendue)
   })
 
-  it.each(['', 'pas une adresse', 'ftp://depot.exemple/equipe/projet', 'http://depot.exemple/'])(
-    'refuse %j',
-    (adresse) => {
-      expect(adresseDerniereVersion(adresse)).toBeNull()
-    }
-  )
-
-  it("refuse une adresse qui n'est pas « /proprietaire/depot »", () => {
-    expect(adresseDerniereVersion('http://depot.exemple/equipe')).toBeNull()
-    expect(adresseDerniereVersion('http://depot.exemple/equipe/projet/releases')).toBeNull()
+  it("refuse une adresse vide, d'un autre protocole ou qui n'est pas « /proprietaire/depot »", () => {
+    const adresses = [
+      '',
+      'pas une adresse',
+      'ftp://depot.exemple/equipe/projet',
+      'http://depot.exemple/',
+      'http://depot.exemple/equipe',
+      'http://depot.exemple/equipe/projet/releases'
+    ]
+    expect(adresses.filter((adresse) => adresseDerniereVersion(adresse) !== null)).toEqual([])
   })
 })
 
@@ -35,12 +35,17 @@ describe('etiquetteDeLaReponse', () => {
     expect(etiquetteDeLaReponse({ tag_name: 'v1.0.0-beta.1' })).toBe('v1.0.0-beta.1')
   })
 
-  it.each([null, 'v0.2.0', {}, { tag_name: 3 }, { tag_name: 'latest' }, { tag_name: '0.2.0' }])(
-    'refuse %j',
-    (reponse) => {
-      expect(etiquetteDeLaReponse(reponse)).toBeNull()
-    }
-  )
+  it('refuse une réponse mal formée, une étiquette hors « vX.Y.Z »', () => {
+    const reponses = [
+      null,
+      'v0.2.0',
+      {},
+      { tag_name: 3 },
+      { tag_name: 'latest' },
+      { tag_name: '0.2.0' }
+    ]
+    expect(reponses.filter((reponse) => etiquetteDeLaReponse(reponse) !== null)).toEqual([])
+  })
 
   it('refuse une étiquette qui sortirait du dossier de la version', () => {
     expect(etiquetteDeLaReponse({ tag_name: 'v1.0.0/../../x' })).toBeNull()

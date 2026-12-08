@@ -45,6 +45,17 @@ export function formaterPourcentage(pourcentage: number): string {
   return `${formatPourcentage.format(pourcentage)} %`
 }
 
+/** Durée lisible d'un coup d'œil : « 40 s », « 12 min », « 1 h 05 ». Sous la seconde : « < 1 s ». */
+export function formaterDuree(ms: number): string {
+  const secondes = Math.round(Math.max(0, ms) / 1000)
+  if (secondes < 1) return '< 1 s'
+  if (secondes < 60) return `${secondes} s`
+  const minutes = Math.round(secondes / 60)
+  if (minutes < 60) return `${minutes} min`
+  const heures = Math.floor(minutes / 60)
+  return `${heures} h ${String(minutes % 60).padStart(2, '0')}`
+}
+
 /** « 1 action », « 3 actions ». */
 export function compter(nombre: number, singulier: string, pluriel: string): string {
   return `${nombre} ${nombre > 1 ? pluriel : singulier}`

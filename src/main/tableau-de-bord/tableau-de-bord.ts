@@ -5,6 +5,7 @@ import { messagesDuFil } from '../fils/messages'
 import { listerFils } from '../fils/registre'
 import { listerMissions } from '../missions/registre'
 import { lireTours, synthetiser } from './consommation'
+import { lireDureesTours, synthetiserEfficacite } from './durees'
 import { etatMachine } from './machine'
 import { composerPointDuJour, questionnairesSansReponse } from './point-du-jour'
 import { quotasConnus } from './quotas'
@@ -22,6 +23,9 @@ function questionnairesEnAttente(): QuestionnaireEnAttente[] {
 export const serviceTableauDeBord: Api['tableauDeBord'] = {
   async consommation() {
     return synthetiser(lireTours(), new Date())
+  },
+  async efficacite() {
+    return synthetiserEfficacite(lireDureesTours(), listerMissions(), new Date())
   },
   async quotas() {
     return quotasConnus()

@@ -1,10 +1,11 @@
 import { useId, useState } from 'react'
+import { Timer } from 'lucide-react'
 import type { Agent, EtatAgent, Message, ReponsesQuestionnaire } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { TexteRiche } from '@renderer/components/TexteRiche'
 import { dateComplete, horodatage } from '@renderer/lib/dates'
-import { formaterCout } from '@renderer/lib/format'
+import { formaterCout, formaterDuree } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { BlocQuestionnaire } from './BlocQuestionnaire'
 import { JournalActions } from './JournalActions'
@@ -111,6 +112,9 @@ interface ProprietesMessageAgent {
   maintenant: number
   /** Les réponses données au questionnaire de ce message, s'il en porte un et qu'on y a répondu. */
   reponses: ReponsesQuestionnaire | undefined
+  /** Réponse du chef d'équipe : le temps du tour et celui des missions de l'équipe, en une ligne
+   *  sous la réponse. `null` : la durée va dans l'en-tête, à côté du coût. */
+  ligneDuree: string | null
 }
 
 export function MessageAgent({
@@ -118,7 +122,8 @@ export function MessageAgent({
   agent,
   etatDansLeFil,
   maintenant,
-  reponses
+  reponses,
+  ligneDuree
 }: ProprietesMessageAgent): React.JSX.Element {
   const auteur = agent ?? AGENT_RETIRE
   const enCours = message.etat === 'en_cours'
@@ -135,6 +140,11 @@ export function MessageAgent({
               · {formaterCout(message.coutUsd)}
             </span>
           )}
+          {message.duree && ligneDuree === null && (
+            <span className="text-petite text-texte-pale tabular-nums" title="Durée de ce tour">
+              · {formaterDuree(message.duree.totalMs)}
+            </span>
+          )}
         </header>
 
         {message.actions.length > 0 && (
@@ -148,6 +158,16 @@ export function MessageAgent({
             questionnaire={message.questionnaire}
             reponses={reponses}
           />
+        )}
+        {ligneDuree !== null && !enCours && (
+          <p
+            className="mt-2 flex items-center gap-1.5 text-petite text-texte-pale tabular-nums"
+            title="Durée du tour, et des missions de l'équipe lancées ou revenues pendant ce tour"
+          >
+            <Timer aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.75} />
+            <span className="sr-only">Durée : </span>
+            {ligneDuree}
+          </p>
         )}
 
         {enCours && (

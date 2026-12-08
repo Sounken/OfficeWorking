@@ -1,15 +1,27 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
 import { basename, join } from 'path'
-import type { Agent, Api } from '@shared/contrat'
+import type { Agent, Api, MiseAJourFiche } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
-import { cheminDonnees } from '../noyau/stockage'
+import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
+import {
+  empreinteDeDepart,
+  examinerEquipe,
+  SUIVI_VIDE,
+  suiviApresAcceptation,
+  suiviApresRefus,
+  suiviEcartant,
+  suiviValide,
+  type FicheBrute,
+  type SuiviDepart
+} from './depart'
 import { etatsDesAgents } from './etats'
 import { ecrireFiche, lireFiche, type RepriseDeDepart } from './fiche'
 import { erreurAgent, erreurSuppression, normaliserAgent } from './validation'
 
 // L'équipe de départ vit dans le dépôt (`equipe/`) et part dans le build du moteur : elle est
 // copiée dans les données de l'application au premier lancement, puis chaque fiche y est
-// modifiable. Les fiches sont relues à chaque appel : quelques petits fichiers, et une fiche
+// modifiable. Une fiche jamais modifiée suit l'équipe de départ à chaque démarrage ; une fiche
+// modifiée, ou un nouvel agent, attend l'accord de l'utilisateur (`depart.ts`). Les fiches sont relues à chaque appel : quelques petits fichiers, et une fiche
 // retouchée à la main est prise en compte sans relancer l'application.
 const EQUIPE_DE_DEPART = import.meta.glob<string>('../../../equipe/*.md', {
   query: '?raw',
@@ -27,12 +39,100 @@ function fichiersDesFiches(dossier: string): string[] {
   return readdirSync(dossier).filter((fichier) => fichier.toLowerCase().endsWith('.md'))
 }
 
-function installerEquipeDeDepart(dossier: string): void {
-  const fiches = Object.entries(EQUIPE_DE_DEPART)
-  if (fiches.length === 0) throw new Error("L'équipe de départ est absente de l'application.")
-  for (const [chemin, contenu] of fiches) {
-    writeFileSync(join(dossier, basename(chemin)), contenu, 'utf8')
+function fichesDeDepart(): FicheBrute[] {
+  return Object.entries(EQUIPE_DE_DEPART).map(([chemin, contenu]) => ({
+    id: basename(chemin, '.md'),
+    contenu
+  }))
+}
+
+function fichesInstallees(dossier: string): FicheBrute[] {
+  return fichiersDesFiches(dossier).map((fichier) => ({
+    id: basename(fichier, '.md'),
+    contenu: readFileSync(join(dossier, fichier), 'utf8')
+  }))
+}
+
+/** Écriture par renommage : une coupure ne laisse jamais une fiche tronquée. */
+function ecrireFichier(dossier: string, agentId: string, contenu: string): void {
+  const fichier = join(dossier, `${agentId}.md`)
+  writeFileSync(`${fichier}.tmp`, contenu, 'utf8')
+  renameSync(`${fichier}.tmp`, fichier)
+}
+
+function cheminSuivi(): string {
+  return cheminDonnees('equipe-depart.json')
+}
+
+/** Un suivi illisible est remplacé par un suivi vide : aucune fiche n'est plus réputée intacte,
+ *  donc aucune n'est remplacée sans l'accord de l'utilisateur. */
+function lireSuivi(): SuiviDepart {
+  let brut: unknown
+  try {
+    brut = lireJson<unknown>(cheminSuivi(), SUIVI_VIDE)
+  } catch (erreur) {
+    console.error("Suivi de l'équipe de départ illisible, repris à vide :", erreur)
+    return SUIVI_VIDE
   }
+  const suivi = suiviValide(brut)
+  if (suivi === null) console.error("Suivi de l'équipe de départ mal formé, repris à vide.")
+  return suivi ?? SUIVI_VIDE
+}
+
+function installerEquipeDeDepart(dossier: string): void {
+  const fiches = fichesDeDepart()
+  if (fiches.length === 0) throw new Error("L'équipe de départ est absente de l'application.")
+  for (const fiche of fiches) ecrireFichier(dossier, fiche.id, fiche.contenu)
+  ecrireJson(cheminSuivi(), examinerEquipe(fiches, fiches, SUIVI_VIDE).suivi)
+}
+
+/** Au démarrage : une fiche jamais modifiée prend la version de départ de cette version de
+ *  l'application ; les autres attendent la décision de l'utilisateur (`misesAJourDeLEquipe`). */
+export function synchroniserEquipeDeDepart(): void {
+  const dossier = dossierEquipe()
+  if (fichiersDesFiches(dossier).length === 0) {
+    installerEquipeDeDepart(dossier)
+    return
+  }
+  const examen = examinerEquipe(fichesInstallees(dossier), fichesDeDepart(), lireSuivi())
+  for (const fiche of examen.aEcrire) ecrireFichier(dossier, fiche.id, fiche.contenu)
+  ecrireJson(cheminSuivi(), examen.suivi)
+  if (examen.aEcrire.length > 0) annoncerEquipe()
+}
+
+export function misesAJourDeLEquipe(): MiseAJourFiche[] {
+  return examinerEquipe(fichesInstallees(dossierEquipe()), fichesDeDepart(), lireSuivi())
+    .propositions
+}
+
+function propositionPour(agentId: string): { proposition: MiseAJourFiche; depart: FicheBrute } {
+  const proposition = misesAJourDeLEquipe().find((attente) => attente.agentId === agentId)
+  const depart = fichesDeDepart().find((fiche) => fiche.id === agentId)
+  if (!proposition || !depart) {
+    throw new Error("Aucune mise à jour de l'équipe de départ n'est proposée pour cet agent.")
+  }
+  return { proposition, depart }
+}
+
+/** Réservé à l'utilisateur : aucun outil d'agent n'y mène. */
+export function accepterMiseAJour(agentId: string): MiseAJourFiche[] {
+  const { depart } = propositionPour(agentId)
+  const agent = lireFiche(`${depart.id}.md`, depart.contenu)
+  const erreur = erreurAgent(agent, listerEquipe())
+  if (erreur) throw new Error(erreur)
+  ecrireFichier(dossierEquipe(), depart.id, depart.contenu)
+  ecrireJson(cheminSuivi(), suiviApresAcceptation(lireSuivi(), agentId, empreinteDeDepart(depart)))
+  annoncerEquipe()
+  return misesAJourDeLEquipe()
+}
+
+export function refuserMiseAJour(agentId: string): MiseAJourFiche[] {
+  const { proposition, depart } = propositionPour(agentId)
+  ecrireJson(
+    cheminSuivi(),
+    suiviApresRefus(lireSuivi(), proposition.nature, agentId, empreinteDeDepart(depart))
+  )
+  return misesAJourDeLEquipe()
 }
 
 /** Le chef d'abord, puis l'équipe par prénom. */
@@ -87,10 +187,7 @@ export function enregistrerAgent(saisie: Agent): Agent {
   const agent = normaliserAgent(saisie)
   const erreur = erreurAgent(agent, listerEquipe())
   if (erreur) throw new Error(erreur)
-  // Écriture par renommage : une coupure ne laisse jamais une fiche tronquée.
-  const fichier = join(dossierEquipe(), `${agent.id}.md`)
-  writeFileSync(`${fichier}.tmp`, ecrireFiche(agent), 'utf8')
-  renameSync(`${fichier}.tmp`, fichier)
+  ecrireFichier(dossierEquipe(), agent.id, ecrireFiche(agent))
   annoncerEquipe()
   return agent
 }
@@ -99,6 +196,9 @@ export function supprimerAgent(agentId: string): void {
   const erreur = erreurSuppression(agentId, listerEquipe())
   if (erreur) throw new Error(erreur)
   rmSync(join(dossierEquipe(), `${agentId}.md`))
+  if (fichesDeDepart().some((fiche) => fiche.id === agentId)) {
+    ecrireJson(cheminSuivi(), suiviEcartant(lireSuivi(), agentId))
+  }
   annoncerEquipe()
 }
 
@@ -114,5 +214,22 @@ export const serviceEquipe: Api['equipe'] = {
   },
   async etats() {
     return etatsDesAgents(listerEquipe().map((agent) => agent.id))
+  },
+  async misesAJour() {
+    return misesAJourDeLEquipe()
+  },
+  async accepterMiseAJour(agentId) {
+    return accepterMiseAJour(identifiantRecu(agentId))
+  },
+  async refuserMiseAJour(agentId) {
+    return refuserMiseAJour(identifiantRecu(agentId))
   }
+}
+
+/** L'identifiant vient de la fenêtre : on le vérifie avant d'en faire un nom de fichier. */
+function identifiantRecu(agentId: unknown): string {
+  if (typeof agentId !== 'string' || !fichesDeDepart().some((fiche) => fiche.id === agentId)) {
+    throw new Error("Cet agent n'est pas dans l'équipe de départ.")
+  }
+  return agentId
 }

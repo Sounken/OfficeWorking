@@ -3,6 +3,7 @@ import { rmSync } from 'fs'
 import type {
   Action,
   Auteur,
+  DureeTour,
   EtatMessage,
   Message,
   PieceJointe,
@@ -76,7 +77,12 @@ export interface RedactionMessage {
   noterAction(action: Action): void
   /** Joint le questionnaire au message ; un seul par message (lève une erreur en une phrase). */
   joindreQuestionnaire(questionnaire: Questionnaire): void
-  terminer(etat: Exclude<EtatMessage, 'en_cours'>, texte: string, coutUsd: number | null): void
+  terminer(
+    etat: Exclude<EtatMessage, 'en_cours'>,
+    texte: string,
+    coutUsd: number | null,
+    duree?: DureeTour
+  ): void
 }
 
 /** Ouvre le message d'un agent qui répond ; il s'écrit au fil de la réponse. */
@@ -121,14 +127,22 @@ export function ouvrirMessage(filId: string, auteur: Auteur): RedactionMessage {
       diffuser({ type: 'message_questionnaire', filId, messageId: message.id, questionnaire })
     },
 
-    terminer(etat, texte, coutUsd) {
+    terminer(etat, texte, coutUsd, duree) {
       verifierOuvert()
       termine = true
       if (filSupprime()) return
       enRedaction.delete(message.id)
-      Object.assign(message, { etat, texte, coutUsd })
+      Object.assign(message, { etat, texte, coutUsd }, duree ? { duree } : {})
       ajouterLigne(journalDuFil(filId), message)
-      diffuser({ type: 'message_termine', filId, messageId: message.id, etat, texte, coutUsd })
+      diffuser({
+        type: 'message_termine',
+        filId,
+        messageId: message.id,
+        etat,
+        texte,
+        coutUsd,
+        ...(duree ? { duree } : {})
+      })
     }
   }
 }

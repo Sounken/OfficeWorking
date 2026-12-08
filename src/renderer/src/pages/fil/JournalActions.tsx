@@ -1,31 +1,13 @@
 import { useId, useState } from 'react'
-import {
-  Ban,
-  Check,
-  ChevronRight,
-  LoaderCircle,
-  TriangleAlert,
-  type LucideIcon
-} from 'lucide-react'
-import type { Action, EtatAction } from '@shared/contrat'
+import { ChevronRight } from 'lucide-react'
+import type { Action } from '@shared/contrat'
 import { compter } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
+import { BlocCommande } from './BlocCommande'
+import { estCommande, PRESENTATION_ETAT } from './etat-action'
 
 /** Pendant le travail, les dernières actions restent visibles ; le reste se replie. */
 const VISIBLES_PENDANT_LE_TRAVAIL = 3
-
-// L'état se lit à la forme de l'icône et, pour un échec, à un mot : jamais à la couleur seule.
-const PRESENTATION: Record<EtatAction, { icone: LucideIcon; mot: string | null; classes: string }> =
-  {
-    en_cours: {
-      icone: LoaderCircle,
-      mot: null,
-      classes: 'text-texte-doux motion-safe:animate-spin'
-    },
-    faite: { icone: Check, mot: null, classes: 'text-texte-pale' },
-    refusee: { icone: Ban, mot: 'refusée', classes: 'text-attention-texte' },
-    en_erreur: { icone: TriangleAlert, mot: 'en erreur', classes: 'text-danger-texte' }
-  }
 
 interface ProprietesJournalActions {
   actions: Action[]
@@ -74,7 +56,15 @@ export function JournalActions({ actions, enCours }: ProprietesJournalActions): 
       {visibles.length > 0 && (
         <ol id={idListe} aria-label="Actions de l'agent" className="mt-1 space-y-0.5">
           {visibles.map((action) => {
-            const { icone: Icone, mot, classes } = PRESENTATION[action.etat]
+            // Une commande se relit en entier (IN, OUT) ; un fil écrit avant n'en a pas le détail.
+            if (estCommande(action)) {
+              return (
+                <li key={action.id} className="min-w-0">
+                  <BlocCommande action={action} />
+                </li>
+              )
+            }
+            const { icone: Icone, mot, classes } = PRESENTATION_ETAT[action.etat]
             return (
               <li
                 key={action.id}

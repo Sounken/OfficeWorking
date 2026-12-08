@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router'
-import { Ellipsis, Trash2 } from 'lucide-react'
+import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
 import type { ActiviteAgent, Fil } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
+import { ChampTitreFil } from '@renderer/components/ChampTitreFil'
 import { Confirmation } from '@renderer/components/Confirmation'
 import { Button } from '@renderer/components/ui/button'
 import {
@@ -32,6 +33,8 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
   const { equipe, etats, actions } = useMoteur()
   const navigate = useNavigate()
   const [confirmation, setConfirmation] = useState(false)
+  const [renommage, setRenommage] = useState(false)
+  const renommageDemande = useRef(false)
   const agent = agentDuFil(equipe, fil)
   const etat = etatDe(etats, agent?.id)
   // Ce que l'agent fait dans ce fil ; occupé ailleurs, il y est libre.
@@ -42,34 +45,56 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
     if (ouvert) navigate('/')
   }
 
+  const contenu = (
+    <>
+      {agent && (
+        <AvatarAgent
+          agent={agent}
+          taille={26}
+          activite={activiteIci === 'libre' ? undefined : activiteIci}
+        />
+      )}
+      <span className="min-w-0 flex-1 leading-tight">
+        {renommage ? (
+          <ChampTitreFil
+            filId={fil.id}
+            titre={fil.titre}
+            onFin={() => setRenommage(false)}
+            className="-ml-1.5 text-libelle"
+          />
+        ) : (
+          <span className="block truncate text-libelle text-texte">{fil.titre}</span>
+        )}
+        <span className="mt-0.5 block truncate text-petite text-texte-doux">
+          {agent?.nom ?? 'Agent retiré'}
+          {' · '}
+          {activiteIci === 'libre'
+            ? dateRelative(fil.modifieLe, maintenant)
+            : ACTIVITE_DANS_LE_FIL[activiteIci]}
+        </span>
+      </span>
+    </>
+  )
+  const classesLigne = cn(
+    'flex items-center gap-2.5 rounded-md py-1.5 pr-8 pl-6 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
+    ouvert || renommage ? 'bg-vert-voile' : 'hover:bg-fond-survol-page'
+  )
+
   return (
     <li className="group/fil relative">
-      <NavLink
-        to={`/fil/${fil.id}`}
-        draggable={false}
-        className={cn(
-          'flex items-center gap-2.5 rounded-md py-1.5 pr-8 pl-6 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
-          ouvert ? 'bg-vert-voile' : 'hover:bg-fond-survol-page'
-        )}
-      >
-        {agent && (
-          <AvatarAgent
-            agent={agent}
-            taille={26}
-            activite={activiteIci === 'libre' ? undefined : activiteIci}
-          />
-        )}
-        <span className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate text-libelle text-texte">{fil.titre}</span>
-          <span className="mt-0.5 block truncate text-petite text-texte-doux">
-            {agent?.nom ?? 'Agent retiré'}
-            {' · '}
-            {activiteIci === 'libre'
-              ? dateRelative(fil.modifieLe, maintenant)
-              : ACTIVITE_DANS_LE_FIL[activiteIci]}
-          </span>
-        </span>
-      </NavLink>
+      {/* Pendant la saisie, la ligne n'est plus un lien : un clic dans le champ n'ouvre rien. */}
+      {renommage ? (
+        <div className={classesLigne}>{contenu}</div>
+      ) : (
+        <NavLink
+          to={`/fil/${fil.id}`}
+          draggable={false}
+          onDoubleClick={() => setRenommage(true)}
+          className={classesLigne}
+        >
+          {contenu}
+        </NavLink>
+      )}
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -82,7 +107,23 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
             <Ellipsis strokeWidth={1.75} />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
+        <DropdownMenuContent
+          align="start"
+          // Après « Renommer », le focus va au champ, pas au bouton du menu.
+          onCloseAutoFocus={(evenement) => {
+            if (renommageDemande.current) evenement.preventDefault()
+            renommageDemande.current = false
+          }}
+        >
+          <DropdownMenuItem
+            onSelect={() => {
+              renommageDemande.current = true
+              setRenommage(true)
+            }}
+          >
+            <Pencil strokeWidth={1.75} />
+            Renommer
+          </DropdownMenuItem>
           <DropdownMenuItem variant="destructive" onSelect={() => setConfirmation(true)}>
             <Trash2 strokeWidth={1.75} />
             Supprimer le fil

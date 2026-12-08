@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import type {
   Agent,
+  DureeTour,
   EtatMessage,
   Fil,
   FileDAttente,
@@ -18,6 +19,7 @@ import { fichiersTouchesParLaMission } from '../missions/fichiers-touches-acces'
 import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
 import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
+import { prevenirDesDurees } from '../tableau-de-bord/durees'
 import { conduireSalon } from '../salons/salons'
 import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
 import { texteAlerteBoucle, type Boucle } from '../seance/boucle'
@@ -66,6 +68,8 @@ const files = new Map<string, FileDuFil>()
 
 /** Retours de mission arrivés pendant un tour du fil : ils partent ensemble à la fin du tour. */
 const retoursEnAttente = new Map<string, string[]>()
+/** Arrivée du premier retour en attente de chaque fil, pour le temps passé en file. */
+const retoursDepuis = new Map<string, number>()
 
 export interface TourDeFil {
   filId: string
@@ -74,13 +78,16 @@ export interface TourDeFil {
   texte: string
   /** La mission que mène ce tour ; `null` pour un tour ordinaire du fil. */
   mission: Mission | null
+  /** Entrée en file de ce qui lance le tour (ms depuis l'époque) ; absent : parti aussitôt. */
+  enFileDepuis?: number
 }
 
-/** Ce que le tour laisse dans le fil : son état, le texte affiché, son coût. */
+/** Ce que le tour laisse dans le fil : son état, le texte affiché, son coût, son temps. */
 interface FinDeTour {
   etat: Exclude<EtatMessage, 'en_cours'>
   texte: string
   coutUsd: number
+  duree: DureeTour | null
 }
 
 const CONSIGNES_DE_MISSION = `# Ta mission
@@ -139,6 +146,7 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
       interfaceAutorisee: mission?.toucheInterface ?? false,
       outils: outilsDeTravail({ agent, projet, filId }, actionsDuTour(tour, signal, redaction)),
       consignesDuTour: mission ? CONSIGNES_DE_MISSION : null,
+      ...(tour.enFileDepuis !== undefined ? { enFileDepuis: tour.enFileDepuis } : {}),
       signal,
       surTexte: (ajout) => redaction.ajouterTexte(ajout),
       surAction: (action) => redaction.noterAction(action),
@@ -154,15 +162,15 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
       resultat.etat === 'erreur'
         ? (resultat.erreur ?? `Le tour de ${agent.nom} a échoué sans explication.`)
         : resultat.texte
-    redaction.terminer(resultat.etat, texte, resultat.coutUsd)
-    return { etat: resultat.etat, texte, coutUsd: resultat.coutUsd }
+    redaction.terminer(resultat.etat, texte, resultat.coutUsd, resultat.duree)
+    return { etat: resultat.etat, texte, coutUsd: resultat.coutUsd, duree: resultat.duree }
   } catch (erreur) {
     // Repli : une anomalie ne doit pas laisser le message « en cours » pour toujours. Le
     // message porte l'échec pour l'utilisateur ; la pile part dans le journal du moteur.
     console.error(erreur)
     const texte = `Le tour de ${agent.nom} s'est arrêté sur une erreur inattendue.`
     redaction.terminer('erreur', texte, null)
-    return { etat: 'erreur', texte, coutUsd: 0 }
+    return { etat: 'erreur', texte, coutUsd: 0, duree: null }
   }
 }
 
@@ -278,8 +286,11 @@ async function finirMission(
     compteRendu: fin.texte.trim() || null,
     coutUsd: fin.coutUsd,
     fin: new Date().toISOString(),
-    ...(fichiersTouches ? { fichiersTouches } : {})
+    ...(fichiersTouches ? { fichiersTouches } : {}),
+    ...(fin.duree ? { attenteAccordMs: fin.duree.attenteAccordMs } : {})
   })
+  // La synthèse d'efficacité compte les missions terminées : elle est à relire.
+  prevenirDesDurees()
   if (!filParId(mission.filOrigineId)) return
   const annonce = annonceDeRetour(terminee, agent.nom)
   // L'utilisateur a arrêté la mission : il le sait, le chef n'a pas à reprendre la main.
@@ -300,6 +311,7 @@ function annoncerDansLeFil(filId: string, texte: string): void {
 export function soumettreAuFil(filId: string, texte: string): void {
   annoncerDansLeFil(filId, texte)
   retoursEnAttente.set(filId, [...(retoursEnAttente.get(filId) ?? []), texte])
+  if (!retoursDepuis.has(filId)) retoursDepuis.set(filId, Date.now())
   relancerSiAuRepos(filId)
 }
 
@@ -309,7 +321,9 @@ function relancerSiAuRepos(filId: string): boolean {
   if (toursEnCours.has(filId)) return false
   const retours = retoursEnAttente.get(filId)
   if (!retours) return false
+  const enFileDepuis = retoursDepuis.get(filId)
   retoursEnAttente.delete(filId)
+  retoursDepuis.delete(filId)
   const fil = filParId(filId)
   // Un salon ne se relance pas, et un agent ou un projet disparu non plus : l'annonce reste
   // dans le fil.
@@ -317,7 +331,14 @@ function relancerSiAuRepos(filId: string): boolean {
   const agent = agentParId(fil.participants[0] ?? '')
   const projet = projetParId(fil.projetId)
   if (!agent || !projet) return false
-  lancerTour({ filId, agent, projet, texte: regrouperRetours(retours), mission: null })
+  lancerTour({
+    filId,
+    agent,
+    projet,
+    texte: regrouperRetours(retours),
+    mission: null,
+    ...(enFileDepuis !== undefined ? { enFileDepuis } : {})
+  })
   return true
 }
 
@@ -332,6 +353,7 @@ export function oublierFil(filId: string): void {
   interrompreTour(filId)
   toursEnCours.delete(filId)
   retoursEnAttente.delete(filId)
+  retoursDepuis.delete(filId)
   files.delete(filId)
 }
 
@@ -353,7 +375,13 @@ export function soumettreMessage(
   }
   changerFile(
     fil.id,
-    ajouter(file, { id: randomUUID(), texte, pieces: [...pieces], reponses })
+    ajouter(file, {
+      id: randomUUID(),
+      texte,
+      pieces: [...pieces],
+      reponses,
+      misEnFileLe: Date.now()
+    })
   )
   if (!toursEnCours.has(fil.id)) reprendreLaFile(fil.id)
 }
@@ -421,7 +449,7 @@ function avancerLaFile(filId: string, issue: IssueDeTour): void {
 function partirDepuisLaFile(fil: Fil, message: MessageEnFile, reste: FileDuFil): void {
   changerFile(fil.id, reste)
   try {
-    demarrerLeTour(fil, message.texte, message.pieces, message.reponses)
+    demarrerLeTour(fil, message.texte, message.pieces, message.reponses, message.misEnFileLe)
   } catch (erreur) {
     // L'agent ou le projet a disparu depuis l'envoi : le message reste en tête de file, avec
     // la raison dans le fil, plutôt que de se perdre.
@@ -460,11 +488,12 @@ function demarrerLeTour(
   fil: Fil,
   texte: string,
   pieces: readonly PieceAEnvoyer[],
-  reponses?: ReponsesQuestionnaire
+  reponses?: ReponsesQuestionnaire,
+  enFileDepuis?: number
 ): void {
   switch (fil.type) {
     case 'direct':
-      return demarrerDansUnFilDirect(fil, texte, pieces, reponses)
+      return demarrerDansUnFilDirect(fil, texte, pieces, reponses, enFileDepuis)
     case 'salon':
       return demarrerDansUnSalon(fil, texte, pieces, reponses)
   }
@@ -501,7 +530,8 @@ function demarrerDansUnFilDirect(
   fil: Fil,
   texte: string,
   aRanger: readonly PieceAEnvoyer[],
-  reponses?: ReponsesQuestionnaire
+  reponses?: ReponsesQuestionnaire,
+  enFileDepuis?: number
 ): void {
   const agent = agentParId(fil.participants[0] ?? '')
   if (!agent) throw new Error("L'agent de ce fil ne fait plus partie de l'équipe.")
@@ -512,7 +542,8 @@ function demarrerDansUnFilDirect(
     agent,
     projet,
     texte: texteAvecPieces(texte, piecesLisibles(fil.id, pieces)),
-    mission: null
+    mission: null,
+    ...(enFileDepuis !== undefined ? { enFileDepuis } : {})
   })
 }
 

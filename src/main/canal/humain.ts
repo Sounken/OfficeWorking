@@ -1,8 +1,12 @@
-import type { Agent, Evenement } from '@shared/contrat'
-import { creerBanqueCanal } from '@shared/phrases-canal'
+import type { Agent, Evenement, Mission } from '@shared/contrat'
+import { creerBanqueCanal, type BanqueCanal } from '@shared/phrases-canal'
 import { agentParId, listerEquipe } from '../equipe/equipe'
+import { listerMissions } from '../missions/registre'
 import { observerEvenements } from '../noyau/diffusion'
+import { cheminDonnees } from '../noyau/stockage'
+import { listerProjets } from '../projets/registre'
 import { posterDansLeCanal } from './canal'
+import { creerEnregistreurMemoire, lireMemoire } from './memoire'
 import {
   messagesPourEvenement,
   nouveauSuivi,
@@ -12,14 +16,40 @@ import {
 } from './mise-en-forme'
 
 // Le canal vu comme une discussion entre collègues : le moteur y écrit au nom des agents, avec
-// des phrases de la banque (`@shared/phrases-canal`), aux événements qu'il connaît déjà. Aucun
+// des phrases de la banque (`@shared/banque-canal`), aux événements qu'il connaît déjà. Aucun
 // appel à Claude : ni coût, ni oubli. Tout échec reste accessoire : le travail des agents ne
 // dépend jamais de ces messages, l'anomalie part dans le journal du moteur.
 
-const banque = creerBanqueCanal()
+const FICHIER_MEMOIRE = 'canal-memoire.json'
+
+let banque: BanqueCanal | null = null
 const suivi = nouveauSuivi()
 
-const contexte: ContexteCanal = { agent: agentParId, equipe: listerEquipe }
+function missions(): Mission[] {
+  try {
+    return listerMissions()
+  } catch (erreur) {
+    console.error('Missions illisibles pour le canal', erreur)
+    return []
+  }
+}
+
+const contexte: ContexteCanal = { agent: agentParId, equipe: listerEquipe, missions }
+
+/** La banque, avec la mémoire du lancement précédent, sans les projets disparus. */
+function laBanque(): BanqueCanal {
+  if (banque) return banque
+  const chemin = cheminDonnees(FICHIER_MEMOIRE)
+  let recents = {}
+  try {
+    recents = lireMemoire(chemin, new Set(listerProjets().map((projet) => projet.id)))
+  } catch (erreur) {
+    console.error('Mémoire du canal illisible, elle repart vide', erreur)
+  }
+  const enregistreur = creerEnregistreurMemoire(chemin)
+  banque = creerBanqueCanal({ recents, apresTirage: (etat) => enregistreur.enregistrer(etat) })
+  return banque
+}
 
 function poster(projetId: string, agentId: string, texte: string, citeId?: string): string | null {
   try {
@@ -31,12 +61,13 @@ function poster(projetId: string, agentId: string, texte: string, citeId?: strin
 }
 
 function surEvenement(evenement: Evenement): void {
-  for (const message of messagesPourEvenement(evenement, contexte, suivi, banque)) {
+  for (const message of messagesPourEvenement(evenement, contexte, suivi, laBanque())) {
     poster(message.projetId, message.agentId, message.texte)
   }
 }
 
 export function demarrerCanalHumain(): void {
+  laBanque()
   observerEvenements(surEvenement)
 }
 
@@ -48,7 +79,7 @@ export function annoncerQuestion(
   collegue: Agent,
   question: string
 ): string | null {
-  const texte = texteDeQuestion(banque, projetId, collegue, question)
+  const texte = texteDeQuestion(laBanque(), projetId, demandeur, collegue, question)
   return texte ? poster(projetId, demandeur.id, texte) : null
 }
 
@@ -60,6 +91,6 @@ export function annoncerReponse(
   reponse: string,
   questionId: string | null
 ): void {
-  const texte = texteDeReponse(banque, projetId, demandeur, reponse)
+  const texte = texteDeReponse(laBanque(), projetId, collegue, demandeur, reponse)
   if (texte) poster(projetId, collegue.id, texte, questionId ?? undefined)
 }

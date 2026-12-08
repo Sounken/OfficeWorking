@@ -1,6 +1,7 @@
 // De quoi parle chaque métier dans le bureau, et comment reconnaître le métier d'un agent. Tout
 // est au singulier et sans accord à porter : un gabarit peut dire « {objet} tient » ou « {souci}
 // m’attend » quel que soit le mot tiré. Rien ici ne touche à un vrai dossier ni à la clinique.
+import { metierDuRole } from '@shared/metiers'
 import { figureDe } from './figures'
 import type { Metier, Nom, Vocabulaire } from './grammaire'
 
@@ -299,27 +300,6 @@ export function vocabulairePour(metier: Metier): Vocabulaire {
   return VOCABULAIRES[metier]
 }
 
-function simplifier(texte: string): string {
-  return texte
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-}
-
-/** Dans l'ordre : « designer d'interface » est du design avant d'être de l'interface. */
-const METIER_PAR_MOT: readonly (readonly [RegExp, Metier])[] = [
-  [/graphiste|designer|design\b/, 'design'],
-  [/chef d.?equipe|chef de projet/, 'chef'],
-  [/moteur|electron|\bnode\b/, 'moteur'],
-  [/\.net|c#|dotnet|\bapi\b|back-?end/, 'dotnet'],
-  [/react|typescript|front-?end|interface/, 'react'],
-  [/sql|base de donnees|\bdba\b/, 'sql'],
-  [/test/, 'test'],
-  [/rssi|cyber|securite/, 'securite'],
-  [/redact|documentat/, 'redaction'],
-  [/reflexion|partenaire|strateg/, 'reflexion']
-]
-
 const METIER_DE_FIGURE: Record<string, Metier> = {
   dwight: 'securite',
   ryan: 'securite',
@@ -334,10 +314,8 @@ const METIER_DE_FIGURE: Record<string, Metier> = {
 /** Le métier d'un agent d'après l'intitulé de son rôle (« Développeuse React »), à défaut
  *  d'après son prénom quand c'est une figure du bureau ; sinon un métier général. */
 export function metierDe(role: string | undefined, prenom: string): Metier {
-  if (role) {
-    const simple = simplifier(role)
-    for (const [motif, metier] of METIER_PAR_MOT) if (motif.test(simple)) return metier
-  }
+  const duRole = metierDuRole(role)
+  if (duRole !== null) return duRole
   const figure = figureDe(prenom)
   return figure === null ? 'general' : (METIER_DE_FIGURE[figure] ?? 'general')
 }

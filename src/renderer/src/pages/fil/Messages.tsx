@@ -1,9 +1,11 @@
+import { useId, useState } from 'react'
 import type { Agent, EtatAgent, Message } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { TexteRiche } from '@renderer/components/TexteRiche'
 import { dateComplete, horodatage } from '@renderer/lib/dates'
 import { formaterCout } from '@renderer/lib/format'
+import { cn } from '@renderer/lib/utils'
 import { JournalActions } from './JournalActions'
 import { LigneTravail } from './LigneTravail'
 import { PiecesDuMessage } from './PiecesDuMessage'
@@ -46,6 +48,7 @@ export function MessageUtilisateur({
   )
 }
 
+/** Un retour de mission se lit d'abord en deux lignes ; le texte entier est un geste de lecture. */
 export function MessageApplication({
   message,
   maintenant
@@ -53,16 +56,48 @@ export function MessageApplication({
   message: Message
   maintenant: number
 }): React.JSX.Element {
+  const [deplie, setDeplie] = useState(false)
+  const idTexte = useId()
+  const repliable = message.texte.includes('\n')
+
   return (
     <aside
       aria-label="Message de l'application"
-      className="cascade-page flex items-center gap-3 text-petite text-texte-pale"
+      className="cascade-page flex flex-col items-center gap-1.5 text-petite text-texte-pale"
     >
-      <span aria-hidden="true" className="h-px flex-1 bg-bordure-ligne" />
-      <p className="max-w-[70%] text-center text-pretty">
-        {message.texte} · <Heure iso={message.date} maintenant={maintenant} />
-      </p>
-      <span aria-hidden="true" className="h-px flex-1 bg-bordure-ligne" />
+      <div className="flex w-full items-center gap-3">
+        <span aria-hidden="true" className="h-px flex-1 bg-bordure-ligne" />
+        {repliable && deplie ? (
+          <Heure iso={message.date} maintenant={maintenant} />
+        ) : (
+          <p
+            id={idTexte}
+            className={cn(
+              'max-w-[70%] text-center text-pretty',
+              repliable && 'line-clamp-2 [overflow-wrap:anywhere]'
+            )}
+          >
+            {repliable ? message.texte.replace(/\*\*|`/g, '') : message.texte} · <Heure iso={message.date} maintenant={maintenant} />
+          </p>
+        )}
+        <span aria-hidden="true" className="h-px flex-1 bg-bordure-ligne" />
+      </div>
+      {repliable && deplie && (
+        <div id={idTexte} className="deplier w-full max-w-[70%] text-texte-doux">
+          <TexteRiche texte={message.texte} />
+        </div>
+      )}
+      {repliable && (
+        <button
+          type="button"
+          aria-expanded={deplie}
+          aria-controls={idTexte}
+          onClick={() => setDeplie(!deplie)}
+          className="rounded-sm px-2 py-0.5 text-texte-doux underline-offset-2 hover:text-texte hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          {deplie ? 'Replier' : 'Afficher tout le compte rendu'}
+        </button>
+      )}
     </aside>
   )
 }

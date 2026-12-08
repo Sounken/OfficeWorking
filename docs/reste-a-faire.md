@@ -2,6 +2,32 @@
 
 Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026 (soir).
 
+## Lot 13 — demandes de Damien du 08/12/2026 (soir), après un tour d'idées avec Oscar
+
+En cours (trois missions de Léa, chacune dans sa copie `..\OfficeWorking-<nom>`) :
+
+- Consignes alignées sur le mode d'accord réel, comptes rendus de 10 lignes au plus, note de
+  suivi seulement pour un gros changement, une vérification complète par lot ; Jim et Léa en
+  effort élevé (`dev/consignes`).
+- Réglages : mode d'accord, écran des demandes d'accord, alerte de consommation réglable,
+  notifications Windows au texte neutre (`dev/reglages-accords`). Les logiciels de sécurité de
+  la clinique pourraient bloquer les notifications : l'échec doit être silencieux.
+- Questionnaire de décisions dans le fil : cases à cocher, recommandation pré-cochée, zone de
+  texte par question (`dev/questionnaire`).
+
+Validé, à faire ensuite :
+
+- Intégrer à l'application les hooks du poste (`custom-agent`), pour qu'un collègue les ait.
+  Attention : aucun nom de produit de sécurité de la clinique dans le dépôt.
+- Premier lancement : choix des agents, ou une discussion qui demande le besoin de la personne
+  et compose l'équipe selon son rôle ; le chef d'équipe est toujours présent. Vérification de
+  Claude Code (installé, connecté).
+- Fiches d'agents mises à jour avec l'application (une fiche jamais modifiée suit la nouvelle
+  version).
+- Écran Missions, peut-être dans l'accueil ; recherche dans les fils.
+
+Écarté : demandes types en un clic. Plus tard : installeur signé ou déploiement.
+
 ## Lot 12 — publié en 0.7.0 le 08/12/2026
 
 Fait et vérifié (928 tests, captures ; publié sans relecture, à la demande de Damien) :

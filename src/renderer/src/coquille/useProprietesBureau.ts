@@ -9,7 +9,7 @@ import {
   questionsEnCours
 } from '@renderer/bureau/echanges'
 import { useMoteur } from '@renderer/moteur/contexte'
-import { etatDe, filsRecents } from '@renderer/moteur/selecteurs'
+import { filAOuvrirPour } from '@renderer/moteur/selecteurs'
 import { ContexteMondeBureau } from './contexte-monde-bureau'
 import { useModales } from './useModales'
 
@@ -40,13 +40,11 @@ export function useProprietesBureau(): Omit<BureauProps, 'presentation'> {
   )
 
   function ouvrirFilDe(agentId: string): void {
-    const filOccupe = etatDe(etats, agentId).filId
-    const filDirect = filsRecents(fils).find(
-      (fil) => fil.type === 'direct' && fil.participants[0] === agentId
-    )
-    const filId = filOccupe ?? filDirect?.id
+    const filId = filAOuvrirPour(etats, fils, agentId)
     if (filId) navigate(`/fil/${filId}`)
-    else modales.ouvrirNouveauFil()
+    // Sans fil : la modale s'ouvre avec l'agent cliqué coché ; le projet de l'écran courant (ou,
+    // à défaut, celui de la tâche de l'agent) est choisi d'avance par la modale elle-même.
+    else modales.ouvrirNouveauFil(undefined, undefined, agentId)
   }
 
   return {

@@ -38,6 +38,20 @@ export function filsRecents(fils: Fil[]): Fil[] {
   return [...fils].sort((a, b) => b.modifieLe.localeCompare(a.modifieLe))
 }
 
+/** Le fil à ouvrir quand on choisit un agent dans le bureau : celui où il est occupé, sinon son
+ *  fil direct le plus récent ; `undefined` s'il n'en a aucun (il faut alors en créer un). */
+export function filAOuvrirPour(
+  etats: Record<string, EtatAgent>,
+  fils: Fil[],
+  agentId: string
+): string | undefined {
+  const filOccupe = etatDe(etats, agentId).filId
+  const filDirect = filsRecents(fils).find(
+    (fil) => fil.type === 'direct' && fil.participants[0] === agentId
+  )
+  return filOccupe ?? filDirect?.id
+}
+
 /** Ce qu'un agent fait : sa mission en cours, sinon le fil où il répond. Le fil est celui où lui
  *  écrire ; absent quand l'agent n'a rien en cours. */
 export interface TacheAgent {

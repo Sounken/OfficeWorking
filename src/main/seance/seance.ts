@@ -38,7 +38,8 @@ const OUTILS_DE_TRAVAIL = [
   'Write',
   'Bash',
   'PowerShell',
-  'Task',
+  // Les sous-agents : `Agent` est le nom actuel de l'ancien `Task`.
+  'Agent',
   'WebSearch',
   'WebFetch'
 ]

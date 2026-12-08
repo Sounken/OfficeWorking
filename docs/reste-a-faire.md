@@ -2,6 +2,29 @@
 
 Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026.
 
+## Lots 7 et 8 — demandes de Damien du 08/12/2026 (publiés en 0.2.0 et 0.3.0)
+
+Fait et vérifié (tests, captures) : incrustation jusqu'en bas puis en haut à droite par défaut ;
+saisie sur une ligne ; écrans Bases de données, Tableau de bord, Réglages ; mises à jour
+automatiques depuis les versions du Gitea (`npm run publier`) ; mode automatique sans refus des
+règles du poste ; file d'attente des messages ; seul le fil du chef à gauche ; retours de mission
+repliés ; contexte de départ des agents allégé (54 000 → 30 000 jetons) ; consommation visible
+pendant le tour (jetons) ; skills par agent ; bureau coupé à la cuisine, visites du chef, agents
+occupés ou libres visibles.
+
+Reste :
+
+- En cours (lot 9) : chemins d'images cliquables dans le fil, avec une visionneuse.
+- Non prouvé en vrai : l'installation d'une mise à jour (`quitAndInstall`), la file d'attente sur
+  un vrai tour, l'activité du bureau sur un vrai tour.
+- À vérifier : un tour interrompu sur une session reprise pourrait voir ses jetons comptés deux
+  fois (`en-cours.ts`, `partDuTour`).
+- Un nom de skill mal tapé dans une fiche est ignoré sans avertissement.
+- L'aperçu d'un retour de mission replié laisse les titres et puces Markdown bruts.
+- Mises à jour en HTTP et installeur non signé : passer le Gitea en HTTPS.
+- La consommation en cours de tour relit tout le journal à chaque message : à espacer si le
+  journal grossit.
+
 ## Lot 2 — demandes de Damien du 07/12/2026 (branche `dev/lot-2`)
 
 Écrit par des sous-agents, relu, vérifié par capture et fusionné dans `dev/lot-2`.

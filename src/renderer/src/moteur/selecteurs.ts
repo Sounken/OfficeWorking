@@ -1,4 +1,4 @@
-import type { Agent, EtatAgent, Fil, Message, Mission } from '@shared/contrat'
+import type { Agent, EtatAgent, Fil, Message, Mission, Projet } from '@shared/contrat'
 
 const LIBRE: EtatAgent = { activite: 'libre', filId: null, detail: null }
 
@@ -54,4 +54,39 @@ export function tacheDe(
   const mission = missions.find((m) => m.agentId === agentId && m.etat === 'en_cours')
   const filId = mission?.filId ?? etat.filId
   return { mission, fil: fils.find((fil) => fil.id === filId) }
+}
+
+/** Projet choisi d'avance pour un nouveau fil : celui de l'écran d'où l'on vient (fil, canal,
+ *  tâche de l'agent visé), sinon celui du fil modifié en dernier, sinon le premier. */
+export function projetParDefaut({
+  projets,
+  fils,
+  missions,
+  filOuvert,
+  canalOuvert,
+  agentId,
+  etatAgent
+}: {
+  projets: Projet[]
+  fils: Fil[]
+  missions: Mission[]
+  filOuvert: string | undefined
+  canalOuvert: string | undefined
+  agentId: string | null
+  etatAgent: EtatAgent | undefined
+}): string {
+  const existe = (id: string | undefined): id is string =>
+    id !== undefined && projets.some((projet) => projet.id === id)
+  const tacheAgent = agentId && etatAgent ? tacheDe(agentId, etatAgent, missions, fils) : undefined
+  const recent = fils.reduce<Fil | undefined>(
+    (dernier, fil) => (!dernier || fil.modifieLe > dernier.modifieLe ? fil : dernier),
+    undefined
+  )
+  const candidats = [
+    fils.find((fil) => fil.id === filOuvert)?.projetId,
+    canalOuvert,
+    tacheAgent?.mission?.projetId ?? tacheAgent?.fil?.projetId,
+    recent?.projetId
+  ]
+  return candidats.find(existe) ?? projets[0]?.id ?? ''
 }

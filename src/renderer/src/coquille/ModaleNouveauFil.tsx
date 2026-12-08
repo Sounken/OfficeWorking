@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useMatch, useNavigate } from 'react-router'
 import { ChevronRight, CircleAlert, FolderPlus } from 'lucide-react'
 import type { SessionClaude } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
@@ -18,6 +18,7 @@ import { dateRelative, useMaintenant } from '@renderer/lib/dates'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { etatDe, projetParDefaut } from '@renderer/moteur/selecteurs'
 import { useModales } from './useModales'
 
 interface ProprietesModaleNouveauFil {
@@ -70,10 +71,24 @@ function ContenuNouveauFil({
   agentInitial: string | null
   erreurInitiale: string | null
 }): React.JSX.Element {
-  const { projets, equipe, actions } = useMoteur()
+  const { projets, equipe, fils, missions, etats, actions } = useMoteur()
   const modales = useModales()
   const navigate = useNavigate()
-  const [projetId, setProjetId] = useState(projetImpose ?? projets[0]?.id ?? '')
+  const filOuvert = useMatch('/fil/:filId')?.params.filId
+  const canalOuvert = useMatch('/canal/:projetId')?.params.projetId
+  const [projetId, setProjetId] = useState(
+    () =>
+      projetImpose ??
+      projetParDefaut({
+        projets,
+        fils,
+        missions,
+        filOuvert,
+        canalOuvert,
+        agentId: agentInitial,
+        etatAgent: agentInitial ? etatDe(etats, agentInitial) : undefined
+      })
+  )
   const [agentId, setAgentId] = useState(agentInitial)
   const [reprise, setReprise] = useState(false)
   const [sessionId, setSessionId] = useState<string | null>(null)

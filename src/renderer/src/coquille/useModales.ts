@@ -4,6 +4,7 @@ import { useLocation, useSearchParams } from 'react-router'
  *  dans l'adresse (`?modale=nouveau-fil&projet=…`) : une seule instance de chaque, posée par
  *  la coquille, et un lien peut l'ouvrir. */
 export const MODALES = ['importer', 'nouveau-fil', 'usage'] as const
+const CLES_MODALE = ['modale', 'projet', 'agent']
 export type Modale = (typeof MODALES)[number]
 
 interface Modales {
@@ -36,14 +37,27 @@ export function useModales(): Modales {
   const { state } = useLocation()
   const valeur = parametres.get('modale')
 
+  // Les autres paramètres de l'adresse (ceux de l'écran) restent en place.
+  function ouvrir(
+    modale: Record<string, string>,
+    options?: { state: { erreur: string } }
+  ): void {
+    setParametres((courants) => {
+      const suivants = new URLSearchParams(courants)
+      for (const cle of CLES_MODALE) suivants.delete(cle)
+      for (const [cle, valeur] of Object.entries(modale)) suivants.set(cle, valeur)
+      return suivants
+    }, options)
+  }
+
   return {
     ouverte: estModale(valeur) ? valeur : null,
     projetId: parametres.get('projet'),
     agentId: parametres.get('agent'),
     erreur: erreurDe(state),
-    ouvrirImport: () => setParametres({ modale: 'importer' }),
+    ouvrirImport: () => ouvrir({ modale: 'importer' }),
     ouvrirNouveauFil: (projetId, erreur, agentId) =>
-      setParametres(
+      ouvrir(
         {
           modale: 'nouveau-fil',
           ...(projetId && { projet: projetId }),
@@ -51,7 +65,15 @@ export function useModales(): Modales {
         },
         erreur ? { state: { erreur } } : undefined
       ),
-    ouvrirUsage: () => setParametres({ modale: 'usage' }),
-    fermer: () => setParametres({}, { replace: true })
+    ouvrirUsage: () => ouvrir({ modale: 'usage' }),
+    fermer: () =>
+      setParametres(
+        (courants) => {
+          const restants = new URLSearchParams(courants)
+          for (const cle of CLES_MODALE) restants.delete(cle)
+          return restants
+        },
+        { replace: true }
+      )
   }
 }

@@ -2,7 +2,8 @@ import { EnTetePage } from '@renderer/components/EnTetePage'
 import { BlocAujourdhui } from './BlocAujourdhui'
 import { BlocLimites } from './BlocLimites'
 import { BlocSeptJours } from './BlocSeptJours'
-import { useConsommation, useMachine, useQuotas } from './lecture'
+import { BlocEfficacite } from './BlocEfficacite'
+import { useConsommation, useEfficacite, useMachine, useQuotas } from './lecture'
 import { RepereMachine } from './RepereMachine'
 import { BlocParAgent, BlocParModele } from './RepartitionDuJour'
 
@@ -12,6 +13,7 @@ export function PageTableauDeBord(): React.JSX.Element {
   const consommation = useConsommation()
   const quotas = useQuotas()
   const machine = useMachine()
+  const efficacite = useEfficacite()
   const synthese = consommation.donnees
   // Sans tour aujourd'hui, le détail du jour n'a rien à dire : sa rangée disparaît.
   const detailDuJour = synthese !== null && synthese.parAgent.length > 0
@@ -36,6 +38,7 @@ export function PageTableauDeBord(): React.JSX.Element {
             <BlocParModele synthese={synthese} rang={5} />
           </div>
         )}
+        <BlocEfficacite lecture={efficacite} rang={6} />
       </div>
     </div>
   )

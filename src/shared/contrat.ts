@@ -96,6 +96,9 @@ export interface SessionClaude {
 /** `direct` : l'utilisateur et un agent. `salon` : plusieurs agents, modérés par le chef. */
 export type TypeFil = 'direct' | 'salon'
 
+/** Longueur maximale du titre d'un fil donné par l'utilisateur. */
+export const TITRE_FIL_MAX = 80
+
 export interface Fil {
   id: string
   type: TypeFil
@@ -129,12 +132,42 @@ export type EtatMessage = 'en_cours' | 'termine' | 'interrompu' | 'erreur'
 
 export type EtatAction = 'en_cours' | 'faite' | 'refusee' | 'en_erreur'
 
+/** Bornes de ce qu'une action garde d'une commande (entrée comme sortie) : au-delà, le début et
+ *  la fin sont gardés, le milieu est remplacé par une ligne qui dit ce qui manque. */
+export const COMMANDE_LIGNES_MAX = 200
+export const COMMANDE_CARACTERES_MAX = 20_000
+
+/** Une commande Bash ou PowerShell lancée par l'agent, telle qu'on la relit dans le fil. */
+export interface CommandeAction {
+  /** Ce que l'agent dit faire (« Revert incidental lockfile change ») ; `null` s'il ne l'a pas dit. */
+  description: string | null
+  /** La commande exacte, bornée. */
+  entree: string
+  /** Ce qu'elle a affiché, borné ; `null` tant qu'elle tourne. */
+  sortie: string | null
+  /** Vrai si l'entrée ou la sortie a été coupée. */
+  tronquee: boolean
+}
+
 /** Un appel d'outil, résumé en une ligne : « Lit src/main/index.ts ». */
 export interface Action {
   id: string
   outil: string
   resume: string
   etat: EtatAction
+  /** Commande Bash ou PowerShell : absente pour les autres outils, et dans un fil écrit avant. */
+  commande?: CommandeAction
+}
+
+/** Le temps d'un tour d'agent, connu à sa fin. Le temps d'attente est compris dans le total. */
+export interface DureeTour {
+  /** Du départ du tour à sa fin, en millisecondes. */
+  totalMs: number
+  /** Passé à attendre la réponse de l'utilisateur à une demande d'accord. */
+  attenteAccordMs: number
+  /** Passé en file avant le départ : message envoyé pendant un tour précédent, retour de
+   *  mission arrivé pendant que l'agent répondait. Compté avant `totalMs`, pas dedans. */
+  attenteFileMs: number
 }
 
 /** Fichier joint à un message de l'utilisateur : image, capture d'écran, document. Son
@@ -212,6 +245,8 @@ export interface Message {
   date: string
   /** Coût du tour en dollars, connu à la fin. */
   coutUsd: number | null
+  /** Message d'agent : le temps du tour, connu à la fin. Absent d'un message écrit avant. */
+  duree?: DureeTour
   /** Message du chef d'équipe : les décisions qu'il demande, sous forme de questionnaire. */
   questionnaire?: Questionnaire
   /** Message de l'utilisateur : ses réponses à un questionnaire du fil. */
@@ -255,6 +290,9 @@ export interface Mission {
   fin: string | null
   compteRendu: string | null
   coutUsd: number
+  /** Temps passé par le tour de la mission à attendre un accord, connu à la fin. Absent d'une
+   *  mission terminée avant cette mesure. */
+  attenteAccordMs?: number
 }
 
 // ---------- Accords ----------
@@ -351,6 +389,44 @@ export interface SyntheseConsommation {
   parAgent: ConsommationAgent[]
   parModele: ConsommationModele[]
   septDerniersJours: ConsommationJour[]
+}
+
+/** Un nombre de tours ou de missions et leur durée moyenne (0 quand il n'y en a pas). */
+export interface DureesMoyennes {
+  nombre: number
+  moyenneMs: number
+}
+
+export interface EfficaciteAgent {
+  agentId: string
+  tours: DureesMoyennes
+  missions: DureesMoyennes
+  attenteAccordMs: number
+  attenteFileMs: number
+}
+
+export interface MissionLongue {
+  missionId: string
+  titre: string
+  agentId: string
+  etat: EtatMission
+  dureeMs: number
+  /** Part de la durée passée à attendre un accord ; 0 si elle n'a pas été mesurée. */
+  attenteAccordMs: number
+  fin: string
+}
+
+/** Les durées des sept derniers jours, pour juger de l'efficacité de l'équipe. Les missions
+ *  interrompues n'y comptent pas : leur durée dit quand on les a arrêtées, pas leur travail. */
+export interface SyntheseEfficacite {
+  tours: DureesMoyennes
+  missions: DureesMoyennes
+  attenteAccordMs: number
+  attenteFileMs: number
+  /** Du plus long temps cumulé (tours, attentes comprises) au plus court. */
+  parAgent: EfficaciteAgent[]
+  /** Les cinq plus longues, de la plus longue à la plus courte. */
+  missionsLongues: MissionLongue[]
 }
 
 /** La fenêtre de cinq heures de l'abonnement, celle qui se remplit pendant qu'on travaille. */
@@ -454,7 +530,9 @@ export type Evenement =
       etat: EtatMessage
       texte: string
       coutUsd: number | null
+      duree?: DureeTour
     }
+  /** Fil créé, modifié ou renommé : la liste des fils se met à jour. */
   | { type: 'fil_modifie'; fil: Fil }
   | { type: 'fil_supprime'; filId: string }
   /** La file du fil a changé ; une file vide est annoncée aussi. */
@@ -465,6 +543,8 @@ export type Evenement =
   | { type: 'accord_demande'; demande: DemandeAccord }
   | { type: 'accord_resolu'; demandeId: string }
   | { type: 'consommation_modifiee' }
+  /** Un tour ou une mission a été mesuré : la synthèse d'efficacité est à relire. */
+  | { type: 'durees_modifiees' }
   /** Le canal du projet a changé : sa liste complète (200 messages au plus). */
   | { type: 'canal_modifie'; projetId: string; messages: MessageCanal[] }
   | { type: 'mise_a_jour_modifiee'; situation: SituationMiseAJour }
@@ -523,6 +603,9 @@ export interface Api {
     /** Commande `/clear` : le fil oublie la session de l'agent, la prochaine réponse repart d'un
      *  contexte vide. Les messages affichés restent. Refusé pendant un tour. Aucun tour d'agent. */
     viderContexte(filId: string): Promise<void>
+    /** Change le titre du fil (1 à `TITRE_FIL_MAX` caractères, sur une ligne) ; la liste suit
+     *  par `fil_modifie`, sans que le fil remonte. Un titre invalide lève une erreur en une phrase. */
+    renommer(filId: string, titre: string): Promise<Fil>
     supprimer(filId: string): Promise<void>
   }
   canal: {
@@ -549,6 +632,7 @@ export interface Api {
   }
   tableauDeBord: {
     consommation(): Promise<SyntheseConsommation>
+    efficacite(): Promise<SyntheseEfficacite>
     quotas(): Promise<Quota[]>
     machine(): Promise<EtatMachine>
   }
@@ -588,13 +672,14 @@ export const APPELS = {
     'contenuPiece',
     'interrompre',
     'viderContexte',
+    'renommer',
     'supprimer'
   ],
   canal: ['lire', 'poster', 'reagir'],
   missions: ['lister', 'interrompre'],
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
-  tableauDeBord: ['consommation', 'quotas', 'machine'],
+  tableauDeBord: ['consommation', 'efficacite', 'quotas', 'machine'],
   reglages: ['lire', 'ecrire'],
   fichiers: ['lireImage'],
   miseAJour: ['etat', 'rechercher', 'installer']

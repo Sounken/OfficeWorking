@@ -192,3 +192,4 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
   suivants se fusionnent sans demander.
 - **Le chef d'équipe tranche les questions courantes** et ne pose que les vraies, groupées en
   questionnaire (fiche `equipe/claude.md`).
+- **Agents en lecture seule** (clé de fiche `lectureSeule`, case dans la page Équipe) : Oscar ne modifie rien, et l'outillage de sa séance de travail le garantit (`src/main/seance/outils-integres.ts`), pas seulement sa consigne. Choix de Claude, à confirmer : `WebFetch` lui est retiré avec les outils qui modifient (seul `WebSearch` reste).

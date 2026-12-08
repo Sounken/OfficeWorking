@@ -4,7 +4,7 @@ import type { Agent, Api } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
 import { cheminDonnees } from '../noyau/stockage'
 import { etatsDesAgents } from './etats'
-import { ecrireFiche, lireFiche } from './fiche'
+import { ecrireFiche, lireFiche, type RepriseDeDepart } from './fiche'
 import { erreurAgent, erreurSuppression, normaliserAgent } from './validation'
 
 // L'équipe de départ vit dans le dépôt (`equipe/`) et part dans le build du moteur : elle est
@@ -41,13 +41,13 @@ function ordreDeLEquipe(a: Agent, b: Agent): number {
   return a.nom.localeCompare(b.nom, 'fr')
 }
 
-/** Les skills de chaque agent de départ, par identifiant : une fiche installée avant la clé
- *  `skills` les reprend (le dossier de données n'est pas réécrit à chaque version). */
-function skillsDeDepart(): Map<string, string[]> {
+/** Les skills et la lecture seule de chaque agent de départ, par identifiant : une fiche installée
+ *  avant ces clés les reprend (le dossier de données n'est pas réécrit à chaque version). */
+function reprisesDeDepart(): Map<string, RepriseDeDepart> {
   return new Map(
     Object.entries(EQUIPE_DE_DEPART).map(([chemin, contenu]) => {
       const agent = lireFiche(basename(chemin), contenu)
-      return [agent.id, agent.skills]
+      return [agent.id, { skills: agent.skills, lectureSeule: agent.lectureSeule }]
     })
   )
 }
@@ -55,13 +55,13 @@ function skillsDeDepart(): Map<string, string[]> {
 export function listerEquipe(): Agent[] {
   const dossier = dossierEquipe()
   if (fichiersDesFiches(dossier).length === 0) installerEquipeDeDepart(dossier)
-  const depart = skillsDeDepart()
+  const departs = reprisesDeDepart()
   return fichiersDesFiches(dossier)
     .map((fichier) =>
       lireFiche(
         fichier,
         readFileSync(join(dossier, fichier), 'utf8'),
-        depart.get(basename(fichier, '.md')) ?? []
+        departs.get(basename(fichier, '.md'))
       )
     )
     .sort(ordreDeLEquipe)

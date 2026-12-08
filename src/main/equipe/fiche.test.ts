@@ -15,7 +15,8 @@ const hugo: Agent = {
   teinte: 'bleu',
   estChef: false,
   connaissances: [],
-  skills: []
+  skills: [],
+  lectureSeule: false
 }
 
 describe('fiche d’agent', () => {
@@ -34,13 +35,29 @@ describe('fiche d’agent', () => {
     expect(lireFiche('hugo.md', ecrireFiche(outille))).toEqual(outille)
   })
 
-  it('donne à une fiche sans clé « skills » celles de l’équipe de départ, et laisse sa clé à une fiche qui l’a', () => {
-    const sansCle = ecrireFiche(hugo).replace('\nskills: ""\n', '\n')
-    expect(sansCle).not.toContain('skills')
-    expect(lireFiche('hugo.md', sansCle, ['dataviz']).skills).toEqual(['dataviz'])
-    expect(lireFiche('hugo.md', ecrireFiche(hugo), ['dataviz']).skills).toEqual([])
-    const propre = { ...hugo, skills: ['pdf'] }
-    expect(lireFiche('hugo.md', ecrireFiche(propre), ['dataviz']).skills).toEqual(['pdf'])
+  it('donne à une fiche sans clé « skills » ou « lectureSeule » celles de l’équipe de départ, et laisse sa clé à une fiche qui l’a', () => {
+    const depart = { skills: ['dataviz'], lectureSeule: true }
+    const sansCles = ecrireFiche(hugo)
+      .replace('\nskills: ""\n', '\n')
+      .replace('\nlectureSeule: false\n', '\n')
+    expect(sansCles).not.toContain('skills')
+    expect(sansCles).not.toContain('lectureSeule')
+    expect(lireFiche('hugo.md', sansCles, depart)).toMatchObject(depart)
+    expect(lireFiche('hugo.md', ecrireFiche(hugo), depart)).toMatchObject({
+      skills: [],
+      lectureSeule: false
+    })
+    const propre = { ...hugo, skills: ['pdf'], lectureSeule: true }
+    expect(lireFiche('hugo.md', ecrireFiche(propre), { skills: [], lectureSeule: false })).toEqual(
+      propre
+    )
+  })
+
+  it('refuse une clé « lectureSeule » qui n’est ni true ni false', () => {
+    const fiche = ecrireFiche(hugo).replace('lectureSeule: false', 'lectureSeule: oui')
+    expect(() => lireFiche('hugo.md', fiche)).toThrow(
+      /« lectureSeule » .* doit valoir true ou false/
+    )
   })
 
   it('garde les deux-points, guillemets, dièses et barres obliques inverses d’une valeur', () => {
@@ -130,6 +147,11 @@ describe('équipe de départ', () => {
   it('donne des skills à chacun sauf au chef, à Jim, à Kevin et à Oscar', () => {
     const sans = equipe.filter((agent) => agent.skills.length === 0).map((agent) => agent.id)
     expect(sans.sort()).toEqual(['claude', 'jim', 'kevin', 'oscar'])
+  })
+
+  it('met Oscar en lecture seule, et lui seul', () => {
+    const lecteurs = equipe.filter((agent) => agent.lectureSeule).map((agent) => agent.id)
+    expect(lecteurs).toEqual(['oscar'])
   })
 
   it('ne cite que des connaissances qui existent dans le dépôt', () => {

@@ -62,6 +62,7 @@ export function PageFil(): React.JSX.Element {
         {file && <MessagesEnAttente filId={filId} file={file} />}
         <Saisie
           filId={filId}
+          salon={fil.type === 'salon'}
           nomAgent={agent?.nom ?? "l'agent"}
           tourEnCours={tourEnCours(liste ?? [], etat, filId)}
           contexte={fil.contexte}

@@ -50,6 +50,9 @@ export interface Agent {
   /** Les skills de Claude Code que l'agent peut charger (`CSTH-revue-code`, `plugin:skill`). Le
    *  chef d'équipe les a toutes, quelle que soit cette liste. */
   skills: string[]
+  /** L'agent ne modifie rien : en séance de travail il n'a que les outils de lecture, la
+   *  recherche web et ceux de l'application (ni `Edit`, `Write`, shell, ni sous-agents). */
+  lectureSeule: boolean
 }
 
 export type ActiviteAgent = 'libre' | 'travaille' | 'en_reunion' | 'attend_accord'

@@ -22,28 +22,13 @@ import { noterQuota } from '../tableau-de-bord/quotas'
 import { composerConsignes } from './consignes'
 import { fenetreDuModele, jetonsDeLAppel } from './contexte'
 import { partDuTour, type Cumul } from './cumul'
+import { OUTILS_DE_LECTURE, outilsDeTravailDe } from './outils-integres'
 import { detaillerAction, resumerAction } from './resume-action'
 import type { DemandeTour, ResultatTour } from './types'
 
 // Seul module qui parle au Claude Agent SDK. Un tour = une question posée à un agent dans
 // une session Claude Code, jusqu'à sa réponse finale.
 
-const OUTILS_DE_LECTURE = ['Read', 'Grep', 'Glob']
-/** Les outils d'un agent au travail. Chaque outil que Claude Code offre pèse dans le contexte de
- *  départ (descriptions comprises) : les autres, dont ceux du poste qui n'ont rien à voir avec
- *  un projet (notifications, tâches planifiées, worktrees, messagerie entre sessions), ne sont
- *  pas offerts. Les outils de l'application, eux, viennent de `mcpServers`. */
-const OUTILS_DE_TRAVAIL = [
-  ...OUTILS_DE_LECTURE,
-  'Edit',
-  'Write',
-  'Bash',
-  'PowerShell',
-  // Les sous-agents : `Agent` est le nom actuel de l'ancien `Task`.
-  'Agent',
-  'WebSearch',
-  'WebFetch'
-]
 /** Un modérateur décide en un ou deux appels d'outil : au-delà, il tourne en rond. */
 const ETAPES_MAX_MODERATION = 6
 /** Les règles et les garde-fous du poste (CLAUDE.md, hooks) s'appliquent à chaque séance. */
@@ -260,11 +245,7 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
         ...communes,
         settingSources: REGLAGES_DU_POSTE,
         systemPrompt: consignesClaudeCode,
-        // Sans l'outil `Skill`, l'option `skills` n'offrirait rien : la liste `tools` le retire.
-        tools:
-          demande.agent.estChef || demande.agent.skills.length > 0
-            ? [...OUTILS_DE_TRAVAIL, 'Skill']
-            : OUTILS_DE_TRAVAIL,
+        tools: outilsDeTravailDe(demande.agent),
         permissionMode: 'default',
         hooks: { PreToolUse: [{ hooks: [garderLesActionsSensibles(suivi)] }] },
         canUseTool: arbitrer(demande, suivi)

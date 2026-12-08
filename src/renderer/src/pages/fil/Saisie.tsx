@@ -27,6 +27,8 @@ import {
 
 interface ProprietesSaisie {
   filId: string
+  /** Le fil est un salon : les commandes de l'application (`/clear`) n'y existent pas. */
+  salon: boolean
   /** Prénom de l'agent, pour l'invitation à écrire. */
   nomAgent: string
   /** Un tour est en cours : le message envoyé entre dans la file d'attente du fil, et un
@@ -41,6 +43,7 @@ interface ProprietesSaisie {
  *  pièces, elles, ne survivent pas au changement de fil. */
 export function Saisie({
   filId,
+  salon,
   nomAgent,
   tourEnCours,
   contexte
@@ -57,7 +60,7 @@ export function Saisie({
   const [arretEnCours, setArretEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
 
-  const suggestions = commandesSuggerees(texte)
+  const suggestions = salon ? [] : commandesSuggerees(texte)
   const peutEnvoyer = !envoiEnCours && (texte.trim().length > 0 || pieces.length > 0)
 
   function changer(valeur: string): void {
@@ -82,11 +85,16 @@ export function Saisie({
     if (!peutEnvoyer) return
     const envoye = texte
     const jointes = pieces
+    const commande = commandeDuMessage(envoye)
+    // Une commande de l'application ne part pas à l'agent, et ne prend pas de pièces.
+    if (commande && jointes.length > 0) {
+      setErreur(`${commande.syntaxe} ne prend pas de pièce jointe.`)
+      return
+    }
     setEnvoiEnCours(true)
     setErreur(null)
     try {
-      // Une commande de l'application ne part pas à l'agent, et ne prend pas de pièces.
-      if (commandeDuMessage(envoye) && jointes.length === 0) await actions.viderContexte(filId)
+      if (commande) await actions.viderContexte(filId)
       else await actions.envoyer(filId, envoye.trim(), await versPiecesAEnvoyer(jointes))
       // Ce qui a été tapé ou joint pendant l'envoi n'est pas effacé.
       setTexte((actuel) => (actuel === envoye ? '' : actuel))

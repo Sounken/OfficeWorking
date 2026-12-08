@@ -1,6 +1,7 @@
 import type {
   Action,
   Agent,
+  AlerteBoucle,
   DemandeAccord,
   EtatAgent,
   Evenement,
@@ -41,6 +42,9 @@ export interface EtatMoteur {
   versionConsommation: number
   /** Augmente à chaque tour ou mission mesuré : la synthèse d'efficacité se relit. */
   versionDurees: number
+  /** Dernière alerte de boucle de chaque fil, tant que l'utilisateur ne l'a pas écartée. Gardée
+   *  en mémoire seulement : le message de l'application dans le fil reste, lui. */
+  alertesBoucle: Record<string, AlerteBoucle>
 }
 
 export const ETAT_INITIAL: EtatMoteur = {
@@ -69,7 +73,8 @@ export const ETAT_INITIAL: EtatMoteur = {
   },
   miseAJour: { versionActuelle: '', etat: { type: 'inactive' } },
   versionConsommation: 0,
-  versionDurees: 0
+  versionDurees: 0,
+  alertesBoucle: {}
 }
 
 export type ActionMoteur =
@@ -96,6 +101,7 @@ export type ActionMoteur =
   | { type: 'messages_en_echec'; filId: string; message: string }
   | { type: 'canal_charge'; projetId: string; messages: MessageCanal[] }
   | { type: 'reglages_enregistres'; reglages: Reglages }
+  | { type: 'alerte_boucle_vue'; filId: string }
 
 export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteur {
   switch (action.type) {
@@ -143,6 +149,8 @@ export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteu
       return { ...etat, canaux: { ...etat.canaux, [action.projetId]: action.messages } }
     case 'reglages_enregistres':
       return { ...etat, reglages: action.reglages }
+    case 'alerte_boucle_vue':
+      return { ...etat, alertesBoucle: sans(etat.alertesBoucle, action.filId) }
   }
 }
 
@@ -194,9 +202,12 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       }))
     case 'mission_modifiee':
       return { ...etat, missions: remplacerOuAjouter(etat.missions, evenement.mission) }
-    case 'boucle_detectee':
-      // Pas encore affichée : le message de l'application dans le fil la dit déjà.
-      return etat
+    case 'boucle_detectee': {
+      // Sans fil, rien où la montrer. Une nouvelle alerte du même fil remplace la précédente.
+      const { filId } = evenement.alerte
+      if (!filId) return etat
+      return { ...etat, alertesBoucle: { ...etat.alertesBoucle, [filId]: evenement.alerte } }
+    }
     case 'accord_demande':
       return { ...etat, accords: remplacerOuAjouter(etat.accords, evenement.demande) }
     case 'accord_resolu':
@@ -246,7 +257,8 @@ function retirerFil(etat: EtatMoteur, filId: string): EtatMoteur {
     ...etat,
     fils: etat.fils.filter((fil) => fil.id !== filId),
     messages: sans(etat.messages, filId),
-    files: sans(etat.files, filId)
+    files: sans(etat.files, filId),
+    alertesBoucle: sans(etat.alertesBoucle, filId)
   }
 }
 

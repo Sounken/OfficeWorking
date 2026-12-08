@@ -63,6 +63,8 @@ export interface ActionsMoteur {
   rechercherMiseAJour(): Promise<void>
   /** Ferme l'application et installe la version téléchargée. */
   installerMiseAJour(): Promise<void>
+  /** Écarte l'alerte de boucle d'un fil : pastille et bandeau disparaissent. Rien côté moteur. */
+  ecarterAlerteBoucle(filId: string): void
 }
 
 export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
@@ -146,6 +148,7 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
     supprimerAgent: (agentId) => window.bureau.equipe.supprimer(agentId),
     rechercherMiseAJour: () => window.bureau.miseAJour.rechercher(),
     installerMiseAJour: () => window.bureau.miseAJour.installer(),
+    ecarterAlerteBoucle: (filId) => envoyer({ type: 'alerte_boucle_vue', filId }),
 
     async ecrireReglages(reglages) {
       const enregistres = await window.bureau.reglages.ecrire(reglages)

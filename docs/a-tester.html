@@ -141,25 +141,38 @@
 
 <div class="carte" data-id="tests">
   <div class="tete"><input type="checkbox"><span class="titre">Tests triés : 1 176 → 554 (Tom)</span><span class="etiquette pret">fait</span></div>
-  <ul><li>65 cas vraiment inutiles retirés, les autres regroupés en un test par règle ; couverture identique. Rien à tester à l'écran.</li></ul>
+  <ul><li>65 cas vraiment inutiles retirés, les autres regroupés en un test par règle ; couverture identique. Rien à tester à l'écran.</li><li>768 aujourd'hui : ce sont les tests des nouvelles fonctions de la journée, pas un retour du doublonnage.</li></ul>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="soiree">
+  <div class="tete"><input type="checkbox"><span class="titre">Bureau : présents le soir, scènes à plusieurs, prénoms qui ne se chevauchent plus</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Ouvrir le Bureau après 18 h 30 : toute l'équipe est là (plus de départs le soir), sorties plus espacées, bâillements, phrases du soir.</li><li>Attendre quelques minutes : des attroupements de 3 ou 4 et des réunions où chacun prend la parole à son tour.</li><li>Quand deux agents sont côte à côte, leurs prénoms ne se recouvrent plus (l'un descend d'un cran ou se masque).</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="accueil">
+  <div class="tete"><input type="checkbox"><span class="titre">Accueil : missions en cours ; recherche dans les fils (Ctrl+K)</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Accueil : le bloc Missions liste chaque mission (agent, titre, projet, durée, état : attend un accord, en cours, en file, échouée, livrée), avec un lien vers son fil ; les missions finies disparaissent au bout d'un jour.</li><li>Appuyer sur Ctrl+K (ou « Rechercher » dans la colonne), taper un mot vu dans un ancien fil, sans se soucier des accents ni des majuscules.</li><li>Cliquer un résultat : le fil s'ouvre sur le message trouvé, surligné un instant.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="fiches-ui">
+  <div class="tete"><input type="checkbox"><span class="titre">Mises à jour des fiches de départ ; vérification du poste</span><span class="etiquette pret">prêt</span></div>
+  <ol><li>Page Équipe : si une fiche de départ a changé alors que tu as modifié la tienne, un bandeau discret l'annonce ; la modale montre la différence ligne à ligne, avec Accepter / Refuser. Un nouvel agent de départ se propose avec sa fiche (Ajouter / Ne pas l'ajouter).</li><li>Réglages, bloc « Vérification du poste » : Claude Code installé et connecté, sa version, bouton « Vérifier à nouveau ».</li><li>Réglages, mode « Tout demander » : le texte précise que les lectures dans le projet partent sans question.</li></ol>
+  <textarea placeholder="Commentaire"></textarea>
+</div>
+
+<div class="carte" data-id="correctif-dev">
+  <div class="tete"><input type="checkbox"><span class="titre">Erreur « useProprietesBureau doit être appelé sous &lt;Coquille&gt; »</span><span class="etiquette pret">corrigé</span></div>
+  <ul><li>Venait du rechargement à chaud de <code>npm run dev</code> après une fusion, pas de la version construite. Corrigé : relancer <code>npm run dev</code> (ou Ctrl+R) ; elle ne doit plus revenir après une mise à jour du code.</li></ul>
   <textarea placeholder="Commentaire"></textarea>
 </div>
 
 <h2>En cours (arrive dans les 2 heures, selon l'avancée)</h2>
 
-<div class="carte" data-id="soiree">
-  <div class="tete"><input type="checkbox"><span class="titre">Bureau : présents le soir, scènes à plusieurs, prénoms qui ne se chevauchent plus</span><span class="etiquette cours">Darryl, ensuite</span></div>
-  <ul><li>Aujourd'hui, après 19 h, les agents libres sont rentrés chez eux : le bureau paraît vide. Corrigé dans cette mission : l'équipe reste tant que l'application est ouverte.</li></ul>
-  <textarea placeholder="Commentaire"></textarea>
-</div>
-
 <div class="carte" data-id="canal-finitions">
   <div class="tete"><input type="checkbox"><span class="titre">Canal : finitions (états vide / échec, saisie comme un fil)</span><span class="etiquette cours">Léa</span></div>
-  <textarea placeholder="Commentaire"></textarea>
-</div>
-
-<div class="carte" data-id="accueil">
-  <div class="tete"><input type="checkbox"><span class="titre">Accueil : missions en cours ; recherche dans les fils (Ctrl+K)</span><span class="etiquette cours">Andy, ensuite</span></div>
   <textarea placeholder="Commentaire"></textarea>
 </div>
 
@@ -177,11 +190,6 @@
   <textarea placeholder="Commentaire"></textarea>
 </div>
 
-<div class="carte" data-id="fiches-ui">
-  <div class="tete"><input type="checkbox"><span class="titre">Écrans : mises à jour des fiches proposées, vérification du poste</span><span class="etiquette cours">Andy, ensuite</span></div>
-  <ul><li>Le moteur est fait et fusionné (Darryl) : une fiche que tu n'as jamais modifiée suit l'équipe de départ ; une fiche modifiée garde ta version et la nouvelle t'est proposée.</li></ul>
-  <textarea placeholder="Commentaire"></textarea>
-</div>
 
 
 <h2>À décider par toi (idées d'Oscar)</h2>

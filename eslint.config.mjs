@@ -7,7 +7,7 @@ import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
 
 export default defineConfig(
   // `.claude` : les copies de travail des sous-agents, hors du dépôt.
-  { ignores: ['**/node_modules', '**/dist', '**/out', '.claude'] },
+  { ignores: ['**/node_modules', '**/dist', '**/out', '**/out-*', '.claude'] },
   tseslint.configs.recommended,
   eslintPluginReact.configs.flat.recommended,
   eslintPluginReact.configs.flat['jsx-runtime'],

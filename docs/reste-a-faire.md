@@ -1,6 +1,6 @@
 # Reste à faire
 
-Tenu à jour à chaque étape terminée. Dernière mise à jour : 07/12/2026.
+Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026.
 
 ## Lot 2 — demandes de Damien du 07/12/2026 (branche `dev/lot-2`)
 
@@ -120,6 +120,30 @@ Reste de ce lot :
 - L'échange d'une vraie mission n'est pas vérifié en vrai (seulement sur une mission d'essai
   écrite dans les données).
 
+## Lot 7 — écrans Bases de données, Tableau de bord, Réglages (branche `dev/lot-7-ecrans`)
+
+Repris de `dev/vague-2-en-cours`, adaptés au code actuel, vérifiés par capture en clair et en
+sombre sur des données d'essai (dossier temporaire, jamais les vraies données).
+
+| N° | Écran | État |
+|---|---|---|
+| 1 | Bases de données : liste, ajout et modification (mot de passe vide = inchangé, le moteur le garde), Tester, suppression avec confirmation, journal des lectures des agents | fait, vérifié par capture ; le test et l'ajout n'ont pas touché un vrai serveur |
+| 2 | Tableau de bord : coût du jour, sept derniers jours en courbe, limites de l'abonnement, répartition par agent et par modèle, état du poste | fait, vérifié par capture |
+| 3 | Réglages : blocs indépendants (apparence, nom affiché, salons et lectures de bases) ; le bloc « Mise à jour » s'ajoute dans `PageReglages.tsx` | fait, vérifié par capture ; erreur de saisie et enregistrement rejoués |
+
+Reste de ce lot :
+
+- **Le choix du mode d'accord n'est pas exposé dans les réglages** : l'écran des demandes
+  d'accord est vide, et les modes « tout sauf le sensible » et « demander » bloqueraient les
+  agents. À ajouter avec l'écran des demandes.
+- Vérifié sans serveur SQL : le message d'un mot de passe illisible et l'erreur de création. Un
+  test réussi, et le chiffrement du mot de passe par Windows, restent à voir sur un vrai compte.
+- Les bornes du nom, des prises de parole et des lignes sont écrites deux fois (`main/reglages/
+  bornes.ts` et les blocs de réglages) : l'interface ne peut pas importer le moteur. Les déplacer
+  dans `src/shared/` les unifierait.
+- Retirés de l'ancien tableau de bord, faute de demande : le bloc « L'équipe en ce moment »
+  (agents occupés, missions, accords en attente).
+
 ## Relevé par la revue avant le push du 07/12/2026
 
 Corrigé avant le push : le dossier de données de l'application est interdit aux agents, un outil
@@ -178,11 +202,11 @@ Vérifié en rejouant un vrai tour d'agent dans l'application, sur un projet d'e
 
 ## En cours
 
-- Écrans de la deuxième vague encore vides : salons, missions et demandes d'accord ; bases de
-  données ; tableau de bord ; le reste des réglages. La page Équipe est faite (lot 2). Le travail
-  inachevé de ces écrans est sur la branche `dev/vague-2-en-cours`, **interrompu le 04/12/2026** :
+- Écrans de la deuxième vague encore vides : salons, missions et demandes d'accord. Les pages
+  Équipe (lot 2), Bases de données, Tableau de bord et Réglages (lot 7) sont faites. Le travail
+  inachevé qui reste est sur la branche `dev/vague-2-en-cours`, **interrompu le 04/12/2026** :
   il ne compile pas (la modale « Nouveau salon » manque), rien n'y est vérifié ni relu, et il
-  date d'avant le lot 2 (conflits à prévoir dans `Saisie.tsx`, `PageEquipe.tsx`, `PageReglages.tsx`).
+  date d'avant le lot 2 (conflits à prévoir dans `Saisie.tsx`, `PageEquipe.tsx`).
 - Pour reprendre : reprendre écran par écran depuis `dev/vague-2-en-cours` (`git show`), sur la
   base de `dev/lot-2`, et vérifier chacun par une capture.
 

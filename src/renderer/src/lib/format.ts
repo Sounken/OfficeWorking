@@ -3,10 +3,22 @@ const formatDollars = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 2
 })
 
+/** Montant seul, sans unité : « 0,42 ». Pour une valeur forte dont l'unité s'écrit à côté. */
+export function formaterMontant(usd: number): string {
+  return formatDollars.format(usd)
+}
+
 /** Coût d'un tour : « 0,42 $ », « < 0,01 $ » pour un tour presque gratuit. */
 export function formaterCout(usd: number): string {
   if (usd > 0 && usd < 0.01) return '< 0,01 $'
-  return `${formatDollars.format(usd)} $`
+  return `${formaterMontant(usd)} $`
+}
+
+const formatGo = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })
+
+/** Capacité en gigaoctets : « 16 Go ». */
+export function formaterGo(go: number): string {
+  return `${formatGo.format(go)} Go`
 }
 
 const formatCompact = new Intl.NumberFormat('fr-FR', {
@@ -14,9 +26,15 @@ const formatCompact = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1
 })
 
+/** Volume de jetons sans unité : « 840 », « 12,4 k », « 3,1 M ». Pour une colonne ou une valeur
+ *  forte dont l'unité s'écrit ailleurs. */
+export function formaterNombreJetons(jetons: number): string {
+  return formatCompact.format(jetons)
+}
+
 /** Volume de jetons : « 840 jetons », « 12,4 k jetons », « 3,1 M jetons ». */
 export function formaterJetons(jetons: number): string {
-  return `${formatCompact.format(jetons)} jetons`
+  return `${formaterNombreJetons(jetons)} jetons`
 }
 
 const formatPourcentage = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })

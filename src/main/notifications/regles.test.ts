@@ -7,18 +7,30 @@ import {
   type ContexteNotification
 } from './regles'
 
+const CHEF: Auteur = { type: 'agent', agentId: 'chef' }
+const LEA: Auteur = { type: 'agent', agentId: 'lea' }
+
 function contexte(
   surcharge: {
     typeFil?: TypeFil
     auteur?: Auteur
-    missionEnCours?: boolean
+    questionnaire?: boolean
+    missionsActives?: number
+    autresTours?: number
+    suiteEnAttente?: boolean
+    nomChef?: string
   } = {}
 ): ContexteNotification {
+  const noms: Record<string, string> = { lea: 'Léa', chef: surcharge.nomChef ?? 'Claude' }
   return {
-    nomAgent: (id) => (id === 'lea' ? 'Léa' : undefined),
-    auteurDuMessage: () => surcharge.auteur ?? { type: 'agent', agentId: 'lea' },
+    nomAgent: (id) => noms[id],
+    estChef: (id) => id === 'chef',
+    auteurDuMessage: () => surcharge.auteur ?? CHEF,
+    porteUnQuestionnaire: () => surcharge.questionnaire ?? false,
     typeDuFil: () => surcharge.typeFil ?? 'direct',
-    missionEnCoursDansLeFil: () => surcharge.missionEnCours ?? false
+    missionsActives: () => surcharge.missionsActives ?? 0,
+    autresToursEnCours: () => surcharge.autresTours ?? 0,
+    suiteEnAttente: () => surcharge.suiteEnAttente ?? false
   }
 }
 
@@ -40,16 +52,16 @@ function mission(etat: EtatMission): Mission {
   }
 }
 
-const finDeTour = (etat: 'termine' | 'interrompu' | 'erreur'): Evenement => ({
+const finDeTour = (etat: 'termine' | 'interrompu' | 'erreur' = 'termine'): Evenement => ({
   type: 'message_termine',
   filId: 'f1',
   messageId: 'x',
   etat,
-  texte: 'Texte confidentiel de la réponse',
+  texte: 'Texte confidentiel de la réponse ?',
   coutUsd: 0.1
 })
 
-describe('texteNotification', () => {
+describe('texteNotification : ce qui est notifié', () => {
   it('annonce un accord attendu, sans dire lequel ni pour quel agent ou projet', () => {
     const evenement: Evenement = {
       type: 'accord_demande',
@@ -68,65 +80,88 @@ describe('texteNotification', () => {
     expect(texteNotification(evenement, contexte())).toBe(TEXTE_ACCORD_ATTENDU)
   })
 
-  it('annonce une mission livrée avec le prénom de l’agent', () => {
-    expect(
-      texteNotification({ type: 'mission_modifiee', mission: mission('livree') }, contexte())
-    ).toBe('Mission terminée — Léa')
+  it('annonce que le chef a besoin de Damien quand son tour finit sur un questionnaire', () => {
+    expect(texteNotification(finDeTour(), contexte({ questionnaire: true }))).toBe(
+      'Claude a besoin de toi'
+    )
   })
 
-  it('annonce une mission en échec', () => {
+  it('annonce le questionnaire même si des missions tournent encore', () => {
     expect(
-      texteNotification({ type: 'mission_modifiee', mission: mission('echouee') }, contexte())
-    ).toBe('Mission en échec — Léa')
+      texteNotification(finDeTour(), contexte({ questionnaire: true, missionsActives: 2 }))
+    ).toBe('Claude a besoin de toi')
   })
 
-  it("se tait sur une mission qui démarre ou que l'utilisateur a arrêtée", () => {
-    for (const etat of ['en_cours', 'interrompue'] as const) {
+  it('annonce que le chef a terminé quand plus rien ne travaille', () => {
+    expect(texteNotification(finDeTour(), contexte())).toBe('Claude a terminé')
+  })
+
+  it('prend le prénom réel du chef', () => {
+    expect(texteNotification(finDeTour(), contexte({ nomChef: 'Michael' }))).toBe(
+      'Michael a terminé'
+    )
+    expect(
+      texteNotification(finDeTour(), contexte({ nomChef: 'Michael', questionnaire: true }))
+    ).toBe('Michael a besoin de toi')
+  })
+
+  it('sans prénom connu pour le chef, garde un texte neutre', () => {
+    const sansNom: ContexteNotification = { ...contexte(), nomAgent: () => undefined }
+    expect(texteNotification(finDeTour(), sansNom)).toBe("Le chef d'équipe a terminé")
+  })
+})
+
+describe('texteNotification : ce qui se tait', () => {
+  it('tour du chef fini alors qu’une mission tourne encore : rien', () => {
+    expect(texteNotification(finDeTour(), contexte({ missionsActives: 1 }))).toBeNull()
+  })
+
+  it('tour du chef fini alors qu’un autre agent travaille ailleurs : rien', () => {
+    expect(texteNotification(finDeTour(), contexte({ autresTours: 1 }))).toBeNull()
+  })
+
+  it('tour du chef fini alors que son fil va repartir (retour de mission, message en file) : rien', () => {
+    expect(texteNotification(finDeTour(), contexte({ suiteEnAttente: true }))).toBeNull()
+  })
+
+  it('mission livrée, en échec, démarrée ou arrêtée : rien', () => {
+    for (const etat of ['livree', 'echouee', 'en_cours', 'interrompue'] as const) {
       expect(
         texteNotification({ type: 'mission_modifiee', mission: mission(etat) }, contexte())
       ).toBeNull()
     }
   })
 
-  it('annonce la fin du tour d’un agent dans un fil direct', () => {
-    expect(texteNotification(finDeTour('termine'), contexte())).toBe('Tour terminé — Léa')
+  it('tour terminé d’un agent autre que le chef : rien, même avec plus rien en cours', () => {
+    expect(texteNotification(finDeTour(), contexte({ auteur: LEA }))).toBeNull()
   })
 
-  it('se tait sur un tour interrompu ou en erreur', () => {
-    expect(texteNotification(finDeTour('interrompu'), contexte())).toBeNull()
-    expect(texteNotification(finDeTour('erreur'), contexte())).toBeNull()
+  it('tour du chef interrompu ou en erreur : rien, même avec un questionnaire', () => {
+    for (const etat of ['interrompu', 'erreur'] as const) {
+      expect(texteNotification(finDeTour(etat), contexte())).toBeNull()
+      expect(texteNotification(finDeTour(etat), contexte({ questionnaire: true }))).toBeNull()
+    }
   })
 
-  it('se tait dans un salon', () => {
-    expect(texteNotification(finDeTour('termine'), contexte({ typeFil: 'salon' }))).toBeNull()
+  it('tour du chef dans un salon : rien', () => {
+    expect(texteNotification(finDeTour(), contexte({ typeFil: 'salon' }))).toBeNull()
   })
 
-  it('laisse la mission prévenir seule : pas de notification pour son tour', () => {
-    expect(texteNotification(finDeTour('termine'), contexte({ missionEnCours: true }))).toBeNull()
+  it("message qui n'est pas celui d'un agent : rien", () => {
+    expect(texteNotification(finDeTour(), contexte({ auteur: { type: 'application' } }))).toBeNull()
   })
 
-  it("se tait quand le message n'est pas celui d'un agent", () => {
-    expect(
-      texteNotification(finDeTour('termine'), contexte({ auteur: { type: 'application' } }))
-    ).toBeNull()
-  })
-
-  it('ne cite jamais le contenu de la conversation ni des missions', () => {
-    const textes = [
-      texteNotification(finDeTour('termine'), contexte()),
-      texteNotification({ type: 'mission_modifiee', mission: mission('livree') }, contexte())
-    ]
-    for (const texte of textes) expect(texte).not.toMatch(/confidenti/i)
-  })
-
-  it('ne dit rien des autres événements', () => {
+  it('autres événements : rien', () => {
     expect(texteNotification({ type: 'consommation_modifiee' }, contexte())).toBeNull()
     expect(texteNotification({ type: 'accord_resolu', demandeId: 'd1' }, contexte())).toBeNull()
   })
 
-  it("sans nom connu pour l'agent, garde le texte neutre", () => {
-    const sansNom: ContexteNotification = { ...contexte(), nomAgent: () => undefined }
-    expect(texteNotification(finDeTour('termine'), sansNom)).toBe('Tour terminé')
+  it('ne cite jamais le contenu de la conversation', () => {
+    const textes = [
+      texteNotification(finDeTour(), contexte()),
+      texteNotification(finDeTour(), contexte({ questionnaire: true }))
+    ]
+    for (const texte of textes) expect(texte).not.toMatch(/confidenti|p1|f1/i)
   })
 })
 

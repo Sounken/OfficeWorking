@@ -382,6 +382,18 @@ export function reponseEnFile(filId: string, questionnaireId: string): boolean {
   )
 }
 
+/** Nombre de tours en cours dans d'autres fils que celui-ci (directs ou salons). */
+export function autresToursEnCours(filId: string): number {
+  return [...toursEnCours.keys()].filter((id) => id !== filId).length
+}
+
+/** Vrai si le fil repartira seul à la fin de son tour : un retour de mission attend, ou un
+ *  message de l'utilisateur est en file sans pause. */
+export function suiteEnAttente(filId: string): boolean {
+  const file = fileDe(filId)
+  return retoursEnAttente.has(filId) || (file.messages.length > 0 && !file.enPause)
+}
+
 /** Commande `/clear` : oublie la session de l'agent et remet la taille du contexte à zéro. La
  *  file d'attente n'est pas touchée. Un tour en cours refuse : sa session serait réécrite à sa fin. */
 export function viderContexteDuFil(fil: Fil): void {

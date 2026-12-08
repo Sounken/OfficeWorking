@@ -1,6 +1,7 @@
 import { BrowserWindow, Notification } from 'electron'
-import type { Evenement } from '@shared/contrat'
+import type { Evenement, Message } from '@shared/contrat'
 import { agentParId } from '../equipe/equipe'
+import { autresToursEnCours, suiteEnAttente } from '../fils/conduite'
 import { messagesDuFil } from '../fils/messages'
 import { filParId } from '../fils/registre'
 import { listerMissions } from '../missions/registre'
@@ -16,13 +17,19 @@ import {
 // Notifications Windows. Tout échec est silencieux : un logiciel de sécurité du poste peut
 // bloquer les notifications, et rien ne doit en casser l'application ni un tour d'agent.
 
+const messageDuFil = (filId: string, messageId: string): Message | undefined =>
+  messagesDuFil(filId).find((message) => message.id === messageId)
+
 const contexte: ContexteNotification = {
   nomAgent: (agentId) => agentParId(agentId)?.nom,
-  auteurDuMessage: (filId, messageId) =>
-    messagesDuFil(filId).find((message) => message.id === messageId)?.auteur,
+  estChef: (agentId) => agentParId(agentId)?.estChef === true,
+  auteurDuMessage: (filId, messageId) => messageDuFil(filId, messageId)?.auteur,
+  porteUnQuestionnaire: (filId, messageId) =>
+    messageDuFil(filId, messageId)?.questionnaire !== undefined,
   typeDuFil: (filId) => filParId(filId)?.type,
-  missionEnCoursDansLeFil: (filId) =>
-    listerMissions().some((mission) => mission.filId === filId && mission.etat === 'en_cours')
+  missionsActives: () => listerMissions().filter((mission) => mission.etat === 'en_cours').length,
+  autresToursEnCours,
+  suiteEnAttente
 }
 
 /** Garde les notifications affichées en vie jusqu'à leur fermeture : sans cela, le ramasse-miettes

@@ -6,7 +6,7 @@
 // de l'échange, donc un même échange redit toujours les mêmes mots, quel que soit le nombre de
 // fois où la liste est recalculée.
 import type { Agent, EtatAgent, Fil, Message, Mission } from '@shared/contrat'
-import { creerAlea, graineDepuis } from './grammaire'
+import { creerAlea, graineDepuis, type Faits } from './grammaire'
 import { dit, type Intention } from './repliques'
 import type { Echange, Reunion } from './simulation'
 import { tirage } from './vie'
@@ -125,6 +125,32 @@ export function echangesDesMissions(
     })
   }
   return echanges
+}
+
+/** Un fait de mission reste vrai, pour les échanges du bureau, ce délai après sa fin. */
+export const FRAICHEUR_DES_FAITS_MS = 20 * 60_000
+
+/** Les missions livrées ou échouées depuis moins de 20 minutes à `maintenant` (millisecondes) :
+ *  les seuls faits de mission que le bureau peut raconter. */
+export function faitsDesMissions(
+  missions: readonly Mission[],
+  equipe: readonly Agent[],
+  maintenant: number
+): Pick<Faits, 'livrees' | 'echecs'> {
+  const prenom = prenomDans(equipe)
+  const recentes = missions.filter((m) => {
+    if (m.fin === null || !equipe.some((a) => a.id === m.agentId)) return false
+    const fin = Date.parse(m.fin)
+    return fin <= maintenant && maintenant - fin < FRAICHEUR_DES_FAITS_MS
+  })
+  return {
+    livrees: recentes
+      .filter((m) => m.etat === 'livree')
+      .map((m) => ({ id: m.id, agentId: m.agentId, titre: m.titre })),
+    echecs: recentes
+      .filter((m) => m.etat === 'echouee')
+      .map((m) => ({ id: m.id, agentId: m.agentId, prenom: prenom(m.agentId) }))
+  }
 }
 
 /** Qui passe voir l'agent dont la mission a échoué : le testeur de l'équipe une fois sur deux

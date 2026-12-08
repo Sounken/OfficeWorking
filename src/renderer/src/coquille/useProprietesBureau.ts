@@ -53,6 +53,7 @@ export function useProprietesBureau(): Omit<BureauProps, 'presentation'> {
     etats: etatsAffiches,
     demandesAccord: accords,
     echanges,
+    missions,
     nomUtilisateur: reglages.nomUtilisateur,
     onChoisirAgent: ouvrirFilDe
   }

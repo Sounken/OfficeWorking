@@ -22,7 +22,7 @@ import {
   type Place
 } from './plan'
 import { attribuerPostes, type MembreEquipe } from './attribution'
-import { memoireVide, retenir, type Memoire, type Participant } from './grammaire'
+import { memoireVide, retenir, type Faits, type Memoire, type Participant } from './grammaire'
 import { scene, sceneGroupe } from './repliques'
 import { trouverChemin } from './trajet'
 import {
@@ -210,6 +210,10 @@ export interface EntreeSimulation {
   heure?: number
   /** Les réunions en cours, par salon. Absentes : tous les agents en réunion sont ensemble. */
   reunions?: readonly Reunion[]
+  /** Missions livrées ou échouées depuis moins de 20 minutes (`faitsDesMissions`) : les
+   *  échanges qui les citent ne sortent que si elles sont là. Qui est occupé ou attend un accord
+   *  se lit dans `activites`. */
+  faits?: Pick<Faits, 'livrees' | 'echecs'>
 }
 
 export function creerMonde(): Monde {
@@ -361,6 +365,16 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
       temps + (delai ?? PAUSE_ENTRE_SORTIES_MS * espacement * (1 + alea()) * (1.3 - 0.6 * presse))
   }
 
+  // Ce qui est vrai à cet instant, seul sujet des échanges à fait réel.
+  const faits: Faits = {
+    livrees: entree.faits?.livrees,
+    echecs: entree.faits?.echecs,
+    occupes: entree.equipe.filter((m) => activiteDe(entree, m.id) !== 'libre').map((m) => m.id),
+    attentes: entree.equipe
+      .filter((m) => activiteDe(entree, m.id) === 'attend_accord')
+      .map((m) => ({ agentId: m.id, prenom: m.prenom }))
+  }
+
   let paroles = monde.paroles.filter((q) => q.fin > temps)
   let memoire = monde.memoire
   /** Fait dire la phrase au personnage à partir de `debut` ; rend l'instant où elle s'efface.
@@ -386,7 +400,7 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     debut: number
   ): number => {
     const jouee = scene(
-      { lieu, a: participant(a), b: b ? participant(b) : null, heure },
+      { lieu, a: participant(a), b: b ? participant(b) : null, heure, faits },
       memoire,
       alea
     )
@@ -410,7 +424,7 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
   ): number => {
     if (membres.length < 3) return jouer(lieu, membres[0], membres[1], debut)
     const jouee = sceneGroupe(
-      { lieu, participants: membres.map(participant), heure },
+      { lieu, participants: membres.map(participant), heure, faits },
       memoire,
       alea
     )

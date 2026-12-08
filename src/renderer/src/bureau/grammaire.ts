@@ -175,6 +175,10 @@ export interface Contexte {
   titre?: string
   /** Prénoms des participants d'une scène de groupe, par rôle : `{p0}`, `{p1}`… */
   prenoms?: readonly string[]
+  /** Échanges à fait réel : le collègue dont on parle (`{qui}`) et un nombre en lettres
+   *  (`{nombre}`). */
+  qui?: string
+  nombre?: string
 }
 
 const EMPLACEMENT = /\{(\w+)\}/g
@@ -216,6 +220,10 @@ function valeurDe(cle: string, c: Contexte): string | undefined {
       return c.sujet.tache
     case 'souci':
       return c.sujet.souci
+    case 'qui':
+      return c.qui
+    case 'nombre':
+      return c.nombre
     default: {
       const rang = /^p(\d)$/.exec(cle)
       return rang ? c.prenoms?.[Number(rang[1])] : undefined
@@ -235,19 +243,31 @@ export function emplacementsDe(texte: string): string[] {
 export const FENETRE_BUREAU = 20
 export const FENETRE_AGENT = 5
 
+/** Les faits réels déjà racontés (une mission livrée, un échec…) : chacun ne se raconte qu'une
+ *  fois, tant qu'il reste dans les 50 derniers. */
+export const FENETRE_FAITS = 50
+
 export interface Memoire {
   /** Les gabarits joués dans le bureau, le plus ancien en premier. */
   bureau: readonly string[]
   parAgent: Readonly<Record<string, readonly string[]>>
+  /** Les faits réels déjà racontés, par clé (`livree:<mission>`…). */
+  faits?: readonly string[]
 }
 
 export function memoireVide(): Memoire {
   return { bureau: [], parAgent: {} }
 }
 
+/** Retient qu'un fait réel vient d'être raconté. */
+export function retenirFait(memoire: Memoire, cle: string): Memoire {
+  return { ...memoire, faits: [...(memoire.faits ?? []), cle].slice(-FENETRE_FAITS) }
+}
+
 /** Retient qu'un agent vient de jouer ce gabarit. Rend une nouvelle mémoire. */
 export function retenir(memoire: Memoire, agentId: string, cle: string): Memoire {
   return {
+    ...memoire,
     bureau: [...memoire.bureau, cle].slice(-FENETRE_BUREAU),
     parAgent: {
       ...memoire.parAgent,
@@ -306,6 +326,167 @@ export interface DemandeScene {
   b: Participant | null
   /** L'heure de la journée, de 0 à 23,99. */
   heure: number
+  /** Ce qui est vrai dans le bureau à cet instant : seuls ces faits se racontent. */
+  faits?: Faits
+}
+
+// ---------- Faits réels ----------
+
+/** Les sortes de faits qu'un échange peut citer. */
+export type Fait = 'livree' | 'occupes' | 'accord' | 'echec'
+
+/** Ce que le bureau sait de vrai à cet instant, d'après l'état de l'équipe et des missions.
+ *  Rien d'autre ne se raconte : un échange à fait réel ne sort que si son fait est là. */
+export interface Faits {
+  /** Missions livrées depuis moins de 20 minutes : qui l'a livrée, et son titre. */
+  livrees?: readonly { id: string; agentId: string; titre: string }[]
+  /** Les agents occupés (au travail, en réunion, en attente d'accord). */
+  occupes?: readonly string[]
+  /** Les agents qui attendent un accord. */
+  attentes?: readonly { agentId: string; prenom: string }[]
+  /** Missions échouées depuis moins de 20 minutes : l'agent et son prénom. */
+  echecs?: readonly { id: string; agentId: string; prenom: string }[]
+}
+
+/** Un échange qui cite un fait réel. Rôle 0 ouvre ; pour une mission livrée, c'est celui qui
+ *  l'a livrée. Une ligne peut avoir plusieurs variantes, l'une est tirée. Emplacements :
+ *  `{titre}` (raccourci), `{qui}` (le collègue dont on parle), `{nombre}` (en lettres). */
+export interface SceneFait {
+  id: string
+  fait: Fait
+  lignes: readonly { role: 0 | 1; textes: readonly string[] }[]
+}
+
+/** Un titre de mission trop long pour une bulle est coupé à un mot, suivi de « … ». */
+export const LONGUEUR_TITRE_BULLE = 40
+
+export function raccourcirTitre(titre: string, longueur = LONGUEUR_TITRE_BULLE): string {
+  const net = titre.replace(/\s+/g, ' ').trim()
+  if (net.length <= longueur) return net
+  const coupe = net.slice(0, longueur)
+  const espace = coupe.lastIndexOf(' ')
+  const debut = espace > longueur / 2 ? coupe.slice(0, espace) : coupe
+  return `${debut.replace(/[\s,;:.\-–—(]+$/, '')}…`
+}
+
+const NOMBRES = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf']
+const NOMBRES_SUITE = ['dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize']
+
+/** Un nombre en lettres jusqu'à seize, en chiffres au-delà. */
+export function nombreEnLettres(n: number): string {
+  if (n >= 0 && n < 10) return NOMBRES[n]
+  if (n >= 10 && n <= 16) return NOMBRES_SUITE[n - 10]
+  return String(n)
+}
+
+/** Une scène à fait réel prête à jouer : qui tient le rôle 0, et de quoi remplir. */
+interface FaitLie {
+  scene: SceneFait
+  /** 0 : `a` ouvre ; 1 : `b` ouvre (c'est lui qui a livré). */
+  ouvreur: 0 | 1
+  cleFait: string
+  contexte: Pick<Contexte, 'titre' | 'qui' | 'nombre'>
+}
+
+/** Les scènes à fait réel jouables entre `a` et `b` : le fait est vrai, il n'a pas déjà été
+ *  raconté, et aucune ligne n'est récente. Ne tire rien au hasard. */
+function faitsJouables(
+  fonds: readonly SceneFait[],
+  a: Participant,
+  b: Participant,
+  faits: Faits,
+  memoire: Memoire
+): FaitLie[] {
+  const dits = new Set(memoire.faits ?? [])
+  const presents = new Set([a.id, b.id])
+  const liens: FaitLie[] = []
+  for (const scene of fonds) {
+    const ajouter = (lien: Omit<FaitLie, 'scene'>): void => {
+      if (dits.has(lien.cleFait)) return
+      const qui = [a, b]
+      const neuve = scene.lignes.every((l, i) => {
+        const parleur = qui[l.role === 0 ? lien.ouvreur : 1 - lien.ouvreur]
+        return !recent(memoire, parleur.id, `${scene.id}#${i}`)
+      })
+      if (neuve) liens.push({ scene, ...lien })
+    }
+    switch (scene.fait) {
+      case 'livree':
+        for (const l of faits.livrees ?? []) {
+          if (!presents.has(l.agentId)) continue
+          ajouter({
+            ouvreur: l.agentId === a.id ? 0 : 1,
+            cleFait: `livree:${l.id}`,
+            contexte: { titre: raccourcirTitre(l.titre) }
+          })
+        }
+        break
+      case 'occupes': {
+        const occupes = (faits.occupes ?? []).filter((id) => !presents.has(id))
+        if (occupes.length < 2) break
+        ajouter({
+          ouvreur: 0,
+          cleFait: `occupes:${[...occupes].sort().join(',')}`,
+          contexte: { nombre: nombreEnLettres(occupes.length) }
+        })
+        break
+      }
+      case 'accord':
+        for (const l of faits.attentes ?? []) {
+          if (presents.has(l.agentId) || !l.prenom) continue
+          ajouter({ ouvreur: 0, cleFait: `accord:${l.agentId}`, contexte: { qui: l.prenom } })
+        }
+        break
+      case 'echec':
+        for (const l of faits.echecs ?? []) {
+          if (presents.has(l.agentId) || !l.prenom) continue
+          ajouter({ ouvreur: 0, cleFait: `echec:${l.id}`, contexte: { qui: l.prenom } })
+        }
+        break
+    }
+  }
+  return liens
+}
+
+/** Quand un fait réel peut se raconter, la part des scènes à deux qui le racontent. */
+export const PART_FAIT_REEL = 0.35
+
+/** Joue une scène à fait réel entre `a` et `b`, si un fait le permet et que le hasard le veut.
+ *  Le hasard n'est consulté que s'il y a un fait à raconter : sans fait, rien ne change. */
+function jouerFait(
+  reservoir: Reservoir,
+  demande: DemandeScene & { b: Participant },
+  memoire: Memoire,
+  alea: Alea
+): { repliques: Replique[]; memoire: Memoire } | null {
+  if (!demande.faits || !reservoir.scenesFaits) return null
+  const { a, b } = demande
+  const liens = faitsJouables(reservoir.scenesFaits, a, b, demande.faits, memoire)
+  if (liens.length === 0 || alea() >= PART_FAIT_REEL) return null
+  const lien = tirer(liens, alea)
+  const moment = momentDe(demande.heure)
+  const sujet = tirerSujet(vocabulairePour(a.metier), alea)
+  let retenu = retenirFait(memoire, lien.cleFait)
+  const repliques: Replique[] = lien.scene.lignes.map((l, i) => {
+    const locuteur = (l.role === 0 ? lien.ouvreur : 1 - lien.ouvreur) as 0 | 1
+    const parleur = locuteur === 0 ? a : b
+    const autre = locuteur === 0 ? b : a
+    const cle = `${lien.scene.id}#${i}`
+    retenu = retenir(retenu, parleur.id, cle)
+    return {
+      locuteur,
+      texte: remplir(tirer(l.textes, alea), {
+        prenom: autre.prenom,
+        lieu: lieuDit(demande.lieu),
+        moment,
+        sujet,
+        ...lien.contexte
+      }),
+      cle,
+      humour: false
+    }
+  })
+  return { repliques, memoire: retenu }
 }
 
 export interface Replique {
@@ -347,12 +528,18 @@ export interface Reservoir {
   scenes?: readonly SceneEcrite[]
   /** Scènes à plusieurs (3 ou 4 rôles) pour la machine à café ou la réunion. */
   scenesGroupe?: readonly SceneEcrite[]
+  /** Mots en l'air, dits seul pendant une pause, en une seule bulle. */
+  murmures?: readonly Gabarit[]
+  /** Échanges à deux qui citent un fait réel du bureau. */
+  scenesFaits?: readonly SceneFait[]
 }
 
 /** Parts de chaque sorte de scène (réglées pour qu'environ une réplique sur trois soit drôle). */
 export const PART_SCENE_ECRITE = 0.4
 export const PART_BLAGUE_A_DEUX = 0.12
 export const PART_BLAGUE_SEUL = 0.3
+/** Seul, la part des pauses où l'on ne lâche qu'un mot en l'air (« hmm », « ☕ »). */
+export const PART_MURMURE = 0.15
 /** Quand une scène écrite se joue : la part de celles qui sont drôles, si les deux sortes existent. */
 export const PART_SCENE_DROLE = 0.4
 
@@ -452,6 +639,11 @@ export function jouerScene(
   alea: Alea
 ): { repliques: Replique[]; memoire: Memoire } {
   const { a, b } = demande
+  // Un fait réel du bureau, quand il y en a un à raconter : il passe avant le reste.
+  if (b !== null) {
+    const fait = jouerFait(reservoir, { ...demande, b }, memoire, alea)
+    if (fait) return fait
+  }
   const moment = momentDe(demande.heure)
   const sujet = tirerSujet(vocabulairePour(a.metier), alea)
   const repliques: Replique[] = []
@@ -509,10 +701,12 @@ export function jouerScene(
 
   const choix = alea()
 
-  // Seul : une blague, parfois, sinon une remarque.
+  // Seul : une blague, parfois, ou un mot en l'air ; sinon une remarque.
   if (b === null) {
     if (choix < PART_BLAGUE_SEUL && reservoir.blagues) {
       if (ajouter(reservoir.blagues, 0, undefined, true)) return { repliques, memoire: retenu }
+    } else if (choix < PART_BLAGUE_SEUL + PART_MURMURE && reservoir.murmures) {
+      if (ajouter(reservoir.murmures, 0, undefined, true)) return { repliques, memoire: retenu }
     }
   } else if (choix < PART_SCENE_ECRITE) {
     // Une scène écrite en entier.
@@ -578,6 +772,8 @@ export interface DemandeGroupe {
   participants: readonly Participant[]
   /** L'heure de la journée, de 0 à 23,99. */
   heure: number
+  /** Ce qui est vrai dans le bureau à cet instant (voir `DemandeScene`). */
+  faits?: Faits
 }
 
 export interface RepliqueGroupe {
@@ -599,6 +795,39 @@ export function jouerGroupe(
 ): { repliques: RepliqueGroupe[]; memoire: Memoire } {
   const { participants } = demande
   if (participants.length < 2) return { repliques: [], memoire }
+  // Un fait réel se raconte aussi en groupe, entre deux d'entre eux : celui qui a livré une
+  // mission, s'il est là, et un voisin.
+  if (demande.faits) {
+    const livreurs = new Set((demande.faits.livrees ?? []).map((l) => l.agentId))
+    const i = Math.max(
+      0,
+      participants.findIndex((p) => livreurs.has(p.id))
+    )
+    const j = i === 0 ? 1 : 0
+    const fait = jouerFait(
+      reservoir,
+      {
+        lieu: demande.lieu,
+        a: participants[i],
+        b: participants[j],
+        heure: demande.heure,
+        faits: demande.faits
+      },
+      memoire,
+      alea
+    )
+    if (fait) {
+      return {
+        repliques: fait.repliques.map((r) => ({
+          locuteur: r.locuteur === 0 ? i : j,
+          texte: r.texte,
+          cle: r.cle,
+          humour: false
+        })),
+        memoire: fait.memoire
+      }
+    }
+  }
   const moment = momentDe(demande.heure)
   const possibles = scenesDuLieu(
     reservoir.scenesGroupe ?? [],

@@ -18,6 +18,9 @@ Aucune mission en cours. Pour reprendre : relecture avant push (`CSTH-revue-code
 0.5.0, fusion dans `main`, `npm run publier`. Puis : personnage d'Oscar (agent de réflexion) dans
 le bureau et sa fiche `equipe/oscar.md` dans l'équipe de départ.
 
+Demandé ensuite par Damien : taper `/clear` dans la saisie d'un fil, comme dans Claude Code, pour
+repartir d'un contexte vide (nouvelle séance) sans changer de fil.
+
 Non vérifié en vrai : envoi depuis le panneau d'un agent et depuis la page du canal, réaction
 de Damien au clic. La modale de nouveau fil ne connaît pas le projet courant.
 

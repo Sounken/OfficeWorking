@@ -244,6 +244,31 @@ const VOCABULAIRES: Record<Metier, Vocabulaire> = {
       'deux demandes pour le même créneau'
     ]
   },
+  moteur: {
+    objets: [
+      nom('m', 'processus principal'),
+      nom('m', 'événement'),
+      nom('m', 'type'),
+      nom('f', 'promesse'),
+      nom('m', 'stockage'),
+      nom('m', 'contrat'),
+      nom('m', 'test Vitest')
+    ],
+    taches: [
+      'typer un contrat',
+      'écrire un test Vitest',
+      'brancher un événement',
+      'attendre une promesse',
+      'ranger le stockage'
+    ],
+    soucis: [
+      'une promesse jamais attendue',
+      'un type trop large',
+      'un événement sans écouteur',
+      'une valeur undefined',
+      'un test instable'
+    ]
+  },
   general: {
     objets: [
       nom('m', 'dossier'),
@@ -285,6 +310,7 @@ function simplifier(texte: string): string {
 const METIER_PAR_MOT: readonly (readonly [RegExp, Metier])[] = [
   [/graphiste|designer|design\b/, 'design'],
   [/chef d.?equipe|chef de projet/, 'chef'],
+  [/moteur|electron|\bnode\b/, 'moteur'],
   [/\.net|c#|dotnet|\bapi\b|back-?end/, 'dotnet'],
   [/react|typescript|front-?end|interface/, 'react'],
   [/sql|base de donnees|\bdba\b/, 'sql'],
@@ -301,7 +327,8 @@ const METIER_DE_FIGURE: Record<string, Metier> = {
   pam: 'design',
   kelly: 'redaction',
   kevin: 'sql',
-  oscar: 'reflexion'
+  oscar: 'reflexion',
+  darryl: 'moteur'
 }
 
 /** Le métier d'un agent d'après l'intitulé de son rôle (« Développeuse React »), à défaut
@@ -312,5 +339,5 @@ export function metierDe(role: string | undefined, prenom: string): Metier {
     for (const [motif, metier] of METIER_PAR_MOT) if (motif.test(simple)) return metier
   }
   const figure = figureDe(prenom)
-  return figure === null ? 'general' : METIER_DE_FIGURE[figure]
+  return figure === null ? 'general' : (METIER_DE_FIGURE[figure] ?? 'general')
 }

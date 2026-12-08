@@ -64,6 +64,7 @@ export const METIERS = [
   'design',
   'reflexion',
   'chef',
+  'moteur',
   'general'
 ] as const
 export type Metier = (typeof METIERS)[number]
@@ -154,7 +155,7 @@ export function tirerSujet(vocabulaire: Vocabulaire, alea: Alea): Sujet {
 
 /** Ce que dit une réplique : une question appelle une réponse, un constat ou une plainte une
  *  réaction, une idée un accord. Une relance dit après quels types elle a du sens. */
-export type TypeReplique = 'question' | 'constat' | 'plainte' | 'idee'
+export type TypeReplique = 'question' | 'constat' | 'plainte' | 'idee' | 'blague'
 
 /** Une phrase à trous. Les emplacements : `{prenom}` (celui à qui l'on parle), `{lieu}`,
  *  `{moment}` (« ce matin »), `{objet}`, `{unobjet}`, `{deobjet}`, `{aobjet}`, `{tache}`,
@@ -173,6 +174,8 @@ export interface Gabarit {
   suit?: readonly TypeReplique[]
   /** Qui peut le dire : 0 celui qui ouvre, 1 celui qui répond ; les deux si absent. */
   par?: 0 | 1
+  /** Une blague, ou la réaction à une blague : compte dans la part d'humour du bureau. */
+  humour?: boolean
 }
 
 export interface Contexte {
@@ -182,6 +185,8 @@ export interface Contexte {
   moment: Moment
   sujet: Sujet
   titre?: string
+  /** Prénoms des participants d'une scène de groupe, par rôle : `{p0}`, `{p1}`… */
+  prenoms?: readonly string[]
 }
 
 const EMPLACEMENT = /\{(\w+)\}/g
@@ -223,8 +228,10 @@ function valeurDe(cle: string, c: Contexte): string | undefined {
       return c.sujet.tache
     case 'souci':
       return c.sujet.souci
-    default:
-      return undefined
+    default: {
+      const rang = /^p(\d)$/.exec(cle)
+      return rang ? c.prenoms?.[Number(rang[1])] : undefined
+    }
   }
 }
 
@@ -289,7 +296,7 @@ function compatible(g: Gabarit, f: Filtre): boolean {
   if (g.moments && !g.moments.includes(f.moment)) return false
   if (g.par !== undefined && f.par !== undefined && g.par !== f.par) return false
   if (f.apres && g.suit && !g.suit.includes(f.apres)) return false
-  if (f.seul && g.type !== 'constat' && g.type !== 'plainte') return false
+  if (f.seul && g.type !== 'constat' && g.type !== 'plainte' && g.type !== 'blague') return false
   if (!f.prenom && g.texte.includes('{prenom}')) return false
   if (!f.titre && g.texte.includes('{titre}')) return false
   return true
@@ -317,8 +324,26 @@ export interface Replique {
   /** Qui parle : 0 celui qui ouvre, 1 celui qui répond. */
   locuteur: 0 | 1
   texte: string
-  /** Le gabarit joué, tel que la mémoire le retient. */
+  /** Le gabarit (ou la ligne de scène) joué, tel que la mémoire le retient. */
   cle: string
+  /** La réplique fait partie d'un échange comique. */
+  humour?: boolean
+}
+
+/** Une scène écrite en entier : toutes les répliques vont ensemble, la réponse suit le contenu de
+ *  ce qui vient d'être dit. Un rôle est une place dans la scène (0 ouvre, 1 répond, 2 et 3 pour un
+ *  groupe). Les emplacements permis : `{prenom}` (l'interlocuteur, à deux), `{p0}` à `{p3}` (le
+ *  prénom de chaque rôle), `{moment}` et `{lieu}`. */
+export interface SceneEcrite {
+  /** Unique dans son fonds ; la mémoire retient `id#rang` pour chaque ligne. */
+  id: string
+  humour: boolean
+  tons?: readonly Ton[]
+  lieux?: readonly GenrePlace[]
+  moments?: readonly Moment[]
+  /** Métiers acceptés par rôle (le rang est le rôle) ; un trou, ou rien, accepte tout le monde. */
+  roles?: readonly (readonly Metier[] | undefined)[]
+  lignes: readonly { role: number; texte: string }[]
 }
 
 export interface Reservoir {
@@ -326,7 +351,22 @@ export interface Reservoir {
   relances: readonly Gabarit[]
   suites: readonly Gabarit[]
   chutes: readonly Gabarit[]
+  /** Blagues à dire en ouvrant, seul ou à deux (type `blague`). */
+  blagues?: readonly Gabarit[]
+  /** Réactions à une blague : rire, soupir, contre-blague (suivent le type `blague`). */
+  reactions?: readonly Gabarit[]
+  /** Scènes à deux écrites en entier. */
+  scenes?: readonly SceneEcrite[]
+  /** Scènes à plusieurs (3 ou 4 rôles) pour la machine à café ou la réunion. */
+  scenesGroupe?: readonly SceneEcrite[]
 }
+
+/** Parts de chaque sorte de scène (réglées pour qu'environ une réplique sur trois soit drôle). */
+export const PART_SCENE_ECRITE = 0.4
+export const PART_BLAGUE_A_DEUX = 0.12
+export const PART_BLAGUE_SEUL = 0.3
+/** Quand une scène écrite se joue : la part de celles qui sont drôles, si les deux sortes existent. */
+export const PART_SCENE_DROLE = 0.4
 
 /** Longueur d'une scène à deux : 2 (ouverture, relance), 3 (+ chute de celui qui ouvre) ou
  *  4 (ouverture, relance, suite, chute de celui qui a répondu). */
@@ -335,9 +375,88 @@ function longueurDeScene(alea: Alea): 2 | 3 | 4 {
   return t < 0.25 ? 2 : t < 0.7 ? 3 : 4
 }
 
+/** Les scènes écrites qui vont avec le lieu et le moment, et qui tiennent à `nombre` participants
+ *  (métiers et mémoire se jugent ensuite, sur les vrais parleurs). */
+function scenesDuLieu(
+  fonds: readonly SceneEcrite[],
+  demande: { lieu: GenrePlace; moment: Moment },
+  nombre: number
+): SceneEcrite[] {
+  const ton = tonDe(demande.lieu)
+  return fonds.filter((s) => {
+    if (s.tons && !s.tons.includes(ton)) return false
+    if (s.lieux && !s.lieux.includes(demande.lieu)) return false
+    if (s.moments && !s.moments.includes(demande.moment)) return false
+    return nombreDeRoles(s) <= nombre
+  })
+}
+
+/** Aucune ligne de la scène n'est dans la mémoire, `qui` donnant le parleur de chaque rôle. */
+function sceneNeuve(s: SceneEcrite, qui: readonly Participant[], memoire: Memoire): boolean {
+  return s.lignes.every((l, i) => !recent(memoire, qui[l.role].id, `${s.id}#${i}`))
+}
+
+function melanger<T>(liste: readonly T[], alea: Alea): T[] {
+  const copie = [...liste]
+  for (let i = copie.length - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(alea() * (i + 1)))
+    ;[copie[i], copie[j]] = [copie[j], copie[i]]
+  }
+  return copie
+}
+
+function nombreDeRoles(s: SceneEcrite): number {
+  return Math.max(...s.lignes.map((l) => l.role)) + 1
+}
+
+/** Choisit une scène : parmi les drôles ou les autres, selon `PART_SCENE_DROLE`, et l'autre sorte
+ *  quand la première manque. */
+function choisirScene(possibles: readonly SceneEcrite[], alea: Alea): SceneEcrite | null {
+  if (possibles.length === 0) return null
+  const droles = possibles.filter((s) => s.humour)
+  const autres = possibles.filter((s) => !s.humour)
+  const veutDrole = alea() < PART_SCENE_DROLE
+  const fonds = (veutDrole ? droles : autres).length > 0 ? (veutDrole ? droles : autres) : possibles
+  return tirer(fonds, alea)
+}
+
+/** Distribue les rôles d'une scène de groupe aux participants : chacun un seul rôle, selon son
+ *  métier. Essaie plusieurs ordres, rend `null` si aucune distribution ne tient. */
+function distribuer(
+  s: SceneEcrite,
+  participants: readonly Participant[],
+  alea: Alea
+): Participant[] | null {
+  const n = nombreDeRoles(s)
+  const pris: Participant[] = []
+  const place = (role: number): boolean => {
+    if (role === n) return true
+    const acceptes = s.roles?.[role]
+    const candidats = participants.filter(
+      (p) => !pris.includes(p) && (acceptes === undefined || acceptes.includes(p.metier))
+    )
+    // Un ordre au hasard : c'est lui qui varie les distributions d'une fois sur l'autre.
+    for (const p of melanger(candidats, alea)) {
+      pris.push(p)
+      if (place(role + 1)) return true
+      pris.pop()
+    }
+    return false
+  }
+  return place(0) ? pris : null
+}
+
+function metiersAcceptent(s: SceneEcrite, qui: readonly Participant[]): boolean {
+  return qui.every((p, role) => {
+    const acceptes = s.roles?.[role]
+    return acceptes === undefined || acceptes.includes(p.metier)
+  })
+}
+
 /** Joue une scène : tire les répliques, les remplit, et les retient dans la mémoire. Seul, on ne
  *  dit qu'une remarque. Rend moins de répliques que prévu quand le fonds s'épuise, jamais une
- *  phrase que la mémoire écarte. */
+ *  phrase que la mémoire écarte. Environ une fois sur trois, la scène est drôle : une scène écrite
+ *  en entier (la réponse suit ce qui vient d'être dit), ou une blague et sa réaction. */
 export function jouerScene(
   reservoir: Reservoir,
   demande: DemandeScene,
@@ -372,11 +491,14 @@ export function jouerScene(
       seul
     }
     let libres = fonds.filter((g) => compatible(g, filtre) && !recent(retenu, parleur.id, g.texte))
-    // Aucune relance faite pour ce type : une relance neutre vaut mieux que le silence.
+    // Aucune relance faite pour ce type : une relance neutre vaut mieux que le silence (sauf la
+    // réaction à une blague, qui ne va qu'après une blague).
     if (libres.length === 0 && apres !== undefined) {
       libres = fonds.filter(
         (g) =>
-          compatible(g, { ...filtre, apres: undefined }) && !recent(retenu, parleur.id, g.texte)
+          !g.suit?.includes('blague') &&
+          compatible(g, { ...filtre, apres: undefined }) &&
+          !recent(retenu, parleur.id, g.texte)
       )
     }
     if (libres.length === 0) return null
@@ -387,9 +509,63 @@ export function jouerScene(
       moment,
       sujet
     }
-    repliques.push({ locuteur, texte: remplir(g.texte, contexte), cle: g.texte })
+    repliques.push({
+      locuteur,
+      texte: remplir(g.texte, contexte),
+      cle: g.texte,
+      humour: g.humour === true
+    })
     retenu = retenir(retenu, parleur.id, g.texte)
     return g
+  }
+
+  const choix = alea()
+
+  // Seul : une blague, parfois, sinon une remarque.
+  if (b === null) {
+    if (choix < PART_BLAGUE_SEUL && reservoir.blagues) {
+      if (ajouter(reservoir.blagues, 0, undefined, true)) return { repliques, memoire: retenu }
+    }
+  } else if (choix < PART_SCENE_ECRITE) {
+    // Une scène écrite en entier.
+    const possibles = scenesDuLieu(
+      reservoir.scenes ?? [],
+      { lieu: demande.lieu, moment },
+      2
+    ).filter((s) => metiersAcceptent(s, [a, b]) && sceneNeuve(s, [a, b], retenu))
+    const s = choisirScene(possibles, alea)
+    if (s) {
+      for (const [i, l] of s.lignes.entries()) {
+        const locuteur = l.role === 0 ? 0 : 1
+        const parleur = locuteur === 0 ? a : b
+        const autre = locuteur === 0 ? b : a
+        const cle = `${s.id}#${i}`
+        repliques.push({
+          locuteur,
+          texte: remplir(l.texte, {
+            prenom: autre.prenom,
+            lieu: lieuDit(demande.lieu),
+            moment,
+            sujet
+          }),
+          cle,
+          humour: s.humour
+        })
+        retenu = retenir(retenu, parleur.id, cle)
+      }
+      return { repliques, memoire: retenu }
+    }
+  } else if (choix < PART_SCENE_ECRITE + PART_BLAGUE_A_DEUX && reservoir.blagues) {
+    // Une blague et la réaction du collègue (rire, soupir, contre-blague), parfois un mot pour finir.
+    const avant = retenu
+    if (ajouter(reservoir.blagues, 0)) {
+      if (ajouter(reservoir.reactions ?? [], 1, 'blague')) {
+        if (alea() < 0.35) ajouter(reservoir.chutes, 0)
+        return { repliques, memoire: retenu }
+      }
+      repliques.length = 0
+      retenu = avant
+    }
   }
 
   const ouverture = ajouter(reservoir.ouvertures, 0, undefined, b === null)
@@ -403,6 +579,93 @@ export function jouerScene(
     ajouter(reservoir.chutes, 1)
   }
   return { repliques, memoire: retenu }
+}
+
+// ---------- Scènes de groupe ----------
+
+export interface DemandeGroupe {
+  /** Le genre de place où se tient la scène (la machine à café, la salle de réunion…). */
+  lieu: GenrePlace
+  /** Trois ou quatre agents (au moins deux) ; l'ordre ne compte pas. */
+  participants: readonly Participant[]
+  /** L'heure de la journée, de 0 à 23,99. */
+  heure: number
+}
+
+export interface RepliqueGroupe {
+  /** Qui parle : l'indice du participant dans `DemandeGroupe.participants`. */
+  locuteur: number
+  texte: string
+  cle: string
+  humour: boolean
+}
+
+/** Joue une scène à plusieurs : une scène de groupe écrite, dont les rôles sont distribués selon
+ *  les métiers. À défaut de scène possible (tout est récent, aucun métier ne convient), une scène à
+ *  deux entre les deux premiers de ceux qui restent. Rend aussi la mémoire mise à jour. */
+export function jouerGroupe(
+  reservoir: Reservoir,
+  demande: DemandeGroupe,
+  memoire: Memoire,
+  alea: Alea
+): { repliques: RepliqueGroupe[]; memoire: Memoire } {
+  const { participants } = demande
+  if (participants.length < 2) return { repliques: [], memoire }
+  const moment = momentDe(demande.heure)
+  const possibles = scenesDuLieu(
+    reservoir.scenesGroupe ?? [],
+    { lieu: demande.lieu, moment },
+    participants.length
+  )
+  // On ne garde que les scènes dont les rôles se distribuent et dont aucune ligne n'est récente.
+  const distribuees = new Map<string, Participant[]>()
+  const jouables = possibles.filter((s) => {
+    const qui = distribuer(s, participants, alea)
+    if (!qui || !sceneNeuve(s, qui, memoire)) return false
+    distribuees.set(s.id, qui)
+    return true
+  })
+  const s = choisirScene(jouables, alea)
+  const qui = s ? distribuees.get(s.id) : undefined
+  if (s && qui) {
+    const sujet = tirerSujet(vocabulairePour(qui[0].metier), alea)
+    let retenu = memoire
+    const repliques: RepliqueGroupe[] = s.lignes.map((l, i) => {
+      const cle = `${s.id}#${i}`
+      retenu = retenir(retenu, qui[l.role].id, cle)
+      return {
+        locuteur: participants.indexOf(qui[l.role]),
+        texte: remplir(l.texte, {
+          lieu: lieuDit(demande.lieu),
+          moment,
+          sujet,
+          prenoms: qui.map((p) => p.prenom)
+        }),
+        cle,
+        humour: s.humour
+      }
+    })
+    return { repliques, memoire: retenu }
+  }
+  // Repli : une scène à deux entre deux participants tirés au hasard.
+  const i = Math.min(participants.length - 1, Math.floor(alea() * participants.length))
+  const autres = participants.map((_, k) => k).filter((k) => k !== i)
+  const j = tirer(autres, alea)
+  const jouee = jouerScene(
+    reservoir,
+    { lieu: demande.lieu, a: participants[i], b: participants[j], heure: demande.heure },
+    memoire,
+    alea
+  )
+  return {
+    repliques: jouee.repliques.map((r) => ({
+      locuteur: r.locuteur === 0 ? i : j,
+      texte: r.texte,
+      cle: r.cle,
+      humour: r.humour === true
+    })),
+    memoire: jouee.memoire
+  }
 }
 
 /** Une phrase isolée tirée d'un fonds (confier une mission, la rendre…), sans mémoire : le

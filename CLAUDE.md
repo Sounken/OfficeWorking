@@ -130,8 +130,8 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
   tout `~/.claude/` (ou `CLAUDE_CONFIG_DIR`), `~/.claude.json`, et, dans n'importe quel dossier,
   `.claude/settings.json` et `.claude/settings.local.json`. Refus net, message distinct. Le
   `CLAUDE.md` d'un projet et le reste de son `.claude` (agents, commands) restent modifiables ;
-  la lecture est permise (par `Read`, pas par une commande). Mêmes limites de filet. À confirmer
-  par Damien : `~/.claude.json` ajouté (serveurs MCP de l'utilisateur), pas demandé.
+  la lecture est permise (par `Read`, pas par une commande). Mêmes limites de filet. `~/.claude.json`
+  (serveurs MCP de l'utilisateur) est ajouté par le chef d'équipe : même risque.
 - **Un agent en lecture seule n'a pas le serveur `bases`** (`src/main/seance/outils.ts`) : il
   garde `WebSearch` et `WebFetch`, par lesquels une page piégée aurait pu faire sortir le
   résultat d'une requête.

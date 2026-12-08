@@ -1,6 +1,6 @@
 # Reste à faire
 
-Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026.
+Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026 (soir).
 
 ## Lot 12 — publié en 0.7.0 le 08/12/2026
 
@@ -12,9 +12,27 @@ lancements de capture sans fenêtre ni boîte d'erreur.
 
 Reste :
 
-- Relecture du lot 12 à faire après coup (garde du dossier de données, `src/main/index.ts`).
 - Finitions de `/clear` et délai de 60 s des captures non rejoués en vrai.
 - Supprimer les anciennes copies de travail des agents (accord de Damien attendu).
+
+Relecture de sécurité du lot 12 faite le 08/12/2026 (Ryan, 15 contournements prouvés) et
+corrigée (1056 tests) : capture et scénario refusés sans `OFFICEWORKING_DONNEES` ; garde sur
+les chemins réels (`\\?\`, partage local, point final, jonctions, noms courts) ; filet sur les
+commandes qui visent AppData et `OfficeWorking` ; écriture refusée dans la configuration de
+Claude Code (`~/.claude/`, `~/.claude.json`, `.claude/settings*.json`) ; agent en lecture seule
+sans le serveur `bases` ; chef jamais en lecture seule. Reste de cette relecture :
+
+- Le filet n'est pas une frontière : les agents tournent sous le compte Windows de Damien et
+  pourraient déchiffrer les mots de passe des connexions (DPAPI, déduit, non éprouvé). La vraie
+  frontière serait un compte Windows séparé pour les agents.
+- Nom court 8.3 prouvé sur un nom existant seulement ; motif de `Glob` non ramené au réel.
+- Le hook n'est pas rejoué sur un vrai tour d'agent.
+- Faux refus acceptés : `rg "APPDATA|OfficeWorking"` dans le dépôt, un dépôt voisin écrit en
+  relatif ; une commande `cat .claude/settings.json` (passer par `Read`).
+- La consigne commune (`consignes.ts`) parle encore de `mcp__bases__lire` à un agent en lecture
+  seule, qui ne l'a plus.
+- Tous les agents non en lecture seule gardent la lecture des bases et `WebFetch` : une page
+  piégée pourrait faire sortir un résultat de requête. Accepté avec le mode automatique.
 
 Fait depuis : `CLAUDE.md` ne parle plus de « cinq agents » ; avatars de l'équipe agrandis
 (24 à 40 px) pour remplir le bloc du bas de la colonne, vérifié par capture.
@@ -64,8 +82,9 @@ Reste :
 - L'aperçu d'un retour de mission replié laisse les titres et puces Markdown bruts.
 - Installeur non signé. Les versions passent désormais par GitHub, en HTTPS (le Gitea en HTTP
   est abandonné).
-- Publication sur GitHub (`npm run publier`) jamais faite en vrai : faire d'abord un
-  `npm run publier -- --essai`, puis une première version.
+- Publication sur GitHub (`npm run publier`) jamais faite en vrai : l'essai du 08/12/2026
+  s'arrête faute de `OFFICEWORKING_MAJ_DEPOT` et `GITHUB_JETON` dans `local.env` (à ajouter par
+  Damien), puis publier la 0.7.1.
 - La consommation en cours de tour relit tout le journal à chaque message : à espacer si le
   journal grossit.
 

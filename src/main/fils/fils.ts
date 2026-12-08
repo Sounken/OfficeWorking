@@ -7,6 +7,7 @@ import { oublierSalon } from '../salons/salons'
 import {
   filesEnAttente,
   interrompreTour,
+  viderContexteDuFil,
   oublierFil,
   reprendreLaFile,
   retirerDeLaFile,
@@ -151,6 +152,9 @@ export const serviceFils: Api['fils'] = {
   contenuPiece,
   async interrompre(filId) {
     interrompreTour(filId)
+  },
+  async viderContexte(filId) {
+    viderContexteDuFil(filExistant(filId))
   },
   async supprimer(filId) {
     supprimerFil(filId)

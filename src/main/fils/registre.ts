@@ -42,6 +42,13 @@ export function definirSessionDuFil(filId: string, sessionId: string): void {
   ecrireJson(fichierFils(), donnees)
 }
 
+/** Le fil oublie sa session Claude Code : le tour suivant repart d'un contexte vide. */
+export function oublierSessionDuFil(filId: string): void {
+  const donnees = lireDonnees()
+  delete donnees.sessions[filId]
+  ecrireJson(fichierFils(), donnees)
+}
+
 /** Enregistre le fil créé ou modifié, date la modification et l'annonce à l'interface. */
 export function enregistrerFil(fil: Fil): Fil {
   const donnees = lireDonnees()

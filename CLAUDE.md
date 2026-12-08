@@ -139,10 +139,10 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
 - **Les agents ne demandent plus rien** : le mode d'accord par défaut est `automatique`
   (`src/main/accords/mode.ts`). Cela remplace, comme réglage par défaut, « tout part sans
   question, sauf trois familles » du 04/12/2026 : supprimer, toucher à une base, modifier une
-  interface et changer l'équipe partent sans question. Choix de Claude, à confirmer : restent
-  refusés le dossier de données de l'application, toute écriture par l'outil de base, ce que
-  les hooks du poste bloquent, et ce qu'une règle du poste soumet à accord (refusé plutôt
-  qu'autorisé, puisque personne ne peut répondre).
+  interface et changer l'équipe partent sans question. Restent refusés le dossier de données de
+  l'application, toute écriture par l'outil de base et ce que les hooks du poste bloquent. Ce
+  qu'une règle du poste soumet à accord (lecture hors du projet, par exemple) part aussi sans
+  question, comme le mode auto de Claude Code (décision de Damien du 08/12/2026).
 - **Disposition des bureaux validée sur capture** : des grappes de trois (deux bureaux en long
   où l'on se fait face, un troisième au bout) et un comptoir d'accueil en quart de cercle. Un
   rendu d'après une image de Damien se fait dans la session qui voit l'image, pas par un

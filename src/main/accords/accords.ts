@@ -26,7 +26,7 @@ export async function demanderAccord(
   objet: ObjetAccord,
   signal: AbortSignal
 ): Promise<ReponseAccord> {
-  if (suiteSelonLeMode(lireReglages().modeAccord, 'application') === 'partir') return 'autoriser'
+  if (suiteSelonLeMode(lireReglages().modeAccord) === 'partir') return 'autoriser'
   return registre.demander(contexte, objet, signal)
 }
 

@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { ActiviteAgent, Agent, Fil, Mission } from '@shared/contrat'
+import type { ActiviteAgent, Agent, EtatAgent, Fil, Message, Mission } from '@shared/contrat'
 import { attribuerPostes } from './attribution'
-import { echangesDesMissions } from './echanges'
-import { PLACES_VISITE, POSTES, REPARTITION_DES_POSTES } from './plan'
+import {
+  echangesDesMessages,
+  echangesDesMissions,
+  echangesDesQuestions,
+  etatsPourLeBureau,
+  questionsEnCours
+} from './echanges'
+import { PLACE_VISITE_PATRON, PLACES_VISITE, POSTES, REPARTITION_DES_POSTES } from './plan'
 import {
   avancer,
   creerMonde,
@@ -71,9 +77,8 @@ function jusqua(
 const CONFIER: Echange = {
   id: 'm1:confiee',
   de: 'chef',
-  vers: 'jim',
-  texte: 'jim, une mission : relire le plan',
-  reponse: 'Je m’en occupe.'
+  vers: { agentId: 'jim', reponse: 'Je m’en occupe.' },
+  texte: 'jim, une mission : relire le plan'
 }
 
 describe('échanges entre agents dans le bureau', () => {
@@ -90,7 +95,7 @@ describe('échanges entre agents dans le bureau', () => {
   it('fait répondre le collègue, puis renvoie chacun à son poste, une seule fois', () => {
     const e = entree([CONFIER], { chef: 'travaille', jim: 'travaille' })
     let m = jusqua(creerMonde(), e, (monde) => paroleDe(monde, 'jim') !== null)
-    expect(paroleDe(m, 'jim')).toBe(CONFIER.reponse)
+    expect(paroleDe(m, 'jim')).toBe('Je m’en occupe.')
     expect(paroleDe(m, 'chef')).toBeNull()
     m = jusqua(m, e, (monde) => {
       const chef = personnage(monde, 'chef')
@@ -116,12 +121,50 @@ describe('échanges entre agents dans le bureau', () => {
   })
 
   it('fait attendre son tour à un second échange du même agent', () => {
-    const second: Echange = { ...CONFIER, id: 'm2:confiee', vers: 'lea', texte: 'lea, une mission' }
+    const second: Echange = {
+      ...CONFIER,
+      id: 'm2:confiee',
+      vers: { agentId: 'lea', reponse: 'Oui ?' },
+      texte: 'lea, une mission'
+    }
     const e = entree([CONFIER, second], { chef: 'travaille' })
     let m = jusqua(creerMonde(), e, (monde) => paroleDe(monde, 'chef') === CONFIER.texte)
     expect(m.echangesPris).not.toContain(second.id)
     m = jusqua(m, e, (monde) => paroleDe(monde, 'chef') === second.texte)
     expect(placeDe(personnage(m, 'chef'))).toBe(visiteDe('lea'))
+  })
+
+  it('fait passer le chef au bureau de l’utilisateur, puis le renvoie travailler', () => {
+    const recu: Echange = {
+      id: 'msg1:recu',
+      de: 'chef',
+      vers: 'utilisateur',
+      texte: 'Bien reçu, je m’en occupe.'
+    }
+    const e = entree([recu], { chef: 'travaille' })
+    const m = jusqua(creerMonde(), e, (monde) => paroleDe(monde, 'chef') !== null)
+    const chef = personnage(m, 'chef')
+    expect(placeDe(chef)).toBe(PLACE_VISITE_PATRON)
+    expect(paroleDe(m, 'chef')).toBe(recu.texte)
+    for (const id of IDS.slice(1)) expect(paroleDe(m, id)).toBeNull()
+    // `jusqua` échoue si le chef ne regagne pas son poste.
+    jusqua(m, e, (monde) => {
+      const p = personnage(monde, 'chef')
+      return p.sortie === null && placeDe(p)?.genre === 'poste' && estArrive(p)
+    })
+  })
+
+  it('fait aller celui qui pose une question au poste du collègue, qui y reste', () => {
+    const question: Echange = {
+      id: 'f1:question:tom',
+      de: 'chef',
+      vers: { agentId: 'tom', reponse: 'Je regarde.' },
+      texte: 'tom, une question pour toi.'
+    }
+    const e = entree([question], { chef: 'travaille', tom: 'travaille' })
+    const m = jusqua(creerMonde(), e, (monde) => paroleDe(monde, 'tom') !== null)
+    expect(placeDe(personnage(m, 'chef'))).toBe(visiteDe('tom'))
+    expect(placeDe(personnage(m, 'tom'))?.genre).toBe('poste')
   })
 
   it('lâche de petites phrases pendant les pauses, une seule à la fois par personnage', () => {
@@ -177,9 +220,8 @@ describe('échanges tirés des missions', () => {
       {
         id: 'm1:confiee',
         de: 'lea',
-        vers: 'jim',
-        texte: 'JIM, une mission : relire le plan',
-        reponse: 'Je m’en occupe.'
+        vers: { agentId: 'jim', reponse: 'Je m’en occupe.' },
+        texte: 'JIM, une mission : relire le plan'
       }
     ])
     const livree = echangesDesMissions(
@@ -188,7 +230,7 @@ describe('échanges tirés des missions', () => {
       equipe,
       LANCEMENT
     )
-    expect(livree.map((e) => [e.id, e.de, e.vers])).toEqual([
+    expect(livree.map((e) => [e.id, e.de, e.vers !== 'utilisateur' && e.vers.agentId])).toEqual([
       ['m1:confiee', 'lea', 'jim'],
       ['m1:rendue', 'jim', 'lea']
     ])
@@ -239,5 +281,49 @@ describe('échanges tirés des missions', () => {
     expect(
       echangesDesMissions([mission('en_cours', LANCEMENT, null)], fils, equipe, LANCEMENT)
     ).toEqual([])
+  })
+})
+
+describe('échanges tirés des messages et des questions', () => {
+  const equipe = [agent('chef', true), agent('jim'), agent('lea')]
+  const LANCEMENT = 1_000_000
+
+  function message(id: string, filId: string, auteur: Message['auteur'], date: number): Message {
+    return { id, filId, auteur, date: new Date(date).toISOString() } as Message
+  }
+
+  it('envoie le chef au bureau de l’utilisateur pour chaque message reçu depuis le lancement', () => {
+    const fils = [fil('f1', 'direct', ['chef']), fil('f2', 'direct', ['jim'])]
+    const messages = {
+      f1: [
+        message('ancien', 'f1', { type: 'utilisateur' }, LANCEMENT - 1),
+        message('nouveau', 'f1', { type: 'utilisateur' }, LANCEMENT + 1),
+        message('reponse', 'f1', { type: 'agent', agentId: 'chef' }, LANCEMENT + 2)
+      ],
+      f2: [message('a-jim', 'f2', { type: 'utilisateur' }, LANCEMENT + 1)]
+    }
+    expect(echangesDesMessages(messages, fils, equipe, LANCEMENT)).toEqual([
+      { id: 'nouveau:recu', de: 'chef', vers: 'utilisateur', texte: 'Bien reçu, je m’en occupe.' }
+    ])
+  })
+
+  it('reconnaît une question : un agent en discussion sur le fil direct d’un collègue', () => {
+    const fils = [fil('f1', 'direct', ['chef']), fil('s1', 'salon', ['jim', 'lea'])]
+    const etats: Record<string, EtatAgent> = {
+      chef: { activite: 'travaille', filId: 'f1', detail: null },
+      jim: { activite: 'en_reunion', filId: 'f1', detail: null },
+      lea: { activite: 'en_reunion', filId: 's1', detail: null }
+    }
+    const questions = questionsEnCours(etats, fils)
+    expect(questions).toEqual([{ de: 'chef', vers: 'jim', filId: 'f1' }])
+    const [echange] = echangesDesQuestions(questions, equipe)
+    expect([echange.de, echange.vers !== 'utilisateur' && echange.vers.agentId]).toEqual([
+      'chef',
+      'jim'
+    ])
+    // Celui qui répond reste à son poste, au travail, au lieu de partir en réunion.
+    const affiches = etatsPourLeBureau(etats, questions, equipe)
+    expect(affiches.jim).toEqual({ activite: 'travaille', filId: 'f1', detail: 'répond à CHEF' })
+    expect(affiches.lea).toBe(etats.lea)
   })
 })

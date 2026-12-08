@@ -3,10 +3,11 @@
 //
 // La disposition reprend le plan de l'open space d'une série télévisée : on entre en haut à
 // gauche par le couloir de l'ascenseur, devant le comptoir d'accueil en quart de cercle ; le
-// bureau du patron et la salle de réunion longent le mur du haut ; au centre, deux grappes de
+// bureau du patron et la salle de réunion longent le mur du haut ; au centre, trois grappes de
 // trois bureaux (deux en long, face à face, un troisième en travers au bout) ; la comptabilité
 // dans le coin en bas à gauche, un bureau fermé en bas à droite ; l'escalier, la cuisine et les
-// toilettes se suivent au milieu ; l'annexe et la salle de pause sont tout à droite.
+// toilettes ferment le plan à droite. Le plan s'arrête à la cuisine : plus étroit, il s'affiche
+// plus grand.
 
 import type { PosteAAttribuer } from './attribution'
 import type { ZoneDePoste } from './figures'
@@ -42,46 +43,43 @@ const LEGENDE: Record<string, Sol> = {
 // Colonnes 1-4, en haut : le couloir de l'ascenseur, hors du bureau, et la porte d'entrée.
 // Colonnes 6-29 : l'open space ; en haut, l'entrée (6-9), le bureau du patron (11-17), vitré
 // côté entrée, et la salle de réunion (19-29), leurs deux portes côte à côte ; en bas à droite,
-// un bureau fermé (24-29). Colonnes 31-39 : l'escalier, la cuisine, puis les deux toilettes.
-// Colonnes 41-52 : l'annexe, avec la salle de pause en haut à droite (45-52) et un bureau
-// cloisonné en bas à droite.
+// un bureau fermé (24-29). Colonnes 31-39 : l'escalier, la cuisine, puis les deux toilettes ;
+// la colonne 40 est le mur extérieur.
 const CARTE = [
-  '#====================================================#',
-  '#====================================================#',
-  '#cccc#mmmm#sssssss#sssssssssss#mmmmmmmmm#mmm#ssssssss#',
-  '#ccccdmmmm|sssssss#sssssssssss#mmmmmmmmmdmmm#ssssssss#',
-  '######mmmm|sssssss#sssssssssss#mmmmmmmmm#mmm#ssssssss#',
-  '     #mmmm|sssssss#sssssssssss#mmmmmmmmm#mmm#ssssssss#',
-  '     #mmmm|sssssss#sssssssssss#mmmmmmmmm#mmm#ssssssss#',
-  '     #mmmm|sssssss#sssssssssss#mmmmmmmmm#mmmdssssssss#',
-  '     #mmmm#######m#m###########mmmmmmmmm#mmm##########',
-  '     #mmmm=======m=m==========#mmmmmmmmm#mmm=========#',
-  '     #mmmmmmmmmmmmmmmmmmmmmmmmdmmmmmmmmm#mmmmmmmmmmmm#',
-  '     #mmmmmmmmmmmmmmmmmmmmmmmm###########mmmmmmmmmmmm#',
-  '     #mmmmmmmmmmmmmmmmmmmmmmmm#=========#mmmmmmmmmmmm#',
-  '     #mmmmmmmmmmmmmmmmmmmmmmmm#ccccccccc#mmmmmmmmmmmm#',
-  '     #mmmmmmmmmmmmmmmmmmmmmmmmdcccccccccdmmmmmmmmmmmm#',
-  '     #mmmmmmmmmmmmmmmmmmmmmmmm#ccccccccc#mmmmmmmmmmmm#',
-  '     #mmmmmmmmmmmmmmmmmmmmmmmm#ccccccccc#mmmmmmmmmmmm#',
-  '     #mmmmmmmmmmmmmmmmmmmmmmmm##c#####c##mmmmmmmmmmmm#',
-  '     #mmmmmmmmmmmmmmmmmmmmmmmm#=c=====c=#mmmmmmmmmmmm#',
-  '     #mmmmmmmmmmmmmmmmm#####m##cccc#cccc#mmmmmmm####m#',
-  '     #mmmmmmmmmmmmmmmmm|====m=#cccc#cccc#mmmmmmm|===m#',
-  '     #mmmmmmmmmmmmmmmmm|mmmmmm#cccc#cccc#mmmmmmm|mmmm#',
-  '     #mmmmmmmmmmmmmmmmm|mmmmmm#cccc#cccc#mmmmmmm|mmmm#',
-  '     #mmmmmmmmmmmmmmmmm|mmmmmm#cccc#cccc#mmmmmmm|mmmm#',
-  '     #mmmmmmmmmmmmmmmmm|mmmmmm#cccc#cccc#mmmmmmm|mmmm#',
-  '     #################################################'
+  '#=======================================#',
+  '#=======================================#',
+  '#cccc#mmmm#sssssss#sssssssssss#mmmmmmmmm#',
+  '#ccccdmmmm|sssssss#sssssssssss#mmmmmmmmm#',
+  '######mmmm|sssssss#sssssssssss#mmmmmmmmm#',
+  '     #mmmm|sssssss#sssssssssss#mmmmmmmmm#',
+  '     #mmmm|sssssss#sssssssssss#mmmmmmmmm#',
+  '     #mmmm|sssssss#sssssssssss#mmmmmmmmm#',
+  '     #mmmm#######m#m###########mmmmmmmmm#',
+  '     #mmmm=======m=m==========#mmmmmmmmm#',
+  '     #mmmmmmmmmmmmmmmmmmmmmmmmdmmmmmmmmm#',
+  '     #mmmmmmmmmmmmmmmmmmmmmmmm###########',
+  '     #mmmmmmmmmmmmmmmmmmmmmmmm#=========#',
+  '     #mmmmmmmmmmmmmmmmmmmmmmmm#ccccccccc#',
+  '     #mmmmmmmmmmmmmmmmmmmmmmmmdccccccccc#',
+  '     #mmmmmmmmmmmmmmmmmmmmmmmm#ccccccccc#',
+  '     #mmmmmmmmmmmmmmmmmmmmmmmm#ccccccccc#',
+  '     #mmmmmmmmmmmmmmmmmmmmmmmm##c#####c##',
+  '     #mmmmmmmmmmmmmmmmmmmmmmmm#=c=====c=#',
+  '     #mmmmmmmmmmmmmmmmm#####m##cccc#cccc#',
+  '     #mmmmmmmmmmmmmmmmm|====m=#cccc#cccc#',
+  '     #mmmmmmmmmmmmmmmmm|mmmmmm#cccc#cccc#',
+  '     #mmmmmmmmmmmmmmmmm|mmmmmm#cccc#cccc#',
+  '     #mmmmmmmmmmmmmmmmm|mmmmmm#cccc#cccc#',
+  '     #mmmmmmmmmmmmmmmmm|mmmmmm#cccc#cccc#',
+  '     ####################################'
 ]
 
 export const LARGEUR = CARTE[0].length
 export const HAUTEUR = CARTE.length
 
-/** Repères de la carte, pour la teinte des murs : première colonne de la cuisine, mur qui la
- *  sépare de l'annexe, mur gauche de la salle de pause, rangée des cloisons du haut. */
+/** Repères de la carte, pour la teinte des murs : première colonne de la cuisine, rangée des
+ *  cloisons du haut. */
 export const COLONNE_CUISINE = 31
-export const COLONNE_ANNEXE = 40
-export const COLONNE_PAUSE = 44
 export const LIGNE_CLOISON = 8
 
 export function solEn(x: number, y: number): Sol {
@@ -184,12 +182,12 @@ export type GenrePlace =
   | 'reunion_debout'
   | 'attente'
   | 'patron'
+  | 'visite_patron'
   | 'detente'
   | 'detente_debout'
   | 'cafe'
   | 'fontaine'
   | 'frigo'
-  | 'distributeur'
   | 'fenetre'
   | 'bibliotheque'
 
@@ -358,14 +356,6 @@ function grappe(
   }
 }
 
-/** Deux bureaux en long côte à côte, sur trois cases de côté : on s'y fait face. */
-function duo(sprite: string, x0: number, y0: number, zone: ZoneDePoste): void {
-  const groupe = nouvelIlot(zone)
-  meubles.push(objet(sprite, x0, y0, 3, 3))
-  posteDeCote(x0, y0 + 1, 'ouest', groupe)
-  posteDeCote(x0, y0 + 1, 'est', groupe)
-}
-
 /** Bureau seul, la chaise devant lui. */
 function bureauSeul(sprite: string, x: number, y: number, zone: ZoneDePoste): void {
   meubles.push(objet(sprite, x, y, 3, 2))
@@ -421,23 +411,11 @@ ajouterPoste(
   )
 }
 
-// Le bureau cloisonné de l'annexe, en bas à droite.
-bureauSeul('bureau:seul:0', 49, 21, 'annexe')
+// Le reste de l'open space : la grappe de droite, celle du bas, sous l'allée qui sépare les deux
+// premières, puis le bureau fermé.
 grappe('bureau:grappe:1', 22, 13, ['bout', 'ouest', 'est'], 'open-space')
-duo('bureau:duo:0', 44, 14, 'annexe')
-duo('bureau:duo:1', 18, 22, 'open-space')
-
-// Un bureau en long contre le mur de droite de l'annexe.
-meubles.push(objet('bureau:en-long', 51, 15, 2, 3))
-ajouterPoste(
-  { x: 50, y: 16, direction: 'droite', bulle: 'gauche' },
-  { sprite: 'ecran:cote:droite', x: 51, y: 16, h: 2, dx: 12, dy: DY_ECRAN_PROFIL },
-  nouvelIlot('annexe')
-)
-
-// Le bureau fermé de l'open space, puis celui du haut de l'annexe.
-bureauSeul('bureau:seul:1', 25, 21, 'open-space')
-bureauSeul('bureau:seul:2', 49, 10, 'annexe')
+grappe('bureau:grappe:2', 18, 19, ['ouest', 'est', 'bout'], 'open-space')
+bureauSeul('bureau:seul', 25, 21, 'open-space')
 
 export const NOMBRE_POSTES = numeroPoste
 /** Zone et îlot de chaque poste, dans l'ordre qui départage les îlots également occupés. */
@@ -476,6 +454,10 @@ meubles.push(auMur('store', 12, 9, 2, 0, -2))
 meubles.push(auMur('store', 14, 9, 2, 0, -2))
 export const PLACE_PATRON = place('patron', 14, 3, 'assis', 'bas')
 places.push(PLACE_PATRON)
+/** Où se tient l'agent qui vient voir l'utilisateur : devant son bureau, à droite des chaises
+ *  des visiteurs, tourné vers lui. Derrière le bureau, sa phrase buterait sur le mur du haut. */
+export const PLACE_VISITE_PATRON = place('visite_patron', 16, 6, 'debout', 'haut')
+places.push(PLACE_VISITE_PATRON)
 // File d'attente devant le bureau : le premier arrivé au centre, les suivants autour.
 for (const [x, y] of [
   [14, 6],
@@ -529,9 +511,7 @@ meubles.push(objet('meuble-bas', 23, 10, 2, 1))
 meubles.push(objet('bibliotheque:1', 27, 10, 2, 1))
 meubles.push(objet('plante:haute', 29, 12, 1, 1))
 meubles.push(objet('fontaine', 29, 16, 1, 1))
-meubles.push(objet('poubelle', 19, 17, 1, 1))
-// Un meuble bas contre les deux bureaux du bas.
-meubles.push(objet('meuble-bas', 18, 21, 2, 1, { dx: 8 }))
+meubles.push(objet('poubelle', 22, 19, 1, 1))
 // Le bureau fermé : un store sur sa cloison, une plante et des cartons à l'intérieur.
 meubles.push(auMur('store', 25, 20, 2, 0, -2))
 meubles.push(objet('plante:haute', 24, 24, 1, 1))
@@ -557,39 +537,6 @@ meubles.push(objet('wc', 36, 19, 1, 1))
 places.push(place('frigo', 32, 16, 'debout', 'gauche'))
 places.push(place('cafe', 33, 14, 'debout', 'haut'))
 
-// ---------- Salle de pause ----------
-
-meubles.push(auMur('fenetre', 45, 1, 2))
-meubles.push(objet('distributeur', 48, 2, 2, 1))
-meubles.push(objet('distributeur', 50, 2, 2, 1))
-meubles.push(objet('plante:haute', 52, 2, 1, 1))
-// Trois tables, la première un peu plus haut : chaque chaise se rejoint sans en traverser une
-// autre.
-const TABLES_DE_PAUSE = [
-  [45, 4],
-  [48, 5],
-  [51, 5]
-] as const
-for (const [x, y] of TABLES_DE_PAUSE) meubles.push(objet('table-bistrot', x, y, 2, 1))
-places.push(place('fenetre', 46, 2, 'debout', 'haut'))
-places.push(place('distributeur', 48, 3, 'debout', 'haut'))
-places.push(place('distributeur', 50, 3, 'debout', 'haut', { etiquetteDecalee: true }))
-
-// ---------- Annexe ----------
-
-// Un coin salon en haut, sur le passage vers la salle de pause.
-meubles.push(auMur('fenetre', 41, 1, 2))
-meubles.push(assise('canape', 41, 2, 3))
-meubles.push(assise('fauteuil:gauche', 43, 5, 1))
-meubles.push(objet('plante:haute', 41, 8, 1, 1))
-meubles.push(auMur('tableau:4', 45, 9, 2, 0, -1))
-meubles.push(auMur('tableau:2', 47, 9, 2, 0, -1))
-meubles.push(objet('bibliotheque:3', 41, 10, 2, 1))
-meubles.push(objet('bibliotheque:4', 41, 24, 2, 1))
-meubles.push(objet('plante:haute', 46, 24, 1, 1))
-meubles.push(objet('poubelle', 48, 18, 1, 1))
-places.push(place('bibliotheque', 41, 11, 'debout', 'haut'))
-
 // ---------- Où l'on s'installe sans poste ----------
 
 // Les fauteuils de l'entrée d'abord : c'est là qu'apparaît un agent arrivé sans place.
@@ -597,30 +544,19 @@ places.push(place('detente', 6, 5, 'assis', 'droite'))
 places.push(place('detente', 6, 7, 'assis', 'droite'))
 places.push(place('detente', 12, 10, 'assis', 'bas'))
 places.push(place('detente', 14, 10, 'assis', 'bas', { etiquetteDecalee: true }))
-places.push(place('detente', 41, 2, 'assis', 'bas'))
-places.push(place('detente', 43, 2, 'assis', 'bas', { etiquetteDecalee: true }))
-places.push(place('detente', 43, 5, 'assis', 'gauche'))
-for (const [x0, y0, modele] of [
-  ...TABLES_DE_PAUSE.map(([x, y]) => [x, y, 'chaise-reunion'] as const),
-  [...TABLE_CUISINE, 'tabouret']
-] as const) {
+{
+  const [x0, y0] = TABLE_CUISINE
   for (const [x, y, direction] of [
     [x0, y0 - 1, 'bas'],
     [x0 + 1, y0 - 1, 'bas'],
     [x0, y0 + 1, 'haut'],
     [x0 + 1, y0 + 1, 'haut']
   ] as const) {
-    meubles.push(...chaise(modele, x, y, direction))
+    meubles.push(...chaise('tabouret', x, y, direction))
     places.push(place('detente', x, y, 'assis', direction, { etiquetteDecalee: x === x0 + 1 }))
   }
 }
-for (const [x, y, direction] of [
-  [36, 14, 'droite'],
-  [47, 7, 'droite'],
-  [50, 7, 'gauche']
-] as const) {
-  places.push(place('detente_debout', x, y, 'debout', direction))
-}
+places.push(place('detente_debout', 36, 14, 'debout', 'droite'))
 
 export const MEUBLES: readonly Meuble[] = meubles
 export const PLACES: readonly Place[] = places
@@ -670,7 +606,6 @@ export const PLACES_SORTIE = parGenre(
   'cafe',
   'fontaine',
   'frigo',
-  'distributeur',
   'fenetre',
   'bibliotheque',
   'detente'

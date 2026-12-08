@@ -18,7 +18,8 @@ import {
 export const LARGEUR_PERSONNAGE = 16
 export const HAUTEUR_PERSONNAGE = 24
 
-/** Poses dessinées pour chaque direction. `cligne` n'existe que de face. */
+/** Poses dessinées pour chaque direction. `cligne` n'existe que de face. `adosse` : assis,
+ *  les mains derrière la tête ; `tasse` et `debout-tasse` : une tasse portée au visage. */
 export const POSES = [
   'debout',
   'marche0',
@@ -27,7 +28,10 @@ export const POSES = [
   'marche3',
   'assis',
   'tape0',
-  'tape1'
+  'tape1',
+  'adosse',
+  'tasse',
+  'debout-tasse'
 ] as const
 export type Pose = (typeof POSES)[number] | 'debout-cligne' | 'assis-cligne'
 
@@ -261,7 +265,7 @@ export function apparencePatron(): Apparence {
 // Grilles de 16 × 24. Lettres : k contour, s peau, t peau ombrée, e œil, m bouche, r joue,
 // c vêtement, d vêtement ombré, l vêtement clair, p pantalon, q pantalon ombré, f chaussure,
 // h cheveux, H reflet, g cheveux ombrés, D fondu des cheveux vers la peau, o monture de
-// lunettes, T cravate, v chemise sous la veste.
+// lunettes, T cravate, v chemise sous la veste, w tasse, b café, V vapeur.
 
 const TETE_FACE = [
   '................',
@@ -917,8 +921,77 @@ function fixer(grille: Grille, x: number, y: number, lettre: string): void {
   if (y >= 0 && y < HAUTEUR_PERSONNAGE && x >= 0 && x < LARGEUR_PERSONNAGE) grille[y][x] = lettre
 }
 
-type PoseBase =
-  'debout' | 'marche0' | 'marche1' | 'marche2' | 'marche3' | 'assis' | 'tape0' | 'tape1'
+type PoseBase = (typeof POSES)[number]
+
+/** Bras d'un côté, levé, la main derrière la tête : le coude pointe à hauteur du haut du
+ *  crâne, puis le bras redescend à l'épaule. `x` : colonne du bras le long de la tête ;
+ *  `dehors` : -1 à gauche, 1 à droite. */
+function brasLeve(g: Grille, x: number, dehors: -1 | 1): void {
+  const coude = x + dehors
+  fixer(g, x, 3, 'k')
+  fixer(g, coude, 3, 'k')
+  for (const y of [4, 5, 6]) {
+    fixer(g, x, y, 'c')
+    fixer(g, coude, y, 'c')
+    fixer(g, coude + dehors, y, 'k')
+  }
+  fixer(g, coude, 7, 'k')
+  for (const y of [7, 8, 9, 10, 11]) fixer(g, x, y, y < 9 ? 'c' : 'd')
+  for (const y of [8, 9, 10, 11]) fixer(g, coude, y, 'k')
+}
+
+/** Adossé, les mains jointes derrière la tête : les deux coudes se dressent de chaque côté ;
+ *  de profil, un seul, derrière la nuque. Posé après les cheveux, qui ne doivent pas le
+ *  cacher. */
+function mainsDerriereLaTete(g: Grille, vue: Vue, ecart: number): void {
+  if (vue === 'profil') {
+    brasLeve(g, 2, -1)
+    fixer(g, 3, 12, 'd')
+    return
+  }
+  for (const [x, dehors] of [
+    [2 - ecart, -1],
+    [13 + ecart, 1]
+  ] as const) {
+    // Le bras ne pend plus le long du buste : ses pixels redeviennent le flanc du buste.
+    for (let y = 13; y <= 17; y++) {
+      fixer(g, x, y, '.')
+      fixer(g, x - dehors, y, 'k')
+    }
+    fixer(g, x, 12, 'k')
+    brasLeve(g, x, dehors)
+  }
+}
+
+/** Une tasse portée à la bouche par la main droite, un filet de vapeur au-dessus ; elle
+ *  dépasse du visage pour ne pas se confondre avec des lunettes. De dos, seul le coude levé
+ *  se voit. Posée après les cheveux. */
+function tasseALaBouche(g: Grille, vue: Vue, ecart: number): void {
+  if (vue === 'dos') {
+    fixer(g, 12 + ecart, 17, 'd')
+    fixer(g, 13 + ecart, 13, 'c')
+    fixer(g, 14 + ecart, 13, 'k')
+    fixer(g, 14 + ecart, 14, 'k')
+    return
+  }
+  // Coin haut gauche de la tasse, contour compris : au coin de la bouche, de face comme de
+  // profil.
+  const x0 = vue === 'face' ? 10 : 12
+  const y0 = 9
+  for (let y = y0; y <= y0 + 4; y++) {
+    for (let x = x0; x <= x0 + 3; x++) {
+      const bord = x === x0 || x === x0 + 3 || y === y0 || y === y0 + 4
+      fixer(g, x, y, bord ? 'k' : y === y0 + 1 ? 'b' : 'w')
+    }
+  }
+  fixer(g, x0 + 1, y0 - 1, 'V')
+  fixer(g, x0 + 2, y0 - 2, 'V')
+  fixer(g, x0 + 1, y0 + 5, 's')
+  fixer(g, x0 + 2, y0 + 5, 's')
+  // La main qui pendait le long du corps est celle qui tient la tasse.
+  if (vue === 'face') fixer(g, 12 + ecart, 17, 'd')
+  else for (const x of [8, 9]) fixer(g, x, 17, 'c')
+}
 
 function composer(a: Apparence, vue: Vue, pose: PoseBase, cligne: boolean): Grille {
   const g = grilleVide()
@@ -935,7 +1008,13 @@ function composer(a: Apparence, vue: Vue, pose: PoseBase, cligne: boolean): Gril
   const ecart = a.silhouette === 'forte' ? 1 : 0
   poser(g, tete)
   poser(g, corps, 12)
-  const assis = pose === 'assis' || pose === 'tape0' || pose === 'tape1'
+  const assis =
+    pose === 'assis' ||
+    pose === 'tape0' ||
+    pose === 'tape1' ||
+    pose === 'adosse' ||
+    pose === 'tasse'
+  const brasOccupes = pose === 'adosse' || pose === 'tasse' || pose === 'debout-tasse'
   if (vue === 'profil') {
     const pas = pose === 'marche0' || pose === 'marche2'
     poser(g, assis ? JAMBES_PROFIL.assis : pas ? JAMBES_PROFIL.pas : JAMBES_PROFIL.neutre, 19)
@@ -950,7 +1029,7 @@ function composer(a: Apparence, vue: Vue, pose: PoseBase, cligne: boolean): Gril
       fixer(g, 8, 17, 'c')
       fixer(g, 6, 17, 's')
     }
-    if (assis) {
+    if (assis && !brasOccupes) {
       // Bras posé vers l'avant, sur les cuisses ou le clavier.
       fixer(g, 9, 16, 'd')
       fixer(g, 10, 16, pose === 'tape1' ? 'k' : 's')
@@ -1002,6 +1081,8 @@ function composer(a: Apparence, vue: Vue, pose: PoseBase, cligne: boolean): Gril
   poser(g, CHEVELURES[a.coiffure][vue])
   if (a.barbe) poser(g, BARBE[vue])
   if (a.lunettes) poser(g, LUNETTES[vue])
+  if (pose === 'adosse') mainsDerriereLaTete(g, vue, ecart)
+  if (pose === 'tasse' || pose === 'debout-tasse') tasseALaBouche(g, vue, ecart)
   if (cligne && vue === 'face') {
     fixer(g, 5, 8, 's')
     fixer(g, 10, 8, 's')
@@ -1041,7 +1122,10 @@ function peindre(c: Crayon, g: Grille, a: Apparence): void {
     g: assombrir(a.cheveux, 0.25),
     D: melanger(peau.s, a.cheveux, 0.45),
     o: '#3a3440',
-    T: a.cravate ?? CRAVATE_ROUGE
+    T: a.cravate ?? CRAVATE_ROUGE,
+    w: '#f4efe6',
+    b: '#6b4426',
+    V: 'rgba(255, 255, 255, 0.6)'
   }
   g.forEach((ligne, y) =>
     ligne.forEach((lettre, x) => {

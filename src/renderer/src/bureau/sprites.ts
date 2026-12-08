@@ -16,6 +16,10 @@ export interface Sprite {
 
 export type Atlas = Map<string, Sprite>
 
+/** Taille de la lueur d'un écran allumé, en pixels du dessin. */
+export const LUEUR_L = 36
+export const LUEUR_H = 26
+
 // ---------- Outils de dessin ----------
 
 export function creerToile(l: number, h: number): HTMLCanvasElement {
@@ -342,16 +346,6 @@ function decorMural(atlas: Atlas): void {
     c.modele(['..sss..', '.sssss.', 'sssssss', 'sssssss'], { s: '#f4b942' }, 9, 5)
     c.r(4, 4, 3, 1, '#ffffff')
   })
-  ajouter(atlas, 'tableau:2', 24, 16, (c) => {
-    c.boite(0, 0, 24, 16, '#f6f1e7', '#3b3140')
-    c.r(2, 2, 9, 12, '#3f6e8f')
-    c.r(11, 2, 11, 6, '#f2c14e')
-    c.r(11, 8, 6, 6, '#e8e1d4')
-    c.r(17, 8, 5, 6, '#c9584a')
-    c.r(10, 2, 1, 12, '#2b2530')
-    c.r(11, 8, 11, 1, '#2b2530')
-    c.r(17, 8, 1, 6, '#2b2530')
-  })
   ajouter(atlas, 'tableau:3', 14, 18, (c) => {
     c.boite(0, 0, 14, 18, '#eef0e6', '#3b3140')
     c.modele(
@@ -369,25 +363,6 @@ function decorMural(atlas: Atlas): void {
       3,
       4
     )
-  })
-  ajouter(atlas, 'tableau:4', 28, 15, (c) => {
-    // Tableau de liège du coin cuisine, avec des notes épinglées.
-    c.boite(0, 0, 28, 15, '#c99a62', '#6b4a33')
-    c.r(1, 1, 26, 1, '#d9ad78')
-    const notes = ['#f7e27a', '#9fd3e8', '#f4a6a0', '#b7e0a4', '#ffffff']
-    const places = [
-      [3, 3],
-      [10, 2],
-      [17, 4],
-      [5, 8],
-      [13, 8],
-      [21, 8]
-    ]
-    places.forEach(([x, y], i) => {
-      c.r(x, y, 5, 5, notes[i % notes.length])
-      c.r(x + 1, y + 2, 3, 1, 'rgba(60,50,60,0.35)')
-      c.p(x + 2, y, '#c9473f')
-    })
   })
   ajouter(atlas, 'diplome', 10, 13, (c) => {
     c.boite(0, 0, 10, 13, '#f8f3e4', '#7a5a2a')
@@ -564,34 +539,38 @@ function ecrans(atlas: Atlas): void {
       pied(c)
     })
   }
-  const coque = (c: Crayon, allume: boolean): void => {
+  // `image` : la lumière de l'écran change avec ce qui défile, même vue de dos ou de côté.
+  const coque = (c: Crayon, image: number | null): void => {
     c.boite(0, 0, 14, 9, '#3d424e', CONTOUR)
     c.r(4, 2, 6, 4, '#4a505d')
     c.r(4, 2, 6, 1, '#575e6c')
-    if (allume) {
+    if (image !== null) {
       c.r(1, 0, 12, 1, '#9fdcf7')
+      c.r(1 + image * 4, 0, 4, 1, '#d6f1ff')
       c.p(11, 7, '#7ee07e')
     }
     c.r(6, 9, 2, 1, '#555b66')
     c.r(4, 10, 6, 1, '#3c414b')
   }
-  ajouter(atlas, 'ecran:dos:eteint', 14, 11, (c) => coque(c, false))
-  ajouter(atlas, 'ecran:dos:allume', 14, 11, (c) => coque(c, true))
+  ajouter(atlas, 'ecran:dos:eteint', 14, 11, (c) => coque(c, null))
   // Vu de côté : une dalle fine sur son pied. `droite` : l'écran de qui regarde vers la droite,
   // la dalle tournée vers lui.
-  const profil = (c: Crayon, allume: boolean): void => {
+  const profil = (c: Crayon, image: number | null): void => {
     c.boite(3, 0, 3, 11, '#3d424e', CONTOUR)
-    c.r(2, 1, 1, 9, allume ? '#9fdcf7' : '#2f3846')
-    if (allume) c.r(1, 3, 1, 5, 'rgba(159, 220, 247, 0.45)')
+    c.r(2, 1, 1, 9, image === null ? '#2f3846' : '#9fdcf7')
+    if (image !== null) {
+      for (let y = 1 + image; y < 10; y += 3) c.p(2, y, '#5c9fc4')
+      c.r(1, 3, 1, 5, 'rgba(159, 220, 247, 0.45)')
+    }
     c.r(4, 11, 2, 1, '#555b66')
     c.r(2, 12, 6, 1, '#3c414b')
   }
-  for (const [etat, allume] of [
-    ['eteint', false],
-    ['allume', true]
-  ] as const) {
-    ajouter(atlas, `ecran:cote:droite:${etat}`, 8, 13, (c) => profil(c, allume))
-    ajouterMiroir(atlas, `ecran:cote:droite:${etat}`, `ecran:cote:gauche:${etat}`)
+  ajouter(atlas, 'ecran:cote:droite:eteint', 8, 13, (c) => profil(c, null))
+  ajouterMiroir(atlas, 'ecran:cote:droite:eteint', 'ecran:cote:gauche:eteint')
+  for (let image = 0; image < 3; image++) {
+    ajouter(atlas, `ecran:dos:allume:${image}`, 14, 11, (c) => coque(c, image))
+    ajouter(atlas, `ecran:cote:droite:allume:${image}`, 8, 13, (c) => profil(c, image))
+    ajouterMiroir(atlas, `ecran:cote:droite:allume:${image}`, `ecran:cote:gauche:allume:${image}`)
   }
 }
 
@@ -702,7 +681,7 @@ function bureauxEnLong(
 function bureaux(atlas: Atlas): void {
   // Grappe de trois bureaux : un en travers au bout, deux en long sous lui.
   const TRAVERS = 28
-  for (let rang = 0; rang < 2; rang++) {
+  for (let rang = 0; rang < 3; rang++) {
     const alea = hasard(400 + rang)
     ajouter(atlas, `bureau:grappe:${rang}`, GRAPPE_PX, 80, (c) => {
       plateau(c, GRAPPE_PX, 80, [2, BUREAU_EN_LONG_PX - 4, BUREAU_EN_LONG_PX + 2, GRAPPE_PX - 4])
@@ -710,14 +689,6 @@ function bureaux(atlas: Atlas): void {
       objetsDeBureau(c, 3, 15, alea)
       objetsDeBureau(c, 35, 14, alea)
       bureauxEnLong(c, alea, TRAVERS + 2, 74, 48)
-    })
-  }
-  // Deux bureaux en long seulement.
-  for (let rang = 0; rang < 2; rang++) {
-    const alea = hasard(410 + rang)
-    ajouter(atlas, `bureau:duo:${rang}`, GRAPPE_PX, 48, (c) => {
-      plateau(c, GRAPPE_PX, 48, [2, BUREAU_EN_LONG_PX - 4, BUREAU_EN_LONG_PX + 2, GRAPPE_PX - 4])
-      bureauxEnLong(c, alea, 1, 42, 16)
     })
   }
   // Comptabilité : deux bureaux en travers l'un derrière l'autre, un troisième en long au bout.
@@ -735,23 +706,13 @@ function bureaux(atlas: Atlas): void {
     objetsDeBureau(c, 52, 3, aleaCompta)
     objetsDeBureau(c, 58, 33, aleaCompta)
   })
-  // Bureau en long seul, contre un mur.
-  const aleaEnLong = hasard(418)
-  ajouter(atlas, 'bureau:en-long', 32, 48, (c) => {
-    plateau(c, 32, 48, [2, 28])
-    clavierDeCote(c, 3, 17)
-    objetsDeBureau(c, 16, 3, aleaEnLong)
-    objetsDeBureau(c, 14, 33, aleaEnLong)
+  const aleaSeul = hasard(421)
+  ajouter(atlas, 'bureau:seul', BUREAU_PX, 32, (c) => {
+    plateau(c, BUREAU_PX, 32, [2, BUREAU_PX - 4])
+    clavier(c, 17, 21)
+    objetsDeBureau(c, 2 + Math.floor(aleaSeul() * 3), 2, aleaSeul)
+    objetsDeBureau(c, 34, 12, aleaSeul)
   })
-  for (let rang = 0; rang < 3; rang++) {
-    const alea = hasard(420 + rang)
-    ajouter(atlas, `bureau:seul:${rang}`, BUREAU_PX, 32, (c) => {
-      plateau(c, BUREAU_PX, 32, [2, BUREAU_PX - 4])
-      clavier(c, 17, 21)
-      objetsDeBureau(c, 2 + Math.floor(alea() * 3), 2, alea)
-      objetsDeBureau(c, 34, 12, alea)
-    })
-  }
 
   ajouter(atlas, 'bureau:patron', 80, 34, (c) => {
     c.r(0, 0, 80, 24, CONTOUR)
@@ -968,28 +929,6 @@ function coinDetente(atlas: Atlas): void {
     c.r(2, 30, 12, 1, '#b9c0c6')
   })
 
-  ajouter(atlas, 'distributeur', 32, 32, (c) => {
-    c.boite(0, 0, 32, 32, '#b8473f', CONTOUR)
-    c.r(1, 1, 30, 2, '#d0645a')
-    c.r(1, 29, 30, 2, '#8a3029')
-    c.boite(3, 4, 18, 22, '#243040', CONTOUR)
-    const friandises = ['#f2c14e', '#4fa3d1', '#e86a5c', '#7bc47f', '#f08ac0', '#f6f1e7']
-    for (let rangee = 0; rangee < 4; rangee++) {
-      const y = 6 + rangee * 5
-      c.r(4, y + 3, 16, 1, '#5b6878')
-      for (let i = 0; i < 5; i++) {
-        c.r(5 + i * 3, y, 2, 3, friandises[(rangee * 2 + i) % friandises.length])
-        c.p(5 + i * 3, y, eclaircir(friandises[(rangee * 2 + i) % friandises.length], 0.4))
-      }
-    }
-    c.r(4, 5, 2, 18, 'rgba(255,255,255,0.18)')
-    c.boite(23, 5, 6, 10, '#e2e4e8', CONTOUR)
-    for (let y = 7; y < 14; y += 2) c.r(24, y, 4, 1, '#9aa1a9')
-    c.r(24, 17, 4, 2, '#2b2530')
-    c.r(24, 21, 4, 1, '#f2c14e')
-    c.r(4, 27, 16, 2, '#1d2129')
-  })
-
   ajouter(atlas, 'canape', 48, 22, (c) => {
     const f = '#3f7d84'
     const clair = '#5797a0'
@@ -1025,7 +964,6 @@ function coinDetente(atlas: Atlas): void {
     c.r(2, 16, 2, 3, '#3a2a22')
     c.r(12, 16, 2, 3, '#3a2a22')
   })
-  ajouterMiroir(atlas, 'fauteuil:droite', 'fauteuil:gauche')
 
   ajouter(atlas, 'tapis:patron', 112, 96, (c) => {
     c.r(0, 0, 112, 96, '#2e3b5c')
@@ -1104,9 +1042,7 @@ function coinDetente(atlas: Atlas): void {
 function bibliothequesEtRangements(atlas: Atlas): void {
   for (const [n, graine] of [
     [1, 11],
-    [2, 23],
-    [3, 37],
-    [4, 41]
+    [2, 23]
   ]) {
     ajouter(atlas, `bibliotheque:${n}`, 32, 34, (c) => etagere(c, 32, 34, graine))
   }
@@ -1310,6 +1246,20 @@ function bulles(atlas: Atlas): void {
       ],
       { k: CONTOUR, w: '#ffffff', d: '#6b7066' }
     )
+  })
+  // Lumière d'un écran allumé sur le bureau et le visage de qui y travaille : en paliers, comme
+  // le reste du dessin. Assez large pour se voir quand le plan est réduit.
+  ajouter(atlas, 'lueur:ecran', LUEUR_L, LUEUR_H, (c) => {
+    for (let y = 0; y < LUEUR_H; y++) {
+      for (let x = 0; x < LUEUR_L; x++) {
+        const d = Math.hypot(
+          (x + 0.5 - LUEUR_L / 2) / (LUEUR_L / 2),
+          (y + 0.5 - LUEUR_H / 2) / (LUEUR_H / 2)
+        )
+        const opacite = d < 0.4 ? 0.55 : d < 0.7 ? 0.32 : d < 1 ? 0.14 : 0
+        if (opacite > 0) c.p(x, y, `rgba(120, 200, 255, ${opacite})`)
+      }
+    }
   })
   ajouter(atlas, 'ombre', 12, 4, (c) => {
     c.r(2, 0, 8, 4, 'rgba(40, 24, 40, 0.18)')

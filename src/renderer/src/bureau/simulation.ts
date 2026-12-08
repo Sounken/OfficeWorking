@@ -6,6 +6,7 @@ import {
   HAUTEUR,
   LARGEUR,
   PLACE_PAR_ID,
+  PLACE_VISITE_PATRON,
   PLACES_ATTENTE,
   PLACES_DETENTE,
   PLACES_REUNION,
@@ -47,15 +48,23 @@ const PORTEE_DE_VOIX = 3
 
 export type Alea = () => number
 
-/** Ce qu'un agent va dire à un autre, à son poste : une tâche confiée, un travail rendu. */
+/** Celui qu'un agent va voir : un collègue, à son poste, qui lui répond ; ou l'utilisateur, à
+ *  son bureau, qui ne parle pas dans le bureau : il écrit dans les fils. */
+export type Destinataire = { agentId: string; reponse: string } | 'utilisateur'
+
+/** Ce qu'un agent va dire à quelqu'un, chez lui : une tâche confiée, une question, un travail
+ *  rendu, un message de l'utilisateur bien reçu. */
 export interface Echange {
   id: string
   /** Celui qui se déplace et parle. */
   de: string
-  /** Celui qu'il va voir. */
-  vers: string
+  vers: Destinataire
   texte: string
-  reponse: string
+}
+
+/** L'agent qu'on va voir, ou `null` quand c'est l'utilisateur. */
+function collegueVise(echange: Echange): string | null {
+  return echange.vers === 'utilisateur' ? null : echange.vers.agentId
 }
 
 interface Sortie {
@@ -201,8 +210,9 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     return debut + duree
   }
 
-  // 0. Ce que les agents ont à se dire : celui qui parle part voir l'autre à son poste, même
-  //    s'il travaille. Un échange à la fois par agent ; les suivants attendent leur tour.
+  // 0. Ce que les agents ont à se dire : celui qui parle part voir l'autre à son poste, ou
+  //    l'utilisateur à son bureau, même s'il travaille. Un échange à la fois par agent ; les
+  //    suivants attendent leur tour.
   const echanges = entree.echanges ?? []
   const echangesConnus = new Set(echanges.map((e) => e.id))
   const pris = new Set(monde.echangesPris.filter((id) => echangesConnus.has(id)))
@@ -210,18 +220,16 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
   for (const echange of echanges) {
     if (pris.has(echange.id)) continue
     const de = parAgent.get(echange.de)
-    const vers = parAgent.get(echange.vers)
-    const posteDuCollegue = vers ? posteDe(vers) : null
-    const visite = PLACES_VISITE.find((pl) => pl.poste === posteDuCollegue?.poste)
-    const impossible =
-      !de ||
-      !vers ||
-      de === vers ||
-      !posteDuCollegue ||
-      !visite ||
-      !posteDe(de) ||
-      retenuAilleurs(de)
-    if (impossible) {
+    const idCollegue = collegueVise(echange)
+    const collegue = idCollegue === null ? null : parAgent.get(idCollegue)
+    const posteDuCollegue = collegue ? posteDe(collegue) : null
+    const visite =
+      idCollegue === null
+        ? PLACE_VISITE_PATRON
+        : PLACES_VISITE.find((pl) => pl.poste === posteDuCollegue?.poste)
+    const collegueIntrouvable =
+      idCollegue !== null && (!collegue || collegue === de || !posteDuCollegue)
+    if (!de || collegueIntrouvable || !visite || !posteDe(de) || retenuAilleurs(de)) {
       pris.add(echange.id)
       continue
     }
@@ -229,13 +237,16 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     pris.add(echange.id)
     de.sortie = { placeId: visite.id, finA: null, echange }
     // Le collègue parti se dégourdir les jambes revient à son poste.
-    if (vers.sortie && !vers.sortie.echange) {
-      vers.sortie = null
-      vers.prochaineSortieA = temps + PAUSE_ENTRE_SORTIES_MS * (1 + alea())
+    if (collegue?.sortie && !collegue.sortie.echange) {
+      collegue.sortie = null
+      collegue.prochaineSortieA = temps + PAUSE_ENTRE_SORTIES_MS * (1 + alea())
     }
   }
   const attendus = new Set(
-    personnages.flatMap((p) => (p.sortie?.echange ? [p.sortie.echange.vers] : []))
+    personnages.flatMap((p) => {
+      const vise = p.sortie?.echange ? collegueVise(p.sortie.echange) : null
+      return vise === null ? [] : [vise]
+    })
   )
 
   // 1. Les sorties qui se terminent, ou qui n'ont plus lieu d'être.
@@ -375,15 +386,19 @@ export function avancer(monde: Monde, entree: EntreeSimulation, dtMs: number, al
     const echange = p.sortie.echange
     if (echange) {
       // Il parle quand le collègue est à son poste, ou après l'avoir attendu un moment.
+      // L'utilisateur, lui, est toujours à son bureau, et ne répond pas dans le bureau.
       const arriveA = p.sortie.arriveA ?? temps
-      const collegue = parAgent.get(echange.vers)
-      const present = collegue !== undefined && auPoste(collegue)
+      const vers = echange.vers
+      const collegue = vers === 'utilisateur' ? undefined : parAgent.get(vers.agentId)
+      const present = vers === 'utilisateur' || (collegue !== undefined && auPoste(collegue))
       if (!present && temps - arriveA < ATTENTE_DU_COLLEGUE_MS) {
         p.sortie = { ...p.sortie, arriveA }
         continue
       }
       let fin = dire(p.agentId, echange.texte, temps)
-      if (present) fin = dire(echange.vers, echange.reponse, fin + SILENCE_MS)
+      if (vers !== 'utilisateur' && present) {
+        fin = dire(vers.agentId, vers.reponse, fin + SILENCE_MS)
+      }
       p.sortie = { ...p.sortie, arriveA, finA: fin + SILENCE_MS }
       continue
     }

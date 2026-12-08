@@ -19,11 +19,6 @@ const PETITES_PHRASES: Partial<Record<GenrePlace, readonly string[]>> = {
     'Il paraît qu’on change encore le plan du bureau.',
     'On dit que la réunion de 14 h saute.'
   ],
-  distributeur: [
-    'Il a encore gardé ma pièce.',
-    'B4. Toujours B4.',
-    'Un jour, il rendra la monnaie.'
-  ],
   fenetre: [
     'Il fait beau. On compile dehors ?',
     'Tiens, il pleut. Bon temps pour relire du code.',

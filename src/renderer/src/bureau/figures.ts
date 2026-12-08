@@ -8,18 +8,19 @@ export const FIGURES = ['dwight', 'jim', 'pam', 'kelly', 'kevin', 'ryan'] as con
 export type Figure = (typeof FIGURES)[number]
 
 /** Les zones où se trouvent des postes de travail. */
-export const ZONES_DE_POSTE = ['accueil', 'vente', 'comptabilite', 'annexe', 'open-space'] as const
+export const ZONES_DE_POSTE = ['accueil', 'vente', 'comptabilite', 'open-space'] as const
 export type ZoneDePoste = (typeof ZONES_DE_POSTE)[number]
 
 /** Où travaille chaque figure : l'accueil, la grappe des commerciaux (deux bureaux en long, face
- *  à face, et l'alternant de Dwight au troisième, au bout), le coin de la comptabilité, l'annexe. */
+ *  à face, et l'alternant de Dwight au troisième, au bout), le coin de la comptabilité, le reste
+ *  de l'open space. Le plan s'arrête à la cuisine : il n'a pas d'annexe. */
 export const ZONE_DE_FIGURE: Record<Figure, ZoneDePoste> = {
   pam: 'accueil',
   jim: 'vente',
   dwight: 'vente',
   ryan: 'vente',
   kevin: 'comptabilite',
-  kelly: 'annexe'
+  kelly: 'open-space'
 }
 
 /** La figure que désigne un prénom, sans tenir compte des majuscules ni des accents. */

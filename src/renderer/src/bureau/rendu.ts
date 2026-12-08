@@ -2,9 +2,7 @@
 // puis à chaque image les meubles et les personnages triés par profondeur, et les bulles.
 import type { ActiviteAgent } from '@shared/contrat'
 import {
-  COLONNE_ANNEXE,
   COLONNE_CUISINE,
-  COLONNE_PAUSE,
   HAUTEUR,
   LARGEUR,
   LIGNE_CLOISON,
@@ -12,6 +10,7 @@ import {
   PLACE_PATRON,
   TUILE,
   solEn,
+  type Case,
   type CoteBulle,
   type Direction,
   type Meuble,
@@ -28,7 +27,7 @@ import {
   type Monde,
   type Personnage
 } from './simulation'
-import { CONTOUR, creerToile, type Atlas, type Sprite } from './sprites'
+import { CONTOUR, LUEUR_H, LUEUR_L, creerToile, type Atlas, type Sprite } from './sprites'
 
 export const LARGEUR_PX = LARGEUR * TUILE
 export const HAUTEUR_PX = HAUTEUR * TUILE
@@ -63,11 +62,9 @@ const SOLS_DESSINES: Partial<Record<Sol, string>> = {
   porte: 'moquette'
 }
 
-/** Teinte d'un pan de mur : la cuisine, les toilettes et la salle de pause ont la leur. */
+/** Teinte d'un pan de mur : la cuisine et les toilettes ont la leur. */
 function zoneDuMur(x: number, y: number): string {
-  const salleDePause = x >= COLONNE_PAUSE && y < LIGNE_CLOISON
-  const cuisine = x >= COLONNE_CUISINE && x < COLONNE_ANNEXE && y >= LIGNE_CLOISON
-  return salleDePause || cuisine ? 'cuisine' : 'bureau'
+  return x >= COLONNE_CUISINE && y >= LIGNE_CLOISON ? 'cuisine' : 'bureau'
 }
 
 const estMur = (sol: Sol): boolean => sol === 'mur' || sol === 'face'
@@ -223,6 +220,15 @@ function phase(agentId: string): number {
   return h % 10_000
 }
 
+/** Un agent libre assis prend sa tasse ce temps-là, une fois par cycle ; le reste du cycle,
+ *  il est adossé, les mains derrière la tête. */
+const CYCLE_DU_LIBRE_MS = 16_000
+const GORGEE_MS = 3_500
+/** Places où l'on se tient debout une tasse à la main. */
+const PLACES_A_TASSE: ReadonlySet<string> = new Set(['cafe', 'frigo', 'fontaine', 'detente_debout'])
+
+/** Ce que fait le personnage, de façon visible même en tout petit : celui qui travaille tape au
+ *  clavier ; celui qui est libre s'adosse ou boit un café. */
 function poseDe(
   p: Personnage,
   activite: ActiviteAgent,
@@ -233,19 +239,37 @@ function poseDe(
   const t = temps + phase(p.agentId)
   if (posture === 'marche') return `marche${Math.floor(p.distance * 4) % 4}` as Pose
   const cligne = p.direction === 'bas' && t % 4300 < 130
+  const genre = placeDe(p)?.genre
+  const libre = activite === 'libre'
   if (posture === 'assis') {
-    const auPoste = placeDe(p)?.genre === 'poste'
-    if (activite === 'travaille' && auPoste && !mouvementReduit) {
+    if (activite === 'travaille' && genre === 'poste') {
+      // Les mains restent sur le clavier sans animation.
+      if (mouvementReduit) return 'tape0'
       // Frappe par rafales, avec de courtes pauses pour relire.
       const enRafale = Math.sin(t / 700) + Math.sin(t / 1900) > -0.7
       if (enRafale) return Math.floor(t / 130) % 2 === 0 ? 'tape0' : 'tape1'
     }
+    if (libre && (genre === 'poste' || genre === 'detente')) {
+      const gorgee = !mouvementReduit && t % CYCLE_DU_LIBRE_MS < GORGEE_MS
+      return gorgee ? 'tasse' : 'adosse'
+    }
     return cligne ? 'assis-cligne' : 'assis'
   }
+  if (libre && genre !== undefined && PLACES_A_TASSE.has(genre)) return 'debout-tasse'
   return cligne ? 'debout-cligne' : 'debout'
 }
 
 // ---------- Scène ----------
+
+/** Côté où se tient qui regarde chaque sorte d'écran : sa lueur penche vers lui, pour qu'on
+ *  sache lequel de deux voisins d'une grappe travaille. */
+const VERS_QUI_REGARDE: Readonly<Record<string, Case>> = {
+  'ecran:face': { x: 0, y: 1 },
+  'ecran:dos': { x: 0, y: -1 },
+  'ecran:cote:droite': { x: -1, y: 0 },
+  'ecran:cote:gauche': { x: 1, y: 0 }
+}
+const DECALAGE_LUEUR = 7
 
 export interface Scene {
   monde: Monde
@@ -287,19 +311,26 @@ export function dessinerScene(
   }
 
   const elements: Element[] = []
+  /** Coin de la lueur de chaque écran allumé. */
+  const lueurs: { x: number; y: number }[] = []
   for (const m of MEUBLES) {
     if (m.couche !== 'objet') continue
     let nom = m.sprite
     if (m.ecranDuPoste !== undefined) {
       const allume = postesAllumes.has(m.ecranDuPoste)
-      // Seul l'écran vu de face montre ce qui défile.
       const defile = reduit ? 0 : Math.floor(monde.temps / 450 + m.ecranDuPoste) % 3
-      if (!allume) nom = `${m.sprite}:eteint`
-      else nom = m.sprite === 'ecran:face' ? `ecran:face:allume:${defile}` : `${m.sprite}:allume`
+      nom = allume ? `${m.sprite}:allume:${defile}` : `${m.sprite}:eteint`
     }
     const s = atlas.get(nom)
     if (!s) continue
     const { x, y } = coinMeuble(m, s)
+    if (m.ecranDuPoste !== undefined && postesAllumes.has(m.ecranDuPoste)) {
+      const vers = VERS_QUI_REGARDE[m.sprite] ?? { x: 0, y: 0 }
+      lueurs.push({
+        x: x + (s.l - LUEUR_L) / 2 + vers.x * DECALAGE_LUEUR,
+        y: y + (s.h - LUEUR_H) / 2 + vers.y * DECALAGE_LUEUR
+      })
+    }
     elements.push({
       profondeur: (m.y + m.h) * TUILE + m.profondeur,
       dessiner: () => dessinerSprite(ctx, s, x, y)
@@ -341,6 +372,11 @@ export function dessinerScene(
 
   elements.sort((a, b) => a.profondeur - b.profondeur)
   for (const e of elements) e.dessiner()
+
+  // La lumière des écrans allumés éclaire le plateau et le visage de qui travaille : c'est ce
+  // qui distingue un agent occupé, même dans l'incrustation.
+  const lueur = atlas.get('lueur:ecran')
+  for (const { x, y } of lueurs) dessinerSprite(ctx, lueur, x, y)
 
   dessinerHorloge(ctx, atlas, scene.maintenant)
 

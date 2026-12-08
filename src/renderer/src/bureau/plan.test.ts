@@ -14,8 +14,8 @@ import {
 import { trouverChemin } from './trajet'
 
 describe('plan du bureau', () => {
-  it('prévoit dix-huit postes, huit sièges de réunion au moins et une file devant le patron', () => {
-    expect(NOMBRE_POSTES).toBeGreaterThanOrEqual(18)
+  it('prévoit quatorze postes, huit sièges de réunion au moins et une file devant le patron', () => {
+    expect(NOMBRE_POSTES).toBeGreaterThanOrEqual(14)
     expect(POSTES.map((p) => p.poste)).toEqual(Array.from({ length: NOMBRE_POSTES }, (_, i) => i))
     expect(PLACES_REUNION.filter((p) => p.genre === 'reunion').length).toBeGreaterThanOrEqual(8)
     expect(PLACES_ATTENTE.length).toBeGreaterThanOrEqual(4)

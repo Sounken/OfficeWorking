@@ -3,19 +3,19 @@ import { attribuerPostes, type MembreEquipe, type PosteAAttribuer } from './attr
 import { ZONES_DE_POSTE } from './figures'
 import { NOMBRE_POSTES, POSTES, REPARTITION_DES_POSTES } from './plan'
 
-/** Un petit bureau : l'accueil, un îlot de vente de trois postes, la comptabilité, deux îlots
- *  d'open space et l'annexe. */
+/** Un petit bureau : un îlot de vente de trois postes, l'accueil, deux îlots d'open space, la
+ *  comptabilité, puis un dernier îlot d'open space. */
 const POSTES_ESSAI: PosteAAttribuer[] = [
   { poste: 0, zone: 'vente', ilot: 0 },
   { poste: 1, zone: 'vente', ilot: 0 },
   { poste: 2, zone: 'vente', ilot: 0 },
   { poste: 3, zone: 'accueil', ilot: 1 },
-  { poste: 4, zone: 'comptabilite', ilot: 2 },
-  { poste: 5, zone: 'comptabilite', ilot: 2 },
+  { poste: 4, zone: 'open-space', ilot: 2 },
+  { poste: 5, zone: 'open-space', ilot: 2 },
   { poste: 6, zone: 'open-space', ilot: 3 },
-  { poste: 7, zone: 'open-space', ilot: 3 },
-  { poste: 8, zone: 'open-space', ilot: 4 },
-  { poste: 9, zone: 'annexe', ilot: 5 }
+  { poste: 7, zone: 'comptabilite', ilot: 4 },
+  { poste: 8, zone: 'comptabilite', ilot: 4 },
+  { poste: 9, zone: 'open-space', ilot: 5 }
 ]
 
 function equipe(...prenoms: string[]): MembreEquipe[] {
@@ -35,7 +35,7 @@ describe('attribution des postes', () => {
     expect(attribution.get('agent-4')).toBe(0)
     expect(attribution.get('agent-5')).toBe(1)
     expect(zoneDe(attribution, 'agent-3')).toBe('comptabilite')
-    expect(zoneDe(attribution, 'agent-2')).toBe('annexe')
+    expect(attribution.get('agent-2')).toBe(4)
   })
 
   it('reconnaît une figure sans tenir compte des majuscules ni des accents', () => {
@@ -62,11 +62,12 @@ describe('attribution des postes', () => {
   })
 
   it('passe d’une zone à l’autre entre deux îlots également occupés', () => {
-    // Après la vente, l'accueil et la comptabilité, un agent par îlot : l'îlot 4 de l'open
-    // space attend que l'annexe ait reçu le sien.
+    // Après la vente, l'accueil et un premier îlot d'open space : le second îlot d'open space
+    // attend que la comptabilité, déclarée après lui, ait reçu son agent.
     const attribution = attribuerPostes(equipe('A', 'B', 'C', 'D', 'E', 'F'), POSTES_ESSAI)
-    expect(zoneDe(attribution, 'agent-4')).toBe('annexe')
-    expect(zoneDe(attribution, 'agent-5')).toBe('open-space')
+    expect(zoneDe(attribution, 'agent-2')).toBe('open-space')
+    expect(zoneDe(attribution, 'agent-3')).toBe('comptabilite')
+    expect(attribution.get('agent-4')).toBe(6)
   })
 
   it('laisse sans poste les agents au-delà des postes du plan', () => {
@@ -83,8 +84,8 @@ describe('attribution des postes', () => {
 })
 
 describe('postes du plan', () => {
-  it('en prévoit au moins dix-huit, dans chacune des zones', () => {
-    expect(NOMBRE_POSTES).toBeGreaterThanOrEqual(18)
+  it('en prévoit au moins quatorze, dans chacune des zones', () => {
+    expect(NOMBRE_POSTES).toBeGreaterThanOrEqual(14)
     expect(REPARTITION_DES_POSTES.map((p) => p.poste).sort((a, b) => a - b)).toEqual(
       POSTES.map((p) => p.poste)
     )

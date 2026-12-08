@@ -1,7 +1,13 @@
 import { createContext, useContext, useMemo, type RefObject } from 'react'
 import { useNavigate } from 'react-router'
 import type { BureauProps } from '@renderer/bureau/Bureau'
-import { echangesDesMissions } from '@renderer/bureau/echanges'
+import {
+  echangesDesMessages,
+  echangesDesMissions,
+  echangesDesQuestions,
+  etatsPourLeBureau,
+  questionsEnCours
+} from '@renderer/bureau/echanges'
 import type { Monde } from '@renderer/bureau/simulation'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { etatDe, filsRecents } from '@renderer/moteur/selecteurs'
@@ -20,12 +26,21 @@ export const ContexteMondeBureau = createContext<RefObject<Monde> | null>(null)
 export function useProprietesBureau(): Omit<BureauProps, 'presentation'> {
   const memoireMonde = useContext(ContexteMondeBureau)
   if (!memoireMonde) throw new Error('useProprietesBureau doit être appelé sous <Coquille>.')
-  const { equipe, etats, accords, reglages, fils, missions } = useMoteur()
+  const { equipe, etats, accords, reglages, fils, missions, messages } = useMoteur()
   const navigate = useNavigate()
   const modales = useModales()
+  const questions = useMemo(() => questionsEnCours(etats, fils), [etats, fils])
+  const etatsAffiches = useMemo(
+    () => etatsPourLeBureau(etats, questions, equipe),
+    [etats, questions, equipe]
+  )
   const echanges = useMemo(
-    () => echangesDesMissions(missions, fils, equipe, LANCEMENT),
-    [missions, fils, equipe]
+    () => [
+      ...echangesDesMessages(messages, fils, equipe, LANCEMENT),
+      ...echangesDesMissions(missions, fils, equipe, LANCEMENT),
+      ...echangesDesQuestions(questions, equipe)
+    ],
+    [messages, missions, fils, equipe, questions]
   )
 
   function ouvrirFilDe(agentId: string): void {
@@ -41,7 +56,7 @@ export function useProprietesBureau(): Omit<BureauProps, 'presentation'> {
   return {
     memoireMonde,
     equipe,
-    etats,
+    etats: etatsAffiches,
     demandesAccord: accords,
     echanges,
     nomUtilisateur: reglages.nomUtilisateur,

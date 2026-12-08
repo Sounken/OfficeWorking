@@ -105,18 +105,19 @@ export function Bureau({
   // En page : le plus grand facteur entier qui fait tenir le plan, compté en pixels de l'écran
   // pour que chaque pixel du dessin reste un carré net, même avec une mise à l'échelle de
   // Windows ; s'il laisse trop de vide, le plan remplit la place, dessiné plus grand puis réduit.
-  // En miniature, le plan occupe toute la place, quitte à perdre la netteté.
+  // En miniature, le plan occupe toute la place, dessiné au moins à la taille des pixels de
+  // l'écran puis réduit : agrandi tel quel, il serait flou.
   useEffect(() => {
     const zone = zoneRef.current
     if (!zone) return
     const mesurer = (): void => {
       const { width, height } = zone.getBoundingClientRect()
       const ajuste = Math.min(width / LARGEUR_PX, height / HAUTEUR_PX)
+      const ratio = window.devicePixelRatio || 1
       if (presentation === 'miniature') {
-        setAffichage({ facteur: ajuste, surechantillon: 1 })
+        setAffichage({ facteur: ajuste, surechantillon: Math.max(1, Math.ceil(ajuste * ratio)) })
         return
       }
-      const ratio = window.devicePixelRatio || 1
       const entier = Math.floor(ajuste * ratio) / ratio
       if (entier > 0 && entier >= ajuste * PART_MINIMALE_FACTEUR_ENTIER) {
         setAffichage({ facteur: entier, surechantillon: 1 })

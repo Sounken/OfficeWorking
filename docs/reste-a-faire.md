@@ -6,11 +6,10 @@ Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026.
 
 Intégré dans `dev/lot-10`, vérifié (885 tests, captures), **pas publié** : liste de l'équipe
 équilibrée, barre de défilement fine du fil, focus de la visionneuse, chemins d'images en `/`,
-taille du contexte sous la saisie, import limité aux vrais projets (`.wdp` compris), agents libres assis normalement (gorgée de café, étirement rare ; `bureau/gestes.ts`).
+taille du contexte sous la saisie, import limité aux vrais projets (`.wdp` compris), agents libres assis normalement (gorgée de café, étirement rare ; `bureau/gestes.ts`), canal de l'équipe par projet (messages de deux lignes, réactions emoji, environ 320 jetons de plus au départ d'un agent ; le moteur y annonce lui-même chaque mission confiée).
 
 En cours au moment de l'arrêt, chacun dans son dossier `.claude\worktrees\<nom>` :
 
-- `lot-10-canal` (Jim) : canal de l'équipe par projet, messages courts, réactions emoji.
 - `lot-10-agent` (Léa) : résumé d'un agent au clic dans la liste de l'équipe.
 
 Pour reprendre : regarder l'état de chaque branche (commits, fichiers non commités), relancer la

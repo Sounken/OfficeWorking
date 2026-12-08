@@ -18,6 +18,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { dateComplete, useMaintenant } from '@renderer/lib/dates'
+import { useDefilementClavier } from '@renderer/lib/useDefilementClavier'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
@@ -39,6 +40,8 @@ export function PageCanal(): React.JSX.Element {
   const { projets, canaux, equipe, etats, fils, reglages, actions } = useMoteur()
   const maintenant = useMaintenant()
   const fin = useRef<HTMLDivElement>(null)
+  const liste = useRef<HTMLDivElement>(null)
+  useDefilementClavier(liste)
   const [texte, setTexte] = useState('')
   const [reponseA, setReponseA] = useState<MessageCanal | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -140,7 +143,7 @@ export function PageCanal(): React.JSX.Element {
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+      <div ref={liste} className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         {lectureEnEchec && (
           <MessageErreur
             className="mx-auto max-w-2xl py-4"
@@ -259,7 +262,10 @@ export function PageCanal(): React.JSX.Element {
             <MessageErreur className="mt-2 px-1">{erreur}</MessageErreur>
           ) : (
             <p
-              className={cn('mt-1 px-1 text-petite', refus ? 'text-danger-texte' : 'text-texte-pale')}
+              className={cn(
+                'mt-1 px-1 text-petite',
+                refus ? 'text-danger-texte' : 'text-texte-pale'
+              )}
             >
               {refus ?? `Deux lignes et ${TEXTE_MAX} caractères au plus.`}
             </p>

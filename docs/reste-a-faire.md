@@ -229,8 +229,12 @@ locale), la fiche du projet dans le coffre.
 - Le journal des lectures de bases grandit sans limite et peut contenir des données lues par
   les agents : prévoir une purge.
 - Un SQL Server ancien (TLS 1.0) peut refuser l'échange chiffré : décocher « Chiffrer l'échange ».
-- Une séance de travail neuve charge environ 80 000 jetons de contexte (règles du poste et
-  outils) : un premier message à un agent coûte l'équivalent de 0,30 à 0,70 $ au tarif de l'API.
+- Une séance de travail neuve charge environ 30 000 jetons de contexte (54 000 avant le
+  08/12/2026 : liste des skills du poste et outils inutiles retirés). Restent, mesurés avec
+  `getContextUsage` : règles du poste 13 600 (`CLAUDE.md` global et du projet, conventions),
+  outils de Claude Code 10 900, consignes de base de Claude Code 2 500. `Bash` et `PowerShell`
+  pèsent 1 800 jetons à eux deux : en retirer un gagnerait autant, mais change la façon dont
+  les agents travaillent.
 - Le mode « tout sauf sensible » est un filet : il reconnaît les commandes courantes, pas toutes
   les façons de supprimer ou d'atteindre une base.
 - Les connecteurs du compte Claude (MCP) sont coupés dans les séances des agents.

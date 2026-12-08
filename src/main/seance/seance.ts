@@ -7,6 +7,7 @@ import {
   type SDKMessage
 } from '@anthropic-ai/claude-agent-sdk'
 import { app } from 'electron'
+import { randomUUID } from 'node:crypto'
 import { join } from 'path'
 import type { Action, EtatAction } from '@shared/contrat'
 import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
@@ -16,7 +17,7 @@ import { connaissancesDe } from '../equipe/connaissances'
 import { occuper, type OccupationEnCours } from '../equipe/etats'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import { lireReglages } from '../reglages/reglages'
-import { enregistrerTour } from '../tableau-de-bord/consommation'
+import { toursEnCours } from '../tableau-de-bord/consommation'
 import { noterQuota } from '../tableau-de-bord/quotas'
 import { composerConsignes } from './consignes'
 import { partDuTour, type Cumul } from './cumul'
@@ -27,6 +28,20 @@ import type { DemandeTour, ResultatTour } from './types'
 // une session Claude Code, jusqu'à sa réponse finale.
 
 const OUTILS_DE_LECTURE = ['Read', 'Grep', 'Glob']
+/** Les outils d'un agent au travail. Chaque outil que Claude Code offre pèse dans le contexte de
+ *  départ (descriptions comprises) : les autres, dont ceux du poste qui n'ont rien à voir avec
+ *  un projet (notifications, tâches planifiées, worktrees, messagerie entre sessions), ne sont
+ *  pas offerts. Les outils de l'application, eux, viennent de `mcpServers`. */
+const OUTILS_DE_TRAVAIL = [
+  ...OUTILS_DE_LECTURE,
+  'Edit',
+  'Write',
+  'Bash',
+  'PowerShell',
+  'Task',
+  'WebSearch',
+  'WebFetch'
+]
 /** Un modérateur décide en un ou deux appels d'outil : au-delà, il tourne en rond. */
 const ETAPES_MAX_MODERATION = 6
 /** Les règles et les garde-fous du poste (CLAUDE.md, hooks) s'appliquent à chaque séance. */
@@ -54,6 +69,8 @@ interface SuiviTour {
   /** Appels d'outil que l'utilisateur a refusés : leur action s'affiche « refusée ». */
   refuses: Set<string>
   erreurClaude: SDKAssistantMessageError | null
+  /** Clé du tour dans `toursEnCours`, où sa consommation se voit avant sa fin. */
+  cleConsommation: string
 }
 
 function estObjet(valeur: unknown): valeur is Record<string, unknown> {
@@ -64,12 +81,18 @@ function fichierDesCumuls(): string {
   return cheminDonnees('cumuls-seances.json')
 }
 
-/** Enregistre ce que le tour a consommé, à partir du cumul annoncé pour la session. */
-function compterLeTour(demande: DemandeTour, sessionId: string, total: Cumul): number {
+/** Enregistre ce que le tour a consommé, à partir du cumul annoncé pour la session. Le tour
+ *  au journal remplace celui que `toursEnCours` montrait pendant qu'il durait. */
+function compterLeTour(
+  demande: DemandeTour,
+  suivi: SuiviTour,
+  sessionId: string,
+  total: Cumul
+): number {
   const cumuls = lireJson<Record<string, Cumul>>(fichierDesCumuls(), {})
   const part = partDuTour(total, cumuls[sessionId] ?? null, demande.sessionClaudeId !== null)
   ecrireJson(fichierDesCumuls(), { ...cumuls, [sessionId]: total })
-  enregistrerTour({
+  toursEnCours.terminer(suivi.cleConsommation, {
     date: new Date().toISOString(),
     agentId: demande.agent.id,
     projetId: demande.projet.id,
@@ -211,6 +234,9 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     abortController: arret,
     // Seuls les outils de l'application : les connecteurs du compte n'ont rien à faire ici.
     strictMcpConfig: true,
+    // Les skills du poste (plus de cinquante) pèsent près de 10 000 jetons à chaque séance neuve :
+    // seul le chef d'équipe les garde, car il relit et publie selon les règles du poste.
+    ...(demande.agent.estChef ? {} : { skills: [] }),
     mcpServers: demande.outils,
     allowedTools: Object.keys(demande.outils).map((serveur) => `mcp__${serveur}__*`),
     // L'agent pose ses questions dans sa réponse : le fil est la seule fenêtre de dialogue.
@@ -229,6 +255,7 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
         ...communes,
         settingSources: REGLAGES_DU_POSTE,
         systemPrompt: consignesClaudeCode,
+        tools: OUTILS_DE_TRAVAIL,
         permissionMode: 'default',
         hooks: { PreToolUse: [{ hooks: [garderLesActionsSensibles(suivi)] }] },
         canUseTool: arbitrer(demande, suivi)
@@ -300,6 +327,10 @@ function suivreLeMessage(
   }
   if (message.type === 'assistant') {
     if (message.error) suivi.erreurClaude = message.error
+    toursEnCours.noterMessage(suivi.cleConsommation, message.message.id, {
+      modele: message.message.model,
+      jetons: jetonsDuMessage(message.message.usage)
+    })
     for (const bloc of message.message.content) {
       if (bloc.type !== 'tool_use' || !estObjet(bloc.input)) continue
       const resume = resumerAction(bloc.name, bloc.input, demande.projet.chemin)
@@ -319,6 +350,21 @@ function suivreLeMessage(
       noterAction(demande, suivi, bloc.tool_use_id, { etat })
     }
   }
+}
+
+/** Les jetons d'un appel au modèle, comptés comme `totalAnnonce` : entrée, sortie et cache. */
+function jetonsDuMessage(usage: {
+  input_tokens: number
+  output_tokens: number
+  cache_read_input_tokens?: number | null
+  cache_creation_input_tokens?: number | null
+}): number {
+  return (
+    usage.input_tokens +
+    usage.output_tokens +
+    (usage.cache_read_input_tokens ?? 0) +
+    (usage.cache_creation_input_tokens ?? 0)
+  )
 }
 
 function totalAnnonce(message: Extract<SDKMessage, { type: 'result' }>): Cumul {
@@ -359,8 +405,14 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
     sessionClaudeId: demande.sessionClaudeId,
     actions: new Map(),
     refuses: new Set(),
-    erreurClaude: null
+    erreurClaude: null,
+    cleConsommation: randomUUID()
   }
+  toursEnCours.ouvrir(suivi.cleConsommation, {
+    agentId: demande.agent.id,
+    projetId: demande.projet.id,
+    filId: demande.filId
+  })
   const arret = new AbortController()
   const arreter = (): void => arret.abort()
   if (demande.signal.aborted) arreter()
@@ -388,7 +440,12 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
         continue
       }
       suivi.sessionClaudeId = message.session_id
-      const coutUsd = compterLeTour(demande, message.session_id, totalAnnonce(message))
+      const coutUsd = compterLeTour(
+        demande,
+        suivi,
+        message.session_id,
+        totalAnnonce(message)
+      )
       if (demande.signal.aborted) return rendre({ etat: 'interrompu', erreur: null, coutUsd })
       if (message.subtype === 'success' && !message.is_error) {
         if (suivi.texte === '') suivi.texte = message.result
@@ -413,6 +470,9 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
       coutUsd: 0
     })
   } finally {
+    // Sans effet quand le total a été annoncé ; sinon (interruption, panne), les jetons déjà
+    // consommés restent au journal.
+    toursEnCours.terminer(suivi.cleConsommation, null)
     demande.signal.removeEventListener('abort', arreter)
     occupation.liberer()
   }

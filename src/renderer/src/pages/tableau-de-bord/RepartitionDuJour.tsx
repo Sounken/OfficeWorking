@@ -48,7 +48,9 @@ export function BlocParAgent({ synthese, rang }: ProprietesBloc): React.JSX.Elem
       cle: conso.agentId,
       visuel: agent ? <AvatarAgent agent={agent} taille={26} /> : <AvatarSupprime />,
       libelle: agent ? (
-        <span className="block truncate font-medium text-texte">{agent.nom}</span>
+        <span className="block truncate font-medium text-texte" title={agent.nom}>
+          {agent.nom}
+        </span>
       ) : (
         // Agent supprimé depuis : son identifiant reste lisible.
         <span className="block truncate">

@@ -31,7 +31,7 @@ export function RepereMachine({ lecture }: { lecture: Lecture<EtatMachine> }): R
           </Button>
         </p>
       ) : (
-        <dl className="mt-1 flex items-baseline justify-end gap-x-4 text-libelle">
+        <dl className="mt-1 flex flex-wrap items-baseline justify-end gap-x-4 gap-y-1 text-libelle">
           <Mesure
             libelle="Processeur"
             valeur={machine && formaterPourcentage(machine.processeurPourcent)}

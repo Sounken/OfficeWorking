@@ -32,14 +32,15 @@ export function Carte({
       )}
       style={{ '--rang': rang } as CSSProperties}
     >
-      <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-2">
+      {/* Carte étroite : l'indication passe sous le titre au lieu d'être coupée. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-5 pt-4 pb-2">
         <h2
           id={idTitre}
           className="text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase"
         >
           {titre}
         </h2>
-        {aside && <div className="shrink-0 text-petite text-texte-doux">{aside}</div>}
+        {aside && <div className="text-petite text-texte-doux">{aside}</div>}
       </div>
       {children}
     </section>
@@ -119,8 +120,9 @@ export function ValeurForte({
   return (
     <div className={className}>
       <p className="text-libelle text-texte-doux">{libelle}</p>
-      <p className="mt-0.5 flex items-baseline gap-1.5 leading-none">
-        <span className="text-(length:--taille-valeur) font-(weight:--graisse-valeur) tracking-[-0.02em] text-texte tabular-nums">
+      {/* Faute de place, l'unité passe sous la valeur ; la valeur ne se coupe jamais. */}
+      <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-1 leading-none">
+        <span className="text-(length:--taille-valeur) font-(weight:--graisse-valeur) tracking-[-0.02em] whitespace-nowrap text-texte tabular-nums">
           {valeur}
         </span>
         <span className="text-libelle font-medium text-texte-doux">{unite}</span>

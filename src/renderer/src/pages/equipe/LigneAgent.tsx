@@ -20,6 +20,10 @@ import { useMoteur } from '@renderer/moteur/contexte'
 import { etatDe } from '@renderer/moteur/selecteurs'
 import { LIBELLES_EFFORT, LIBELLES_MODELE } from './libelles'
 
+/** Marges des colonnes de réglage : resserrées quand la page est étroite, pour laisser au prénom
+ *  et à la description la place de se lire. */
+export const SERRE = 'px-2 @4xl:px-4'
+
 /** Nombre de colonnes du tableau : la ligne d'erreur les couvre toutes. */
 export const NOMBRE_COLONNES = 6
 
@@ -78,7 +82,9 @@ export function LigneAgent({
             />
             <div className="min-w-0 leading-tight">
               <p className="flex min-w-0 items-center gap-2">
-                <span className="truncate font-medium text-texte">{agent.nom}</span>
+                <span className="truncate font-medium text-texte" title={agent.nom}>
+                  {agent.nom}
+                </span>
                 {agent.estChef && (
                   <span
                     title="Chef d'équipe"
@@ -89,36 +95,17 @@ export function LigneAgent({
                   </span>
                 )}
               </p>
+              {/* Page étroite : la description passe sous le prénom, sa colonne est masquée. */}
+              <div className="mt-1 @4xl:hidden">
+                <DescriptionAgent presentation={presentation} avertissements={avertissements} />
+              </div>
             </div>
           </div>
         </td>
-        <td className={cellule}>
-          {/* Le rôle ouvre la description : il n'a pas de ligne à lui. */}
-          <p className="line-clamp-2 text-libelle text-texte-doux" title={presentation}>
-            {presentation}
-          </p>
-          {avertissements.length > 0 && (
-            <ul className="mt-1 space-y-0.5">
-              {avertissements.map((phrase) => (
-                <li
-                  key={phrase}
-                  className="flex items-start gap-1.5 text-petite text-attention-texte"
-                >
-                  <TriangleAlert
-                    aria-hidden="true"
-                    className="mt-0.5 size-3.5 shrink-0"
-                    strokeWidth={1.75}
-                  />
-                  <span className="line-clamp-2" title={phrase}>
-                    <span className="sr-only">Avertissement : </span>
-                    {phrase}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
+        <td className={cn(cellule, 'hidden @4xl:table-cell')}>
+          <DescriptionAgent presentation={presentation} avertissements={avertissements} />
         </td>
-        <td className={cellule}>
+        <td className={cn(cellule, SERRE)}>
           <Select
             value={affiche.modele}
             disabled={enregistrement !== null}
@@ -139,7 +126,7 @@ export function LigneAgent({
             </SelectContent>
           </Select>
         </td>
-        <td className={cellule}>
+        <td className={cn(cellule, SERRE)}>
           <Select
             value={affiche.effort}
             disabled={enregistrement !== null}
@@ -160,7 +147,7 @@ export function LigneAgent({
             </SelectContent>
           </Select>
         </td>
-        <td className={cellule}>
+        <td className={cn(cellule, SERRE)}>
           <PastilleStatut ton={TON_ACTIVITE[etat.activite]} anime={etat.activite === 'travaille'}>
             {LIBELLES_ACTIVITE[etat.activite]}
           </PastilleStatut>
@@ -210,6 +197,7 @@ export function LigneAgent({
         </td>
       </tr>
       {erreur && (
+        // `colSpan` au plus large : une colonne masquée ne crée pas de cellule vide.
         <tr className="group">
           <td
             colSpan={NOMBRE_COLONNES}
@@ -225,6 +213,42 @@ export function LigneAgent({
             </p>
           </td>
         </tr>
+      )}
+    </>
+  )
+}
+
+/** Ce pour quoi on fait appel à l'agent, et ce qui cloche dans sa fiche. Affiché dans sa
+ *  colonne quand la page est large, sous le prénom sinon. */
+function DescriptionAgent({
+  presentation,
+  avertissements
+}: {
+  presentation: string
+  avertissements: string[]
+}): React.JSX.Element {
+  return (
+    <>
+      {/* Le rôle ouvre la description : il n'a pas de ligne à lui. */}
+      <p className="line-clamp-2 text-libelle text-texte-doux" title={presentation}>
+        {presentation}
+      </p>
+      {avertissements.length > 0 && (
+        <ul className="mt-1 space-y-0.5">
+          {avertissements.map((phrase) => (
+            <li key={phrase} className="flex items-start gap-1.5 text-petite text-attention-texte">
+              <TriangleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-3.5 shrink-0"
+                strokeWidth={1.75}
+              />
+              <span className="line-clamp-2" title={phrase}>
+                <span className="sr-only">Avertissement : </span>
+                {phrase}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   )

@@ -61,7 +61,7 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
 
   return (
     <div className="flex flex-col gap-4 pb-4">
-      <div className="grid grid-cols-4 gap-4 px-5">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-5 px-5 @4xl:grid-cols-4">
         <ValeurForte
           libelle="Tour moyen"
           valeur={moyenne(synthese.tours)}
@@ -84,7 +84,7 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
         />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-6 px-5">
+      <div className="grid grid-cols-1 gap-6 px-5 @4xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="barre-fine max-h-[252px] overflow-y-auto">
           <table className="w-full table-fixed border-separate border-spacing-0 tabular-nums">
             <caption className="sr-only">Durées moyennes par agent</caption>
@@ -101,7 +101,7 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
                 </th>
                 <th
                   scope="col"
-                  className={`${ENTETE} w-[80px] text-right`}
+                  className={`${ENTETE} w-[88px] text-right`}
                   title="Attente d’accord et en file"
                 >
                   Attente
@@ -117,7 +117,10 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
                     <th scope="row" className={`${CELLULE} h-10 pr-3 text-left font-normal`}>
                       <span className="flex items-center gap-2.5">
                         {agent && <AvatarAgent agent={agent} taille={22} />}
-                        <span className="truncate font-medium text-texte">
+                        <span
+                          className="truncate font-medium text-texte"
+                          title={agent?.nom ?? ligne.agentId}
+                        >
                           {agent?.nom ?? ligne.agentId}
                         </span>
                       </span>
@@ -160,19 +163,21 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
               {synthese.missionsLongues.map((mission) => {
                 const agent = agentParId(equipe, mission.agentId)
                 return (
+                  // Le titre dit de quelle mission il s'agit : il passe sur deux lignes avant
+                  // d'être coupé, et l'infobulle le donne en entier.
                   <li
                     key={mission.missionId}
-                    className="flex h-10 items-center gap-2.5 border-t border-bordure-ligne"
+                    className="flex min-h-10 items-center gap-2.5 border-t border-bordure-ligne py-1.5"
                   >
                     {agent && <AvatarAgent agent={agent} taille={22} />}
                     <span className="min-w-0 flex-1 leading-tight">
                       <span
-                        className="block truncate text-libelle text-texte"
+                        className="line-clamp-2 text-libelle text-pretty text-texte"
                         title={mission.titre}
                       >
                         {mission.titre}
                       </span>
-                      <span className="block truncate text-petite text-texte-pale">
+                      <span className="mt-0.5 block text-petite text-pretty text-texte-pale">
                         {agent?.nom ?? mission.agentId}
                         {mission.attenteAccordMs > 0 &&
                           ` · dont ${formaterDuree(mission.attenteAccordMs)} d’attente d’accord`}

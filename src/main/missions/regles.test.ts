@@ -64,6 +64,17 @@ describe('annonce du retour d’une mission', () => {
     expect(texte).not.toContain('Je commence')
   })
 
+  it('joint les fichiers touchés après le compte rendu', () => {
+    const fichiersTouches = 'Fichiers touchés (projet, modifications non commitées) :\n a.ts | 2 +-'
+    const texte = annonceDeRetour(
+      mission({ etat: 'livree', compteRendu: 'Fait : ok.', fichiersTouches }),
+      'Hugo'
+    )
+    expect(texte).toBe(
+      `Mission « Bouton Enregistrer » livrée par Hugo.\n\nFait : ok.\n\n${fichiersTouches}`
+    )
+  })
+
   it('refuse d’annoncer une mission encore en cours', () => {
     expect(() => annonceDeRetour(mission(), 'Hugo')).toThrow()
   })

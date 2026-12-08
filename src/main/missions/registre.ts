@@ -54,7 +54,9 @@ export function creerMission(nouvelle: NouvelleMission): Mission {
   return mission
 }
 
-export type ChangementMission = Partial<Pick<Mission, 'etat' | 'fin' | 'compteRendu' | 'coutUsd'>>
+export type ChangementMission = Partial<
+  Pick<Mission, 'etat' | 'fin' | 'compteRendu' | 'coutUsd' | 'fichiersTouches'>
+>
 
 /** Applique le changement à la mission et l'annonce à l'interface. */
 export function mettreAJourMission(missionId: string, changement: ChangementMission): Mission {

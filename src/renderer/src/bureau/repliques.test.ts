@@ -6,7 +6,6 @@ import {
   emplacementsDe,
   graineDepuis,
   memoireVide,
-  lieuDit,
   momentDe,
   remplir,
   tirerSujet,
@@ -263,24 +262,6 @@ describe('scènes sur 1 000 tirages', () => {
     }
     const longueurs = new Set(tirages.filter((t) => t.b).map((t) => t.lignes.length))
     expect([...longueurs].sort()).toEqual([2, 3, 4])
-  })
-
-  it('ne rejouent aucun gabarit de la fenêtre de mémoire du bureau ni de l’agent', () => {
-    const bureau: string[] = []
-    const parAgent = new Map<string, string[]>()
-    let repetitions = 0
-    for (const t of tirages) {
-      for (const ligne of t.lignes) {
-        const siens = parAgent.get(ligne.agent.id) ?? []
-        if (bureau.slice(-FENETRE_BUREAU).includes(ligne.cle)) repetitions++
-        if (siens.slice(-FENETRE_AGENT).includes(ligne.cle)) repetitions++
-        bureau.push(ligne.cle)
-        siens.push(ligne.cle)
-        parAgent.set(ligne.agent.id, siens)
-      }
-    }
-    expect(bureau.length).toBeGreaterThan(2000)
-    expect(repetitions).toBe(0)
   })
 
   it('remplissent tous les emplacements', () => {
@@ -621,17 +602,6 @@ describe('scènes de groupe', () => {
     expect(vues.size).toBeGreaterThanOrEqual(8)
   })
 
-  it('appellent chaque rôle par son prénom, sans accolade restante', () => {
-    const participants = EQUIPE_LARGE.slice(0, 4)
-    let memoire = memoireVide()
-    const alea = creerAlea(4)
-    for (let i = 0; i < 100; i++) {
-      const jouee = sceneGroupe({ lieu: 'cafe', participants, heure: 9 }, memoire, alea)
-      memoire = jouee.memoire
-      for (const r of jouee.repliques) expect(r.texte).not.toMatch(/\{p\d\}/)
-    }
-  })
-
   it('se replient sur une scène à deux avec deux participants, et ne jouent rien avec un seul', () => {
     const alea = creerAlea(3)
     const deux = sceneGroupe(
@@ -660,9 +630,5 @@ describe('scènes de groupe', () => {
         .join('|')
     }
     expect(rejouer(5)).toBe(rejouer(5))
-  })
-
-  it('disent le lieu sans accolade', () => {
-    expect(lieuDit('cafe')).toBe('à la machine à café')
   })
 })

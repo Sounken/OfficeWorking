@@ -1,4 +1,4 @@
-import type { Agent, EtatAgent, Fil, Message } from '@shared/contrat'
+import type { Agent, EtatAgent, Fil, Message, Mission } from '@shared/contrat'
 
 const LIBRE: EtatAgent = { activite: 'libre', filId: null, detail: null }
 
@@ -36,4 +36,22 @@ export function filsDuChef(fils: Fil[], equipe: Agent[]): Fil[] {
 /** Fils du plus récent au plus ancien. */
 export function filsRecents(fils: Fil[]): Fil[] {
   return [...fils].sort((a, b) => b.modifieLe.localeCompare(a.modifieLe))
+}
+
+/** Ce qu'un agent fait : sa mission en cours, sinon le fil où il répond. Le fil est celui où lui
+ *  écrire ; absent quand l'agent n'a rien en cours. */
+export interface TacheAgent {
+  mission: Mission | undefined
+  fil: Fil | undefined
+}
+
+export function tacheDe(
+  agentId: string,
+  etat: EtatAgent,
+  missions: Mission[],
+  fils: Fil[]
+): TacheAgent {
+  const mission = missions.find((m) => m.agentId === agentId && m.etat === 'en_cours')
+  const filId = mission?.filId ?? etat.filId
+  return { mission, fil: fils.find((fil) => fil.id === filId) }
 }

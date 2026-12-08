@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
+import type { Agent } from '@shared/contrat'
 import { avatarsParLigne, TAILLE_AVATAR } from './avatars-par-ligne'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { LIBELLES_ACTIVITE } from '@renderer/components/statuts'
+import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 import { compter } from '@renderer/lib/format'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { etatDe } from '@renderer/moteur/selecteurs'
+import { PanneauAgent } from './PanneauAgent'
 
 /** Synthèse de l'équipe en bas de la colonne : qui est occupé, d'un coup d'œil. */
 export function BlocEquipe(): React.JSX.Element | null {
@@ -49,34 +52,55 @@ export function BlocEquipe(): React.JSX.Element | null {
           gridTemplateColumns: `repeat(${avatarsParLigne(equipe.length, largeur)}, ${TAILLE_AVATAR}px)`
         }}
       >
-        {equipe.map((agent) => {
-          const etat = etatDe(etats, agent.id)
-          return (
-            <li key={agent.id} className="flex">
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex">
-                    {/* Le point n'apparaît que pour un agent occupé : huit points gris
-                        « libre » ne diraient rien. */}
-                    <AvatarAgent
-                      agent={agent}
-                      taille={24}
-                      activite={etat.activite === 'libre' ? undefined : etat.activite}
-                    />
-                    {etat.activite === 'libre' && <span className="sr-only">, libre</span>}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <span className="font-medium">{agent.nom}</span> · {agent.role}
-                  <br />
-                  {LIBELLES_ACTIVITE[etat.activite]}
-                  {etat.detail && ` : ${etat.detail}`}
-                </TooltipContent>
-              </Tooltip>
-            </li>
-          )
-        })}
+        {equipe.map((agent) => (
+          <li key={agent.id} className="flex">
+            <AgentDansListe agent={agent} />
+          </li>
+        ))}
       </ul>
     </section>
+  )
+}
+
+/** L'avatar d'un agent : le survol donne l'essentiel, le clic (ou Entrée, Espace) ouvre son
+ *  résumé. */
+function AgentDansListe({ agent }: { agent: Agent }): React.JSX.Element {
+  const { etats } = useMoteur()
+  const [ouvert, setOuvert] = useState(false)
+  const etat = etatDe(etats, agent.id)
+
+  return (
+    <Popover open={ouvert} onOpenChange={setOuvert}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className="inline-flex rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+            >
+              {/* Le point n'apparaît que pour un agent occupé : huit points gris « libre »
+                  ne diraient rien. */}
+              <AvatarAgent
+                agent={agent}
+                taille={24}
+                activite={etat.activite === 'libre' ? undefined : etat.activite}
+              />
+              {etat.activite === 'libre' && <span className="sr-only">, libre</span>}
+            </button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        {!ouvert && (
+          <TooltipContent>
+            <span className="font-medium">{agent.nom}</span> · {agent.role}
+            <br />
+            {LIBELLES_ACTIVITE[etat.activite]}
+            {etat.detail && ` : ${etat.detail}`}
+          </TooltipContent>
+        )}
+      </Tooltip>
+      <PopoverContent side="right" align="end">
+        <PanneauAgent agent={agent} onFermer={() => setOuvert(false)} />
+      </PopoverContent>
+    </Popover>
   )
 }

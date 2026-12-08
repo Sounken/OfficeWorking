@@ -1,3 +1,4 @@
+import { SEUIL_ALERTE_MAX, SEUIL_ALERTE_MIN, seuilAlerteValide } from '@shared/alerte-consommation'
 import { THEMES, type ModeAccord, type Reglages } from '@shared/contrat'
 
 export const BUDGET_TOURS_MIN = 2
@@ -34,6 +35,15 @@ export function erreurReglages(reglages: Reglages): string | null {
   if (erreurBudget) return erreurBudget
   if (!estEntierEntre(reglages.plafondLignesLecture, PLAFOND_LIGNES_MIN, PLAFOND_LIGNES_MAX)) {
     return `Le plafond de lignes d'une lecture de base doit être un entier entre ${PLAFOND_LIGNES_MIN} et ${PLAFOND_LIGNES_MAX}.`
+  }
+  if (!seuilAlerteValide(reglages.alerteConsommationSeuil)) {
+    return `Le seuil d'alerte de consommation doit être un entier entre ${SEUIL_ALERTE_MIN} et ${SEUIL_ALERTE_MAX} %.`
+  }
+  if (
+    typeof reglages.alerteConsommationActive !== 'boolean' ||
+    typeof reglages.notificationsActives !== 'boolean'
+  ) {
+    return "Les interrupteurs d'alerte et de notification doivent valoir oui ou non."
   }
   return null
 }

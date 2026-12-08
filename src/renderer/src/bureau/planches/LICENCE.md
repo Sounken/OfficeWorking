@@ -18,3 +18,9 @@
 - **Empreinte SHA-256** : `ab482e791c26bf7e483fbd9e2ead88d487502da362cc650b62ade3734c002b6c`.
 
 Les régions utilisées sont décrites dans `../mobilier.ts`.
+
+## Autres emprunts du bureau
+
+- **Répliques** (`../repliques-cubicle.ts`) : dialogues, échanges à fait réel et mots en l'air
+  adaptés en français du projet cubicle, <https://github.com/caglarutkuguler/cubicle>,
+  copyright (c) 2026 Çağlar Utku Güler, licence MIT (texte complet en tête du fichier).

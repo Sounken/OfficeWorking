@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
-import type { ActiviteAgent, Agent, DemandeAccord, EtatAgent } from '@shared/contrat'
+import type { ActiviteAgent, Agent, DemandeAccord, EtatAgent, Mission } from '@shared/contrat'
 import { COULEURS_TEINTE } from '@shared/teintes'
 import { apparenceAgent, apparencePatron, assurerApparence } from './personnages'
 import {
@@ -19,7 +19,7 @@ import {
   type EntreeSimulation,
   type Monde
 } from './simulation'
-import { reunionsDuBureau } from './echanges'
+import { faitsDesMissions, reunionsDuBureau } from './echanges'
 import { largeurEtiquette, placerEtiquettes } from './etiquettes'
 import { genererDecor, type Atlas } from './sprites'
 import { cn } from '@renderer/lib/utils'
@@ -37,6 +37,8 @@ export interface BureauProps {
   demandesAccord: DemandeAccord[]
   /** Ce que les agents ont à se dire : une mission confiée, un travail rendu. */
   echanges: readonly Echange[]
+  /** Les missions : celles livrées ou échouées depuis peu se racontent en pause. */
+  missions: readonly Mission[]
   /** Étiquette du personnage du patron. */
   nomUtilisateur: string
   /** Clic ou Entrée sur un agent. */
@@ -87,6 +89,7 @@ export function Bureau({
   etats,
   demandesAccord,
   echanges,
+  missions,
   nomUtilisateur,
   onChoisirAgent
 }: BureauProps): React.JSX.Element {
@@ -94,7 +97,13 @@ export function Bureau({
   const canevasRef = useRef<HTMLCanvasElement>(null)
   const calquesRef = useRef(new Map<string, HTMLElement>())
   const phrasesRef = useRef(new Map<string, HTMLElement>())
-  const entreesRef = useRef({ equipe, etats, echanges, reunions: reunionsDuBureau(etats) })
+  const entreesRef = useRef({
+    equipe,
+    etats,
+    echanges,
+    missions,
+    reunions: reunionsDuBureau(etats)
+  })
   const [{ facteur, surechantillon }, setAffichage] = useState<Affichage>({
     facteur: 0,
     surechantillon: 1
@@ -102,8 +111,8 @@ export function Bureau({
   const facteurRef = useRef(facteur)
 
   useEffect(() => {
-    entreesRef.current = { equipe, etats, echanges, reunions: reunionsDuBureau(etats) }
-  }, [equipe, etats, echanges])
+    entreesRef.current = { equipe, etats, echanges, missions, reunions: reunionsDuBureau(etats) }
+  }, [equipe, etats, echanges, missions])
 
   useEffect(() => {
     facteurRef.current = facteur
@@ -160,11 +169,20 @@ export function Bureau({
     let precedent: number | null = null
     let signatureEtiquettes = ''
     let descentes = new Map<string, number | null>()
+    // Les faits de mission ne changent qu'avec les missions ou le temps : recalculés au plus une
+    // fois par seconde.
+    let faits: ReturnType<typeof faitsDesMissions> = {}
+    let faitsDe: { missions: readonly Mission[]; a: number } | null = null
 
     const image = (instant: number): void => {
       const dt = precedent === null ? 0 : Math.min(100, instant - precedent)
       precedent = instant
-      const { equipe, etats, echanges, reunions } = entreesRef.current
+      const { equipe, etats, echanges, missions, reunions } = entreesRef.current
+      const ms = Date.now()
+      if (faitsDe === null || faitsDe.missions !== missions || ms - faitsDe.a >= 1000) {
+        faits = faitsDesMissions(missions, equipe, ms)
+        faitsDe = { missions, a: ms }
+      }
 
       for (const agent of equipe) {
         const signature = `${agent.nom}|${agent.teinte}|${agent.estChef}`
@@ -184,7 +202,8 @@ export function Bureau({
         mouvementReduit: mouvementReduit.matches,
         echanges,
         heure: maintenant.getHours() + maintenant.getMinutes() / 60,
-        reunions
+        reunions,
+        faits
       }
       const monde = avancer(memoireMonde.current, entree, dt, Math.random)
       memoireMonde.current = monde

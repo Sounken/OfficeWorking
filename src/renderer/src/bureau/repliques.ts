@@ -1,6 +1,8 @@
 // Ce que les personnages se disent dans le bureau. Tout est écrit ici : aucun appel à Claude,
 // donc aucun jeton dépensé pour animer le bureau. Les phrases sont originales, légères, et ne
 // parlent ni de la clinique ni de ses patients ; elles ne reprennent aucune réplique de la série.
+// Exception : les répliques de `repliques-cubicle.ts`, adaptées du projet libre cubicle
+// (copyright (c) 2026 Çağlar Utku Güler, licence MIT, texte de la licence dans ce fichier).
 //
 // Une scène se joue entre deux agents : une ouverture, une relance, parfois une suite et une
 // chute. Le moteur (`grammaire.ts`) choisit les gabarits selon le lieu, le métier, le moment de
@@ -29,6 +31,7 @@ import {
   type Ton,
   type TypeReplique
 } from './grammaire'
+import { MURMURES, SCENES_CUBICLE, SCENES_FAITS } from './repliques-cubicle'
 
 interface Options {
   tons?: readonly Ton[]
@@ -639,7 +642,7 @@ function numeroter(prefixe: string, liste: readonly Omit<SceneEcrite, 'id'>[]): 
 const D = (options: OptionsDuo, ...textes: string[]): Omit<SceneEcrite, 'id'> =>
   duo(options, textes)
 
-const SCENES_A_DEUX: readonly SceneEcrite[] = numeroter('duo', [
+const SCENES_ORIGINALES: readonly SceneEcrite[] = numeroter('duo', [
   // ----- Drôles, entre deux métiers -----
   D(
     { humour: true, a: ['dotnet'], b: ['test'] },
@@ -1133,6 +1136,9 @@ const SCENES_A_DEUX: readonly SceneEcrite[] = numeroter('duo', [
   )
 ])
 
+/** Les scènes à deux du bureau, et celles reprises de cubicle. */
+const SCENES_A_DEUX: readonly SceneEcrite[] = [...SCENES_ORIGINALES, ...SCENES_CUBICLE]
+
 // ---------- Scènes de groupe : la machine à café et la réunion ----------
 
 const CAFE: readonly Ton[] = ['cuisine', 'pause']
@@ -1335,8 +1341,13 @@ const RESERVOIR: Reservoir = {
   blagues: BLAGUES,
   reactions: REACTIONS,
   scenes: SCENES_A_DEUX,
-  scenesGroupe: SCENES_DE_GROUPE
+  scenesGroupe: SCENES_DE_GROUPE,
+  murmures: MURMURES,
+  scenesFaits: SCENES_FAITS
 }
+
+/** Les échanges qui citent un fait réel du bureau. */
+export const SCENES_A_FAIT_REEL = SCENES_FAITS
 
 /** Les blagues d'ouverture : au moins 120, toutes distinctes. */
 export const TOUTES_LES_BLAGUES: readonly Gabarit[] = BLAGUES
@@ -1355,6 +1366,7 @@ export const TOUS_LES_GABARITS: readonly Gabarit[] = [
   ...CHUTES,
   ...BLAGUES,
   ...REACTIONS,
+  ...MURMURES,
   ...Object.values(PHRASES).flat()
 ]
 

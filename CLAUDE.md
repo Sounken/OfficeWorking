@@ -252,3 +252,6 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
 - **Darryl (moteur) et Andy (React complet) rejoignent l'équipe de départ.** Douze agents pour dix
   teintes : Andy partage le violet de Kevin, Darryl l'ardoise de Kelly, jamais avec la même
   initiale.
+- **Exception aux « phrases originales » du bureau** : les répliques du projet libre cubicle
+  (licence MIT) sont reprises, adaptées en français (`bureau/repliques-cubicle.ts`, mention de
+  licence en tête, crédit dans `bureau/planches/LICENCE.md`) ; la règle reste vraie pour la série.

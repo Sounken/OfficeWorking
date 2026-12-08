@@ -1112,10 +1112,10 @@ const SCENES_A_DEUX: readonly SceneEcrite[] = numeroter('duo', [
   ),
   D(
     { humour: false, tons: ['cuisine', 'pause', 'poste'], moments: ['soir'] },
-    'Tu pars bientôt ?',
-    'Quand j’ai fini ce point.',
-    'Alors à demain.',
-    'À demain. Bonne soirée.'
+    'Tu tiens le coup ?',
+    'Encore ce point et je souffle.',
+    'Je fais du thé, tu en veux ?',
+    'Volontiers. Merci.'
   ),
   D(
     { humour: false, tons: ['reunion'] },

@@ -109,9 +109,11 @@ Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa pa
 
 Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
 
-- **Le dossier de données de l'application est interdit aux agents**
-  (`src/main/accords/dossier-donnees.ts`) : il contient les connexions aux bases, les fiches de
-  l'équipe et les réglages des accords. Le refus est net, sans demande d'accord.
+- **Décision de Damien (08/12/2026) : les agents lisent tout le poste ; restent refusés
+  l'écriture dans le dossier de données de l'application et la lecture du fichier des
+  connexions** (`src/main/accords/dossier-donnees.ts`). Le dossier contient les fiches de
+  l'équipe et les réglages des accords ; une commande qui le cite est refusée, car elle peut
+  écrire. Le refus est net, sans demande d'accord.
 - **Un outil que les règles ne connaissent pas demande l'accord**, et les outils qui agissent
   hors de l'application (tâches planifiées, déclencheurs distants) sont retirés aux agents.
 - **Un agent ne se donne pas de connaissances** : le chef d'équipe crée un agent sans ; elles se

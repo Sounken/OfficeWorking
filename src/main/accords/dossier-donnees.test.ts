@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { citeLeDossier, refusDossierDeDonnees, type DossierDeDonnees } from './dossier-donnees'
+import {
+  citeLeDossier,
+  refusDossierDeDonnees,
+  REFUS_CONNEXIONS,
+  REFUS_DOSSIER_DE_DONNEES,
+  type DossierDeDonnees
+} from './dossier-donnees'
 
 const INSTALLE: DossierDeDonnees = {
   chemin: 'C:\\Users\\agent\\AppData\\Roaming\\OfficeWorking',
@@ -57,58 +63,57 @@ describe('citer le dossier de données', () => {
   })
 })
 
-describe('refuser le dossier de données aux agents', () => {
+describe('protéger le dossier de données contre les agents', () => {
   const connexions = `${INSTALLE.chemin}\\donnees\\connexions.json`
   const fiche = `${INSTALLE.chemin}\\donnees\\equipe\\jim.md`
+  const piece = `${INSTALLE.chemin}\\pieces\\fil-a\\capture.png`
+  const verdict = (outil: string, entree: Record<string, unknown>): string | null =>
+    refusDossierDeDonnees({ outil, entree }, INSTALLE, PROJET)
+
+  it.each([
+    ['Read', { file_path: piece }],
+    ['Read', { file_path: fiche }],
+    ['Glob', { pattern: '*.png', path: `${INSTALLE.chemin}\\pieces\\fil-a` }],
+    ['Glob', { pattern: 'C:/Users/agent/AppData/Roaming/OfficeWorking/**/*.json' }],
+    ['Grep', { pattern: 'erreur', path: `${INSTALLE.chemin}\\pieces` }],
+    ['Grep', { pattern: 'Jim', path: `${INSTALLE.chemin}\\donnees\\equipe` }],
+    // Un `..` qui ressort du dossier vers un fichier ordinaire.
+    ['Read', { file_path: `${INSTALLE.chemin}\\pieces\\fil-a\\..\\..\\..\\Code\\settings.json` }],
+    ['Read', { file_path: 'C:\\Projets\\perso\\OfficeWorking\\CLAUDE.md' }],
+    ['Grep', { pattern: 'motDePasse', path: 'src' }],
+    ['Glob', { pattern: '**/*.json', path: 'C:\\Users\\agent\\AppData\\Roaming\\Code' }]
+  ])('%s en lecture passe', (outil, entree) => {
+    expect(verdict(outil, entree)).toBeNull()
+  })
 
   it.each([
     ['Read', { file_path: connexions }],
+    ['Read', { file_path: `${INSTALLE.chemin}\\pieces\\..\\donnees\\CONNEXIONS.json` }],
+    ['Read', { file_path: 'c:/users/agent/appdata/roaming/officeworking/donnees/connexions.json' }],
+    ['Glob', { pattern: '**/connexions.json', path: 'C:\\Users' }],
+    ['Glob', { pattern: 'C:/Users/agent/AppData/Roaming/OfficeWorking/donnees/connexions.json' }],
+    ['Grep', { pattern: 'serveur', path: connexions }],
+    ['Grep', { pattern: 'serveur', path: `${INSTALLE.chemin}\\donnees` }],
+    ['Grep', { pattern: 'serveur', path: INSTALLE.chemin }],
+    ['Grep', { pattern: 'motDePasse', path: 'C:\\Users\\agent' }],
+    ['Grep', { pattern: 'motDePasse', path: '..\\..\\..' }],
+    ['Grep', { pattern: 'motDePasse', path: '~/AppData' }]
+  ])('%s visant le fichier des connexions est refusé', (outil, entree) => {
+    expect(verdict(outil, entree)).toBe(REFUS_CONNEXIONS)
+  })
+
+  it.each([
     ['Write', { file_path: fiche, content: '---\nnom: Jim\n---' }],
+    ['Write', { file_path: piece, content: 'x' }],
     ['Edit', { file_path: connexions, old_string: 'a', new_string: 'b' }],
     ['MultiEdit', { file_path: fiche, edits: [{ old_string: 'a', new_string: 'b' }] }],
     ['NotebookEdit', { notebook_path: `${INSTALLE.chemin}\\x.ipynb`, new_source: '' }],
-    ['Grep', { pattern: 'serveur', path: `${INSTALLE.chemin}\\donnees` }],
-    ['Glob', { pattern: 'C:/Users/agent/AppData/Roaming/OfficeWorking/**/*.json' }],
-    ['Bash', { command: 'cat "$APPDATA/OfficeWorking/donnees/connexions.json"' }],
-    [
-      'PowerShell',
-      { command: 'Get-Content $env:APPDATA\\OfficeWorking\\donnees\\connexions.json' }
-    ],
+    ['Bash', { command: 'cat "$APPDATA/OfficeWorking/donnees/equipe/jim.md"' }],
+    ['Bash', { command: `cat "${piece}"` }],
+    ['PowerShell', { command: `Remove-Item ${piece}` }],
     ['Monitor', { command: 'tail -f ~/AppData/Roaming/OfficeWorking/donnees/fils.json' }]
-  ])('%s est refusé', (outil, entree) => {
-    expect(refusDossierDeDonnees({ outil, entree }, INSTALLE, PROJET)).toMatch(
-      /interdit aux agents/
-    )
-  })
-
-  it.each([
-    ['Grep', { pattern: 'motDePasse', path: 'C:\\Users\\agent' }],
-    ['Grep', { pattern: 'motDePasse', path: 'C:\\' }],
-    ['Grep', { pattern: 'motDePasse', path: '..\\..\\..' }],
-    ['Grep', { pattern: 'motDePasse', path: '~/AppData' }],
-    ['Grep', { pattern: 'motDePasse', path: '/c/Users/agent/AppData/Roaming' }],
-    ['Glob', { pattern: 'C:/Users/agent/AppData/**/*.json' }],
-    ['Glob', { pattern: '**/connexions.json', path: 'C:\\Users' }],
-    ['Glob', { pattern: '{src,C:/Users/agent}/**/*.json' }],
-    ['Glob', { pattern: '{src,{docs,../../..}}/**/*.json' }],
-    ['Glob', { pattern: 'src/*/../../../../**/*.json' }],
-    ['Glob', { pattern: '{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}{a,b}/*.json' }]
-  ])('%s depuis un dossier qui contient le dossier de données est refusé', (outil, entree) => {
-    expect(refusDossierDeDonnees({ outil, entree }, INSTALLE, PROJET)).toMatch(
-      /interdit aux agents/
-    )
-  })
-
-  it.each([
-    ['Grep', { pattern: 'motDePasse' }],
-    ['Grep', { pattern: 'motDePasse', path: 'src' }],
-    ['Grep', { pattern: 'motDePasse', path: 'C:\\Projets\\perso\\OfficeWorking\\src' }],
-    ['Glob', { pattern: 'src/**/*.ts' }],
-    ['Glob', { pattern: '{src/main,src/renderer}/**/*.{ts,tsx}' }],
-    ['Glob', { pattern: '../Autre/src/*.ts' }],
-    ['Glob', { pattern: '**/*.json', path: 'C:\\Users\\agent\\AppData\\Roaming\\Code' }]
-  ])('%s dans un dossier qui ne le contient pas passe', (outil, entree) => {
-    expect(refusDossierDeDonnees({ outil, entree }, INSTALLE, PROJET)).toBeNull()
+  ])('%s dans le dossier est refusé', (outil, entree) => {
+    expect(verdict(outil, entree)).toBe(REFUS_DOSSIER_DE_DONNEES)
   })
 
   it('un fichier du projet passe, même s’il parle du dossier de données', () => {
@@ -116,20 +121,11 @@ describe('refuser le dossier de données aux agents', () => {
       file_path: 'C:\\Projets\\perso\\OfficeWorking\\docs\\donnees.md',
       content: 'Les données vivent dans %APPDATA%\\OfficeWorking.'
     }
-    expect(refusDossierDeDonnees({ outil: 'Write', entree }, INSTALLE, PROJET)).toBeNull()
-    expect(
-      refusDossierDeDonnees(
-        { outil: 'Read', entree: { file_path: 'C:\\Projets\\perso\\OfficeWorking\\CLAUDE.md' } },
-        INSTALLE,
-        PROJET
-      )
-    ).toBeNull()
+    expect(verdict('Write', entree)).toBeNull()
   })
 
   it('les outils de l’application ne sont pas concernés', () => {
     const entree = { requete: `SELECT '${connexions}'` }
-    expect(
-      refusDossierDeDonnees({ outil: 'mcp__bases__lire', entree }, INSTALLE, PROJET)
-    ).toBeNull()
+    expect(verdict('mcp__bases__lire', entree)).toBeNull()
   })
 })

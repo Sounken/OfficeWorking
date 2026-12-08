@@ -246,3 +246,9 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
   parallèle dans des `git worktree` ; sécurité du code à Ryan, Dwight pour la gouvernance avant
   une mise en production à la clinique.
 - **Agents en lecture seule** (clé de fiche `lectureSeule`, case dans la page Équipe) : Oscar ne modifie rien, et l'outillage de sa séance de travail le garantit (`src/main/seance/outils-integres.ts`), pas seulement sa consigne. Il garde `WebSearch` et `WebFetch`, qui ne font que lire.
+- **Premier lancement** : une installation neuve démarre avec le chef seul ; la personne coche
+  ses agents ou décrit son métier au chef, qui pré-coche une équipe (rien n'est enregistré sans
+  elle). Fermer sans choisir garde le chef seul, l'écran revient au démarrage suivant.
+- **Darryl (moteur) et Andy (React complet) rejoignent l'équipe de départ.** Douze agents pour dix
+  teintes : Andy partage le violet de Kevin, Darryl l'ardoise de Kelly, jamais avec la même
+  initiale.

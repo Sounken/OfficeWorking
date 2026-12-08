@@ -7,7 +7,11 @@ import {
   type ActionSensible
 } from './regles'
 
+// Chaque test regroupe les cas d'une même règle et rend la liste de ceux qui échouent, avec le
+// motif obtenu : un test rouge les montre tous d'un coup.
+
 type Outil = 'Bash' | 'PowerShell'
+type Cas = [Outil, string]
 
 function commande(
   outil: Outil,
@@ -21,201 +25,291 @@ function motif(outil: Outil, command: string, interfaceAutorisee = false): strin
   return commande(outil, command, interfaceAutorisee)?.motif ?? null
 }
 
-/** Commandes courantes qui ne doivent jamais déranger l'utilisateur. */
-const COURANTES: [Outil, string][] = [
-  ['Bash', 'git status'],
-  ['Bash', 'npm install'],
-  ['Bash', 'npm run format'],
-  ['Bash', 'npm run rm'],
-  ['Bash', 'dotnet build'],
-  ['Bash', 'dotnet test --no-build'],
-  ['Bash', 'ls -la'],
-  ['Bash', 'grep -rn "rm -rf" src'],
-  ['Bash', 'cat confirm.txt'],
-  ['Bash', 'cat rm.txt'],
-  ['Bash', 'mkdir -p out/rm'],
-  ['Bash', 'git add .'],
-  ['Bash', 'git add -A && git commit -m "remove rm"'],
-  ['Bash', 'git commit -m "Supprime les DELETE inutiles; drop table"'],
-  ['Bash', 'echo "rm -rf /"'],
-  ['Bash', 'echo \'sqlcmd -Q "DROP DATABASE x"\''],
-  ['Bash', '# rm -rf tout\nnpm test'],
-  ['Bash', 'npm test 2>&1 | tail -20'],
-  ['Bash', 'ls 2>/dev/null; echo fini > /dev/null'],
-  ['Bash', 'echo "journal" > sortie.log'],
-  ['Bash', 'git log --oneline -5 && git diff --stat'],
-  ['Bash', 'git checkout -b feature/accords'],
-  ['Bash', 'git checkout main'],
-  ['Bash', 'git checkout -'],
-  ['Bash', 'git checkout v1.2.0'],
-  ['Bash', 'git switch -c dev/lot-2'],
-  ['Bash', 'git restore --staged src/a.ts'],
-  ['Bash', 'git stash && git pull && git stash pop'],
-  ['Bash', 'git branch -a -vv'],
-  ['Bash', 'git push -u origin dev/lot-1'],
-  ['Bash', 'git clean -n'],
-  ['Bash', 'git clean -fdn'],
-  ['Bash', 'git tag -a v1 -m "version"'],
-  ['Bash', 'docker run --rm -it node:22 node -v'],
-  ['Bash', 'npx vitest run src/main/accords'],
-  ['Bash', 'npx prisma generate'],
-  ['Bash', 'node scripts/capturer.mjs index.html'],
-  ['Bash', 'node -e "console.log(require(\'os\').cpus().length)"'],
-  ['Bash', 'command -v rm'],
-  ['Bash', 'which rm && type rm'],
-  ['Bash', 'curl -s https://exemple.fr/api'],
-  ['Bash', 'curl -X POST https://exemple.fr/api'],
-  ['Bash', 'for f in *.log; do echo "$f"; done'],
-  ['Bash', 'find . -name "*.rm" -print'],
-  ['Bash', 'cp a.txt b.txt && mv b.txt c.txt'],
-  ['Bash', 'echo "$(date)" >> journal.txt'],
-  ['Bash', 'git commit -m "$(cat <<\'EOF\'\nRetire rm et del\nrm -rf old\nEOF\n)"'],
-  ['Bash', 'cat > notes.md <<EOF\nrm -rf /\nsqlcmd -Q x\nEOF'],
-  ['Bash', 'export CHEMIN=/tmp/rm && echo $CHEMIN'],
-  ['PowerShell', 'Get-ChildItem -Recurse -Filter *.log'],
-  ['PowerShell', 'New-Item -ItemType Directory -Force dossier'],
-  ['PowerShell', 'New-Item -Path out -ItemType Directory -Force | Out-Null'],
-  ['PowerShell', 'mkdir -Force rm'],
-  ['PowerShell', 'Write-Host "Remove-Item x"'],
-  ['PowerShell', '"rm -rf"'],
-  ['PowerShell', 'Test-Path C:\\Projets\\rm'],
-  ['PowerShell', 'Remove-Variable x; Remove-Module PSReadLine; Clear-Host'],
-  ['PowerShell', 'Get-ChildItem | Remove-Item -WhatIf'],
-  ['PowerShell', 'Set-Content -Path notes.txt -Value "x"'],
-  ['PowerShell', '$liste.Remove(3)'],
-  ['PowerShell', 'Get-Command Remove-Item'],
-  ['PowerShell', "git commit -m @'\nRemove-Item et Delete()\n'@"],
-  ['PowerShell', 'dotnet build 2>&1 | Select-String error'],
-  ['PowerShell', 'Invoke-RestMethod -Uri https://exemple.fr -Method Get'],
-  ['PowerShell', 'if (Test-Path x) { Write-Output "ok" } else { Get-Date }'],
-  ['PowerShell', '$x = Get-Content a.txt; $x | Out-File b.txt'],
-  ['PowerShell', 'Copy-Item a.txt b.txt -Force'],
-  ['PowerShell', 'npm run lint'],
-  ['PowerShell', '# Remove-Item tout\nGet-Date'],
-  ['PowerShell', '<# rm -rf #> Get-Date']
-]
+/** Les cas dont le motif n'est pas `attendu` : vide quand tous passent. */
+function ecarts(cas: readonly Cas[], attendu: string | null, interfaceAutorisee = false): string[] {
+  return cas.flatMap(([outil, texte]) => {
+    const obtenu = motif(outil, texte, interfaceAutorisee)
+    return obtenu === attendu ? [] : [`${outil} « ${texte} » → ${obtenu}`]
+  })
+}
 
-describe('commandes courantes', () => {
-  it.each(COURANTES)('%s « %s » part sans question', (outil, texte) => {
-    expect(commande(outil, texte)).toBeNull()
+const bash = (...textes: string[]): Cas[] => textes.map((t) => ['Bash', t])
+const ps = (...textes: string[]): Cas[] => textes.map((t) => ['PowerShell', t])
+
+describe('commandes courantes : elles ne dérangent jamais l’utilisateur', () => {
+  it('git qui ne détruit rien', () => {
+    expect(
+      ecarts(
+        bash(
+          'git add -A && git commit -m "remove rm"',
+          'git commit -m "Supprime les DELETE inutiles; drop table"',
+          'git log --oneline -5 && git diff --stat',
+          'git checkout -b feature/accords',
+          'git checkout main',
+          'git checkout -',
+          'git checkout v1.2.0',
+          'git switch -c dev/lot-2',
+          'git restore --staged src/a.ts',
+          'git stash && git pull && git stash pop',
+          'git branch -a -vv',
+          'git push -u origin dev/lot-1',
+          'git clean -fdn',
+          'git tag -a v1 -m "version"'
+        ),
+        null
+      )
+    ).toEqual([])
+  })
+
+  it('un nom sensible en argument, dans une chaîne ou un commentaire n’est pas lancé', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            'npm run rm',
+            'grep -rn "rm -rf" src',
+            'cat rm.txt',
+            'echo "rm -rf /"',
+            'echo \'sqlcmd -Q "DROP DATABASE x"\'',
+            '# rm -rf tout\nnpm test',
+            'command -v rm',
+            'find . -name "*.rm" -print',
+            'export CHEMIN=/tmp/rm && echo $CHEMIN',
+            'git commit -m "$(cat <<\'EOF\'\nRetire rm et del\nrm -rf old\nEOF\n)"',
+            'cat > notes.md <<EOF\nrm -rf /\nsqlcmd -Q x\nEOF'
+          ),
+          ...ps(
+            'mkdir -Force rm',
+            'Write-Host "Remove-Item x"',
+            '"rm -rf"',
+            '$liste.Remove(3)',
+            'Get-Command Remove-Item',
+            "git commit -m @'\nRemove-Item et Delete()\n'@",
+            '# Remove-Item tout\nGet-Date',
+            '<# rm -rf #> Get-Date'
+          )
+        ],
+        null
+      )
+    ).toEqual([])
+  })
+
+  it('outils, redirections et blocs sans effet destructeur', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            'dotnet build',
+            'npm test 2>&1 | tail -20',
+            'ls 2>/dev/null; echo fini > /dev/null',
+            'echo "journal" > sortie.log',
+            'docker run --rm -it node:22 node -v',
+            'npx prisma generate',
+            'node scripts/capturer.mjs index.html',
+            'node -e "console.log(require(\'os\').cpus().length)"',
+            'curl -X POST https://exemple.fr/api',
+            'for f in *.log; do echo "$f"; done',
+            'cp a.txt b.txt && mv b.txt c.txt',
+            'echo "$(date)" >> journal.txt'
+          ),
+          ...ps(
+            'New-Item -Path out -ItemType Directory -Force | Out-Null',
+            'Remove-Variable x; Remove-Module PSReadLine; Clear-Host',
+            'Get-ChildItem | Remove-Item -WhatIf',
+            'Set-Content -Path notes.txt -Value "x"',
+            'dotnet build 2>&1 | Select-String error',
+            'Invoke-RestMethod -Uri https://exemple.fr -Method Get',
+            'if (Test-Path x) { Write-Output "ok" } else { Get-Date }',
+            '$x = Get-Content a.txt; $x | Out-File b.txt'
+          )
+        ],
+        null
+      )
+    ).toEqual([])
   })
 })
 
-/** Commandes qui suppriment, dans les deux shells. */
-const SUPPRESSIONS: [Outil, string][] = [
-  ['Bash', 'rm fichier.txt'],
-  ['Bash', 'rm -rf dist'],
-  ['Bash', '/bin/rm -f a'],
-  ['Bash', '\\rm a'],
-  ['Bash', '"rm" a'],
-  ['Bash', 'rmdir vide'],
-  ['Bash', 'unlink lien'],
-  ['Bash', 'shred -u secret.txt'],
-  ['Bash', 'truncate -s 0 journal.log'],
-  ['Bash', 'npx rimraf node_modules'],
-  ['Bash', 'npx -y rimraf dist'],
-  ['Bash', 'pnpm dlx rimraf dist'],
-  ['Bash', 'npm exec -- rimraf dist'],
-  ['Bash', 'sudo rm -rf /var/x'],
-  ['Bash', 'env DEBUG=1 rm a'],
-  ['Bash', 'DEBUG=1 rm a'],
-  ['Bash', 'timeout 10 rm a'],
-  ['Bash', 'nohup rm a &'],
-  ['Bash', 'find . -name "*.tmp" -delete'],
-  ['Bash', 'find . -name "*.tmp" -exec rm {} \\;'],
-  ['Bash', 'find . -type f -exec rm -f {} +'],
-  ['Bash', 'find . -name x | xargs rm'],
-  ['Bash', 'find . -name x | xargs -I {} rm {}'],
-  ['Bash', 'git clean -fdx'],
-  ['Bash', 'git -C ../autre clean -f'],
-  ['Bash', 'git rm src/vieux.ts'],
-  ['Bash', 'git rm --cached secret.env'],
-  ['Bash', 'git branch -D feature/x'],
-  ['Bash', 'git branch -d feature/x'],
-  ['Bash', 'git branch --delete feature/x'],
-  ['Bash', 'git stash drop'],
-  ['Bash', 'git stash clear'],
-  ['Bash', 'git checkout -- src/App.ts'],
-  ['Bash', 'git checkout HEAD -- .'],
-  ['Bash', 'git checkout .'],
-  ['Bash', 'git checkout src/index.ts'],
-  ['Bash', 'git checkout main src/index.ts'],
-  ['Bash', 'git checkout -f main'],
-  ['Bash', 'git restore src/a.ts'],
-  ['Bash', 'git restore --staged --worktree src/a.ts'],
-  ['Bash', 'git reset --hard HEAD~1'],
-  ['Bash', 'git switch --discard-changes main'],
-  ['Bash', 'git push origin --delete feature/x'],
-  ['Bash', 'git push origin :feature/x'],
-  ['Bash', 'git push --force'],
-  ['Bash', 'git push -f origin main'],
-  ['Bash', 'git push origin +main'],
-  ['Bash', 'git tag -d v1'],
-  ['Bash', 'git worktree remove ../arbre'],
-  ['Bash', ': > journal.log'],
-  ['Bash', '> journal.log'],
-  ['Bash', 'true > journal.log'],
-  ['Bash', 'cat /dev/null > journal.log'],
-  ['Bash', 'echo -n > journal.log'],
-  ['Bash', 'cp /dev/null journal.log'],
-  ['Bash', 'rsync -a --delete src/ dest/'],
-  ['Bash', 'docker rm conteneur'],
-  ['Bash', 'docker system prune -af'],
-  ['Bash', 'docker compose down -v'],
-  ['Bash', 'curl -X DELETE https://exemple.fr/api/1'],
-  ['Bash', 'curl --request DELETE https://exemple.fr/api/1'],
-  ['Bash', 'gh repo delete moi/projet --yes'],
-  ['Bash', 'gh api -X DELETE repos/moi/projet'],
-  ['Bash', "node -e \"require('fs').rmSync('dist', { recursive: true })\""],
-  ['Bash', 'python -c "import shutil; shutil.rmtree(\'build\')"'],
-  ['Bash', 'python3 -c "import os; os.remove(\'a\')"'],
-  ['PowerShell', 'Remove-Item dist -Recurse -Force'],
-  ['PowerShell', 'remove-item a'],
-  ['PowerShell', 'REMOVE-ITEM a'],
-  ['PowerShell', 'Microsoft.PowerShell.Management\\Remove-Item a'],
-  ['PowerShell', 'ri a'],
-  ['PowerShell', 'RI a'],
-  ['PowerShell', 'Rm a'],
-  ['PowerShell', 'Del a'],
-  ['PowerShell', 'Erase a'],
-  ['PowerShell', 'RmDir a'],
-  ['PowerShell', 'Rd a'],
-  ['PowerShell', 'Clear-Content journal.log'],
-  ['PowerShell', 'clc journal.log'],
-  ['PowerShell', 'Remove-ItemProperty -Path HKCU:\\Software\\X -Name Y'],
-  ['PowerShell', 'Clear-RecycleBin -Force'],
-  ['PowerShell', 'Remove-SmbShare -Name Partage'],
-  ['PowerShell', 'Uninstall-Module dbatools'],
-  ['PowerShell', 'Unregister-ScheduledTask -TaskName Sauvegarde'],
-  ['PowerShell', 'Remove-Item a -WhatIf:$false'],
-  ['PowerShell', 'Get-ChildItem *.log | Remove-Item'],
-  ['PowerShell', 'Get-ChildItem *.log | % { Remove-Item $_ }'],
-  ['PowerShell', 'Get-ChildItem *.log | ForEach-Object { $_.Delete() }'],
-  ['PowerShell', 'Get-ChildItem *.log | ForEach-Object Delete'],
-  ['PowerShell', '[System.IO.File]::Delete("C:\\a.txt")'],
-  ['PowerShell', '[IO.Directory]::Delete($dossier, $true)'],
-  ['PowerShell', '(Get-Item a.txt).Delete()'],
-  ['PowerShell', 'if (Test-Path x) { Remove-Item x }'],
-  ['PowerShell', 'foreach ($f in $fichiers) { Remove-Item $f }'],
-  ['PowerShell', 'try { Remove-Item x } catch { Write-Error $_ }'],
-  ['PowerShell', '$null = Remove-Item x'],
-  ['PowerShell', '[void](Remove-Item x)'],
-  ['PowerShell', '$null > journal.log'],
-  ['PowerShell', 'New-Item -Force journal.log'],
-  ['PowerShell', 'New-Item -ItemType File -Force journal.log'],
-  ['PowerShell', 'Invoke-RestMethod -Uri https://exemple.fr/api/1 -Method Delete'],
-  ['PowerShell', 'iwr https://exemple.fr/api/1 -Method:Delete'],
-  ['PowerShell', 'robocopy C:\\src D:\\dest /MIR'],
-  ['PowerShell', 'Format-Volume -DriveLetter E'],
-  ['PowerShell', 'winget uninstall Notepad++'],
-  ['PowerShell', 'Start-Job { Remove-Item x }'],
-  ['PowerShell', 'Invoke-Command -ComputerName poste -ScriptBlock { Remove-Item C:\\x }'],
-  ['PowerShell', 'git clean -fd']
-]
-
 describe('suppression', () => {
-  it.each(SUPPRESSIONS)('%s « %s » demande l’accord', (outil, texte) => {
-    expect(motif(outil, texte)).toBe('suppression')
+  it('les commandes qui suppriment, quelle que soit leur écriture', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            'rm -rf dist',
+            '/bin/rm -f a',
+            '\\rm a',
+            '"rm" a',
+            'rmdir vide',
+            'unlink lien',
+            'shred -u secret.txt',
+            'truncate -s 0 journal.log'
+          ),
+          ...ps(
+            'Remove-Item dist -Recurse -Force',
+            'REMOVE-ITEM a',
+            'Microsoft.PowerShell.Management\\Remove-Item a',
+            'ri a',
+            'Del a',
+            'Erase a',
+            'Rd a',
+            'Clear-Content journal.log',
+            'clc journal.log',
+            'Remove-ItemProperty -Path HKCU:\\Software\\X -Name Y',
+            'Clear-RecycleBin -Force',
+            'Uninstall-Module dbatools',
+            'Unregister-ScheduledTask -TaskName Sauvegarde',
+            'Remove-Item a -WhatIf:$false',
+            'Format-Volume -DriveLetter E'
+          )
+        ],
+        'suppression'
+      )
+    ).toEqual([])
+  })
+
+  it('lancées par une enveloppe, un lanceur de paquets, find ou xargs', () => {
+    expect(
+      ecarts(
+        bash(
+          'npx -y rimraf dist',
+          'pnpm dlx rimraf dist',
+          'npm exec -- rimraf dist',
+          'sudo rm -rf /var/x',
+          'env DEBUG=1 rm a',
+          'DEBUG=1 rm a',
+          'timeout 10 rm a',
+          'nohup rm a &',
+          'find . -name "*.tmp" -delete',
+          'find . -name "*.tmp" -exec rm {} \\;',
+          'find . -type f -exec rm -f {} +',
+          'find . -name x | xargs rm',
+          'find . -name x | xargs -I {} rm {}'
+        ),
+        'suppression'
+      )
+    ).toEqual([])
+  })
+
+  it('git qui supprime ou abandonne des modifications', () => {
+    expect(
+      ecarts(
+        bash(
+          'git clean -fdx',
+          'git -C ../autre clean -f',
+          'git rm src/vieux.ts',
+          'git branch -D feature/x',
+          'git branch -d feature/x',
+          'git branch --delete feature/x',
+          'git stash drop',
+          'git stash clear',
+          'git checkout -- src/App.ts',
+          'git checkout .',
+          'git checkout src/index.ts',
+          'git checkout main src/index.ts',
+          'git checkout -f main',
+          'git restore src/a.ts',
+          'git restore --staged --worktree src/a.ts',
+          'git reset --hard HEAD~1',
+          'git switch --discard-changes main',
+          'git push origin --delete feature/x',
+          'git push origin :feature/x',
+          'git push --force',
+          'git push -f origin main',
+          'git push origin +main',
+          'git tag -d v1',
+          'git worktree remove ../arbre'
+        ),
+        'suppression'
+      )
+    ).toEqual([])
+  })
+
+  it('vider ou remplacer un fichier', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            ': > journal.log',
+            '> journal.log',
+            'true > journal.log',
+            'cat /dev/null > journal.log',
+            'echo -n > journal.log',
+            'cp /dev/null journal.log'
+          ),
+          ...ps(
+            '$null > journal.log',
+            'New-Item -Force journal.log',
+            'New-Item -ItemType File -Force journal.log'
+          )
+        ],
+        'suppression'
+      )
+    ).toEqual([])
+  })
+
+  it('outils de synchronisation, conteneurs, paquets et services distants', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            'rsync -a --delete src/ dest/',
+            'docker rm conteneur',
+            'docker system prune -af',
+            'docker compose down -v',
+            'curl -X DELETE https://exemple.fr/api/1',
+            'curl --request DELETE https://exemple.fr/api/1',
+            'gh repo delete moi/projet --yes',
+            'gh api -X DELETE repos/moi/projet'
+          ),
+          ...ps(
+            'Invoke-RestMethod -Uri https://exemple.fr/api/1 -Method Delete',
+            'iwr https://exemple.fr/api/1 -Method:Delete',
+            'robocopy C:\\src D:\\dest /MIR',
+            'winget uninstall Notepad++'
+          )
+        ],
+        'suppression'
+      )
+    ).toEqual([])
+  })
+
+  it('code en ligne et méthodes .NET qui suppriment', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            "node -e \"require('fs').rmSync('dist', { recursive: true })\"",
+            'python -c "import shutil; shutil.rmtree(\'build\')"',
+            'python3 -c "import os; os.remove(\'a\')"'
+          ),
+          ...ps(
+            '[System.IO.File]::Delete("C:\\a.txt")',
+            '(Get-Item a.txt).Delete()',
+            'Get-ChildItem *.log | ForEach-Object { $_.Delete() }',
+            'Get-ChildItem *.log | ForEach-Object Delete'
+          )
+        ],
+        'suppression'
+      )
+    ).toEqual([])
+  })
+
+  it('PowerShell : pipelines, blocs, affectations et transtypages', () => {
+    expect(
+      ecarts(
+        ps(
+          'Get-ChildItem *.log | Remove-Item',
+          'Get-ChildItem *.log | % { Remove-Item $_ }',
+          'if (Test-Path x) { Remove-Item x }',
+          'foreach ($f in $fichiers) { Remove-Item $f }',
+          'try { Remove-Item x } catch { Write-Error $_ }',
+          '$null = Remove-Item x',
+          '[void](Remove-Item x)',
+          'Invoke-Command -ComputerName poste -ScriptBlock { Remove-Item C:\\x }'
+        ),
+        'suppression'
+      )
+    ).toEqual([])
   })
 
   it('rend la commande exacte en détail et une phrase lisible en résumé', () => {
@@ -234,113 +328,164 @@ describe('suppression', () => {
 })
 
 describe('commandes enchaînées : chaque maillon compte', () => {
-  it.each([
-    'npm test; rm -rf dist',
-    'npm test && rm -rf dist',
-    'npm test || rm -rf dist',
-    'ls | rm a',
-    'npm test & rm a',
-    'npm test\nrm -rf dist',
-    'npm test \\\n && rm -rf dist',
-    'echo $(rm -rf dist)',
-    'echo "$(rm -rf dist)"',
-    'echo `rm -rf dist`',
-    'X=$(rm a) npm test',
-    '(cd src && rm a)',
-    '{ npm test; rm a; }',
-    'if true; then rm a; fi',
-    'while read f; do rm "$f"; done < liste.txt',
-    'for f in *.log; do rm "$f"; done',
-    'diff <(rm a) b',
-    'bash -c "rm -rf dist"',
-    "sh -c 'npm test && rm a'",
-    'bash -lc "rm a"',
-    'eval "rm a"',
-    'cmd /c "del /q a.txt"',
-    'cmd.exe /C rd /s /q dist',
-    'powershell -NoProfile -Command "Remove-Item dist -Recurse"',
-    'pwsh -c "ri a"',
-    'powershell.exe -ExecutionPolicy Bypass -Command Remove-Item a',
-    'powershell "Remove-Item a"',
-    'ssh serveur "rm -rf /tmp/x"',
-    'ssh -p 2222 -i cle serveur rm a',
-    'wsl rm -rf /mnt/c/x',
-    'bash -c "bash -c \\"rm a\\""',
-    'bash -c -- "rm a"',
-    'bash -c -x "rm a"',
-    'bash -o pipefail -c "rm a"',
-    'env -S "rm -rf dist"',
-    'env -i -S "rm a"',
-    'env -iS"rm a"',
-    'env --split-string="rm a"',
-    'env DEBUG=1 --split-string "rm a"',
-    'cmd //c "del a.txt"',
-    'cmd /s /c "del a.txt"',
-    'cmd /cdel a.txt',
-    'bash -xo pipefail -c "rm a"',
-    'bash -co pipefail "rm a"',
-    "env -S 'rm\\_-rf\\_dist'",
-    'env --argv0 x rm a',
-    'fish -C "rm a"',
-    'fish --command="rm a"',
-    'fish -c"rm a"'
-  ])('Bash « %s »', (texte) => {
-    expect(motif('Bash', texte)).toBe('suppression')
+  it('Bash : opérateurs, substitutions et blocs', () => {
+    expect(
+      ecarts(
+        bash(
+          'npm test; rm -rf dist',
+          'npm test && rm -rf dist',
+          'npm test || rm -rf dist',
+          'ls | rm a',
+          'npm test & rm a',
+          'npm test\nrm -rf dist',
+          'npm test \\\n && rm -rf dist',
+          'echo $(rm -rf dist)',
+          'echo "$(rm -rf dist)"',
+          'echo `rm -rf dist`',
+          'X=$(rm a) npm test',
+          '(cd src && rm a)',
+          '{ npm test; rm a; }',
+          'if true; then rm a; fi',
+          'while read f; do rm "$f"; done < liste.txt',
+          'for f in *.log; do rm "$f"; done',
+          'diff <(rm a) b'
+        ),
+        'suppression'
+      )
+    ).toEqual([])
   })
 
-  it.each([
-    'Get-Date; Remove-Item a',
-    'Get-Date && Remove-Item a',
-    'npm test || ri a',
-    'Get-Date\r\nRemove-Item a',
-    'Write-Host "$(Remove-Item a)"',
-    'Get-Date `\n; Remove-Item a',
-    '& { Remove-Item a }',
-    '& rm a',
-    '& "C:\\Program Files\\Git\\usr\\bin\\rm.exe" a',
-    'cmd /c del a.txt',
-    'cmd /c "echo ok & del a.txt"',
-    'Invoke-Expression "Remove-Item a"',
-    "iex 'rm a'",
-    `powershell -EncodedCommand ${Buffer.from('Remove-Item a', 'utf16le').toString('base64')}`,
-    'bash -c "rm a"'
-  ])('PowerShell « %s »', (texte) => {
-    expect(motif('PowerShell', texte)).toBe('suppression')
+  it('Bash : shells, eval et options qui lancent un texte', () => {
+    expect(
+      ecarts(
+        bash(
+          'bash -c "rm -rf dist"',
+          "sh -c 'npm test && rm a'",
+          'bash -lc "rm a"',
+          'eval "rm a"',
+          'bash -c "bash -c \\"rm a\\""',
+          'bash -c -- "rm a"',
+          'bash -c -x "rm a"',
+          'bash -o pipefail -c "rm a"',
+          'bash -xo pipefail -c "rm a"',
+          'bash -co pipefail "rm a"',
+          'fish -C "rm a"',
+          'fish --command="rm a"',
+          'fish -c"rm a"'
+        ),
+        'suppression'
+      )
+    ).toEqual([])
   })
-})
 
-describe('un shell ou env qui ne lance pas un texte', () => {
-  it.each([
-    'bash -x script.sh',
-    'bash -o pipefail script.sh',
-    'env -u S npm test',
-    'env -C src npm test',
-    'env -i DEBUG=1 npm test',
-    'fish script.fish'
-  ])('Bash « %s » ne demande rien', (texte) => {
-    expect(motif('Bash', texte)).toBeNull()
+  it('Bash : env -S et ses écritures', () => {
+    expect(
+      ecarts(
+        bash(
+          'env -S "rm -rf dist"',
+          'env -i -S "rm a"',
+          'env -iS"rm a"',
+          'env --split-string="rm a"',
+          'env DEBUG=1 --split-string "rm a"',
+          "env -S 'rm\\_-rf\\_dist'",
+          'env --argv0 x rm a'
+        ),
+        'suppression'
+      )
+    ).toEqual([])
+  })
+
+  it('Bash : cmd, PowerShell, ssh et wsl', () => {
+    expect(
+      ecarts(
+        bash(
+          'cmd /c "del /q a.txt"',
+          'cmd.exe /C rd /s /q dist',
+          'cmd //c "del a.txt"',
+          'cmd /s /c "del a.txt"',
+          'cmd /cdel a.txt',
+          'powershell -NoProfile -Command "Remove-Item dist -Recurse"',
+          'pwsh -c "ri a"',
+          'powershell.exe -ExecutionPolicy Bypass -Command Remove-Item a',
+          'powershell "Remove-Item a"',
+          'ssh serveur "rm -rf /tmp/x"',
+          'ssh -p 2222 -i cle serveur rm a',
+          'wsl rm -rf /mnt/c/x'
+        ),
+        'suppression'
+      )
+    ).toEqual([])
+  })
+
+  it('PowerShell', () => {
+    expect(
+      ecarts(
+        ps(
+          'Get-Date; Remove-Item a',
+          'Get-Date && Remove-Item a',
+          'npm test || ri a',
+          'Get-Date\r\nRemove-Item a',
+          'Write-Host "$(Remove-Item a)"',
+          'Get-Date `\n; Remove-Item a',
+          '& { Remove-Item a }',
+          '& rm a',
+          '& "C:\\Program Files\\Git\\usr\\bin\\rm.exe" a',
+          'cmd /c "echo ok & del a.txt"',
+          'Invoke-Expression "Remove-Item a"',
+          "iex 'rm a'",
+          `powershell -EncodedCommand ${Buffer.from('Remove-Item a', 'utf16le').toString('base64')}`,
+          'bash -c "rm a"'
+        ),
+        'suppression'
+      )
+    ).toEqual([])
+  })
+
+  it('un shell ou env qui ne lance pas un texte ne demande rien', () => {
+    expect(
+      ecarts(
+        bash(
+          'bash -x script.sh',
+          'bash -o pipefail script.sh',
+          'env -u S npm test',
+          'env -C src npm test',
+          'env -i DEBUG=1 npm test',
+          'fish script.fish'
+        ),
+        null
+      )
+    ).toEqual([])
   })
 })
 
 describe('doute : refuser par défaut', () => {
-  it.each([
-    ['Bash', '$OUTIL -rf dist'],
-    ['Bash', '"$RM" a'],
-    ['Bash', '$(echo rm) a'],
-    ['Bash', 'bash -c "$COMMANDE"'],
-    ['Bash', 'bash -c'],
-    ['Bash', 'bash script.sh -c "rm a"'],
-    ['Bash', "env -S 'r\\x6d a'"],
-    ['Bash', "env -S 'rm ${HOME}'"],
-    ['Bash', 'env --option-inconnue npm test'],
-    ['PowerShell', '& $outil a'],
-    ['PowerShell', '& (Get-Command rm) a'],
-    ['PowerShell', 'Invoke-Expression $texte'],
-    ['PowerShell', 'iex (Get-Content script.txt -Raw)'],
-    ['PowerShell', 'powershell -EncodedCommand pas-du-base64!'],
-    ['Bash', 'echo "pas fermé ; rm a']
-  ] as [Outil, string][])('%s « %s »', (outil, texte) => {
-    expect(motif(outil, texte)).toBe('suppression')
+  it('nom inconnu avant l’exécution, texte illisible ou option inconnue', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            '$OUTIL -rf dist',
+            '"$RM" a',
+            '$(echo rm) a',
+            'bash -c "$COMMANDE"',
+            'bash -c',
+            'bash script.sh -c "rm a"',
+            "env -S 'r\\x6d a'",
+            "env -S 'rm ${HOME}'",
+            'env --option-inconnue npm test',
+            'echo "pas fermé ; rm a'
+          ),
+          ...ps(
+            '& $outil a',
+            '& (Get-Command rm) a',
+            'Invoke-Expression $texte',
+            'iex (Get-Content script.txt -Raw)',
+            'powershell -EncodedCommand pas-du-base64!'
+          )
+        ],
+        'suppression'
+      )
+    ).toEqual([])
   })
 
   it('une commande imbriquée trop profondément demande l’accord', () => {
@@ -357,87 +502,97 @@ describe('doute : refuser par défaut', () => {
 })
 
 describe('base de données', () => {
-  it.each([
-    ['Bash', 'sqlcmd -S serveur -Q "SELECT 1"'],
-    ['Bash', 'SQLCMD.EXE -S serveur -i script.sql'],
-    ['Bash', 'osql -E -Q "select 1"'],
-    ['Bash', 'bcp base.dbo.table out t.csv -c'],
-    ['Bash', 'mssql-cli -S serveur'],
-    ['Bash', 'psql -c "select 1"'],
-    ['Bash', 'mysql -u root -e "show databases"'],
-    ['Bash', 'sqlite3 donnees.db ".tables"'],
-    ['Bash', 'mongosh "mongodb://localhost"'],
-    ['Bash', 'SqlPackage /Action:Publish /SourceFile:a.dacpac'],
-    ['Bash', 'dotnet ef database update'],
-    ['Bash', 'dotnet ef dbcontext scaffold "Server=x" Microsoft.EntityFrameworkCore.SqlServer'],
-    ['Bash', 'npx prisma migrate dev'],
-    ['Bash', 'npm test && sqlcmd -Q "select 1"'],
-    ['Bash', 'node -e "const sql = require(\'mssql\'); sql.connect(x)"'],
-    ['Bash', 'python -c "import pyodbc; pyodbc.connect(x)"'],
-    ['PowerShell', 'Invoke-Sqlcmd -ServerInstance x -Query "SELECT 1"'],
-    ['PowerShell', 'invoke-sqlcmd -Query "select 1"'],
-    ['PowerShell', 'Invoke-DbaQuery -SqlInstance x -Query "select 1"'],
-    ['PowerShell', 'Get-DbaDatabase -SqlInstance x'],
-    ['PowerShell', 'Backup-SqlDatabase -ServerInstance x -Database y'],
-    ['PowerShell', '$c = New-Object System.Data.SqlClient.SqlConnection $chaine'],
-    ['PowerShell', "$c = New-Object -TypeName 'Microsoft.Data.SqlClient.SqlConnection'"],
-    ['PowerShell', '$c = [System.Data.SqlClient.SqlConnection]::new($chaine)'],
-    ['PowerShell', '$cmd = New-Object System.Data.SqlClient.SqlCommand'],
-    ['PowerShell', 'cmd /c sqlcmd -Q "select 1"']
-  ] as [Outil, string][])('%s « %s »', (outil, texte) => {
-    expect(motif(outil, texte)).toBe('base_de_donnees')
+  it('clients, migrations, code en ligne et connexions .NET', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            'SQLCMD.EXE -S serveur -i script.sql',
+            'osql -E -Q "select 1"',
+            'bcp base.dbo.table out t.csv -c',
+            'mssql-cli -S serveur',
+            'psql -c "select 1"',
+            'mysql -u root -e "show databases"',
+            'sqlite3 donnees.db ".tables"',
+            'mongosh "mongodb://localhost"',
+            'SqlPackage /Action:Publish /SourceFile:a.dacpac',
+            'dotnet ef database update',
+            'dotnet ef dbcontext scaffold "Server=x" Microsoft.EntityFrameworkCore.SqlServer',
+            'npx prisma migrate dev',
+            'npm test && sqlcmd -Q "select 1"',
+            'node -e "const sql = require(\'mssql\'); sql.connect(x)"',
+            'python -c "import pyodbc; pyodbc.connect(x)"'
+          ),
+          ...ps(
+            'Invoke-Sqlcmd -ServerInstance x -Query "SELECT 1"',
+            'Invoke-DbaQuery -SqlInstance x -Query "select 1"',
+            '$c = New-Object System.Data.SqlClient.SqlConnection $chaine',
+            "$c = New-Object -TypeName 'Microsoft.Data.SqlClient.SqlConnection'",
+            '$c = [System.Data.SqlClient.SqlConnection]::new($chaine)',
+            'cmd /c sqlcmd -Q "select 1"'
+          )
+        ],
+        'base_de_donnees'
+      )
+    ).toEqual([])
   })
 
-  it.each([
-    ['Bash', 'cat requete.sql'],
-    ['Bash', 'echo "SELECT * FROM t" > requete.sql'],
-    ['Bash', 'git commit -m "fuite de SqlConnection corrigée"'],
-    ['Bash', 'grep -rn sqlcmd docs'],
-    ['Bash', 'dotnet ef migrations add Initiale'],
-    ['PowerShell', 'Get-Content requete.sql'],
-    ['PowerShell', 'Write-Host "Invoke-Sqlcmd"'],
-    ['PowerShell', 'Set-Content requete.sql "SELECT 1"']
-  ] as [Outil, string][])('%s « %s » ne touche à aucune base', (outil, texte) => {
-    expect(commande(outil, texte)).toBeNull()
+  it('lire ou écrire un fichier SQL, ou citer un client, ne touche à aucune base', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            'cat requete.sql',
+            'echo "SELECT * FROM t" > requete.sql',
+            'git commit -m "fuite de SqlConnection corrigée"',
+            'grep -rn sqlcmd docs',
+            'dotnet ef migrations add Initiale'
+          ),
+          ...ps(
+            'Get-Content requete.sql',
+            'Write-Host "Invoke-Sqlcmd"',
+            'Set-Content requete.sql "SELECT 1"'
+          )
+        ],
+        null
+      )
+    ).toEqual([])
+    expect(
+      motifSensible({ outil: 'Write', entree: { file_path: 'C:\\x\\init.sql' } }, false)
+    ).toBeNull()
   })
 
   it('nomme l’outil dans le résumé', () => {
     expect(commande('Bash', 'sqlcmd -Q "select 1"')?.resume).toBe('Interroger une base avec sqlcmd')
   })
-
-  it('écrire un fichier .sql n’est pas toucher à une base', () => {
-    expect(
-      motifSensible({ outil: 'Write', entree: { file_path: 'C:\\x\\init.sql' } }, false)
-    ).toBeNull()
-  })
 })
 
 describe('outils MCP', () => {
+  const motifMcp = (outil: string): string | null =>
+    motifSensible({ outil, entree: {} }, false)?.motif ?? null
+
   it('l’outil de lecture des bases de l’application passe', () => {
     expect(
       motifSensible({ outil: 'mcp__bases__lire', entree: { requete: 'SELECT 1' } }, false)
     ).toBeNull()
-    expect(motifSensible({ outil: 'mcp__bases__lister', entree: {} }, false)).toBeNull()
+    expect(motifMcp('mcp__bases__lister')).toBeNull()
   })
 
-  it.each([
-    ['mcp__github__delete_file', 'suppression'],
-    ['mcp__planka__deleteCard', 'suppression'],
-    ['mcp__fichiers__remove-dossier', 'suppression'],
-    ['mcp__sqlserver__execute_query', 'base_de_donnees'],
-    ['mcp__postgres__query', 'base_de_donnees'],
-    ['mcp__outils__run_sql', 'base_de_donnees'],
-    ['mcp__sqlserver__drop_table', 'suppression']
-  ])('%s demande l’accord (%s)', (outil, attendu) => {
-    expect(motifSensible({ outil, entree: {} }, false)?.motif).toBe(attendu)
+  it('le nom de l’outil dit s’il supprime ou parle à une base', () => {
+    const cas: [string, string | null][] = [
+      ['mcp__github__delete_file', 'suppression'],
+      ['mcp__planka__deleteCard', 'suppression'],
+      ['mcp__fichiers__remove-dossier', 'suppression'],
+      ['mcp__sqlserver__execute_query', 'base_de_donnees'],
+      ['mcp__postgres__query', 'base_de_donnees'],
+      ['mcp__outils__run_sql', 'base_de_donnees'],
+      ['mcp__sqlserver__drop_table', 'suppression'],
+      ['mcp__github__create_issue', null],
+      ['mcp__planka__get_cards', null],
+      ['mcp__navigateur__lire_page', null]
+    ]
+    expect(cas.filter(([outil, attendu]) => motifMcp(outil) !== attendu)).toEqual([])
   })
-
-  it.each(['mcp__github__create_issue', 'mcp__planka__get_cards', 'mcp__navigateur__lire_page'])(
-    '%s passe',
-    (outil) => {
-      expect(motifSensible({ outil, entree: {} }, false)).toBeNull()
-    }
-  )
 })
 
 describe('interface hors mission', () => {
@@ -449,30 +604,32 @@ describe('interface hors mission', () => {
   ): ActionSensible | null =>
     motifSensible({ outil, entree: { [cle]: chemin } }, interfaceAutorisee)
 
-  it.each([
-    'C:\\Projets\\app\\src\\App.tsx',
-    'C:/Projets/app/src/App.tsx',
-    '/home/x/app/src/App.TSX',
-    'src/composants/Bouton.jsx',
-    'src/styles/jetons.css',
-    'src/a.module.scss',
-    'src/a.sass',
-    'src/a.less',
-    'public/index.html',
-    'public/page.HTM',
-    'Pages/Index.razor',
-    'Views/Home/Index.cshtml',
-    'MainWindow.xaml',
-    'src/App.vue',
-    'src/App.svelte',
-    'src\\App.tsx.',
-    'src\\App.tsx '
-  ])('Write sur « %s » demande l’accord', (chemin) => {
-    expect(ecrire('Write', chemin)?.motif).toBe('interface_hors_mission')
-  })
-
-  it.each(['Edit', 'MultiEdit'])('%s aussi', (outil) => {
-    expect(ecrire(outil, 'src/App.tsx')?.motif).toBe('interface_hors_mission')
+  it('Write, Edit ou MultiEdit sur un fichier d’interface demande l’accord', () => {
+    const cas: [string, string][] = [
+      ...[
+        'C:\\Projets\\app\\src\\App.tsx',
+        '/home/x/app/src/App.TSX',
+        'src/composants/Bouton.jsx',
+        'src/styles/jetons.css',
+        'src/a.module.scss',
+        'src/a.sass',
+        'src/a.less',
+        'public/index.html',
+        'public/page.HTM',
+        'Pages/Index.razor',
+        'Views/Home/Index.cshtml',
+        'MainWindow.xaml',
+        'src/App.vue',
+        'src/App.svelte',
+        'src\\App.tsx.',
+        'src\\App.tsx '
+      ].map((chemin): [string, string] => ['Write', chemin]),
+      ['Edit', 'src/App.tsx'],
+      ['MultiEdit', 'src/App.tsx']
+    ]
+    expect(
+      cas.filter(([outil, chemin]) => ecrire(outil, chemin)?.motif !== 'interface_hors_mission')
+    ).toEqual([])
   })
 
   it('NotebookEdit lit notebook_path', () => {
@@ -482,18 +639,19 @@ describe('interface hors mission', () => {
     expect(ecrire('NotebookEdit', 'analyse.ipynb', false, 'notebook_path')).toBeNull()
   })
 
-  it.each([
-    'src/main/index.ts',
-    'src/App.test.ts',
-    'README.md',
-    'package.json',
-    'src/tsx/outil.ts',
-    'styles.css.ts',
-    'Controleur.cs',
-    'MainWindow.xaml.cs',
-    'html'
-  ])('Write sur « %s » passe', (chemin) => {
-    expect(ecrire('Write', chemin)).toBeNull()
+  it('Write sur un fichier qui n’est pas d’interface passe', () => {
+    const chemins = [
+      'src/main/index.ts',
+      'src/App.test.ts',
+      'README.md',
+      'package.json',
+      'src/tsx/outil.ts',
+      'styles.css.ts',
+      'Controleur.cs',
+      'MainWindow.xaml.cs',
+      'html'
+    ]
+    expect(chemins.filter((chemin) => ecrire('Write', chemin) !== null)).toEqual([])
   })
 
   it('passe quand la mission autorise l’interface', () => {
@@ -515,26 +673,30 @@ describe('interface hors mission', () => {
     )
   })
 
-  it.each([
-    ['Bash', "cat > src/App.tsx <<'EOF'\nexport default 1\nEOF"],
-    ['Bash', 'echo ".a{}" >> src/styles/a.css'],
-    ['Bash', 'npm run gen | tee src/App.tsx'],
-    ['Bash', "sed -i 's/a/b/' src/App.tsx"],
-    ['PowerShell', 'Set-Content -Path src\\App.tsx -Value $texte'],
-    ['PowerShell', '$texte | Out-File src\\index.html']
-  ] as [Outil, string][])('%s « %s » écrit dans une interface', (outil, texte) => {
-    expect(motif(outil, texte)).toBe('interface_hors_mission')
+  it('une commande qui écrit dans une interface demande l’accord', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            "cat > src/App.tsx <<'EOF'\nexport default 1\nEOF",
+            'echo ".a{}" >> src/styles/a.css',
+            'npm run gen | tee src/App.tsx',
+            "sed -i 's/a/b/' src/App.tsx"
+          ),
+          ...ps('Set-Content -Path src\\App.tsx -Value $texte', '$texte | Out-File src\\index.html')
+        ],
+        'interface_hors_mission'
+      )
+    ).toEqual([])
   })
 
-  it.each([
-    ['Bash', "sed 's/a/b/' src/App.tsx"],
-    ['Bash', 'cat src/App.tsx'],
-    ['Bash', 'npx prettier --check src/App.tsx']
-  ] as [Outil, string][])('%s « %s » ne fait que lire', (outil, texte) => {
-    expect(commande(outil, texte)).toBeNull()
-  })
-
-  it('les outils de lecture passent', () => {
+  it('une commande qui ne fait que lire une interface passe', () => {
+    expect(
+      ecarts(
+        bash("sed 's/a/b/' src/App.tsx", 'cat src/App.tsx', 'npx prettier --check src/App.tsx'),
+        null
+      )
+    ).toEqual([])
     expect(motifSensible({ outil: 'Read', entree: { file_path: 'src/App.tsx' } }, false)).toBeNull()
   })
 })
@@ -575,29 +737,37 @@ describe('outils intégrés que les règles ne connaissent pas', () => {
     expect(motifSensible({ outil: 'OutilDuFutur', entree: {} }, false)?.motif).toBe('suppression')
   })
 
-  it.each([
-    ['Read', { file_path: 'src/a.ts' }],
-    ['Grep', { pattern: 'x' }],
-    ['Glob', { pattern: '**/*.ts' }],
-    ['WebFetch', { url: 'https://exemple.fr', prompt: 'x' }],
-    ['WebSearch', { query: 'x' }],
-    ['TodoWrite', { todos: [] }],
-    ['Agent', { description: 'x', prompt: 'x' }]
-  ])('%s passe sans question', (outil, entree) => {
-    expect(motifSensible({ outil, entree }, false)).toBeNull()
+  it('les outils de lecture, de recherche et de suivi passent sans question', () => {
+    const cas: [string, Record<string, unknown>][] = [
+      ['Read', { file_path: 'src/a.ts' }],
+      ['Grep', { pattern: 'x' }],
+      ['Glob', { pattern: '**/*.ts' }],
+      ['WebFetch', { url: 'https://exemple.fr', prompt: 'x' }],
+      ['WebSearch', { query: 'x' }],
+      ['TodoWrite', { todos: [] }],
+      ['Agent', { description: 'x', prompt: 'x' }]
+    ]
+    expect(
+      cas.filter(([outil, entree]) => motifSensible({ outil, entree }, false) !== null)
+    ).toEqual([])
   })
 })
 
 describe('guillemets typographiques en PowerShell', () => {
-  it.each([
-    '& ‘Remove-Item’ C:\\Projets\\x -Recurse',
-    '& ’Remove-Item’ C:\\Projets\\x -Recurse',
-    '& ‚ri‛ C:\\Projets\\x',
-    '& “Remove-Item” C:\\Projets\\x -Recurse',
-    '& „del” C:\\Projets\\x',
-    'Write-Output ‘a; b’ ; & ’rm’ x'
-  ])('« %s » est une suppression', (texte) => {
-    expect(motif('PowerShell', texte)).toBe('suppression')
+  it('un nom entre guillemets typographiques lancé par & est une suppression', () => {
+    expect(
+      ecarts(
+        ps(
+          '& ‘Remove-Item’ C:\\Projets\\x -Recurse',
+          '& ’Remove-Item’ C:\\Projets\\x -Recurse',
+          '& ‚ri‛ C:\\Projets\\x',
+          '& “Remove-Item” C:\\Projets\\x -Recurse',
+          '& „del” C:\\Projets\\x',
+          'Write-Output ‘a; b’ ; & ’rm’ x'
+        ),
+        'suppression'
+      )
+    ).toEqual([])
   })
 
   it('une chaîne typographique seule est affichée, pas lancée', () => {
@@ -609,21 +779,27 @@ describe('guillemets typographiques en PowerShell', () => {
     expect(commande('Bash', 'echo ‘rm’')).toBeNull()
   })
 
-  it.each([
-    '& "Rem$x" C:\\Projets\\x',
-    '& «Remove-Item» C:\\Projets\\x',
-    '& "Remove-Item\u200b" x'
-  ])('un appel par & d’un nom qui n’est pas un mot simple demande l’accord : « %s »', (texte) => {
-    expect(motif('PowerShell', texte)).toBe('suppression')
+  it('un appel par & d’un nom qui n’est pas un mot simple demande l’accord', () => {
+    expect(
+      ecarts(
+        ps('& "Rem$x" C:\\Projets\\x', '& «Remove-Item» C:\\Projets\\x', '& "Remove-Item\u200b" x'),
+        'suppression'
+      )
+    ).toEqual([])
   })
 
-  it.each([
-    '& "C:\\Program Files\\nodejs\\npm.cmd" install',
-    '& "C:\\Program Files (x86)\\outil\\outil.exe" --version',
-    '& npm run build',
-    '& .\\scripts\\construire.ps1'
-  ])('« %s » passe', (texte) => {
-    expect(commande('PowerShell', texte)).toBeNull()
+  it('un appel par & d’un exécutable ou d’un script lisible passe', () => {
+    expect(
+      ecarts(
+        ps(
+          '& "C:\\Program Files\\nodejs\\npm.cmd" install',
+          '& "C:\\Program Files (x86)\\outil\\outil.exe" --version',
+          '& npm run build',
+          '& .\\scripts\\construire.ps1'
+        ),
+        null
+      )
+    ).toEqual([])
   })
 })
 

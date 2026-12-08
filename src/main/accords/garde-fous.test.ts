@@ -68,16 +68,19 @@ describe('liste locale des garde-fous', () => {
     expect(validerGardeFousLocaux({})).toEqual(SANS_GARDE_FOU_LOCAL)
   })
 
-  it.each([
-    [[], /objet/],
-    [{ baseProtegees: ['ProduitA'] }, /clé inconnue/],
-    [{ basesProtegees: 'ProduitA' }, /liste/],
-    [{ basesProtegees: ['ab'] }, /3 à 100/],
-    [{ basesProtegees: [42] }, /3 à 100/]
-  ])('refuse un contenu mal formé : %j', (brut, motif) => {
-    const lecture = validerGardeFousLocaux(brut)
-    expect(lecture.ok).toBe(false)
-    if (!lecture.ok) expect(lecture.erreur).toMatch(motif)
+  it('refuse un contenu mal formé, en disant pourquoi', () => {
+    const cas: [unknown, RegExp][] = [
+      [[], /objet/],
+      [{ baseProtegees: ['ProduitA'] }, /clé inconnue/],
+      [{ basesProtegees: 'ProduitA' }, /liste/],
+      [{ basesProtegees: ['ab'] }, /3 à 100/],
+      [{ basesProtegees: [42] }, /3 à 100/]
+    ]
+    const ecarts = cas.filter(([brut, motif]) => {
+      const lecture = validerGardeFousLocaux(brut)
+      return lecture.ok || !motif.test(lecture.erreur)
+    })
+    expect(ecarts).toEqual([])
   })
 
   it('une liste illisible fait refuser toute commande, sans toucher aux autres outils', async () => {
@@ -91,24 +94,43 @@ describe('liste locale des garde-fous', () => {
 })
 
 describe('garde-fous : bases protégées', () => {
-  it.each([
-    'sqlcmd -S srv01 -d ProduitA -Q "UPDATE dbo.Patients SET Nom = 1"',
-    'Invoke-Sqlcmd -ServerInstance srv01 -Database produita -Query "DELETE FROM t"',
-    'sqlcmd -S srv01 -Q "INSERT INTO ProduitA.dbo.t VALUES (1)"',
-    'sqlcmd -S srv01 -d LOGICIEL_B -Q "EXEC dbo.Purger"',
-    'sqlcmd -S srv01 -d Logiciel-B -Q "SELECT * INTO copie FROM t"'
-  ])('refuse une écriture visant une base protégée : %s', async (texte) => {
-    expect(await refusGardeFous(commande(texte), BASES, PROJET, acces())).toMatch(
-      /Écriture refusée.*base protégée/
+  /** Les commandes dont le verdict ne vérifie pas `attendu`, avec le verdict obtenu. */
+  const ecarts = async (
+    textes: string[],
+    attendu: (refus: string | null) => boolean
+  ): Promise<string[]> => {
+    const verdicts = await Promise.all(
+      textes.map((texte) => refusGardeFous(commande(texte), BASES, PROJET, acces()))
     )
+    return textes.flatMap((texte, i) => (attendu(verdicts[i]) ? [] : [`${texte} → ${verdicts[i]}`]))
+  }
+
+  it('refuse une écriture visant une base protégée, quelle que soit l’écriture de son nom', async () => {
+    expect(
+      await ecarts(
+        [
+          'sqlcmd -S srv01 -d ProduitA -Q "UPDATE dbo.Patients SET Nom = 1"',
+          'Invoke-Sqlcmd -ServerInstance srv01 -Database produita -Query "DELETE FROM t"',
+          'sqlcmd -S srv01 -Q "INSERT INTO ProduitA.dbo.t VALUES (1)"',
+          'sqlcmd -S srv01 -d LOGICIEL_B -Q "EXEC dbo.Purger"',
+          'sqlcmd -S srv01 -d Logiciel-B -Q "SELECT * INTO copie FROM t"'
+        ],
+        (refus) => refus !== null && /Écriture refusée.*base protégée/.test(refus)
+      )
+    ).toEqual([])
   })
 
-  it.each([
-    'sqlcmd -S srv01 -d ProduitA -Q "SELECT TOP 10 * FROM dbo.Patients"',
-    'sqlcmd -S srv01 -d AutreBase -Q "UPDATE t SET x = 1"',
-    'git commit -m "Mise a jour de la documentation"'
-  ])('laisse passer une lecture ou une autre base : %s', async (texte) => {
-    expect(await refusGardeFous(commande(texte), BASES, PROJET, acces())).toBeNull()
+  it('laisse passer une lecture ou une autre base', async () => {
+    expect(
+      await ecarts(
+        [
+          'sqlcmd -S srv01 -d ProduitA -Q "SELECT TOP 10 * FROM dbo.Patients"',
+          'sqlcmd -S srv01 -d AutreBase -Q "UPDATE t SET x = 1"',
+          'git commit -m "Mise a jour de la documentation"'
+        ],
+        (refus) => refus === null
+      )
+    ).toEqual([])
   })
 
   it('lit le script SQL que la commande exécute', async () => {
@@ -174,33 +196,36 @@ describe('garde-fous : bases protégées', () => {
 })
 
 describe('garde-fous : secrets dans un commit ou un push', () => {
-  it.each([
-    [CLE_AWS, 'clé AWS'],
-    [`const jeton = "${JETON_GITHUB}"`, 'jeton GitHub'],
-    [CLE_PRIVEE, 'clé privée'],
-    [AFFECTATION_MDP, 'mot de passe'],
-    [['Server=srv;Pass', 'word=Zq8rTk2v;'].join(''), 'mot de passe (chaîne de connexion)']
-  ])('reconnaît un secret : %s', (ligne, nom) => {
-    expect(chercherSecretsDansTexte(ligne)).toContain(nom)
+  it('reconnaît chaque sorte de secret', () => {
+    const cas: [string, string][] = [
+      [CLE_AWS, 'clé AWS'],
+      [`const jeton = "${JETON_GITHUB}"`, 'jeton GitHub'],
+      [CLE_PRIVEE, 'clé privée'],
+      [AFFECTATION_MDP, 'mot de passe'],
+      [['Server=srv;Pass', 'word=Zq8rTk2v;'].join(''), 'mot de passe (chaîne de connexion)']
+    ]
+    expect(cas.filter(([ligne, nom]) => !chercherSecretsDansTexte(ligne).includes(nom))).toEqual([])
   })
 
-  it.each([
-    ['pass', 'word = "changeme"'],
-    ['pass', 'word = "${SQL_MDP}"'],
-    ['pass', 'word = "$env:SQL_MDP"'],
-    ['"js-to', 'kens": "^4.0.0"']
-  ])('laisse passer une valeur d’exemple : %s%s', (debut, fin) => {
-    expect(chercherSecretsDansTexte(debut + fin)).toEqual([])
+  it('laisse passer une valeur d’exemple ou une variable', () => {
+    const lignes = [
+      ['pass', 'word = "changeme"'],
+      ['pass', 'word = "${SQL_MDP}"'],
+      ['pass', 'word = "$env:SQL_MDP"'],
+      ['"js-to', 'kens": "^4.0.0"']
+    ].map(([debut, fin]) => debut + fin)
+    expect(lignes.filter((ligne) => chercherSecretsDansTexte(ligne).length > 0)).toEqual([])
   })
 
-  it.each([
-    ['config/.env', true],
-    ['certs\\serveur.pfx', true],
-    ['.claude/settings.local.json', true],
-    ['config/.env.example', false],
-    ['src/environnement.ts', false]
-  ])('fichier sensible par son nom : %s → %s', (chemin, attendu) => {
-    expect(fichierSensible(chemin)).toBe(attendu)
+  it('reconnaît un fichier sensible par son nom', () => {
+    const cas: [string, boolean][] = [
+      ['config/.env', true],
+      ['certs\\serveur.pfx', true],
+      ['.claude/settings.local.json', true],
+      ['config/.env.example', false],
+      ['src/environnement.ts', false]
+    ]
+    expect(cas.filter(([chemin, attendu]) => fichierSensible(chemin) !== attendu)).toEqual([])
   })
 
   it('refuse un commit qui ajoute un secret', async () => {

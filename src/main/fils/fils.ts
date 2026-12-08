@@ -9,6 +9,7 @@ import {
   interrompreTour,
   viderContexteDuFil,
   oublierFil,
+  reponseEnFile,
   reprendreLaFile,
   retirerDeLaFile,
   soumettreMessage
@@ -25,6 +26,7 @@ import {
   retirerFil
 } from './registre'
 import { TITRE_NOUVEAU_FIL, titreDepuisTexte, validerSalon } from './regles'
+import { texteDesReponses, validerReponses } from './reponses-questionnaire'
 import { validerPieces } from './regles-pieces'
 
 export { definirSessionDuFil, filParId, listerFils, sessionDuFil } from './registre'
@@ -102,6 +104,29 @@ async function envoyer(filId: string, texte: unknown, pieces?: unknown): Promise
   soumettreMessage(fil, message, recues.pieces)
 }
 
+/** Le questionnaire est celui d'un message du fil, et personne n'y a encore répondu : ni un
+ *  message du fil, ni une réponse qui attend son départ dans la file. */
+async function repondreQuestionnaire(
+  filId: string,
+  questionnaireId: string,
+  reponses: unknown
+): Promise<void> {
+  const fil = filExistant(filId)
+  const messages = messagesDuFil(fil.id)
+  const questionnaire = messages.find((message) => message.id === questionnaireId)?.questionnaire
+  if (!questionnaire) throw new Error("Ce questionnaire n'existe plus dans ce fil.")
+  const dejaRepondu =
+    messages.some((message) => message.reponsesQuestionnaire?.questionnaireId === questionnaireId) ||
+    reponseEnFile(fil.id, questionnaireId)
+  if (dejaRepondu) throw new Error('Ce questionnaire a déjà reçu ses réponses.')
+  const validees = validerReponses(questionnaire, reponses)
+  if (!validees.valide) throw new Error(validees.erreur)
+  soumettreMessage(fil, texteDesReponses(questionnaire, validees.reponses), [], {
+    questionnaireId,
+    reponses: validees.reponses
+  })
+}
+
 /** Seule une pièce d'un message de ce fil est rendue : l'identifiant vient de la fenêtre. */
 async function contenuPiece(filId: string, pieceId: string): Promise<Uint8Array> {
   const fil = filExistant(filId)
@@ -140,6 +165,7 @@ export const serviceFils: Api['fils'] = {
     return messagesDuFil(filExistant(filId).id)
   },
   envoyer,
+  repondreQuestionnaire,
   async files() {
     return filesEnAttente()
   },

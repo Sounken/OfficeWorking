@@ -1,4 +1,4 @@
-import type { PieceAEnvoyer } from '@shared/contrat'
+import type { PieceAEnvoyer, ReponsesQuestionnaire } from '@shared/contrat'
 
 // Règles de la file d'attente d'un fil : les messages que l'utilisateur envoie pendant un tour
 // partent un par un, dans l'ordre, à la fin de chaque tour. Fonctions pures : l'état et les
@@ -9,6 +9,8 @@ export interface MessageEnFile {
   texte: string
   /** Le contenu des pièces attend ici son départ ; l'interface n'en reçoit que les noms. */
   pieces: PieceAEnvoyer[]
+  /** Message qui répond à un questionnaire du chef : les réponses partent avec lui. */
+  reponses?: ReponsesQuestionnaire
 }
 
 export interface FileDuFil {

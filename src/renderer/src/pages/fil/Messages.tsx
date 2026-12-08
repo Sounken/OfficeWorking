@@ -1,11 +1,12 @@
 import { useId, useState } from 'react'
-import type { Agent, EtatAgent, Message } from '@shared/contrat'
+import type { Agent, EtatAgent, Message, ReponsesQuestionnaire } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { TexteRiche } from '@renderer/components/TexteRiche'
 import { dateComplete, horodatage } from '@renderer/lib/dates'
 import { formaterCout } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
+import { BlocQuestionnaire } from './BlocQuestionnaire'
 import { JournalActions } from './JournalActions'
 import { LigneTravail } from './LigneTravail'
 import { PiecesDuMessage } from './PiecesDuMessage'
@@ -108,13 +109,16 @@ interface ProprietesMessageAgent {
   /** État de l'agent quand il est occupé dans ce fil, pour la ligne de travail. */
   etatDansLeFil: EtatAgent | null
   maintenant: number
+  /** Les réponses données au questionnaire de ce message, s'il en porte un et qu'on y a répondu. */
+  reponses: ReponsesQuestionnaire | undefined
 }
 
 export function MessageAgent({
   message,
   agent,
   etatDansLeFil,
-  maintenant
+  maintenant,
+  reponses
 }: ProprietesMessageAgent): React.JSX.Element {
   const auteur = agent ?? AGENT_RETIRE
   const enCours = message.etat === 'en_cours'
@@ -137,6 +141,14 @@ export function MessageAgent({
           <JournalActions actions={message.actions} enCours={enCours} />
         )}
         {message.texte && <TexteRiche texte={message.texte} className="mt-1" />}
+        {message.questionnaire && (
+          <BlocQuestionnaire
+            filId={message.filId}
+            messageId={message.id}
+            questionnaire={message.questionnaire}
+            reponses={reponses}
+          />
+        )}
 
         {enCours && (
           <LigneTravail

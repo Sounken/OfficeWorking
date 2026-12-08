@@ -1,6 +1,14 @@
 import { randomUUID } from 'crypto'
 import { rmSync } from 'fs'
-import type { Action, Auteur, EtatMessage, Message, PieceJointe } from '@shared/contrat'
+import type {
+  Action,
+  Auteur,
+  EtatMessage,
+  Message,
+  PieceJointe,
+  Questionnaire,
+  ReponsesQuestionnaire
+} from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
 import { ajouterLigne, cheminDonnees, lireLignes } from '../noyau/stockage'
 
@@ -40,9 +48,11 @@ export function publierMessage(
   filId: string,
   auteur: Auteur,
   texte: string,
-  pieces: PieceJointe[] = []
+  pieces: PieceJointe[] = [],
+  reponsesQuestionnaire?: ReponsesQuestionnaire
 ): Message {
   const message = nouveauMessage(filId, auteur, texte, 'termine', pieces)
+  if (reponsesQuestionnaire) message.reponsesQuestionnaire = reponsesQuestionnaire
   ajouterLigne(journalDuFil(filId), message)
   diffuser({ type: 'message_ajoute', message })
   return message
@@ -64,6 +74,8 @@ export interface RedactionMessage {
   ajouterTexte(ajout: string): void
   /** Ajoute l'action, ou la met à jour si une action de même `id` existe déjà. */
   noterAction(action: Action): void
+  /** Joint le questionnaire au message ; un seul par message (lève une erreur en une phrase). */
+  joindreQuestionnaire(questionnaire: Questionnaire): void
   terminer(etat: Exclude<EtatMessage, 'en_cours'>, texte: string, coutUsd: number | null): void
 }
 
@@ -97,6 +109,16 @@ export function ouvrirMessage(filId: string, auteur: Auteur): RedactionMessage {
       if (rang === -1) message.actions.push({ ...action })
       else message.actions[rang] = { ...action }
       diffuser({ type: 'message_action', filId, messageId: message.id, action })
+    },
+
+    joindreQuestionnaire(questionnaire) {
+      verifierOuvert()
+      if (message.questionnaire) {
+        throw new Error('Un questionnaire est déjà posé dans ce message : un seul par tour.')
+      }
+      if (filSupprime()) return
+      message.questionnaire = questionnaire
+      diffuser({ type: 'message_questionnaire', filId, messageId: message.id, questionnaire })
     },
 
     terminer(etat, texte, coutUsd) {

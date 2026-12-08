@@ -1,5 +1,13 @@
 import type { Dispatch } from 'react'
-import type { Agent, Fil, PieceAEnvoyer, Projet, Reglages, ReponseAccord } from '@shared/contrat'
+import type {
+  Agent,
+  Fil,
+  PieceAEnvoyer,
+  Projet,
+  Reglages,
+  ReponseAccord,
+  ReponseQuestion
+} from '@shared/contrat'
 import { messageErreur } from '@renderer/lib/erreurs'
 import type { ActionMoteur } from './etat'
 
@@ -29,6 +37,13 @@ export interface ActionsMoteur {
   ): Promise<Fil>
   supprimerFil(filId: string): Promise<void>
   envoyer(filId: string, texte: string, pieces?: PieceAEnvoyer[]): Promise<void>
+  /** Répond au questionnaire d'un message du chef ; la suite arrive par les événements du fil.
+   *  Un refus de règle lève une erreur en une phrase. */
+  repondreQuestionnaire(
+    filId: string,
+    questionnaireId: string,
+    reponses: ReponseQuestion[]
+  ): Promise<void>
   interrompre(filId: string): Promise<void>
   /** Commande `/clear` : la session de l'agent est oubliée, sans tour d'agent. */
   viderContexte(filId: string): Promise<void>
@@ -107,6 +122,8 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
     },
 
     envoyer: (filId, texte, pieces) => window.bureau.fils.envoyer(filId, texte, pieces),
+    repondreQuestionnaire: (filId, questionnaireId, reponses) =>
+      window.bureau.fils.repondreQuestionnaire(filId, questionnaireId, reponses),
     interrompre: (filId) => window.bureau.fils.interrompre(filId),
     viderContexte: (filId) => window.bureau.fils.viderContexte(filId),
     // La file suit par l'événement `file_modifiee`.

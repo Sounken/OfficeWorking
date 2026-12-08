@@ -12,7 +12,8 @@ import {
   type ActiviteAgent,
   type Agent,
   type Mission,
-  type Projet
+  type Projet,
+  type Questionnaire
 } from '@shared/contrat'
 import { identifiantDepuisPrenom } from '@shared/identifiant-agent'
 import { demanderAccord } from '../accords/accords'
@@ -20,6 +21,7 @@ import type { ObjetAccord } from '../accords/attente'
 import { enregistrerAgent, listerEquipe, supprimerAgent } from './equipe'
 import { etatDe } from './etats'
 import { designerAgent } from './prenoms'
+import { construireQuestionnaire, FORME_QUESTIONNAIRE } from './questionnaire'
 import { erreurSuppression } from './validation'
 
 // Outils de l'équipe offerts aux agents : interroger un collègue, et pour le chef d'équipe,
@@ -44,6 +46,9 @@ export interface ActionsEquipe {
   confierMission(demande: DemandeMission): Mission
   /** Pose la question au collègue et rend sa réponse. */
   demanderAUnCollegue(agentId: string, question: string): Promise<string>
+  /** Affiche le questionnaire dans le message en cours, sans attendre les réponses. Lève une
+   *  erreur en une phrase si le tour en porte déjà un. */
+  poserQuestionnaire(questionnaire: Questionnaire): void
 }
 
 /** Un collègue met deux ou trois minutes à répondre ; un changement d'équipe ou une mission
@@ -393,6 +398,23 @@ export function serveurEquipe(
       })
   )
 
+  const poserQuestionnaire = tool(
+    'poser_questionnaire',
+    [
+      "Pose tes décisions à l'utilisateur sous forme de questionnaire à cocher, au lieu d'un texte à lire : c'est ainsi que tu lui demandes un arbitrage.",
+      "Une question par décision, avec ses options ; marque `recommandee` l'option que tu conseilles (elle est cochée d'avance) ; `choixMultiple` si plusieurs options peuvent se cumuler. Une zone de texte libre suit chaque question : n'ajoute pas d'option « Autre ».",
+      "L'appel n'attend pas les réponses : le questionnaire s'affiche dans ce fil. Après l'appel, termine ton tour sans rien ajouter ; ses réponses reviendront dans ce fil, comme un message de l'utilisateur. Un seul questionnaire par tour."
+    ].join(' '),
+    FORME_QUESTIONNAIRE,
+    async (entree) =>
+      repondre(() => {
+        const questionnaire = construireQuestionnaire(entree)
+        actions.poserQuestionnaire(questionnaire)
+        const nombre = questionnaire.questions.length
+        return `Questionnaire affiché à l'utilisateur (${nombre} question${nombre > 1 ? 's' : ''}). Termine ton tour maintenant, sans rien ajouter : ses réponses reviendront dans ce fil.`
+      })
+  )
+
   return createSdkMcpServer({
     name: 'equipe',
     version: '1.0.0',
@@ -404,7 +426,8 @@ export function serveurEquipe(
       creerAgent,
       modifierAgent,
       supprimerAgentOutil,
-      confierMission
+      confierMission,
+      poserQuestionnaire
     ]
   })
 }

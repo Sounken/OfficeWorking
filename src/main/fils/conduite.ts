@@ -32,7 +32,14 @@ import {
 } from './file-attente'
 import { messagesDuFil, ouvrirMessage, publierMessage } from './messages'
 import { dossiersDePiecesExistants, enregistrerPieces, piecesLisibles } from './pieces'
-import { definirSessionDuFil, enregistrerFil, filParId, nouveauFil, sessionDuFil } from './registre'
+import {
+  definirSessionDuFil,
+  enregistrerFil,
+  filParId,
+  nouveauFil,
+  oublierSessionDuFil,
+  sessionDuFil
+} from './registre'
 import { TITRE_NOUVEAU_FIL, regrouperRetours, titreDepuisTexte } from './regles'
 import { texteAvecPieces } from './regles-pieces'
 
@@ -294,6 +301,18 @@ export function soumettreMessage(fil: Fil, texte: string, pieces: readonly Piece
   }
   changerFile(fil.id, ajouter(file, { id: randomUUID(), texte, pieces: [...pieces] }))
   if (!toursEnCours.has(fil.id)) reprendreLaFile(fil.id)
+}
+
+/** Commande `/clear` : oublie la session de l'agent et remet la taille du contexte à zéro. La
+ *  file d'attente n'est pas touchée. Un tour en cours refuse : sa session serait réécrite à sa fin. */
+export function viderContexteDuFil(fil: Fil): void {
+  if (fil.type !== 'direct') throw new Error('Un salon n’a pas de contexte à vider.')
+  if (toursEnCours.has(fil.id)) {
+    throw new Error('Un tour est en cours : arrêtez-le ou attendez sa fin avant de vider le contexte.')
+  }
+  oublierSessionDuFil(fil.id)
+  publierMessage(fil.id, { type: 'application' }, 'Contexte vidé : la suite repart de zéro.')
+  enregistrerFil({ ...fil, contexte: undefined })
 }
 
 /** Retire un message de la file avant son départ. */

@@ -8,6 +8,7 @@ import {
   type KeyboardEvent
 } from 'react'
 import type { ContexteFil } from '@shared/contrat'
+import { commandeDuMessage, commandesSuggerees } from '@shared/commandes-saisie'
 import { ArrowUp, CircleAlert, Paperclip, Square } from 'lucide-react'
 import { useModales } from '@renderer/coquille/useModales'
 import { ecrireBrouillon, lireBrouillon } from '@renderer/lib/brouillons'
@@ -56,6 +57,7 @@ export function Saisie({
   const [arretEnCours, setArretEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
 
+  const suggestions = commandesSuggerees(texte)
   const peutEnvoyer = !envoiEnCours && (texte.trim().length > 0 || pieces.length > 0)
 
   function changer(valeur: string): void {
@@ -83,7 +85,9 @@ export function Saisie({
     setEnvoiEnCours(true)
     setErreur(null)
     try {
-      await actions.envoyer(filId, envoye.trim(), await versPiecesAEnvoyer(jointes))
+      // Une commande de l'application ne part pas à l'agent, et ne prend pas de pièces.
+      if (commandeDuMessage(envoye) && jointes.length === 0) await actions.viderContexte(filId)
+      else await actions.envoyer(filId, envoye.trim(), await versPiecesAEnvoyer(jointes))
       // Ce qui a été tapé ou joint pendant l'envoi n'est pas effacé.
       setTexte((actuel) => (actuel === envoye ? '' : actuel))
       setPieces((actuelles) => actuelles.filter((piece) => !jointes.includes(piece)))
@@ -233,6 +237,20 @@ export function Saisie({
             </div>
           </div>
         </div>
+        {suggestions.map((commande) => (
+          <button
+            key={commande.nom}
+            type="button"
+            onClick={() => {
+              changer(commande.syntaxe)
+              champ.current?.focus()
+            }}
+            className="mt-1.5 block px-1 text-libelle text-texte-pale hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+          >
+            <span className="font-medium text-texte-doux">{commande.syntaxe}</span> —{' '}
+            {commande.description}
+          </button>
+        ))}
         {contexte && <IndicateurContexte contexte={contexte} />}
       </div>
     </form>

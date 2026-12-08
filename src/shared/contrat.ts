@@ -453,6 +453,9 @@ export interface Api {
     /** Contenu d'une pièce jointe d'un message du fil, pour l'afficher ou l'ouvrir. */
     contenuPiece(filId: string, pieceId: string): Promise<Uint8Array>
     interrompre(filId: string): Promise<void>
+    /** Commande `/clear` : le fil oublie la session de l'agent, la prochaine réponse repart d'un
+     *  contexte vide. Les messages affichés restent. Refusé pendant un tour. Aucun tour d'agent. */
+    viderContexte(filId: string): Promise<void>
     supprimer(filId: string): Promise<void>
   }
   canal: {
@@ -516,6 +519,7 @@ export const APPELS = {
     'reprendreLaFile',
     'contenuPiece',
     'interrompre',
+    'viderContexte',
     'supprimer'
   ],
   canal: ['lire', 'poster', 'reagir'],

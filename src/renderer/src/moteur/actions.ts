@@ -30,6 +30,8 @@ export interface ActionsMoteur {
   supprimerFil(filId: string): Promise<void>
   envoyer(filId: string, texte: string, pieces?: PieceAEnvoyer[]): Promise<void>
   interrompre(filId: string): Promise<void>
+  /** Commande `/clear` : la session de l'agent est oubliée, sans tour d'agent. */
+  viderContexte(filId: string): Promise<void>
   /** Retire un message en attente avant son départ. */
   retirerDeLaFile(filId: string, messageId: string): Promise<void>
   /** Envoie le premier message d'une file en pause. */
@@ -106,6 +108,7 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
 
     envoyer: (filId, texte, pieces) => window.bureau.fils.envoyer(filId, texte, pieces),
     interrompre: (filId) => window.bureau.fils.interrompre(filId),
+    viderContexte: (filId) => window.bureau.fils.viderContexte(filId),
     // La file suit par l'événement `file_modifiee`.
     retirerDeLaFile: (filId, messageId) => window.bureau.fils.retirerDeLaFile(filId, messageId),
     reprendreLaFile: (filId) => window.bureau.fils.reprendreLaFile(filId),

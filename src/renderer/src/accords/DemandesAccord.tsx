@@ -98,29 +98,31 @@ function CarteDemande({ demande }: { demande: DemandeAccord }): React.JSX.Elemen
             {erreur}
           </p>
         )}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={enCours}
-          onClick={() => void repondre('refuser')}
-        >
-          Refuser
-        </Button>
-        {demande.motif === 'interface_hors_mission' && (
+        {/* Sous le texte et non à droite : l'incrustation du bureau, que l'on déplace, peut
+          recouvrir le bord droit du contenu. */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <Button size="sm" disabled={enCours} onClick={() => void repondre('autoriser')}>
+            Accorder
+          </Button>
+          {demande.motif === 'interface_hors_mission' && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={enCours}
+              onClick={() => void repondre('autoriser_pour_le_tour')}
+            >
+              Accorder pour ce tour
+            </Button>
+          )}
           <Button
             size="sm"
             variant="outline"
             disabled={enCours}
-            onClick={() => void repondre('autoriser_pour_le_tour')}
+            onClick={() => void repondre('refuser')}
           >
-            Accorder pour ce tour
+            Refuser
           </Button>
-        )}
-        <Button size="sm" disabled={enCours} onClick={() => void repondre('autoriser')}>
-          Accorder
-        </Button>
+        </div>
       </div>
     </article>
   )

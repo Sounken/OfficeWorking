@@ -28,7 +28,7 @@ export function BandeauConsommation(): React.JSX.Element | null {
   return (
     <div
       role="status"
-      className="flex shrink-0 items-center justify-between gap-3 border-b border-bordure bg-attention-fond px-4 py-1.5 text-libelle text-attention-texte"
+      className="flex shrink-0 items-center gap-3 border-b border-bordure bg-attention-fond px-4 py-1.5 text-libelle text-attention-texte"
     >
       <p className="flex items-center gap-2">
         <Gauge aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />

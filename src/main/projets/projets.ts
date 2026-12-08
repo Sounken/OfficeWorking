@@ -5,6 +5,7 @@ import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron'
 import { listSessions } from '@anthropic-ai/claude-agent-sdk'
 import type { Api, Projet, ProjetDetecte, SessionClaude } from '@shared/contrat'
 import { supprimerFilsDuProjet } from '../fils/fils'
+import { raisonEcarteeSurDisque } from './candidats'
 import { cleDeDossier, enregistrerProjets, listerProjets, projetParId } from './registre'
 
 export { listerProjets, projetParId }
@@ -75,7 +76,12 @@ async function detecter(): Promise<ProjetDetecte[]> {
     }
   }
   return [...parDossier]
-    .filter(([cle, dossier]) => !importes.has(cle) && erreurDeDossier(dossier.chemin) === null)
+    .filter(
+      ([cle, dossier]) =>
+        !importes.has(cle) &&
+        erreurDeDossier(dossier.chemin) === null &&
+        raisonEcarteeSurDisque(dossier.chemin) === null
+    )
     .map(([, dossier]) => dossier)
     .sort((a, b) => b.dernierUsage - a.dernierUsage)
     .map((dossier) => ({

@@ -28,7 +28,7 @@ const CHOIX: ChoixMode[] = [
     valeur: 'demander',
     titre: 'Tout demander',
     explication:
-      'Les agents demandent votre accord avant chaque modification de fichier et chaque commande, comme dans Claude Code. Le plus prudent, mais aussi le plus de clics.'
+      'Les agents demandent votre accord avant de modifier un fichier ou de lancer une commande, comme dans Claude Code. Les lectures dans le projet, et ce que les réglages de Claude Code de ce poste autorisent déjà, partent sans question. Le plus prudent, mais aussi le plus de clics.'
   }
 ]
 

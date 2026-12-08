@@ -39,6 +39,8 @@ export interface EtatMoteur {
   miseAJour: SituationMiseAJour
   /** Augmente à chaque tour compté : ce qui affiche la consommation la relit quand il change. */
   versionConsommation: number
+  /** Augmente à chaque tour ou mission mesuré : la synthèse d'efficacité se relit. */
+  versionDurees: number
 }
 
 export const ETAT_INITIAL: EtatMoteur = {
@@ -66,7 +68,8 @@ export const ETAT_INITIAL: EtatMoteur = {
     notificationsActives: false
   },
   miseAJour: { versionActuelle: '', etat: { type: 'inactive' } },
-  versionConsommation: 0
+  versionConsommation: 0,
+  versionDurees: 0
 }
 
 export type ActionMoteur =
@@ -186,7 +189,8 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
         ...message,
         etat: evenement.etat,
         texte: evenement.texte,
-        coutUsd: evenement.coutUsd
+        coutUsd: evenement.coutUsd,
+        ...(evenement.duree ? { duree: evenement.duree } : {})
       }))
     case 'mission_modifiee':
       return { ...etat, missions: remplacerOuAjouter(etat.missions, evenement.mission) }
@@ -196,6 +200,8 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, accords: etat.accords.filter((d) => d.id !== evenement.demandeId) }
     case 'consommation_modifiee':
       return { ...etat, versionConsommation: etat.versionConsommation + 1 }
+    case 'durees_modifiees':
+      return { ...etat, versionDurees: etat.versionDurees + 1 }
     case 'canal_modifie':
       return { ...etat, canaux: { ...etat.canaux, [evenement.projetId]: evenement.messages } }
     case 'mise_a_jour_modifiee':

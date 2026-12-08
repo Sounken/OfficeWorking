@@ -11,6 +11,8 @@ export interface MessageEnFile {
   pieces: PieceAEnvoyer[]
   /** Message qui répond à un questionnaire du chef : les réponses partent avec lui. */
   reponses?: ReponsesQuestionnaire
+  /** Entrée en file (ms depuis l'époque) : le temps d'attente compte dans la durée du tour. */
+  misEnFileLe?: number
 }
 
 export interface FileDuFil {

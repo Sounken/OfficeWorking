@@ -36,6 +36,8 @@ export interface ActionsMoteur {
     budgetTours: number
   ): Promise<Fil>
   supprimerFil(filId: string): Promise<void>
+  /** Un titre refusé lève une erreur en une phrase. */
+  renommerFil(filId: string, titre: string): Promise<Fil>
   envoyer(filId: string, texte: string, pieces?: PieceAEnvoyer[]): Promise<void>
   /** Répond au questionnaire d'un message du chef ; la suite arrive par les événements du fil.
    *  Un refus de règle lève une erreur en une phrase. */
@@ -119,6 +121,12 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
     async supprimerFil(filId) {
       await window.bureau.fils.supprimer(filId)
       envoyer({ type: 'fil_retire', filId })
+    },
+
+    async renommerFil(filId, titre) {
+      const fil = await window.bureau.fils.renommer(filId, titre)
+      envoyer({ type: 'fil_enregistre', fil })
+      return fil
     },
 
     envoyer: (filId, texte, pieces) => window.bureau.fils.envoyer(filId, texte, pieces),

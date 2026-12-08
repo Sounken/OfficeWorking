@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
-import type { EtatMachine, Quota, SyntheseConsommation } from '@shared/contrat'
+import type {
+  EtatMachine,
+  Quota,
+  SyntheseConsommation,
+  SyntheseEfficacite
+} from '@shared/contrat'
 import { useMaintenant } from '@renderer/lib/dates'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { useMoteur } from '@renderer/moteur/contexte'
@@ -49,6 +54,14 @@ function useCleConsommation(): string {
 
 const lireConsommation = (): Promise<SyntheseConsommation> =>
   window.bureau.tableauDeBord.consommation()
+const lireEfficacite = (): Promise<SyntheseEfficacite> => window.bureau.tableauDeBord.efficacite()
+
+/** Relue à chaque tour ou mission mesuré, et à minuit : la fenêtre de sept jours glisse. */
+export function useEfficacite(): Lecture<SyntheseEfficacite> {
+  const { versionDurees } = useMoteur()
+  const jour = new Date(useMaintenant()).toDateString()
+  return useLecture(lireEfficacite, `${versionDurees}|${jour}`)
+}
 const lireQuotas = (): Promise<Quota[]> => window.bureau.tableauDeBord.quotas()
 
 export function useConsommation(): Lecture<SyntheseConsommation> {

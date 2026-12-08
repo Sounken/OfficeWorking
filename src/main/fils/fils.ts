@@ -23,8 +23,10 @@ import {
   filParId,
   listerFils,
   nouveauFil,
+  renommerFil,
   retirerFil
 } from './registre'
+import { validerTitreFil } from '@shared/titre-fil'
 import { TITRE_NOUVEAU_FIL, titreDepuisTexte, validerSalon } from './regles'
 import { texteDesReponses, validerReponses } from './reponses-questionnaire'
 import { validerPieces } from './regles-pieces'
@@ -181,6 +183,12 @@ export const serviceFils: Api['fils'] = {
   },
   async viderContexte(filId) {
     viderContexteDuFil(filExistant(filId))
+  },
+  async renommer(filId, titre: unknown) {
+    const fil = filExistant(filId)
+    const valide = validerTitreFil(titre)
+    if (!valide.valide) throw new Error(valide.erreur)
+    return renommerFil(fil.id, valide.titre)
   },
   async supprimer(filId) {
     supprimerFil(filId)

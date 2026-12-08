@@ -179,15 +179,15 @@ async function faireParler(salon: Salon, parole: PriseDeParole): Promise<IssuePa
   }
 
   if (salon.signal.aborted || resultat.etat === 'interrompu') {
-    redaction.terminer('interrompu', resultat.texte, resultat.coutUsd)
+    redaction.terminer('interrompu', resultat.texte, resultat.coutUsd, resultat.duree)
     return ARRET
   }
   if (resultat.etat === 'erreur') {
-    redaction.terminer('erreur', phraseDErreur(resultat, agent), resultat.coutUsd)
+    redaction.terminer('erreur', phraseDErreur(resultat, agent), resultat.coutUsd, resultat.duree)
     annoncerArret(salon)
     return ARRET
   }
-  redaction.terminer('termine', resultat.texte, resultat.coutUsd)
+  redaction.terminer('termine', resultat.texte, resultat.coutUsd, resultat.duree)
   retenir(salon, agent.id, resultat, messages.at(-1)?.id ?? null)
   return { type: 'repondu', texte: resultat.texte }
 }

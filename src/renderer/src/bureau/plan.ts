@@ -417,6 +417,17 @@ grappe('bureau:grappe:1', 22, 13, ['bout', 'ouest', 'est'], 'open-space')
 grappe('bureau:grappe:2', 18, 19, ['ouest', 'est', 'bout'], 'open-space')
 bureauSeul('bureau:seul', 25, 21, 'open-space')
 
+// Salle de réunion : un bureau étroit, d'une case, dans le coin de droite ; son occupant, adossé
+// au mur du haut, regarde la salle. L'allée entre la table et le mur reste libre. Déclaré en
+// dernier, il ne change la place de personne. Le collègue qui passe se tient à côté de lui.
+meubles.push(objet('bureau:mural', 29, 4, 1, 2))
+ajouterPoste(
+  { x: 29, y: 3, direction: 'bas', bulle: 'gauche' },
+  { sprite: 'ecran:dos', x: 29, y: 4, h: 2, dy: -21 },
+  nouvelIlot('salle-de-reunion'),
+  { x: 28, y: 3, direction: 'droite' }
+)
+
 export const NOMBRE_POSTES = numeroPoste
 /** Zone et îlot de chaque poste, dans l'ordre qui départage les îlots également occupés. */
 export const REPARTITION_DES_POSTES: readonly PosteAAttribuer[] = repartition
@@ -476,7 +487,8 @@ meubles.push(auMur('tableau-blanc', 23, 1, 4, 0, -5))
 meubles.push(auMur('fenetre', 28, 1, 2))
 meubles.push(objet('table-reunion', 22, 4, 5, 2))
 meubles.push(objet('plante:buisson', 19, 2, 1, 1))
-meubles.push(objet('plante:haute', 29, 2, 1, 1))
+// Dans le coin du bas : celui du haut est au bureau du partenaire de réflexion.
+meubles.push(objet('plante:haute', 29, 7, 1, 1))
 meubles.push(auMur('store', 22, 9, 2, 0, -2))
 meubles.push(auMur('store', 26, 9, 2, 0, -2))
 for (const [x, y, direction] of [
@@ -494,7 +506,7 @@ for (const [x, y, direction] of [
 }
 for (const [x, y, direction] of [
   [20, 3, 'droite'],
-  [28, 3, 'gauche'],
+  [28, 4, 'gauche'],
   [23, 7, 'haut'],
   [28, 7, 'gauche']
 ] as const) {

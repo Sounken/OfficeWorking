@@ -4,23 +4,31 @@
 
 import { identifiantDepuisPrenom } from '@shared/identifiant-agent'
 
-export const FIGURES = ['dwight', 'jim', 'pam', 'kelly', 'kevin', 'ryan'] as const
+export const FIGURES = ['dwight', 'jim', 'pam', 'kelly', 'kevin', 'ryan', 'oscar'] as const
 export type Figure = (typeof FIGURES)[number]
 
 /** Les zones où se trouvent des postes de travail. */
-export const ZONES_DE_POSTE = ['accueil', 'vente', 'comptabilite', 'open-space'] as const
+export const ZONES_DE_POSTE = [
+  'accueil',
+  'vente',
+  'comptabilite',
+  'open-space',
+  'salle-de-reunion'
+] as const
 export type ZoneDePoste = (typeof ZONES_DE_POSTE)[number]
 
 /** Où travaille chaque figure : l'accueil, la grappe des commerciaux (deux bureaux en long, face
  *  à face, et l'alternant de Dwight au troisième, au bout), le coin de la comptabilité, le reste
- *  de l'open space. Le plan s'arrête à la cuisine : il n'a pas d'annexe. */
+ *  de l'open space, et le partenaire de réflexion dans la salle de réunion, où l'on réfléchit à
+ *  plusieurs. Le plan s'arrête à la cuisine : il n'a pas d'annexe. */
 export const ZONE_DE_FIGURE: Record<Figure, ZoneDePoste> = {
   pam: 'accueil',
   jim: 'vente',
   dwight: 'vente',
   ryan: 'vente',
   kevin: 'comptabilite',
-  kelly: 'open-space'
+  kelly: 'open-space',
+  oscar: 'salle-de-reunion'
 }
 
 /** La figure que désigne un prénom, sans tenir compte des majuscules ni des accents. */

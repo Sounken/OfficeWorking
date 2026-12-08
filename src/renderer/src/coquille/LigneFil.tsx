@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router'
-import { Ellipsis, Pencil, Trash2 } from 'lucide-react'
+import { Ellipsis, Pencil, RefreshCcw, Trash2 } from 'lucide-react'
 import type { ActiviteAgent, Fil } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { ChampTitreFil } from '@renderer/components/ChampTitreFil'
@@ -15,7 +15,13 @@ import {
 import { dateRelative } from '@renderer/lib/dates'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
-import { agentDuFil, etatDe, occupeDansLeFil } from '@renderer/moteur/selecteurs'
+import {
+  agentDuFil,
+  agentParId,
+  alerteDuFil,
+  etatDe,
+  occupeDansLeFil
+} from '@renderer/moteur/selecteurs'
 
 const ACTIVITE_DANS_LE_FIL: Record<Exclude<ActiviteAgent, 'libre'>, string> = {
   travaille: 'travaille…',
@@ -30,7 +36,8 @@ interface ProprietesLigneFil {
 }
 
 export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React.JSX.Element {
-  const { equipe, etats, actions } = useMoteur()
+  const { equipe, etats, alertesBoucle, missions, actions } = useMoteur()
+  const alerte = alerteDuFil(fil.id, alertesBoucle, missions)
   const navigate = useNavigate()
   const [confirmation, setConfirmation] = useState(false)
   const [renommage, setRenommage] = useState(false)
@@ -73,6 +80,15 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
             : ACTIVITE_DANS_LE_FIL[activiteIci]}
         </span>
       </span>
+      {alerte && (
+        <span
+          title={`${agentParId(equipe, alerte.agentId)?.nom ?? "L'agent"} relance la même commande en échec (${alerte.echecs} fois)`}
+          className="flex size-4 shrink-0 items-center justify-center rounded-full bg-attention-fond text-attention-texte"
+        >
+          <RefreshCcw aria-hidden="true" className="size-2.5" strokeWidth={2.25} />
+          <span className="sr-only">Commande relancée en échec</span>
+        </span>
+      )}
     </>
   )
   const classesLigne = cn(

@@ -4,7 +4,14 @@ import { MessageSquareOff } from 'lucide-react'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { Button } from '@renderer/components/ui/button'
 import { useMoteur } from '@renderer/moteur/contexte'
-import { agentDuFil, etatDe, occupeDansLeFil, tourEnCours } from '@renderer/moteur/selecteurs'
+import {
+  agentDuFil,
+  alerteDuFil,
+  etatDe,
+  occupeDansLeFil,
+  tourEnCours
+} from '@renderer/moteur/selecteurs'
+import { BandeauBoucle } from './BandeauBoucle'
 import { EnTeteFil } from './EnTeteFil'
 import { FilMessages } from './FilMessages'
 import { MessagesEnAttente } from './MessagesEnAttente'
@@ -13,7 +20,18 @@ import { Saisie } from './Saisie'
 /** Route `/fil/:filId` : la conversation avec un agent. */
 export function PageFil(): React.JSX.Element {
   const { filId = '' } = useParams()
-  const { fils, equipe, projets, etats, messages, erreursMessages, files, actions } = useMoteur()
+  const {
+    fils,
+    equipe,
+    projets,
+    etats,
+    messages,
+    erreursMessages,
+    files,
+    alertesBoucle,
+    missions,
+    actions
+  } = useMoteur()
 
   // À chaque ouverture : les messages gardés en mémoire s'affichent tout de suite, puis
   // l'instantané du moteur les remplace.
@@ -42,6 +60,7 @@ export function PageFil(): React.JSX.Element {
   const etat = etatDe(etats, agent?.id)
   const liste = messages[filId]
   const file = files[filId]
+  const alerte = alerteDuFil(filId, alertesBoucle, missions)
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -51,6 +70,7 @@ export function PageFil(): React.JSX.Element {
         projet={projets.find((p) => p.id === fil.projetId)}
         etat={etat}
       />
+      {alerte && <BandeauBoucle filId={filId} alerte={alerte} messages={liste} />}
       {/* Remontés à chaque fil : défilement, brouillon et erreur sont ceux du fil ouvert. */}
       <Fragment key={filId}>
         <FilMessages

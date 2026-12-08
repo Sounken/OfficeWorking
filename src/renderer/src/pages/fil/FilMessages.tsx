@@ -70,6 +70,12 @@ export function FilMessages({
     setAuBas(enBas)
   }
 
+  // Calculé au rendu : un questionnaire est répondu dès qu'un message du fil porte ses réponses.
+  const reponsesParQuestionnaire = new Map(
+    (messages ?? []).flatMap((m) =>
+      m.reponsesQuestionnaire ? [[m.reponsesQuestionnaire.questionnaireId, m.reponsesQuestionnaire] as const] : []
+    )
+  )
   const reponseEnCours = messages?.some((m) => m.etat === 'en_cours') ?? false
   const dernier = messages?.at(-1)
 
@@ -116,6 +122,7 @@ export function FilMessages({
                     agent={agentParId(equipe, message.auteur.agentId)}
                     etatDansLeFil={etatDansLeFil}
                     maintenant={maintenant}
+                    reponses={reponsesParQuestionnaire.get(message.id)}
                   />
                 )
             }

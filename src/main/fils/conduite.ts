@@ -7,7 +7,8 @@ import type {
   Mission,
   PieceAEnvoyer,
   PieceJointe,
-  Projet
+  Projet,
+  ReponsesQuestionnaire
 } from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
 import type { ActionsEquipe, DemandeMission } from '../equipe/outils-equipe'
@@ -30,7 +31,12 @@ import {
   type IssueDeTour,
   type MessageEnFile
 } from './file-attente'
-import { messagesDuFil, ouvrirMessage, publierMessage } from './messages'
+import {
+  messagesDuFil,
+  ouvrirMessage,
+  publierMessage,
+  type RedactionMessage
+} from './messages'
 import { dossiersDePiecesExistants, enregistrerPieces, piecesLisibles } from './pieces'
 import {
   definirSessionDuFil,
@@ -129,7 +135,7 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
       dossiersEnLecture: dossiersDePiecesDuTour(tour),
       missionId: mission?.id ?? null,
       interfaceAutorisee: mission?.toucheInterface ?? false,
-      outils: outilsDeTravail({ agent, projet, filId }, actionsDuTour(tour, signal)),
+      outils: outilsDeTravail({ agent, projet, filId }, actionsDuTour(tour, signal, redaction)),
       consignesDuTour: mission ? CONSIGNES_DE_MISSION : null,
       signal,
       surTexte: (ajout) => redaction.ajouterTexte(ajout),
@@ -165,10 +171,21 @@ function dossiersDePiecesDuTour(tour: TourDeFil): string[] {
   )
 }
 
-function actionsDuTour(tour: TourDeFil, signal: AbortSignal): ActionsEquipe {
+function actionsDuTour(
+  tour: TourDeFil,
+  signal: AbortSignal,
+  redaction: RedactionMessage
+): ActionsEquipe {
   return {
     confierMission: (demande) => confierMission(tour, demande),
-    demanderAUnCollegue: (agentId, question) => demanderAUnCollegue(tour, agentId, question, signal)
+    demanderAUnCollegue: (agentId, question) =>
+      demanderAUnCollegue(tour, agentId, question, signal),
+    // Le questionnaire entre dans le message du chef : il s'affiche à sa place dans le fil et
+    // s'écrit avec lui dans le journal.
+    poserQuestionnaire: (questionnaire) => {
+      if (!tour.agent.estChef) throw new Error("Seul le chef d'équipe pose un questionnaire.")
+      redaction.joindreQuestionnaire(questionnaire)
+    }
   }
 }
 
@@ -293,14 +310,29 @@ export function oublierFil(filId: string): void {
 /** Fait partir le message de l'utilisateur, ou le met en file si le fil a un tour en cours ou
  *  des messages qui attendent déjà : l'ordre d'envoi est celui de la saisie. Une file en pause
  *  repart avec ce nouveau message, derrière les précédents. */
-export function soumettreMessage(fil: Fil, texte: string, pieces: readonly PieceAEnvoyer[]): void {
+export function soumettreMessage(
+  fil: Fil,
+  texte: string,
+  pieces: readonly PieceAEnvoyer[],
+  reponses?: ReponsesQuestionnaire
+): void {
   const file = fileDe(fil.id)
   if (!toursEnCours.has(fil.id) && file.messages.length === 0) {
-    demarrerLeTour(fil, texte, pieces)
+    demarrerLeTour(fil, texte, pieces, reponses)
     return
   }
-  changerFile(fil.id, ajouter(file, { id: randomUUID(), texte, pieces: [...pieces] }))
+  changerFile(
+    fil.id,
+    ajouter(file, { id: randomUUID(), texte, pieces: [...pieces], reponses })
+  )
   if (!toursEnCours.has(fil.id)) reprendreLaFile(fil.id)
+}
+
+/** Vrai si une réponse à ce questionnaire attend déjà son départ dans la file du fil. */
+export function reponseEnFile(filId: string, questionnaireId: string): boolean {
+  return fileDe(filId).messages.some(
+    (message) => message.reponses?.questionnaireId === questionnaireId
+  )
 }
 
 /** Commande `/clear` : oublie la session de l'agent et remet la taille du contexte à zéro. La
@@ -359,7 +391,7 @@ function avancerLaFile(filId: string, issue: IssueDeTour): void {
 function partirDepuisLaFile(fil: Fil, message: MessageEnFile, reste: FileDuFil): void {
   changerFile(fil.id, reste)
   try {
-    demarrerLeTour(fil, message.texte, message.pieces)
+    demarrerLeTour(fil, message.texte, message.pieces, message.reponses)
   } catch (erreur) {
     // L'agent ou le projet a disparu depuis l'envoi : le message reste en tête de file, avec
     // la raison dans le fil, plutôt que de se perdre.
@@ -394,12 +426,17 @@ function changerFile(filId: string, file: FileDuFil): void {
   diffuser({ type: 'file_modifiee', filId, file: versContrat(file) })
 }
 
-function demarrerLeTour(fil: Fil, texte: string, pieces: readonly PieceAEnvoyer[]): void {
+function demarrerLeTour(
+  fil: Fil,
+  texte: string,
+  pieces: readonly PieceAEnvoyer[],
+  reponses?: ReponsesQuestionnaire
+): void {
   switch (fil.type) {
     case 'direct':
-      return demarrerDansUnFilDirect(fil, texte, pieces)
+      return demarrerDansUnFilDirect(fil, texte, pieces, reponses)
     case 'salon':
-      return demarrerDansUnSalon(fil, texte, pieces)
+      return demarrerDansUnSalon(fil, texte, pieces, reponses)
   }
 }
 
@@ -408,11 +445,12 @@ function demarrerLeTour(fil: Fil, texte: string, pieces: readonly PieceAEnvoyer[
 function noterMessageDeLUtilisateur(
   fil: Fil,
   texte: string,
-  aRanger: readonly PieceAEnvoyer[]
+  aRanger: readonly PieceAEnvoyer[],
+  reponses?: ReponsesQuestionnaire
 ): PieceJointe[] {
   const estLePremier = messagesDuFil(fil.id).length === 0
   const pieces = enregistrerPieces(fil.id, aRanger)
-  publierMessage(fil.id, { type: 'utilisateur' }, texte, pieces)
+  publierMessage(fil.id, { type: 'utilisateur' }, texte, pieces, reponses)
   const titre =
     estLePremier && fil.titre === TITRE_NOUVEAU_FIL
       ? titreDepuisTexte(texte || (pieces[0]?.nom ?? '')) || TITRE_NOUVEAU_FIL
@@ -429,11 +467,16 @@ function projetExistant(projetId: string): Projet {
 
 /** Un fil de mission est un fil direct comme un autre : l'utilisateur y parle ensuite à
  *  l'agent avec les règles habituelles, hors mission. */
-function demarrerDansUnFilDirect(fil: Fil, texte: string, aRanger: readonly PieceAEnvoyer[]): void {
+function demarrerDansUnFilDirect(
+  fil: Fil,
+  texte: string,
+  aRanger: readonly PieceAEnvoyer[],
+  reponses?: ReponsesQuestionnaire
+): void {
   const agent = agentParId(fil.participants[0] ?? '')
   if (!agent) throw new Error("L'agent de ce fil ne fait plus partie de l'équipe.")
   const projet = projetExistant(fil.projetId)
-  const pieces = noterMessageDeLUtilisateur(fil, texte, aRanger)
+  const pieces = noterMessageDeLUtilisateur(fil, texte, aRanger, reponses)
   lancerTour({
     filId: fil.id,
     agent,
@@ -446,9 +489,14 @@ function demarrerDansUnFilDirect(fil: Fil, texte: string, aRanger: readonly Piec
 /** Lance la discussion du salon sans l'attendre : le modérateur et les invités répondent par
  *  les événements de leurs messages. Les pièces leur parviennent avec le message, que chacun
  *  lit dans le fil. */
-function demarrerDansUnSalon(fil: Fil, texte: string, aRanger: readonly PieceAEnvoyer[]): void {
+function demarrerDansUnSalon(
+  fil: Fil,
+  texte: string,
+  aRanger: readonly PieceAEnvoyer[],
+  reponses?: ReponsesQuestionnaire
+): void {
   const projet = projetExistant(fil.projetId)
-  noterMessageDeLUtilisateur(fil, texte, aRanger)
+  noterMessageDeLUtilisateur(fil, texte, aRanger, reponses)
   const controleur = new AbortController()
   toursEnCours.set(fil.id, controleur)
   let issue: IssueDeTour = 'termine'

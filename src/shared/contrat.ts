@@ -158,6 +158,48 @@ export interface PieceAEnvoyer {
 export const NOMBRE_MAX_PIECES = 10
 export const TAILLE_MAX_PIECE_OCTETS = 20 * 1024 * 1024
 
+/** Une option d'une question du questionnaire du chef d'équipe. */
+export interface OptionQuestionnaire {
+  libelle: string
+  /** L'option que le chef recommande : elle est cochée d'avance dans le bloc. */
+  recommandee: boolean
+}
+
+export interface QuestionQuestionnaire {
+  intitule: string
+  options: OptionQuestionnaire[]
+  /** Faux : une seule option se choisit (boutons radio) ; vrai : plusieurs (cases à cocher). */
+  choixMultiple: boolean
+}
+
+/** Décisions que le chef d'équipe soumet à l'utilisateur, à remplir d'un coup. Il vit dans le
+ *  message du chef qui le pose, donc avec le journal du fil. */
+export interface Questionnaire {
+  questions: QuestionQuestionnaire[]
+}
+
+/** Réponse à une question : les rangs des options cochées (dans l'ordre des options) et le
+ *  commentaire libre, vide si l'utilisateur n'en a pas écrit. */
+export interface ReponseQuestion {
+  choix: number[]
+  commentaire: string
+}
+
+/** Les réponses de l'utilisateur, jointes au message qui les envoie : tant qu'aucun message du
+ *  fil n'en porte pour un questionnaire, le questionnaire reste à remplir. */
+export interface ReponsesQuestionnaire {
+  /** Identifiant du message du chef qui porte le questionnaire. */
+  questionnaireId: string
+  reponses: ReponseQuestion[]
+}
+
+export const QUESTIONNAIRE_QUESTIONS_MAX = 10
+export const QUESTIONNAIRE_INTITULE_MAX = 300
+export const QUESTIONNAIRE_OPTIONS_MIN = 2
+export const QUESTIONNAIRE_OPTIONS_MAX = 8
+export const QUESTIONNAIRE_LIBELLE_MAX = 200
+export const QUESTIONNAIRE_COMMENTAIRE_MAX = 2000
+
 export interface Message {
   id: string
   filId: string
@@ -170,6 +212,10 @@ export interface Message {
   date: string
   /** Coût du tour en dollars, connu à la fin. */
   coutUsd: number | null
+  /** Message du chef d'équipe : les décisions qu'il demande, sous forme de questionnaire. */
+  questionnaire?: Questionnaire
+  /** Message de l'utilisateur : ses réponses à un questionnaire du fil. */
+  reponsesQuestionnaire?: ReponsesQuestionnaire
 }
 
 /** Message de l'utilisateur envoyé pendant qu'un tour est en cours : il part à la fin du tour. */
@@ -392,6 +438,8 @@ export type Evenement =
   | { type: 'message_ajoute'; message: Message }
   | { type: 'message_texte'; filId: string; messageId: string; ajout: string }
   | { type: 'message_action'; filId: string; messageId: string; action: Action }
+  /** Le chef d'équipe pose un questionnaire dans son message en cours. */
+  | { type: 'message_questionnaire'; filId: string; messageId: string; questionnaire: Questionnaire }
   | {
       type: 'message_termine'
       filId: string
@@ -448,6 +496,14 @@ export interface Api {
     /** Le texte peut être vide si au moins une pièce est jointe. Pendant un tour, le message
      *  entre dans la file d'attente du fil. */
     envoyer(filId: string, texte: string, pieces?: PieceAEnvoyer[]): Promise<void>
+    /** Répond au questionnaire d'un message du chef : poste dans le fil un message de l'utilisateur
+     *  lisible (numéro, choix, commentaire) qui relance le chef, ou le met en file pendant un tour.
+     *  Une réponse invalide, ou un questionnaire déjà répondu, lève une erreur en une phrase. */
+    repondreQuestionnaire(
+      filId: string,
+      questionnaireId: string,
+      reponses: ReponseQuestion[]
+    ): Promise<void>
     /** Les files d'attente non vides, par fil. */
     files(): Promise<Record<string, FileDAttente>>
     /** Retire un message de la file avant son départ. */
@@ -518,6 +574,7 @@ export const APPELS = {
     'creerSalon',
     'messages',
     'envoyer',
+    'repondreQuestionnaire',
     'files',
     'retirerDeLaFile',
     'reprendreLaFile',

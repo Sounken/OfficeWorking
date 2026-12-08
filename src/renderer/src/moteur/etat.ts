@@ -172,6 +172,11 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
         ...message,
         actions: remplacerOuAjouter<Action>(message.actions, evenement.action)
       }))
+    case 'message_questionnaire':
+      return modifierMessage(etat, evenement.filId, evenement.messageId, (message) => ({
+        ...message,
+        questionnaire: evenement.questionnaire
+      }))
     case 'message_termine':
       // Le texte final fait foi : il remplace ce que les ajouts successifs ont construit.
       return modifierMessage(etat, evenement.filId, evenement.messageId, (message) => ({

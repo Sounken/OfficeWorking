@@ -449,6 +449,54 @@ export interface EtatMachine {
   disqueLibreGo: number
 }
 
+// ---------- Vérification du poste ----------
+
+/** `bloquant` : l'application ne peut pas faire travailler les agents tant que ce n'est pas réglé. */
+export type NiveauPoste = 'ok' | 'attention' | 'bloquant'
+
+export interface PointPoste {
+  sujet: 'installation' | 'connexion' | 'consignes' | 'hooks'
+  niveau: NiveauPoste
+  titre: string
+  /** Une ou deux phrases pour un non-technicien : ce qui est constaté, et quoi faire. */
+  message: string
+}
+
+/** Ce que l'application constate du poste, sans rien modifier ni consommer l'abonnement. La
+ *  connexion n'est vue que par sa présence : sa validité ne se prouve que par un vrai tour. */
+export interface VerificationPoste {
+  /** Faux si un point est bloquant. */
+  pret: boolean
+  /** Version de la commande `claude` du poste ; `null` si elle est introuvable. */
+  versionClaudeCode: string | null
+  /** Version de Claude Code embarquée dans l'application, celle qui fait travailler les agents. */
+  versionMoteur: string | null
+  points: PointPoste[]
+}
+
+// ---------- Mises à jour des fiches de l'équipe de départ ----------
+
+export interface LigneDifference {
+  type: 'egale' | 'ajoutee' | 'retiree'
+  texte: string
+}
+
+/** Une fiche de l'équipe de départ que l'utilisateur peut accepter ou refuser. Une fiche jamais
+ *  modifiée suit l'équipe de départ seule, au démarrage : elle n'apparaît pas ici. */
+export interface MiseAJourFiche {
+  /** `nouvel_agent` : absent de l'installation ; `nouvelle_version` : la fiche installée a été
+   *  modifiée (ou son origine est inconnue) et l'équipe de départ en a une autre version. */
+  nature: 'nouvel_agent' | 'nouvelle_version'
+  agentId: string
+  nom: string
+  role: string
+  /** Fiche installée, `null` pour un nouvel agent. */
+  actuelle: string | null
+  proposee: string
+  /** De la fiche actuelle (vide pour un nouvel agent) vers la fiche proposée, ligne à ligne. */
+  difference: LigneDifference[]
+}
+
 // ---------- Réglages ----------
 
 /** `automatique` : rien n'est demandé à l'utilisateur.
@@ -568,6 +616,14 @@ export interface Api {
     enregistrer(agent: Agent): Promise<Agent>
     supprimer(agentId: string): Promise<void>
     etats(): Promise<Record<string, EtatAgent>>
+    /** Fiches de l'équipe de départ en attente d'une décision de l'utilisateur. */
+    misesAJour(): Promise<MiseAJourFiche[]>
+    /** Remplace (ou crée) la fiche par la version de départ ; rend les mises à jour restantes.
+     *  Aucun agent n'y a accès : seul l'utilisateur, par l'interface, l'accepte. */
+    accepterMiseAJour(agentId: string): Promise<MiseAJourFiche[]>
+    /** Garde la fiche installée : cette version n'est plus proposée (un nouvel agent refusé ne
+     *  l'est plus du tout) ; rend les mises à jour restantes. */
+    refuserMiseAJour(agentId: string): Promise<MiseAJourFiche[]>
   }
   fils: {
     lister(): Promise<Fil[]>
@@ -636,6 +692,10 @@ export interface Api {
     quotas(): Promise<Quota[]>
     machine(): Promise<EtatMachine>
   }
+  poste: {
+    /** Claude Code installé et connecté, règles du poste présentes. Lecture seule. */
+    verifier(): Promise<VerificationPoste>
+  }
   reglages: {
     lire(): Promise<Reglages>
     ecrire(reglages: Reglages): Promise<Reglages>
@@ -658,7 +718,15 @@ export interface Api {
  *  si bien qu'un appel ajouté au contrat et oublié ici ne compile pas. */
 export const APPELS = {
   projets: ['lister', 'detecter', 'importer', 'retirer', 'sessionsClaude'],
-  equipe: ['lister', 'enregistrer', 'supprimer', 'etats'],
+  equipe: [
+    'lister',
+    'enregistrer',
+    'supprimer',
+    'etats',
+    'misesAJour',
+    'accepterMiseAJour',
+    'refuserMiseAJour'
+  ],
   fils: [
     'lister',
     'creerDirect',
@@ -680,6 +748,7 @@ export const APPELS = {
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
   tableauDeBord: ['consommation', 'efficacite', 'quotas', 'machine'],
+  poste: ['verifier'],
   reglages: ['lire', 'ecrire'],
   fichiers: ['lireImage'],
   miseAJour: ['etat', 'rechercher', 'installer']

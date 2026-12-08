@@ -6,7 +6,6 @@ import { Bureau } from '@renderer/bureau/Bureau'
 import { HAUTEUR_PX, LARGEUR_PX } from '@renderer/bureau/rendu'
 import {
   LARGEUR_MINIMALE_PX,
-  apercuTient,
   bornerLargeur,
   coinLePlusProche,
   ecrireCoin,
@@ -14,7 +13,6 @@ import {
   ecrireLargeur,
   largeurApresPas,
   largeurMaximale,
-  largeurReservee,
   largeurTiree,
   lireCoin,
   lireLargeur,
@@ -38,15 +36,15 @@ const SEUIL_GLISSER_PX = 4
 const TRANSITION_RANGEMENT =
   'translate var(--duree-modale) var(--courbe-sortie), top var(--duree-modale) var(--courbe-sortie)'
 
-// L'aperçu se pose dans la colonne que lui réserve `largeurReservee`, aux mêmes marges que le
-// contenu : il ne couvre jamais de texte.
-const GAUCHE = 'left-2'
-const DROITE = 'right-2'
+const GAUCHE = 'left-4'
+const DROITE = 'right-4'
 /** Sous la barre de titre et sous les bandeaux du contenu (`--hauteur-bandeaux`, écrite par la
  *  coquille) : l'aperçu descend quand un bandeau apparaît, et remonte quand il part. */
 const HAUT =
-  'top-[calc(var(--hauteur-barre-titre)+var(--hauteur-bandeaux,0px))] motion-safe:transition-[top] motion-safe:duration-(--duree-modale) motion-safe:ease-(--courbe-sortie)'
-const BAS = 'bottom-2'
+  'top-[calc(var(--hauteur-barre-titre)+var(--hauteur-bandeaux,0px)+--spacing(4))] motion-safe:transition-[top] motion-safe:duration-(--duree-modale) motion-safe:ease-(--courbe-sortie)'
+/** Le même bas sur tous les écrans, saisie d'un fil comprise : l'incrustation peut la couvrir,
+ *  et se déplace d'un glisser si elle gêne. */
+const BAS = 'bottom-4'
 
 function placement(coin: Coin): string {
   const vertical = coin.startsWith('haut') ? HAUT : BAS
@@ -101,7 +99,6 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
   const [largeurVoulue, setLargeurVoulue] = useState(lireLargeur)
   const [zone, setZone] = useState(zoneFenetre)
   const cadreRef = useRef<HTMLElement>(null)
-  const reserveRef = useRef<HTMLDivElement>(null)
   const appuiRef = useRef<{ x: number; y: number; glisse: boolean } | null>(null)
   const tirageRef = useRef<{ x: number; y: number; depart: number; largeur: number } | null>(null)
 
@@ -121,9 +118,7 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
   const surLaPage = pathname === ROUTE_BUREAU
   // Fermée, elle ne revient qu'après un passage par la page du bureau, comme dans Arc.
   if (surLaPage && etat !== 'ouverte') setEtat('ouverte')
-  // Trop étroite, la fenêtre n'a pas de place pour l'aperçu à côté du contenu : il revient
-  // quand elle s'élargit.
-  if (surLaPage || etat === 'fermee' || !apercuTient(zone, PROPORTION_PLAN)) return null
+  if (surLaPage || etat === 'fermee') return null
 
   function surAppui(evenement: PointerEvent<HTMLElement>): void {
     if (evenement.button !== 0) return
@@ -211,12 +206,8 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
       zoneFenetre(),
       PROPORTION_PLAN
     )
-    // Suivi direct du pointeur, hors de React, comme pour le déplacement ; la colonne réservée
-    // suit, pour que le contenu se resserre au lieu d'être couvert pendant le geste.
+    // Suivi direct du pointeur, hors de React, comme pour le déplacement.
     cadre.style.width = `${tirage.largeur}px`
-    if (reserveRef.current) {
-      reserveRef.current.style.width = `${largeurReservee(tirage.largeur, coin)}px`
-    }
   }
 
   function surFinTirage(evenement: PointerEvent<HTMLElement>): void {
@@ -250,58 +241,48 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
   }
 
   return (
-    <>
-      {/* La colonne de l'aperçu dans la rangée de la coquille : le contenu se resserre à côté.
-        À gauche, elle passe avant la navigation. */}
+    <aside
+      ref={cadreRef}
+      aria-label="Aperçu du bureau"
+      onPointerDown={surAppui}
+      onPointerMove={surDeplacement}
+      onPointerUp={surRelachement}
+      onPointerCancel={surAnnulation}
+      onAnimationEnd={(evenement) => {
+        if (evenement.animationName === 'fermeture-calque') setEtat('fermee')
+      }}
+      className={cn(
+        'group/incrustation fixed z-40 cursor-grab touch-none overflow-hidden rounded-lg border border-bordure bg-fond-page shadow-calque select-none [app-region:no-drag] active:cursor-grabbing',
+        placement(coin),
+        etat === 'en_fermeture' ? 'fermeture-calque pointer-events-none' : 'apparition-calque'
+      )}
+      style={{
+        width: largeur,
+        aspectRatio: `${LARGEUR_PX} / ${HAUTEUR_PX}`
+      }}
+    >
+      <Bureau presentation="miniature" {...proprietes} />
       <div
-        ref={reserveRef}
-        aria-hidden="true"
-        className={cn('shrink-0', coin.endsWith('gauche') && '-order-1')}
-        style={{ width: largeurReservee(largeur, coin) }}
-      />
-      <aside
-        ref={cadreRef}
-        aria-label="Aperçu du bureau"
-        onPointerDown={surAppui}
-        onPointerMove={surDeplacement}
-        onPointerUp={surRelachement}
-        onPointerCancel={surAnnulation}
-        onAnimationEnd={(evenement) => {
-          if (evenement.animationName === 'fermeture-calque') setEtat('fermee')
-        }}
-        className={cn(
-          'group/incrustation fixed z-40 cursor-grab touch-none overflow-hidden rounded-lg border border-bordure bg-fond-page shadow-calque select-none [app-region:no-drag] active:cursor-grabbing',
-          placement(coin),
-          etat === 'en_fermeture' ? 'fermeture-calque pointer-events-none' : 'apparition-calque'
-        )}
-        style={{
-          width: largeur,
-          aspectRatio: `${LARGEUR_PX} / ${HAUTEUR_PX}`
-        }}
+        className={cn('absolute top-2 flex gap-1', APPARITION_AU_SURVOL, placementBoutons(coin))}
       >
-        <Bureau presentation="miniature" {...proprietes} />
-        <div
-          className={cn('absolute top-2 flex gap-1', APPARITION_AU_SURVOL, placementBoutons(coin))}
-        >
-          <BoutonCommande
-            libelle="Ouvrir le bureau"
-            icone={Maximize2}
-            onClick={() => navigate(ROUTE_BUREAU)}
-          />
-          <BoutonCommande libelle="Fermer" icone={X} onClick={fermer} />
-        </div>
-        <PoigneeTaille
-          coin={coin}
-          largeur={largeur}
-          largeurMaximale={largeurMaximale(zone, PROPORTION_PLAN)}
-          onPointerDown={surAppuiPoignee}
-          onPointerMove={surTiragePoignee}
-          onPointerUp={surFinTirage}
-          onPointerCancel={surFinTirage}
-          onKeyDown={surTouchePoignee}
+        <BoutonCommande
+          libelle="Ouvrir le bureau"
+          icone={Maximize2}
+          onClick={() => navigate(ROUTE_BUREAU)}
         />
-      </aside>
-    </>
+        <BoutonCommande libelle="Fermer" icone={X} onClick={fermer} />
+      </div>
+      <PoigneeTaille
+        coin={coin}
+        largeur={largeur}
+        largeurMaximale={largeurMaximale(zone, PROPORTION_PLAN)}
+        onPointerDown={surAppuiPoignee}
+        onPointerMove={surTiragePoignee}
+        onPointerUp={surFinTirage}
+        onPointerCancel={surFinTirage}
+        onKeyDown={surTouchePoignee}
+      />
+    </aside>
   )
 }
 

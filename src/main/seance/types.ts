@@ -1,5 +1,5 @@
 import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-sdk'
-import type { Action, Agent, Projet } from '@shared/contrat'
+import type { Action, Agent, ContexteFil, Projet } from '@shared/contrat'
 
 /** Ce qu'un agent a sous la main pendant un tour, du plus large au plus léger.
  *  `travail` : tous les outils de Claude Code, avec les règles et les hooks du poste.
@@ -39,6 +39,8 @@ export interface ResultatTour {
   /** Session à reprendre au tour suivant ; `null` si elle n'a pas pu s'ouvrir. */
   sessionClaudeId: string | null
   coutUsd: number
+  /** Taille du contexte après le dernier appel de l'agent ; `null` si le tour n'en a fait aucun. */
+  contexte: ContexteFil | null
   /** En cas d'erreur : ce qui s'est passé, en une phrase. */
   erreur: string | null
 }

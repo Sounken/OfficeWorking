@@ -103,6 +103,16 @@ export interface Fil {
   budgetTours: number
   creeLe: string
   modifieLe: string
+  /** Fil direct : ce que le contexte de l'agent occupe après son dernier tour. Absent avant le
+   *  premier tour, et pour un salon (chaque invité a sa propre session). */
+  contexte?: ContexteFil
+}
+
+export interface ContexteFil {
+  /** Jetons du dernier appel au modèle : entrée, cache lu et créé, plus la sortie. */
+  jetons: number
+  /** Taille de la fenêtre du modèle, quand Claude Code l'a annoncée ; sinon `null`. */
+  fenetre: number | null
 }
 
 export type Auteur =
@@ -256,9 +266,7 @@ export interface ResultatTest {
 }
 
 /** Une image lue sur le disque, ou la raison pour laquelle elle ne s'affiche pas. */
-export type ResultatImage =
-  | { reussi: true; adresse: string }
-  | { reussi: false; message: string }
+export type ResultatImage = { reussi: true; adresse: string } | { reussi: false; message: string }
 
 export interface LectureBase {
   date: string

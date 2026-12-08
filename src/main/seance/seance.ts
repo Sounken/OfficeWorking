@@ -9,7 +9,7 @@ import {
 import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { join } from 'path'
-import type { Action, EtatAction } from '@shared/contrat'
+import type { Action, ContexteFil, EtatAction } from '@shared/contrat'
 import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
 import { refusDossierDeDonnees, type DossierDeDonnees } from '../accords/dossier-donnees'
 import { motifSensible, OUTILS_HORS_APPLICATION } from '../accords/regles'
@@ -20,6 +20,7 @@ import { lireReglages } from '../reglages/reglages'
 import { toursEnCours } from '../tableau-de-bord/consommation'
 import { noterQuota } from '../tableau-de-bord/quotas'
 import { composerConsignes } from './consignes'
+import { fenetreDuModele, jetonsDeLAppel } from './contexte'
 import { partDuTour, type Cumul } from './cumul'
 import { detaillerAction, resumerAction } from './resume-action'
 import type { DemandeTour, ResultatTour } from './types'
@@ -72,6 +73,8 @@ interface SuiviTour {
   erreurClaude: SDKAssistantMessageError | null
   /** Clé du tour dans `toursEnCours`, où sa consommation se voit avant sa fin. */
   cleConsommation: string
+  /** Dernier appel au modèle de l'agent lui-même (pas d'un sous-agent) : la taille de son contexte. */
+  dernierAppel: { modele: string; jetons: number } | null
 }
 
 function estObjet(valeur: unknown): valeur is Record<string, unknown> {
@@ -333,10 +336,14 @@ function suivreLeMessage(
   }
   if (message.type === 'assistant') {
     if (message.error) suivi.erreurClaude = message.error
+    const jetons = jetonsDeLAppel(message.message.usage)
     toursEnCours.noterMessage(suivi.cleConsommation, message.message.id, {
       modele: message.message.model,
-      jetons: jetonsDuMessage(message.message.usage)
+      jetons
     })
+    if (message.parent_tool_use_id === null) {
+      suivi.dernierAppel = { modele: message.message.model, jetons }
+    }
     for (const bloc of message.message.content) {
       if (bloc.type !== 'tool_use' || !estObjet(bloc.input)) continue
       const resume = resumerAction(bloc.name, bloc.input, demande.projet.chemin)
@@ -358,19 +365,8 @@ function suivreLeMessage(
   }
 }
 
-/** Les jetons d'un appel au modèle, comptés comme `totalAnnonce` : entrée, sortie et cache. */
-function jetonsDuMessage(usage: {
-  input_tokens: number
-  output_tokens: number
-  cache_read_input_tokens?: number | null
-  cache_creation_input_tokens?: number | null
-}): number {
-  return (
-    usage.input_tokens +
-    usage.output_tokens +
-    (usage.cache_read_input_tokens ?? 0) +
-    (usage.cache_creation_input_tokens ?? 0)
-  )
+function contexteDuTour(suivi: SuiviTour, fenetre: number | null): ContexteFil | null {
+  return suivi.dernierAppel ? { jetons: suivi.dernierAppel.jetons, fenetre } : null
 }
 
 function totalAnnonce(message: Extract<SDKMessage, { type: 'result' }>): Cumul {
@@ -412,7 +408,8 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
     actions: new Map(),
     refuses: new Set(),
     erreurClaude: null,
-    cleConsommation: randomUUID()
+    cleConsommation: randomUUID(),
+    dernierAppel: null
   }
   toursEnCours.ouvrir(suivi.cleConsommation, {
     agentId: demande.agent.id,
@@ -429,10 +426,12 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
     demande.profil === 'travail' ? 'travaille' : 'en_reunion',
     demande.filId
   )
+  let fenetre: number | null = null
   const rendre = (resultat: Pick<ResultatTour, 'etat' | 'erreur' | 'coutUsd'>): ResultatTour => ({
     ...resultat,
     texte: suivi.texte,
-    sessionClaudeId: suivi.sessionClaudeId
+    sessionClaudeId: suivi.sessionClaudeId,
+    contexte: contexteDuTour(suivi, fenetre)
   })
 
   try {
@@ -446,12 +445,8 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
         continue
       }
       suivi.sessionClaudeId = message.session_id
-      const coutUsd = compterLeTour(
-        demande,
-        suivi,
-        message.session_id,
-        totalAnnonce(message)
-      )
+      fenetre = fenetreDuModele(suivi.dernierAppel?.modele ?? null, message.modelUsage)
+      const coutUsd = compterLeTour(demande, suivi, message.session_id, totalAnnonce(message))
       if (demande.signal.aborted) return rendre({ etat: 'interrompu', erreur: null, coutUsd })
       if (message.subtype === 'success' && !message.is_error) {
         if (suivi.texte === '') suivi.texte = message.result

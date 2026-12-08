@@ -7,10 +7,12 @@ import {
   type FormEvent,
   type KeyboardEvent
 } from 'react'
+import type { ContexteFil } from '@shared/contrat'
 import { ArrowUp, CircleAlert, Paperclip, Square } from 'lucide-react'
 import { useModales } from '@renderer/coquille/useModales'
 import { ecrireBrouillon, lireBrouillon } from '@renderer/lib/brouillons'
 import { messageErreur } from '@renderer/lib/erreurs'
+import { formaterJetons, formaterPourcentage } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { RoueCinqHeures } from '@renderer/usage/RoueCinqHeures'
@@ -29,12 +31,19 @@ interface ProprietesSaisie {
   /** Un tour est en cours : le message envoyé entre dans la file d'attente du fil, et un
    *  bouton arrête l'agent. */
   tourEnCours: boolean
+  /** Taille du contexte de l'agent après son dernier tour ; absent avant le premier. */
+  contexte?: ContexteFil
 }
 
 /** Zone de saisie d'un fil : texte, et pièces jointes choisies, collées (une capture d'écran
  *  arrive ainsi) ou déposées. À remonter pour chaque fil : le brouillon est celui du fil ; les
  *  pièces, elles, ne survivent pas au changement de fil. */
-export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): React.JSX.Element {
+export function Saisie({
+  filId,
+  nomAgent,
+  tourEnCours,
+  contexte
+}: ProprietesSaisie): React.JSX.Element {
   const { actions } = useMoteur()
   const { ouvrirUsage } = useModales()
   const idChamp = useId()
@@ -224,8 +233,27 @@ export function Saisie({ filId, nomAgent, tourEnCours }: ProprietesSaisie): Reac
             </div>
           </div>
         </div>
+        {contexte && <IndicateurContexte contexte={contexte} />}
       </div>
     </form>
+  )
+}
+
+/** Sous la saisie, discret : de quoi décider d'ouvrir un nouveau fil. Le pourcentage n'est
+ *  donné que si Claude Code a annoncé la fenêtre du modèle. */
+function IndicateurContexte({ contexte }: { contexte: ContexteFil }): React.JSX.Element {
+  const part =
+    contexte.fenetre === null
+      ? null
+      : formaterPourcentage((contexte.jetons / contexte.fenetre) * 100)
+  return (
+    <p
+      title="Ce que l'agent a en mémoire dans ce fil. Plus il grossit, plus l'agent coûte et se perd : un nouveau fil repart de zéro."
+      className="mt-1.5 px-1 text-right text-libelle text-texte-pale"
+    >
+      Contexte : {formaterJetons(contexte.jetons)}
+      {part && ` · ${part} de la fenêtre`}
+    </p>
   )
 }
 

@@ -1,8 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   chercherSecretsDansTexte,
+  decoderTexte,
   dossierCible,
   fichierSensible,
+  ILLISIBLE,
+  LimiteDepassee,
+  MAX_CONTROLES_GIT,
   refusGardeFous,
   SANS_GARDE_FOU_LOCAL,
   TROP_GROS,
@@ -24,9 +28,9 @@ const BASES: LectureGardeFous = { ok: true, valeur: { basesProtegees: ['ProduitA
 
 interface Faux {
   diffCommit?: string
-  nonSuivis?: FichierNonSuivi[]
+  nonSuivis?: FichierNonSuivi[] | LimiteDepassee
   diffPush?: string
-  fichiers?: Record<string, string | typeof TROP_GROS>
+  fichiers?: Record<string, string | typeof TROP_GROS | typeof ILLISIBLE>
   panne?: boolean
 }
 
@@ -40,7 +44,10 @@ function acces(faux: Faux = {}): AccesGardeFous & { dossiers: string[] } {
       dossiers.push(dossier)
       return peutTomber(faux.diffCommit ?? '')
     }),
-    fichiersNonSuivis: vi.fn(async () => peutTomber(faux.nonSuivis ?? [])),
+    fichiersNonSuivis: vi.fn(async () => {
+      if (faux.nonSuivis instanceof LimiteDepassee) throw faux.nonSuivis
+      return peutTomber(faux.nonSuivis ?? [])
+    }),
     diffDuPush: vi.fn(async (dossier: string) => {
       dossiers.push(dossier)
       return peutTomber(faux.diffPush ?? '')
@@ -320,5 +327,175 @@ describe('garde-fous : secrets dans un commit ou un push', () => {
   it('ne concerne que les commandes', async () => {
     const ecriture = { outil: 'Write', entree: { file_path: 'a.ts', content: CLE_AWS } }
     expect(await refusGardeFous(ecriture, BASES, PROJET, acces())).toBeNull()
+  })
+})
+
+// Relecture de Ryan (08/12/2026) : chaque cas passait avant la correction.
+describe('garde-fous : commit ou push écrit autrement', () => {
+  const secret = diffAjoutant('app.config', AFFECTATION_MDP)
+
+  it('contrôle un commit ou un push quelle que soit l’écriture de git', async () => {
+    const textes = [
+      'git -P commit -am x',
+      'git.exe commit -am x',
+      '"git" commit -am x',
+      "& 'C:\\Program Files\\Git\\cmd\\git.exe' commit -am x",
+      'git -p push origin main',
+      'git --no-pager -c core.editor=true commit -am x'
+    ]
+    const verdicts = await Promise.all(
+      textes.map((texte) =>
+        refusGardeFous(
+          commande(texte, 'Bash'),
+          SANS_GARDE_FOU_LOCAL,
+          PROJET,
+          acces({ diffCommit: secret, diffPush: secret })
+        )
+      )
+    )
+    expect(
+      textes.filter(
+        (_, i) => !/Secret probable : mot de passe dans app\.config/.test(verdicts[i] ?? '')
+      )
+    ).toEqual([])
+  })
+
+  it('refuse un alias Git, qui cacherait un commit ou un push', async () => {
+    const textes = [
+      'git -c alias.ci=commit ci -am x',
+      'git config alias.envoi push',
+      'git -c "alias.x=!sh" x'
+    ]
+    const faux = acces()
+    const verdicts = await Promise.all(
+      textes.map((t) => refusGardeFous(commande(t), SANS_GARDE_FOU_LOCAL, PROJET, faux))
+    )
+    expect(textes.filter((_, i) => !/Alias Git refusé/.test(verdicts[i] ?? ''))).toEqual([])
+    expect(faux.diffDuCommit).not.toHaveBeenCalled()
+  })
+
+  it('refuse un commit dont le dépôt est désigné par --git-dir ou GIT_DIR', async () => {
+    for (const texte of ['git --git-dir .git commit -am x', 'GIT_DIR=../x/.git git commit -m a']) {
+      expect(
+        await refusGardeFous(commande(texte, 'Bash'), SANS_GARDE_FOU_LOCAL, PROJET, acces())
+      ).toMatch(/--git-dir, --work-tree ou une variable GIT_/)
+    }
+  })
+
+  it('suit les -C cumulés et un git.exe entre guillemets', async () => {
+    const faux = acces()
+    await refusGardeFous(
+      commande('& "C:\\Program Files\\Git\\cmd\\git.exe" -C ..\\A -C sous commit -m x'),
+      SANS_GARDE_FOU_LOCAL,
+      PROJET,
+      faux
+    )
+    expect(faux.dossiers).toEqual(['C:\\Projets\\A\\sous'])
+  })
+
+  it('plafonne le nombre de contrôles par commande', async () => {
+    const texte = Array.from(
+      { length: MAX_CONTROLES_GIT + 1 },
+      (_, i) => `git -C ..\\D${i} commit -m x`
+    ).join('; ')
+    const faux = acces()
+    expect(await refusGardeFous(commande(texte), SANS_GARDE_FOU_LOCAL, PROJET, faux)).toMatch(
+      /plafond 6/
+    )
+    expect(faux.diffDuCommit).not.toHaveBeenCalled()
+  })
+
+  it('refuse avec un message clair quand trop de fichiers non suivis sont à lire', async () => {
+    const nonSuivis = new LimiteDepassee('Trop de fichiers non suivis à contrôler dans C:\\x.')
+    expect(
+      await refusGardeFous(
+        commande('git add . && git commit -m x', 'Bash'),
+        SANS_GARDE_FOU_LOCAL,
+        PROJET,
+        acces({ nonSuivis })
+      )
+    ).toMatch(/^Trop de fichiers non suivis à contrôler dans C:\\x\. .*commit refusé/)
+  })
+
+  it('reconnaît un fichier sensible dont Git a mis le nom entre guillemets', async () => {
+    const diff = '+++ "b/conf\\tig/.env"\n+A=1\n'
+    expect(
+      await refusGardeFous(
+        commande('git commit -m a'),
+        SANS_GARDE_FOU_LOCAL,
+        PROJET,
+        acces({ diffCommit: diff })
+      )
+    ).toMatch(/fichier sensible/)
+  })
+})
+
+describe('garde-fous : encodage des scripts', () => {
+  const sql = 'UPDATE dbo.T SET c = 1;\r\n'
+  const avecBom = (bom: number[], corps: Buffer): Buffer => Buffer.concat([Buffer.from(bom), corps])
+
+  it('lit UTF-8, UTF-16 LE et BE (avec ou sans BOM) et Windows-1252', () => {
+    const cas: [string, Buffer, string][] = [
+      ['UTF-8', Buffer.from(sql, 'utf8'), sql],
+      ['UTF-8 BOM', avecBom([0xef, 0xbb, 0xbf], Buffer.from(sql, 'utf8')), sql],
+      ['UTF-16 LE BOM', avecBom([0xff, 0xfe], Buffer.from(sql, 'utf16le')), sql],
+      ['UTF-16 BE BOM', avecBom([0xfe, 0xff], Buffer.from(sql, 'utf16le').swap16()), sql],
+      ['UTF-16 LE sans BOM', Buffer.from(sql, 'utf16le'), sql],
+      ['UTF-16 BE sans BOM', Buffer.from(sql, 'utf16le').swap16(), sql],
+      [
+        'Windows-1252',
+        Buffer.from('-- r\xe9sum\xe9\r\nDROP TABLE t', 'latin1'),
+        '-- résumé\r\nDROP TABLE t'
+      ]
+    ]
+    expect(
+      cas.filter(([, octets, attendu]) => decoderTexte(octets) !== attendu).map(([nom]) => nom)
+    ).toEqual([])
+  })
+
+  it('un binaire est illisible', () => {
+    expect(
+      decoderTexte(Buffer.from([0x4d, 0x5a, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x7f]))
+    ).toBe(ILLISIBLE)
+    expect(decoderTexte(avecBom([0xff, 0xfe, 0x00, 0x00], Buffer.from('U\0\0\0', 'latin1')))).toBe(
+      ILLISIBLE
+    )
+  })
+
+  it('un script illisible ne part pas vers une base protégée ; ailleurs, il passe', async () => {
+    const fichiers = { 'c:\\projets\\appli\\maj.sql': ILLISIBLE } as const
+    expect(
+      await refusGardeFous(
+        commande('sqlcmd -d ProduitA -i maj.sql'),
+        BASES,
+        PROJET,
+        acces({ fichiers })
+      )
+    ).toMatch(/encodage non reconnu.*Commande refusée/)
+    expect(
+      await refusGardeFous(
+        commande('sqlcmd -d AutreBase -i maj.sql'),
+        BASES,
+        PROJET,
+        acces({ fichiers })
+      )
+    ).toBeNull()
+  })
+
+  it('lit comme du SQL le script passé par -i ou -InputFile, quelle que soit son extension', async () => {
+    const fichiers = {
+      'c:\\projets\\appli\\maj.txt': 'UPDATE t SET x = 1',
+      'c:\\projets\\appli\\b.txt': 'DELETE FROM t',
+      'c:\\projets\\appli\\c': 'TRUNCATE TABLE t'
+    }
+    const textes = [
+      'sqlcmd -S srv -d ProduitA -i maj.txt',
+      'sqlcmd -S srv -d ProduitA -i a.sql,b.txt',
+      'Invoke-Sqlcmd -ServerInstance srv -Database ProduitA -InputFile "c"'
+    ]
+    const verdicts = await Promise.all(
+      textes.map((t) => refusGardeFous(commande(t), BASES, PROJET, acces({ fichiers })))
+    )
+    expect(textes.filter((_, i) => !/Écriture refusée/.test(verdicts[i] ?? ''))).toEqual([])
   })
 })

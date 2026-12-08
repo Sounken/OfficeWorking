@@ -64,23 +64,72 @@ export function validerGardeFousLocaux(brut: unknown): LectureGardeFous {
 // ---------- Accès au disque et à Git ----------
 
 export const TROP_GROS = 'trop_gros'
+/** Fichier dont l'encodage n'a pas été reconnu : son texte n'a pas pu être contrôlé. */
+export const ILLISIBLE = 'illisible'
 
 export interface FichierNonSuivi {
   /** Chemin relatif au dépôt, tel que Git le donne. */
   fichier: string
-  /** `null` : fichier sensible par son nom (non lu), binaire ou trop gros. */
+  /** `null` : fichier sensible par son nom (non lu), binaire, illisible ou trop gros. */
   contenu: string | null
 }
 
+/** Un plafond de lecture est atteint : le contrôle refuse plutôt que de lire sans fin. Son
+ *  message est montré tel quel à l'agent. */
+export class LimiteDepassee extends Error {}
+
 export interface AccesGardeFous {
-  /** Diff unifié de ce qui partira au commit : toutes les modifications suivies. */
+  /** Diff unifié de ce qui partira au commit : l'index et toutes les modifications suivies. */
   diffDuCommit(dossier: string): Promise<string>
-  /** Fichiers que Git ne suit pas et n'ignore pas. */
+  /** Fichiers que Git ne suit pas et n'ignore pas. Lève `LimiteDepassee` au-delà du plafond. */
   fichiersNonSuivis(dossier: string): Promise<FichierNonSuivi[]>
-  /** Diff unifié des commits locaux absents de tout dépôt distant. */
+  /** Diff unifié des commits locaux (branches, étiquettes, HEAD) absents de tout dépôt distant. */
   diffDuPush(dossier: string): Promise<string>
   /** Contenu d'un fichier ; `null` s'il n'existe pas ou n'est pas un fichier. */
-  lireFichier(chemin: string): Promise<string | null | typeof TROP_GROS>
+  lireFichier(chemin: string): Promise<string | null | typeof TROP_GROS | typeof ILLISIBLE>
+}
+
+// ---------- Encodage des fichiers lus ----------
+
+/** Texte d'un fichier, d'après son BOM (UTF-8, UTF-16 LE ou BE : l'enregistrement « Unicode »
+ *  de SSMS est en UTF-16 LE) ; sans BOM, UTF-8, sinon Windows-1252 lu en latin1 (les mots SQL
+ *  restent à leur place), sinon UTF-16 reconnu à ses octets nuls. Un texte qui garde des octets
+ *  nuls (binaire, UTF-32…) est `ILLISIBLE`. */
+export function decoderTexte(octets: Buffer): string | typeof ILLISIBLE {
+  const sansNul = (texte: string): string | typeof ILLISIBLE =>
+    texte.includes('\0') ? ILLISIBLE : texte
+  const utf16be = (b: Buffer): string =>
+    Buffer.from(b.subarray(0, b.length - (b.length % 2)))
+      .swap16()
+      .toString('utf16le')
+  if (octets[0] === 0xef && octets[1] === 0xbb && octets[2] === 0xbf) {
+    return sansNul(octets.subarray(3).toString('utf8'))
+  }
+  if (octets[0] === 0xff && octets[1] === 0xfe)
+    return sansNul(octets.subarray(2).toString('utf16le'))
+  if (octets[0] === 0xfe && octets[1] === 0xff) return sansNul(utf16be(octets.subarray(2)))
+  if (!octets.includes(0)) {
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(octets)
+    } catch {
+      // Repli réel : pas de l'UTF-8, lu en latin1 (Windows-1252 garde l'ASCII à sa place).
+      return octets.toString('latin1')
+    }
+  }
+  // UTF-16 sans BOM : les octets nuls tombent tous du même côté de chaque paire.
+  let nulsPairs = 0
+  let nulsImpairs = 0
+  for (let i = 0; i < octets.length; i++) {
+    if (octets[i] !== 0) continue
+    if (i % 2 === 0) nulsPairs++
+    else nulsImpairs++
+  }
+  const paires = Math.floor(octets.length / 2)
+  if (nulsImpairs * 2 >= paires && nulsPairs * 10 < nulsImpairs) {
+    return sansNul(octets.toString('utf16le'))
+  }
+  if (nulsPairs * 2 >= paires && nulsImpairs * 10 < nulsPairs) return sansNul(utf16be(octets))
+  return ILLISIBLE
 }
 
 // ---------- Point d'entrée ----------
@@ -107,7 +156,7 @@ export async function refusGardeFous(
       acces
     )
     if (base) return base
-    return /\bgit\b/.test(commande) ? await refusSecrets(commande, dossierCourant, acces) : null
+    return RE_GIT.test(commande) ? await refusSecrets(commande, dossierCourant, acces) : null
   } catch (erreur) {
     return `Le contrôle des garde-fous a échoué (${premiereLigne(erreur)}). Un contrôle non exécuté n'est pas un succès : commande refusée.`
   }
@@ -140,11 +189,27 @@ export function dossiersDesCd(texte: string, dossierCourant: string): string[] {
 
 // ---------- Secrets dans un commit ou un push ----------
 
-/** `git`, suivi de ses options globales (`-C dossier`, `-c clé=valeur`, `--no-pager`…). */
-const GIT = String.raw`\bgit(?:\s+(?:-[Cc]\s+(?:"[^"]*"|'[^']*'|\S+)|--[\w-]+(?:=\S+)?))*\s+`
-const RE_COMMIT = new RegExp(GIT + String.raw`commit\b`, 'g')
-const RE_PUSH = new RegExp(GIT + String.raw`push\b`, 'g')
-const RE_AJOUT = new RegExp(GIT + String.raw`add\b`)
+/** Le programme `git` : `git`, `git.exe`, `"git"`, `C:\…\git.exe`, `git-commit`. Pas `.git`,
+ *  `--git-dir`, `github` ni le dossier `Git\` d'un chemin. */
+const PROGRAMME_GIT = String.raw`(?<![\w.-])git(?:\.exe)?(?![\w.\\/])`
+const RE_GIT = new RegExp(PROGRAMME_GIT, 'i')
+/** Le programme, ses guillemets et ses options globales (`-C x`, `-c clé=valeur`, `-P`…). */
+const RE_APPEL_GIT = new RegExp(
+  String.raw`^${PROGRAMME_GIT}["']?(?:\s+(?:-[Cc]\s+(?:"[^"]*"|'[^']*'|[^\s;&|)]+)|--[\w-]+(?:=\S+)?|-[A-Za-z]))*`,
+  'i'
+)
+// Dès que `git` et l'un de ces mots se trouvent dans la commande, le contrôle a lieu, quelle que
+// soit la façon dont l'appel est écrit : mieux vaut un contrôle de trop qu'un commit manqué.
+const RE_MOT_COMMIT = /\bcommit\b/i
+const RE_MOT_PUSH = /\bpush\b/i
+const RE_MOT_AJOUT = /\badd\b/i
+/** Un alias peut cacher un commit ou un push : `git -c alias.ci=commit ci`, `git config alias.…`. */
+const RE_ALIAS = /(?:-c\s*["']?|--config-env[=\s]+["']?|\bconfig\b[^;&|\n]*?\s["']?)alias\./i
+/** Le dépôt désigné autrement que par `-C` ou `cd` : le contrôle ne saurait pas où regarder. */
+const RE_DEPOT_DESIGNE =
+  /--git-dir\b|--work-tree\b|\bGIT_(?:DIR|WORK_TREE|INDEX_FILE|COMMON_DIR)\b/i
+/** Chaque contrôle lance Git : une commande ne doit pas pouvoir en demander sans fin. */
+export const MAX_CONTROLES_GIT = 6
 
 interface MotifSecret {
   nom: string
@@ -213,7 +278,11 @@ export function chercherSecretsDansDiff(diff: string): SecretTrouve[] {
   let fichier = '?'
   for (const ligne of diff.split(/\r?\n/)) {
     if (ligne.startsWith('+++ ')) {
-      fichier = ligne.slice(4).replace(/^b\//, '')
+      // Git met entre guillemets un nom qui a un caractère spécial : `+++ "b/x\ty/.env"`.
+      fichier = ligne
+        .slice(4)
+        .replace(/^"(.*)"$/, '$1')
+        .replace(/^b\//, '')
       if (fichier !== '/dev/null' && fichierSensible(fichier)) {
         trouves.push({ fichier, nom: 'fichier sensible' })
       }
@@ -233,17 +302,24 @@ function secretsDesNonSuivis(fichiers: FichierNonSuivi[]): SecretTrouve[] {
   })
 }
 
-function positions(re: RegExp, texte: string): number[] {
-  return [...texte.matchAll(re)].map((m) => m.index ?? 0)
+/** Dossier où s'exécute l'appel Git qui commence à `position` : ses `-C x` (cumulés, comme Git
+ *  le fait), sinon le dernier `cd x` qui le précède, sinon le dossier courant. */
+export function dossierCible(commande: string, dossierCourant: string, position: number): string {
+  const avant = dossiersDesCd(commande.slice(0, position), dossierCourant).at(-1) ?? dossierCourant
+  const appel = RE_APPEL_GIT.exec(commande.slice(position))?.[0] ?? ''
+  const argsC = [...appel.matchAll(/\s-C\s+("[^"]*"|'[^']*'|[^\s;&|)]+)/g)]
+  if (argsC.length === 0) return avant
+  return argsC.reduce((dossier, m) => win32.resolve(dossier, cheminDepuisArgument(m[1])), avant)
 }
 
-/** Dossier où s'exécute l'appel Git qui commence à `position` : son `-C x`, sinon le dernier
- *  `cd x` qui le précède, sinon le dossier courant. */
-export function dossierCible(commande: string, dossierCourant: string, position: number): string {
-  const appel = new RegExp(`^${GIT}`).exec(commande.slice(position))?.[0] ?? ''
-  const argC = /\s-C\s+("[^"]*"|'[^']*'|\S+)/.exec(appel)
-  if (argC) return win32.resolve(dossierCourant, cheminDepuisArgument(argC[1]))
-  return dossiersDesCd(commande.slice(0, position), dossierCourant).at(-1) ?? dossierCourant
+/** Dossiers des appels Git de la commande, sans doublon. */
+function dossiersDesAppelsGit(commande: string, dossierCourant: string): string[] {
+  const dossiers = new Map<string, string>()
+  for (const m of commande.matchAll(new RegExp(PROGRAMME_GIT, 'gi'))) {
+    const dossier = dossierCible(commande, dossierCourant, m.index ?? 0)
+    dossiers.set(dossier.toLowerCase(), dossier)
+  }
+  return [...dossiers.values()]
 }
 
 async function refusSecrets(
@@ -251,26 +327,39 @@ async function refusSecrets(
   dossierCourant: string,
   acces: AccesGardeFous
 ): Promise<string | null> {
-  const commits = positions(RE_COMMIT, commande)
-  const pushs = positions(RE_PUSH, commande)
-  if (commits.length === 0 && pushs.length === 0) return null
+  if (RE_ALIAS.test(commande)) {
+    return "Alias Git refusé : un alias peut cacher un commit ou un push au contrôle des secrets de l'application. Écrire la commande Git en entier (git commit, git push)."
+  }
+  const commit = RE_MOT_COMMIT.test(commande)
+  const push = RE_MOT_PUSH.test(commande)
+  if (!commit && !push) return null
+  if (RE_DEPOT_DESIGNE.test(commande)) {
+    return 'Commit ou push refusé : le dépôt est désigné par --git-dir, --work-tree ou une variable GIT_…, que le contrôle des secrets ne suit pas. Lancer git depuis le dossier du dépôt, ou avec -C et un chemin écrit en toutes lettres.'
+  }
+  // Chaque appel est contrôlé dans son propre dossier : un premier appel leurre ne doit pas
+  // détourner le contrôle des suivants.
+  const dossiers = dossiersDesAppelsGit(commande, dossierCourant)
+  const controles = dossiers.length * (Number(commit) + Number(push))
+  if (controles > MAX_CONTROLES_GIT) {
+    return `Commit ou push refusé : la commande demanderait ${controles} contrôles de secrets (plafond ${MAX_CONTROLES_GIT}, un par dépôt visé). Découper la commande, un dépôt à la fois.`
+  }
   // `git add … && git commit` n'a pas encore indexé ses fichiers quand le contrôle passe : on
-  // prend toutes les modifications suivies, et les nouveaux fichiers si la commande en ajoute.
-  const ajout = RE_AJOUT.test(commande)
+  // prend l'index et toutes les modifications suivies, et les nouveaux fichiers si la commande
+  // en ajoute.
+  const ajout = commit && RE_MOT_AJOUT.test(commande)
   const trouves: SecretTrouve[] = []
   try {
-    // Chaque appel est contrôlé dans son propre dossier : un premier appel leurre ne doit pas
-    // détourner le contrôle des suivants.
-    for (const p of commits) {
-      const dossier = dossierCible(commande, dossierCourant, p)
-      trouves.push(...chercherSecretsDansDiff(await acces.diffDuCommit(dossier)))
-      if (ajout) trouves.push(...secretsDesNonSuivis(await acces.fichiersNonSuivis(dossier)))
-    }
-    for (const p of pushs) {
-      const dossier = dossierCible(commande, dossierCourant, p)
-      trouves.push(...chercherSecretsDansDiff(await acces.diffDuPush(dossier)))
+    for (const dossier of dossiers) {
+      if (commit) {
+        trouves.push(...chercherSecretsDansDiff(await acces.diffDuCommit(dossier)))
+        if (ajout) trouves.push(...secretsDesNonSuivis(await acces.fichiersNonSuivis(dossier)))
+      }
+      if (push) trouves.push(...chercherSecretsDansDiff(await acces.diffDuPush(dossier)))
     }
   } catch (erreur) {
+    if (erreur instanceof LimiteDepassee) {
+      return `${erreur.message} Le contrôle des secrets n'a pas pu tout lire : commit refusé. Ignorer ces fichiers (.gitignore) ou les ajouter par lots.`
+    }
     return `Le contrôle des secrets avant ce commit ou ce push n'a pas pu s'exécuter (${premiereLigne(erreur)}). Un contrôle non exécuté n'est pas un succès : commande refusée. Lancer git depuis le dossier du dépôt (ou avec -C et un chemin écrit en toutes lettres) ; si cela ne suffit pas, l'utilisateur le fait lui-même.`
   }
   if (trouves.length === 0) return null
@@ -426,10 +515,34 @@ export function ecritureSql(texte: string, strict: boolean): string | null {
   return null
 }
 
+/** Script d'entrée de sqlcmd ou osql (`-i a.sql,b.txt`) et d'Invoke-Sqlcmd (`-InputFile x`) :
+ *  lu comme du SQL quelle que soit son extension. */
+const RE_ENTREE_SQLCMD = new RegExp(String.raw`(?:^|\s)-i\s*` + VALEUR, 'g')
+const RE_ENTREE_INVOKE = new RegExp(String.raw`(?:^|\s)-InputFile\s*[:=]?\s*` + VALEUR, 'gi')
+
 interface FichierExecute {
   chemin: string
   nomme: string
-  contenu: string | typeof TROP_GROS
+  contenu: string | typeof TROP_GROS | typeof ILLISIBLE
+  /** Lu comme un script SQL : extension `.sql` ou passé en entrée d'un outil SQL. */
+  sql: boolean
+}
+
+/** Fichiers que la commande nomme, avec `true` s'ils sont passés comme script SQL. */
+function fichiersNommes(commande: string): Map<string, boolean> {
+  const nommes = new Map<string, boolean>()
+  for (const m of commande.matchAll(RE_FICHIER_EXECUTE)) {
+    const nomme = cheminDepuisArgument(m[1])
+    nommes.set(nomme, (nommes.get(nomme) ?? false) || /\.sql$/i.test(nomme))
+  }
+  const entrees = [
+    ...[...commande.matchAll(RE_ENTREE_SQLCMD)].flatMap((m) =>
+      cheminDepuisArgument(m[1]).split(',')
+    ),
+    ...[...commande.matchAll(RE_ENTREE_INVOKE)].map((m) => cheminDepuisArgument(m[1]))
+  ]
+  for (const nomme of entrees) if (nomme.trim()) nommes.set(nomme.trim(), true)
+  return nommes
 }
 
 /** Fichiers que la commande nomme et qui existent, cherchés depuis le dossier courant et depuis
@@ -441,13 +554,16 @@ async function fichiersExecutes(
 ): Promise<FichierExecute[]> {
   const dossiers = [dossierCourant, ...dossiersDesCd(commande, dossierCourant)]
   const fichiers = new Map<string, FichierExecute>()
-  for (const m of commande.matchAll(RE_FICHIER_EXECUTE)) {
-    const nomme = cheminDepuisArgument(m[1])
+  for (const [nomme, sql] of fichiersNommes(commande)) {
     for (const dossier of dossiers) {
       const chemin = win32.resolve(dossier, nomme)
-      if (fichiers.has(chemin.toLowerCase())) continue
+      const deja = fichiers.get(chemin.toLowerCase())
+      if (deja) {
+        deja.sql ||= sql
+        continue
+      }
       const contenu = await acces.lireFichier(chemin)
-      if (contenu !== null) fichiers.set(chemin.toLowerCase(), { chemin, nomme, contenu })
+      if (contenu !== null) fichiers.set(chemin.toLowerCase(), { chemin, nomme, contenu, sql })
     }
   }
   return [...fichiers.values()]
@@ -491,19 +607,22 @@ async function deciderBaseProtegee(
     if (ecriture) return refusEcriture(cibleCommande, ecriture, 'dans la commande')
   }
 
-  for (const { chemin, nomme, contenu } of await fichiersExecutes(
+  for (const { nomme, contenu, sql: estSql } of await fichiersExecutes(
     commande,
     dossierCourant,
     acces
   )) {
     const baseDuNom = baseDuChemin(nomme, bases)
-    if (contenu === TROP_GROS) {
+    if (contenu === TROP_GROS || contenu === ILLISIBLE) {
       if (cibleCommande || baseDuNom) {
-        return `Le fichier ${nomme} est trop gros pour être contrôlé avant exécution : une écriture vers une base protégée n'est pas exclue. Commande refusée.`
+        const pourquoi =
+          contenu === TROP_GROS
+            ? 'est trop gros pour être contrôlé avant exécution'
+            : "n'a pas pu être lu comme du texte avant exécution (encodage non reconnu : l'enregistrer en UTF-8 ou en UTF-16 avec BOM)"
+        return `Le fichier ${nomme} ${pourquoi} : une écriture vers une base protégée n'est pas exclue. Commande refusée.`
       }
       continue
     }
-    const estSql = /\.sql$/i.test(chemin)
     const texte = estSql ? sqlSansCommentairesNiChaines(contenu) : contenu
     // Une cible lue dans un fichier ne vaut que pour ce fichier : un script qui cite une base
     // protégée en exemple n'interdit pas la requête qu'on lui passe pour une autre base.

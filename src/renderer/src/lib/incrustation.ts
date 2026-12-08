@@ -35,7 +35,9 @@ export function ecrireCoin(coin: Coin): void {
 
 // ---------- Taille ----------
 
-export const LARGEUR_PAR_DEFAUT_PX = 400
+/** Par défaut, de quoi reconnaître les personnages sans trop resserrer la page à côté. Une
+ *  largeur déjà retenue (`lireLargeur`) l'emporte. */
+export const LARGEUR_PAR_DEFAUT_PX = 320
 /** En deçà, les personnages ne se distinguent plus. */
 export const LARGEUR_MINIMALE_PX = 240
 /** Part de la fenêtre, en largeur comme en hauteur, que l'incrustation peut occuper : au-delà,

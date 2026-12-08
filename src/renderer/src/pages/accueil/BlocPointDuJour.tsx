@@ -120,25 +120,32 @@ function LigneMission({ mission }: { mission: MissionDuPoint }): React.JSX.Eleme
   const maintenant = useMaintenant()
   const agent = agentParId(equipe, mission.agentId)
   const complete = missions.find((candidate) => candidate.id === mission.missionId)
+  // Le titre a la ligne du haut pour lui seul : le prénom, l'état et l'heure, plus courts et
+  // de longueur connue, passent dessous, comme dans les fils récents.
   const contenu = (
     <>
       {agent && <AvatarAgent agent={agent} taille={22} />}
-      <span className="w-14 shrink-0 truncate font-medium text-texte">
-        {agent?.nom ?? 'Agent retiré'}
+      <span className="min-w-0 flex-1 py-1 leading-tight">
+        <span className="block truncate text-texte">{mission.titre}</span>
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-petite text-texte-doux">
+          <span className="min-w-0 truncate">{agent?.nom ?? 'Agent retiré'}</span>
+          {mission.etat !== 'livree' && (
+            <PastilleStatut ton={ETATS_FIN[mission.etat].ton} className="py-0 leading-4">
+              {ETATS_FIN[mission.etat].libelle}
+            </PastilleStatut>
+          )}
+          <span aria-hidden="true" className="text-texte-pale">
+            ·
+          </span>
+          <time
+            dateTime={mission.fin}
+            title={dateComplete(mission.fin)}
+            className="shrink-0 whitespace-nowrap text-texte-pale tabular-nums"
+          >
+            {dateRelative(mission.fin, maintenant)}
+          </time>
+        </span>
       </span>
-      <span className="min-w-0 flex-1 truncate text-texte">{mission.titre}</span>
-      {mission.etat !== 'livree' && (
-        <PastilleStatut ton={ETATS_FIN[mission.etat].ton}>
-          {ETATS_FIN[mission.etat].libelle}
-        </PastilleStatut>
-      )}
-      <time
-        dateTime={mission.fin}
-        title={dateComplete(mission.fin)}
-        className="shrink-0 text-petite whitespace-nowrap text-texte-pale tabular-nums"
-      >
-        {dateRelative(mission.fin, maintenant)}
-      </time>
     </>
   )
 

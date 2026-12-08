@@ -87,7 +87,7 @@ function Courbe({ jours }: { jours: ConsommationJour[] }): React.JSX.Element {
           {formaterMontant(jours[lu].coutUsd)}
           <span className="ml-1 text-libelle font-medium text-texte-doux">$</span>
         </span>
-        <span className="truncate text-petite text-texte-doux first-letter:uppercase">
+        <span className="min-w-0 text-petite text-pretty text-texte-doux first-letter:uppercase">
           {lu === dernier ? 'aujourd’hui' : jourLong(jours[lu].jour)}
         </span>
       </p>

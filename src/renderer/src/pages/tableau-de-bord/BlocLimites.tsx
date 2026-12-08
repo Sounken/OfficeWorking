@@ -18,13 +18,15 @@ const TEXTE_DU_TON: Record<TonQuota, string> = {
 /** Part utilisée de chaque limite de l'abonnement, et quand elle repart de zéro. */
 export function BlocLimites({
   lecture,
-  rang
+  rang,
+  className
 }: {
   lecture: Lecture<Quota[]>
   rang: number
+  className?: string
 }): React.JSX.Element {
   return (
-    <Carte titre="Limites de l'abonnement" rang={rang}>
+    <Carte titre="Limites de l'abonnement" rang={rang} className={className}>
       <ContenuLecture
         lecture={lecture}
         objet="L'état des limites"
@@ -42,7 +44,8 @@ export function BlocLimites({
               échange avec un agent.
             </p>
           ) : (
-            <ul className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
+            // Les jauges se rangent côte à côte dès qu'il y a la place (carte en pleine largeur).
+            <ul className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(220px,1fr))] content-start gap-x-8 gap-y-4 overflow-y-auto px-5 pb-4">
               {quotas.map((quota) => (
                 <JaugeLimite key={quota.cle} quota={quota} />
               ))}
@@ -60,7 +63,10 @@ function JaugeLimite({ quota }: { quota: Quota }): React.JSX.Element {
   return (
     <li>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="truncate text-libelle font-medium text-texte">{quota.libelle}</span>
+        {/* Le libellé passe à la ligne plutôt que d'être coupé : « 7 jours (Opus…) » compte. */}
+        <span className="min-w-0 text-libelle font-medium text-pretty text-texte">
+          {quota.libelle}
+        </span>
         <span
           className={cn(
             'shrink-0 text-[15px] font-semibold tabular-nums',

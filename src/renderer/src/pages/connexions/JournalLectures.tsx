@@ -33,7 +33,7 @@ export function JournalLectures({
       className="cascade-page flex min-w-0 flex-col overflow-hidden rounded-lg border border-bordure bg-surface"
       style={{ '--rang': rang } as CSSProperties}
     >
-      <header className="flex items-baseline justify-between gap-4 px-5 pt-4 pb-2">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-5 pt-4 pb-2">
         <h2
           id="titre-journal-lectures"
           className="text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase"
@@ -111,7 +111,9 @@ function AgentLecteur({ agent }: { agent: Pick<Agent, 'nom' | 'teinte'> }): Reac
       <span aria-hidden="true" className="contents">
         <AvatarAgent agent={agent} taille={22} />
       </span>
-      <span className="truncate text-libelle text-texte">{agent.nom}</span>
+      <span className="truncate text-libelle text-texte" title={agent.nom}>
+        {agent.nom}
+      </span>
     </span>
   )
 }

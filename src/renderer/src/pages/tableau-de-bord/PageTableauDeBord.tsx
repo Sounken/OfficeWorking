@@ -8,7 +8,11 @@ import { RepereMachine } from './RepereMachine'
 import { BlocParAgent, BlocParModele } from './RepartitionDuJour'
 
 /** Ce que l'équipe consomme, d'un coup d'œil. Deux rangées : la consommation et les limites,
- *  puis le détail du jour ; l'état du poste en repère dans l'en-tête. */
+ *  puis le détail du jour ; l'état du poste en repère dans l'en-tête.
+ *
+ *  Les grilles suivent la largeur de la page (requêtes de conteneur), pas celle de la fenêtre :
+ *  la colonne de gauche en prend une part. Étroit, une carte par ligne ; moyen, deux ; large,
+ *  la disposition complète. */
 export function PageTableauDeBord(): React.JSX.Element {
   const consommation = useConsommation()
   const quotas = useQuotas()
@@ -20,20 +24,20 @@ export function PageTableauDeBord(): React.JSX.Element {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-[1080px] flex-col gap-4 px-10 py-8">
+      <div className="@container mx-auto flex max-w-[1440px] flex-col gap-4 px-10 py-8">
         <EnTetePage
-          className="cascade-page"
+          className="cascade-page flex-wrap gap-y-3"
           titre="Tableau de bord"
           description="Ce que l'équipe consomme, estimé au tarif de l'API."
           actions={<RepereMachine lecture={machine} />}
         />
-        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
+        <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)]">
           <BlocAujourdhui lecture={consommation} rang={1} />
           <BlocSeptJours lecture={consommation} rang={2} />
-          <BlocLimites lecture={quotas} rang={3} />
+          <BlocLimites lecture={quotas} rang={3} className="@2xl:col-span-2 @5xl:col-span-1" />
         </div>
         {detailDuJour && (
-          <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-4">
+          <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
             <BlocParAgent synthese={synthese} rang={4} />
             <BlocParModele synthese={synthese} rang={5} />
           </div>

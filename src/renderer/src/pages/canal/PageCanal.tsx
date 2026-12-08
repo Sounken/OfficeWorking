@@ -139,14 +139,16 @@ export function PageCanal(): React.JSX.Element {
         <Hash aria-hidden="true" className="size-5 text-texte-doux" strokeWidth={1.75} />
         <div className="min-w-0 leading-tight">
           <h1 className="text-[15px] font-semibold text-texte">Canal</h1>
-          <p className="mt-0.5 truncate text-petite text-texte-doux">{projet.nom}</p>
+          <p className="mt-0.5 truncate text-petite text-texte-doux" title={projet.nom}>
+            {projet.nom}
+          </p>
         </div>
       </header>
 
       <div ref={liste} className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         {lectureEnEchec && (
           <MessageErreur
-            className="mx-auto max-w-2xl py-4"
+            className="mx-auto max-w-[800px] py-4"
             onReessayer={() => {
               setProjetEnEchec(null)
               setTentative((n) => n + 1)
@@ -168,7 +170,7 @@ export function PageCanal(): React.JSX.Element {
             description="L'équipe discutera ici au fil des missions. Vous pouvez aussi lui écrire un mot."
           />
         )}
-        <ul className="mx-auto max-w-2xl">
+        <ul className="mx-auto max-w-[800px]">
           {elements.map((element) =>
             element.type === 'jour' ? (
               <li key={`jour-${element.cle}`} className="flex justify-center py-3">
@@ -194,7 +196,7 @@ export function PageCanal(): React.JSX.Element {
         {libelleEcrit && (
           <div
             role="status"
-            className="mx-auto mt-3 flex max-w-2xl items-center gap-2 text-petite text-texte-doux"
+            className="mx-auto mt-3 flex max-w-[800px] items-center gap-2 text-petite text-texte-doux"
           >
             <span className="flex gap-1 rounded-full bg-neutre-fond px-2.5 py-2" aria-hidden="true">
               {[0, 1, 2].map((rang) => (
@@ -215,12 +217,14 @@ export function PageCanal(): React.JSX.Element {
         onSubmit={(e) => void envoyer(e)}
         className="shrink-0 border-t border-bordure-ligne px-6 py-3"
       >
-        <div className="mx-auto max-w-2xl">
+        <div className="mx-auto max-w-[800px]">
           {reponseA && (
             <div className="mb-2 flex items-center gap-2 rounded-md border border-bordure bg-surface py-1 pr-1 pl-3 text-petite">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-texte">Réponse à {qui(reponseA.auteur).nom}</p>
-                <p className="truncate text-texte-doux">{reponseA.texte}</p>
+                <p className="truncate text-texte-doux" title={reponseA.texte}>
+                  {reponseA.texte}
+                </p>
               </div>
               <Button
                 type="button"

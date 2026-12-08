@@ -24,7 +24,8 @@ export function EnTetePage({
         </h1>
         {description && <p className="mt-1.5 text-texte-doux">{description}</p>}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      {/* `ml-auto` : si la page fait passer l'en-tête sur deux lignes, les actions restent à droite. */}
+      {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
   )
 }

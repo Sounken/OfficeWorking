@@ -5,7 +5,9 @@ import type { Agent } from '@shared/contrat'
 import { Confirmation } from '@renderer/components/Confirmation'
 import { EnTetePage } from '@renderer/components/EnTetePage'
 import { Button } from '@renderer/components/ui/button'
+import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { SERRE } from './LigneAgent'
 import { LigneAgent } from './LigneAgent'
 import { BandeauMisesAJour, ModaleMisesAJour } from './MisesAJourEquipe'
 import { ModaleFicheAgent } from './ModaleFicheAgent'
@@ -37,7 +39,7 @@ export function PageEquipe(): React.JSX.Element {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-[1080px] flex-col gap-6 px-10 py-9">
+      <div className="@container mx-auto flex max-w-[1440px] flex-col gap-6 px-10 py-9">
         <EnTetePage
           className="cascade-page"
           titre="Équipe"
@@ -65,34 +67,29 @@ export function PageEquipe(): React.JSX.Element {
           className="cascade-page overflow-clip rounded-lg border border-bordure bg-surface"
           style={{ '--rang': 1 } as CSSProperties}
         >
+          {/* Largeurs portées par les en-têtes (et non un `colgroup`) : la colonne de la
+              description disparaît quand la page est étroite, et sa phrase passe sous le prénom
+              (`LigneAgent`). Sans cela, elle tombait à zéro et les en-têtes se chevauchaient. */}
           <table className="w-full table-fixed border-separate border-spacing-0 text-left">
-            <colgroup>
-              <col className="w-[220px]" />
-              <col />
-              {/* Assez large pour « Sonnet » et « Très élevé » sans coupure. */}
-              <col className="w-[152px]" />
-              <col className="w-[156px]" />
-              <col className="w-[156px]" />
-              <col className="w-[88px]" />
-            </colgroup>
             <thead className="sticky top-0 z-10 bg-surface">
               <tr>
-                <th scope="col" className={ENTETE_COLONNE}>
+                <th scope="col" className={`${ENTETE_COLONNE} @4xl:w-[220px]`}>
                   Agent
                 </th>
-                <th scope="col" className={ENTETE_COLONNE}>
+                <th scope="col" className={`${ENTETE_COLONNE} hidden @4xl:table-cell`}>
                   Quand faire appel à lui
                 </th>
-                <th scope="col" className={ENTETE_COLONNE}>
+                {/* Assez large pour « Sonnet » et « Très élevé » sans coupure. */}
+                <th scope="col" className={cn(ENTETE_COLONNE, SERRE, 'w-[136px] @4xl:w-[152px]')}>
                   Modèle
                 </th>
-                <th scope="col" className={ENTETE_COLONNE}>
+                <th scope="col" className={cn(ENTETE_COLONNE, SERRE, 'w-[156px]')}>
                   Effort
                 </th>
-                <th scope="col" className={ENTETE_COLONNE}>
+                <th scope="col" className={cn(ENTETE_COLONNE, SERRE, 'w-[120px] @4xl:w-[156px]')}>
                   En ce moment
                 </th>
-                <th scope="col" className={ENTETE_COLONNE}>
+                <th scope="col" className={`${ENTETE_COLONNE} w-[88px]`}>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>

@@ -84,10 +84,10 @@ export function BlocAlertes({ rang }: { rang: number }): React.JSX.Element {
           <Label htmlFor={`${id}-notifications`}>Notifications Windows</Label>
         </div>
         <AideChamp id={`${id}-notifications-aide`} className="pl-[28px]">
-          Une notification quand un agent termine un tour ou une mission, qu&apos;il attend votre
-          accord, ou que le seuil ci-dessus est franchi. Elle ne dit jamais ce qui s&apos;est dit,
-          et n&apos;apparaît pas quand cette fenêtre est au premier plan. Si Windows ou le logiciel
-          de sécurité du poste les bloque, rien ne s&apos;affiche.
+          Une notification quand le chef d&apos;équipe a besoin de vous ou a tout terminé,
+          qu&apos;un agent attend votre accord, ou que le seuil ci-dessus est franchi. Elle ne dit
+          jamais ce qui s&apos;est dit, et n&apos;apparaît pas quand cette fenêtre est au premier
+          plan. Si Windows ou le logiciel de sécurité du poste les bloque, rien ne s&apos;affiche.
         </AideChamp>
       </div>
     </BlocFormulaire>

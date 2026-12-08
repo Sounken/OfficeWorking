@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
-import { ChevronRight, CircleAlert, FolderPlus } from 'lucide-react'
+import { useMatch, useNavigate } from 'react-router'
+import { Check, ChevronRight, CircleAlert, FolderPlus } from 'lucide-react'
 import type { SessionClaude } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { EtatVide } from '@renderer/components/EtatVide'
@@ -18,6 +18,7 @@ import { dateRelative, useMaintenant } from '@renderer/lib/dates'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { etatDe, projetParDefaut } from '@renderer/moteur/selecteurs'
 import { useModales } from './useModales'
 
 interface ProprietesModaleNouveauFil {
@@ -43,7 +44,10 @@ export function ModaleNouveauFil({
 }: ProprietesModaleNouveauFil): React.JSX.Element {
   return (
     <Dialog open={ouverte} onOpenChange={(valeur) => !valeur && onFermer()}>
-      <DialogContent className="flex flex-col sm:max-w-[720px]">
+      <DialogContent
+        className="flex flex-col sm:max-w-[720px]"
+        onOpenAutoFocus={focaliserOptionCochee}
+      >
         <ContenuNouveauFil
           key={`${projetImpose}/${agentInitial}`}
           projetImpose={projetImpose}
@@ -57,8 +61,41 @@ export function ModaleNouveauFil({
 
 // Choix d'une option dans une liste de cartes : le bouton radio natif, masqué, garde le
 // clavier (flèches) et la lecture d'écran ; la carte montre l'état et le focus.
+// Seul le choix porte le vert (bordure doublée vers l'intérieur, voile, coche) ; le focus est
+// un anneau gris décalé, pour ne jamais se lire comme une sélection. Le voile ne peut pas
+// foncer davantage sans faire tomber le texte doux des cartes sous 4,5:1 : la coche et la
+// bordure font le gros du signal.
 const CARTE_OPTION =
-  'flex cursor-pointer rounded-lg border border-bordure bg-surface transition-colors duration-(--duree-etat) hover:border-bordure-forte has-checked:border-vert has-checked:bg-vert-voile has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-vert'
+  'group flex cursor-pointer rounded-lg border border-bordure bg-surface transition-colors duration-(--duree-etat) hover:border-bordure-forte has-checked:border-vert has-checked:bg-vert-voile has-checked:shadow-[inset_0_0_0_1px_var(--vert)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-texte-doux'
+
+/** Rond de bouton radio : vide, ou plein de vert avec sa coche quand la carte est choisie. */
+function MarqueChoix({ className }: { className?: string }): React.JSX.Element {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'flex size-4 shrink-0 items-center justify-center rounded-full border border-bordure-forte bg-surface transition-colors duration-(--duree-etat) group-has-checked:border-vert group-has-checked:bg-vert',
+        className
+      )}
+    >
+      <Check
+        className="size-3 text-sur-vert opacity-0 transition-opacity duration-(--duree-etat) group-has-checked:opacity-100"
+        strokeWidth={3}
+      />
+    </span>
+  )
+}
+
+/** À l'ouverture, le focus va sur l'option cochée, comme dans un groupe radio, et non sur la
+ *  première de la liste. */
+function focaliserOptionCochee(evenement: Event): void {
+  const cochee = (evenement.target as HTMLElement).querySelector<HTMLInputElement>(
+    'input[type="radio"]:checked'
+  )
+  if (!cochee) return
+  evenement.preventDefault()
+  cochee.focus()
+}
 
 /** Monté à chaque ouverture : les choix repartent de zéro. */
 function ContenuNouveauFil({
@@ -70,10 +107,24 @@ function ContenuNouveauFil({
   agentInitial: string | null
   erreurInitiale: string | null
 }): React.JSX.Element {
-  const { projets, equipe, actions } = useMoteur()
+  const { projets, equipe, fils, missions, etats, actions } = useMoteur()
   const modales = useModales()
   const navigate = useNavigate()
-  const [projetId, setProjetId] = useState(projetImpose ?? projets[0]?.id ?? '')
+  const filOuvert = useMatch('/fil/:filId')?.params.filId
+  const canalOuvert = useMatch('/canal/:projetId')?.params.projetId
+  const [projetId, setProjetId] = useState(
+    () =>
+      projetImpose ??
+      projetParDefaut({
+        projets,
+        fils,
+        missions,
+        filOuvert,
+        canalOuvert,
+        agentId: agentInitial,
+        etatAgent: agentInitial ? etatDe(etats, agentInitial) : undefined
+      })
+  )
   const [agentId, setAgentId] = useState(agentInitial)
   const [reprise, setReprise] = useState(false)
   const [sessionId, setSessionId] = useState<string | null>(null)
@@ -148,7 +199,10 @@ function ContenuNouveauFil({
               {projets.map((candidat) => (
                 <label
                   key={candidat.id}
-                  className={cn(CARTE_OPTION, 'h-8 items-center rounded-md px-3 text-libelle')}
+                  className={cn(
+                    CARTE_OPTION,
+                    'h-8 items-center gap-2 rounded-md pr-3 pl-2.5 text-libelle'
+                  )}
                 >
                   <input
                     type="radio"
@@ -157,6 +211,7 @@ function ContenuNouveauFil({
                     checked={candidat.id === projetId}
                     onChange={() => choisirProjet(candidat.id)}
                   />
+                  <MarqueChoix />
                   {candidat.nom}
                 </label>
               ))}
@@ -177,13 +232,14 @@ function ContenuNouveauFil({
                   onChange={() => setAgentId(agent.id)}
                 />
                 <AvatarAgent agent={agent} taille={34} />
-                <span className="min-w-0 leading-snug">
+                <span className="min-w-0 flex-1 leading-snug">
                   <span className="block font-medium text-texte">{agent.nom}</span>
                   <span className="block text-petite text-texte-doux">{agent.role}</span>
                   <span className="mt-1 line-clamp-2 text-petite text-texte-doux">
                     {agent.description}
                   </span>
                 </span>
+                <MarqueChoix className="mt-0.5" />
               </label>
             ))}
           </div>

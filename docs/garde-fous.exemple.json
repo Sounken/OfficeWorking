@@ -1,0 +1,4 @@
+{
+  "commentaire": "Exemple. Copier sous le nom garde-fous.json dans le dossier donnees de l'application (hors du depot) et remplacer les noms. Une commande qui vise l'une de ces bases et y ecrit est refusee : seule la lecture y part.",
+  "basesProtegees": ["LogicielMetierA", "Logiciel Metier B"]
+}

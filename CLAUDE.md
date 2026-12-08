@@ -93,6 +93,15 @@ interface → passerelle → moteur.
 - **Les règles du poste restent actives** : chaque séance de travail charge les réglages
   utilisateur de Claude Code (`CLAUDE.md`, hooks de `custom-agent`). L'application n'en copie
   aucune.
+- **Les garde-fous de `custom-agent` sont aussi dans l'application**, pour un poste qui ne les
+  a pas (`src/main/accords/garde-fous.ts`, appelé par le hook de `seance.ts`), sur les commandes
+  Bash et PowerShell, par refus net : secret probable dans ce que `git commit` ou `git push`
+  enverrait (diff, nouveaux fichiers ajoutés), et écriture vers une base protégée. Un contrôle
+  qui ne s'exécute pas refuse. Les noms des bases protégées sont propres au lieu de travail : ils
+  vont dans `<données>\garde-fous.json` (hors de Git, lu à chaque tour, absent = aucune base ;
+  illisible = toute commande refusée), modèle générique dans `docs/garde-fous.exemple.json`.
+  Non repris : push forcé et `reset --hard` (déjà dans `regles.ts`), commit sur `main` et ligne
+  de co-auteur (habitudes de Damien). Si le hook du poste tourne aussi, le refus l'emporte.
 - **La fenêtre n'a ni Node ni `ipcRenderer`** : isolation du contexte, bac à sable, pas de
   contenu distant.
 - **Le dépôt est lisible par d'autres** : aucun nom de serveur, adresse, chemin réseau ni nom de

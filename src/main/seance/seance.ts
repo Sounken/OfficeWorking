@@ -13,6 +13,8 @@ import type { Action, ContexteFil, EtatAction } from '@shared/contrat'
 import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
 import { refusConfigClaude, type ConfigClaude } from '../accords/config-claude'
 import { refusDossierDeDonnees, type DossierDeDonnees } from '../accords/dossier-donnees'
+import { refusGardeFous } from '../accords/garde-fous'
+import { ACCES_GARDE_FOUS, lireGardeFousLocaux } from '../accords/garde-fous-acces'
 import { motifSensible, OUTILS_HORS_APPLICATION } from '../accords/regles'
 import { connaissancesDe } from '../equipe/connaissances'
 import { occuper, type OccupationEnCours } from '../equipe/etats'
@@ -109,19 +111,24 @@ function dossierDeDonnees(): DossierDeDonnees {
 /** L'action sensible part en demande d'accord même si un réglage du poste l'autorisait
  *  d'avance : un hook passe avant les règles d'autorisation. Il voit aussi les lectures, que
  *  Claude Code autorise d'office sans passer par `arbitrer` : le refus du dossier de données
- *  se place donc ici, avec celui de la configuration de Claude Code (`config-claude.ts`). */
+ *  se place donc ici, avec celui de la configuration de Claude Code (`config-claude.ts`) et les
+ *  garde-fous repris des hooks du poste (`garde-fous.ts`). Un hook du poste qui couvre la même
+ *  action s'ajoute à celui-ci : Claude Code retient le refus s'il y en a un. */
 function garderLesActionsSensibles(suivi: SuiviTour): HookCallback {
   const dossier = dossierDeDonnees()
   const configClaude: ConfigClaude = {
     home: dossier.home,
     dossierConfig: process.env.CLAUDE_CONFIG_DIR ?? null
   }
+  // Relue à chaque tour : une liste modifiée vaut dès le tour suivant.
+  const gardeFous = lireGardeFousLocaux()
   return async (entree) => {
     if (entree.hook_event_name !== 'PreToolUse' || !estObjet(entree.tool_input)) return {}
     const appel = { outil: entree.tool_name, entree: entree.tool_input }
     const refus =
       refusDossierDeDonnees(appel, dossier, entree.cwd) ??
-      refusConfigClaude(appel, configClaude, entree.cwd)
+      refusConfigClaude(appel, configClaude, entree.cwd) ??
+      (await refusGardeFous(appel, gardeFous, entree.cwd, ACCES_GARDE_FOUS))
     if (refus) {
       return {
         hookSpecificOutput: {

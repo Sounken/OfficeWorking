@@ -117,14 +117,12 @@ describe('équipe de départ', () => {
     .filter((fichier) => fichier.endsWith('.md'))
     .map((fichier) => lireFiche(fichier, readFileSync(join(dossier, fichier), 'utf8')))
 
-  // Dix agents pour neuf teintes : Tom et Oscar partagent l'ambre, aucune autre ne se répète.
-  it('se lit sans erreur, avec un seul chef, des prénoms distincts et toutes les teintes', () => {
+  // Dix agents pour dix teintes : chacun la sienne, pour qu'aucune pastille ne se confonde.
+  it('se lit sans erreur, avec un seul chef, des prénoms distincts et une teinte chacun', () => {
     expect(equipe).toHaveLength(10)
     expect(equipe.filter((agent) => agent.estChef).map((agent) => agent.id)).toEqual(['claude'])
     expect(new Set(equipe.map((agent) => agent.nom)).size).toBe(equipe.length)
-    expect(new Set(equipe.map((agent) => agent.teinte))).toEqual(new Set(TEINTES_AGENT))
-    const ambre = equipe.filter((agent) => agent.teinte === 'ambre').map((agent) => agent.id)
-    expect(ambre.sort()).toEqual(['oscar', 'tom'])
+    expect(equipe.map((agent) => agent.teinte).sort()).toEqual([...TEINTES_AGENT].sort())
   })
 
   it('donne des skills à chacun sauf au chef, à Jim, à Kevin et à Oscar', () => {

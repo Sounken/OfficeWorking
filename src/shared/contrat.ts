@@ -24,7 +24,8 @@ export const TEINTES_AGENT = [
   'turquoise',
   'rose',
   'ardoise',
-  'brun'
+  'brun',
+  'indigo'
 ] as const
 export type TeinteAgent = (typeof TEINTES_AGENT)[number]
 

@@ -13,7 +13,8 @@ export interface CouleursTeinte {
 }
 
 // En sombre, les couleurs de la palette Gruvbox « dark soft » (voir jetons.css). Contraste du
-// texte sur le fond en sombre : de 4,6:1 (corail, violet, ardoise) à 5,9:1 (ambre).
+// texte sur le fond en sombre : de 4,6:1 (corail, violet, ardoise) à 5,9:1 (ambre). Indigo :
+// 7,3:1 en clair, 4,9:1 en sombre.
 export const COULEURS_TEINTE: Record<TeinteAgent, CouleursTeinte> = {
   vert: {
     fond: 'light-dark(#eef6e4, #42402c)',
@@ -59,5 +60,14 @@ export const COULEURS_TEINTE: Record<TeinteAgent, CouleursTeinte> = {
     fond: 'light-dark(#f4ede4, #463a2f)',
     point: '#a8794f',
     texte: 'light-dark(#70492a, #e6a26b)'
+  },
+  // Gruvbox n'a pas d'indigo : le texte sombre est un bleu-lavande adouci, dans son esprit.
+  // Plus soutenu et plus foncé que le bleu et le violet, il s'en distingue, même pour un œil
+  // qui confond le rouge et le vert. Point : 3,0:1 sur la surface sombre, plus foncé il s'y
+  // perdrait.
+  indigo: {
+    fond: 'light-dark(#e6e9fa, #363747)',
+    point: '#6570d4',
+    texte: 'light-dark(#2a40a8, #9ea4e0)'
   }
 }

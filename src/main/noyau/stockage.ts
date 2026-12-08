@@ -32,6 +32,15 @@ export function ajouterLigne(chemin: string, valeur: unknown): void {
   appendFileSync(chemin, `${JSON.stringify(valeur)}\n`, 'utf8')
 }
 
+/** Réécrit un journal en entier (un objet JSON par ligne), par renommage : une coupure ne laisse
+ *  jamais un journal tronqué. */
+export function ecrireLignes(chemin: string, valeurs: readonly unknown[]): void {
+  const provisoire = `${chemin}.tmp`
+  const contenu = valeurs.map((valeur) => `${JSON.stringify(valeur)}\n`).join('')
+  writeFileSync(provisoire, contenu, 'utf8')
+  renameSync(provisoire, chemin)
+}
+
 /** Lit un journal écrit par `ajouterLigne` ; rend une liste vide s'il n'existe pas encore. */
 export function lireLignes<T>(chemin: string): T[] {
   if (!existsSync(chemin)) return []

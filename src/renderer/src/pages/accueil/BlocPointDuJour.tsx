@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { ListChecks } from 'lucide-react'
+import { Archive, ArchiveRestore, ListChecks, MessageSquareShare } from 'lucide-react'
 import type { MissionDuPoint, PointDuJour } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { FichiersTouches } from '@renderer/components/FichiersTouches'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
+import { Button } from '@renderer/components/ui/button'
+import { useFilDuChef } from '@renderer/coquille/useFilDuChef'
 import { dateComplete, dateRelative, useMaintenant } from '@renderer/lib/dates'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { compter, formaterCout } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
-import { pointsASuivre, pointVide, type PointASuivre } from './point-du-jour'
+import {
+  amorceChef,
+  pointsASuivre,
+  pointVide,
+  repartirPoints,
+  type PointASuivre
+} from './point-du-jour'
 
 type Lecture =
   | { etat: 'chargement' }
@@ -56,12 +64,24 @@ export function BlocPointDuJour(): React.JSX.Element {
   if (pointVide(lecture.point)) {
     return <p className="px-5 pb-4 text-texte-doux">Rien de neuf depuis hier.</p>
   }
-  return <ContenuPoint point={lecture.point} />
+  const { point } = lecture
+  return (
+    <ContenuPoint
+      point={point}
+      onClasses={(pointsClasses) =>
+        setLecture({ etat: 'pret', point: { ...point, pointsClasses } })
+      }
+    />
+  )
 }
 
-function ContenuPoint({ point }: { point: PointDuJour }): React.JSX.Element {
-  const points = pointsASuivre(point.missionsFinies)
-
+function ContenuPoint({
+  point,
+  onClasses
+}: {
+  point: PointDuJour
+  onClasses: (cles: string[]) => void
+}): React.JSX.Element {
   return (
     <>
       <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-x-8 gap-y-4 px-5 pb-4">
@@ -82,18 +102,7 @@ function ContenuPoint({ point }: { point: PointDuJour }): React.JSX.Element {
           </section>
           {point.questionnairesSansReponse.length > 0 && <Questionnaires point={point} />}
         </div>
-        <section aria-label="À trancher et à vérifier">
-          <h3 className={SOUS_TITRE}>À trancher, à vérifier</h3>
-          {points.length === 0 ? (
-            <p className="text-libelle text-texte-pale">Rien de laissé en suspens.</p>
-          ) : (
-            <ul className="flex max-h-[240px] flex-col gap-1.5 overflow-y-auto">
-              {points.map((element) => (
-                <ElementASuivre key={element.cle} element={element} />
-              ))}
-            </ul>
-          )}
-        </section>
+        <PointsASuivre point={point} onClasses={onClasses} />
       </div>
       <p className="border-t border-bordure-ligne px-5 py-2 text-petite text-texte-doux">
         Dépense d&apos;hier :{' '}
@@ -170,28 +179,135 @@ function LigneMission({ mission }: { mission: MissionDuPoint }): React.JSX.Eleme
   )
 }
 
-/** Case à cocher pour soi, le temps de la lecture : rien n'est enregistré. */
-function ElementASuivre({ element }: { element: PointASuivre }): React.JSX.Element {
-  const { equipe } = useMoteur()
-  const nom = agentParId(equipe, element.mission.agentId)?.nom ?? 'Agent retiré'
+/** Ce que les comptes rendus laissent à trancher ou à vérifier. Chaque point se confie au chef
+ *  d'équipe (son fil s'ouvre avec la saisie amorcée) ou se classe : le moteur s'en souvient, le
+ *  point ne revient plus. Les points classés se rouvrent d'un lien, pour les déclasser. */
+function PointsASuivre({
+  point,
+  onClasses
+}: {
+  point: PointDuJour
+  onClasses: (cles: string[]) => void
+}): React.JSX.Element {
+  const { aSuivre, classes } = repartirPoints(
+    pointsASuivre(point.missionsFinies),
+    point.pointsClasses
+  )
+  const [classesVisibles, setClassesVisibles] = useState(false)
+  const [erreur, setErreur] = useState<string | null>(null)
+
+  function changer(appel: Promise<string[]>): void {
+    appel.then(
+      (cles) => {
+        setErreur(null)
+        onClasses(cles)
+      },
+      (e: unknown) => setErreur(messageErreur(e))
+    )
+  }
+
+  const montrerClasses = classesVisibles && classes.length > 0
+
   return (
-    <li>
-      <label className="flex cursor-pointer items-start gap-2.5 text-libelle leading-snug text-texte has-checked:text-texte-pale has-checked:line-through">
-        <input type="checkbox" className="mt-[3px] size-3.5 shrink-0 accent-vert" />
-        <span className="min-w-0">
-          <PastilleStatut
-            ton={element.sorte === 'aDecider' ? 'attention' : 'information'}
-            className="mr-1.5 align-[1px] no-underline"
-          >
-            {element.sorte === 'aDecider' ? 'À décider' : 'Non vérifié'}
-          </PastilleStatut>
-          {element.texte}
-          <span className="text-petite text-texte-pale">
-            {' '}
-            — {nom}, {element.mission.titre}
-          </span>
-        </span>
-      </label>
+    <section aria-label="À trancher et à vérifier">
+      <h3 className={SOUS_TITRE}>À trancher, à vérifier</h3>
+      {aSuivre.length === 0 ? (
+        <p className="text-libelle text-texte-pale">Rien de laissé en suspens.</p>
+      ) : (
+        <ul className="flex max-h-[240px] flex-col gap-2.5 overflow-y-auto">
+          {aSuivre.map((element) => (
+            <ElementASuivre
+              key={element.cle}
+              element={element}
+              onClasser={() => changer(window.bureau.tableauDeBord.classerPoint(element.cle))}
+            />
+          ))}
+        </ul>
+      )}
+      {erreur && (
+        <p role="alert" className="mt-1.5 text-petite text-danger-texte">
+          Le classement n&apos;a pas pu être enregistré : {erreur}
+        </p>
+      )}
+      {classes.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={montrerClasses}
+          onClick={() => setClassesVisibles((visibles) => !visibles)}
+          className="mt-2 rounded-sm text-petite text-texte-doux underline-offset-2 hover:text-texte hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+        >
+          {montrerClasses ? 'Masquer' : 'Voir'} les points classés ({classes.length})
+        </button>
+      )}
+      {montrerClasses && (
+        <ul className="mt-1.5 flex max-h-[160px] flex-col gap-2 overflow-y-auto">
+          {classes.map((element) => (
+            <ElementASuivre
+              key={element.cle}
+              element={element}
+              onDeclasser={() => changer(window.bureau.tableauDeBord.declasserPoint(element.cle))}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function ElementASuivre({
+  element,
+  onClasser,
+  onDeclasser
+}: {
+  element: PointASuivre
+  /** Présent pour un point à suivre : « Confier au chef » et « Classer ». */
+  onClasser?: () => void
+  /** Présent pour un point classé : « Déclasser ». */
+  onDeclasser?: () => void
+}): React.JSX.Element {
+  const { equipe } = useMoteur()
+  const ouvrirFilDuChef = useFilDuChef()
+  const nom = agentParId(equipe, element.mission.agentId)?.nom ?? 'Agent retiré'
+  const classe = onDeclasser !== undefined
+  return (
+    <li className={cn('text-libelle leading-snug text-texte', classe && 'text-texte-doux')}>
+      <PastilleStatut
+        ton={element.sorte === 'aDecider' ? 'attention' : 'information'}
+        className="mr-1.5 align-[1px]"
+      >
+        {element.sorte === 'aDecider' ? 'À décider' : 'Non vérifié'}
+      </PastilleStatut>
+      {element.texte}
+      <span className="text-petite text-texte-pale">
+        {' '}
+        — {nom}, {element.mission.titre}
+      </span>
+      <span className="mt-1 flex gap-1">
+        {onClasser && (
+          <>
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                void ouvrirFilDuChef(element.mission.projetId, amorceChef(element, nom))
+              }
+            >
+              <MessageSquareShare strokeWidth={1.75} />
+              Confier au chef
+            </Button>
+            <Button variant="ghost" size="xs" onClick={onClasser}>
+              <Archive strokeWidth={1.75} />
+              Classer
+            </Button>
+          </>
+        )}
+        {onDeclasser && (
+          <Button variant="ghost" size="xs" onClick={onDeclasser}>
+            <ArchiveRestore strokeWidth={1.75} />
+            Déclasser
+          </Button>
+        )}
+      </span>
     </li>
   )
 }

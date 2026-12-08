@@ -64,6 +64,7 @@ export function PageFil(): React.JSX.Element {
           filId={filId}
           nomAgent={agent?.nom ?? "l'agent"}
           tourEnCours={tourEnCours(liste ?? [], etat, filId)}
+          contexte={fil.contexte}
         />
       </Fragment>
     </div>

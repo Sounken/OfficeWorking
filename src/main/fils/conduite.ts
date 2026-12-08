@@ -131,6 +131,8 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
     if (filParId(filId) && resultat.sessionClaudeId) {
       definirSessionDuFil(filId, resultat.sessionClaudeId)
     }
+    const fil = filParId(filId)
+    if (fil && resultat.contexte) enregistrerFil({ ...fil, contexte: resultat.contexte })
     const texte =
       resultat.etat === 'erreur'
         ? (resultat.erreur ?? `Le tour de ${agent.nom} a échoué sans explication.`)

@@ -78,10 +78,8 @@ export function demarrerMisesAJour(): void {
     changerEtat({ ...situation.etat, pourcentage: Math.round(percent) })
   })
   autoUpdater.on('update-downloaded', ({ version }) => changerEtat({ type: 'prete', version }))
-  autoUpdater.on('error', (erreur) => {
-    console.error('Mise à jour : échec.', erreur)
-    changerEtat({ type: 'impossible' })
-  })
+  // L'updater journalise lui-même l'erreur.
+  autoUpdater.on('error', () => changerEtat({ type: 'impossible' }))
 
   void rechercher()
   setInterval(() => void rechercher(), INTERVALLE_ENTRE_RECHERCHES_MS).unref()

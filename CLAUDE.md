@@ -22,8 +22,8 @@ une route comme `/bureau` en chemin Windows.
 
 ### Vérifier en vrai
 
-Hors version installée, quatre variables d'environnement pilotent l'application
-(`src/main/index.ts`) :
+Hors version installée, cinq variables d'environnement pilotent l'application
+(`src/main/index.ts`, `src/main/mise-a-jour/mise-a-jour.ts`) :
 
 | Variable | Effet |
 |---|---|
@@ -31,9 +31,24 @@ Hors version installée, quatre variables d'environnement pilotent l'application
 | `OFFICEWORKING_ROUTE` | écran ouvert au lancement, par exemple `/bureau` |
 | `OFFICEWORKING_CAPTURE` | fichier PNG écrit après 4 s, puis l'application se ferme |
 | `OFFICEWORKING_SCENARIO` | script joué dans la fenêtre (il a `window.bureau`) ; `console.log('SCENARIO_FIN')` ferme l'application, après la capture si elle est demandée |
+| `OFFICEWORKING_MAJ_ESSAI` | adresse d'un dépôt de remplacement (`http://hote:port/proprietaire/depot`) : active la recherche de mises à jour, inactive sinon hors version installée |
 
 Après `npx electron-vite build`, lancer `npx electron .`. Un scénario qui appelle
 `fils.envoyer` lance un vrai tour d'agent : il consomme l'abonnement.
+
+### Mises à jour automatiques
+
+La version installée interroge l'API Gitea du dépôt (`releases/latest`, adresse figée à la
+construction depuis `OFFICEWORKING_MAJ_DEPOT` de `local.env`), puis laisse electron-updater lire
+`latest.yml` et télécharger l'installeur joint à cette version. Recherche au démarrage puis toutes
+les 4 h ; installation à la fermeture ou sur « Redémarrer ».
+
+Publier : depuis le dossier principal, sur `main` à jour et propre, version de `package.json`
+changée, `GITEA_JETON` dans `local.env` : `npm run publier` (`-- --essai` construit et liste ce
+qui partirait, sans rien envoyer). Pour vérifier le mécanisme sans rien installer : servir un
+faux dépôt (API `releases/latest` et dossier `releases/download/v<version>/`) avec un fichier qui
+n'est pas un exécutable, et lancer l'application avec `OFFICEWORKING_MAJ_ESSAI` ; le cache
+d'essai est `%LOCALAPPDATA%\officeworking-updater-essai` (`dev-app-update.yml`).
 
 ## Architecture
 

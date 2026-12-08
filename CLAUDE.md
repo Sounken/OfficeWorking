@@ -34,7 +34,9 @@ Hors version installée, cinq variables d'environnement pilotent l'application
 | `OFFICEWORKING_MAJ_ESSAI` | adresse d'un dépôt de remplacement (`http://hote:port/proprietaire/depot`) : active la recherche de mises à jour, inactive sinon hors version installée |
 
 Après `npx electron-vite build`, lancer `npx electron .`. Un scénario qui appelle
-`fils.envoyer` lance un vrai tour d'agent : il consomme l'abonnement.
+`fils.envoyer` lance un vrai tour d'agent : il consomme l'abonnement. Avec une capture ou un
+scénario, la fenêtre reste cachée et se dessine hors écran (`offscreen`) : environ 40 images/s,
+la simulation du bureau tourne à vitesse normale, `requestAnimationFrame` s'utilise tel quel.
 
 ### Mises à jour automatiques
 

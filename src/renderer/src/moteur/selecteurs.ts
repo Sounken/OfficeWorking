@@ -1,4 +1,4 @@
-import type { Agent, EtatAgent, Fil, Message, Mission, Projet } from '@shared/contrat'
+import type { Agent, AlerteBoucle, EtatAgent, Fil, Message, Mission, Projet } from '@shared/contrat'
 
 const LIBRE: EtatAgent = { activite: 'libre', filId: null, detail: null }
 
@@ -54,6 +54,25 @@ export function tacheDe(
   const mission = missions.find((m) => m.agentId === agentId && m.etat === 'en_cours')
   const filId = mission?.filId ?? etat.filId
   return { mission, fil: fils.find((fil) => fil.id === filId) }
+}
+
+/** L'alerte de boucle à montrer sur un fil : la sienne, sinon la plus récente des missions parties
+ *  de ce fil (la colonne ne liste pas les fils de mission : leur alerte remonte au fil du chef). */
+export function alerteDuFil(
+  filId: string,
+  alertes: Record<string, AlerteBoucle>,
+  missions: Mission[]
+): AlerteBoucle | undefined {
+  if (alertes[filId]) return alertes[filId]
+  const missionsDuFil = new Set(
+    missions.filter((mission) => mission.filOrigineId === filId).map((mission) => mission.id)
+  )
+  return Object.values(alertes)
+    .filter((alerte) => alerte.missionId !== null && missionsDuFil.has(alerte.missionId))
+    .reduce<AlerteBoucle | undefined>(
+      (recente, alerte) => (!recente || alerte.date > recente.date ? alerte : recente),
+      undefined
+    )
 }
 
 /** Projet choisi d'avance pour un nouveau fil : celui de l'écran d'où l'on vient (fil, canal,

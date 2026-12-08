@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import { PlugZap } from 'lucide-react'
+import { BarriereErreur } from '@renderer/components/BarriereErreur'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { Button } from '@renderer/components/ui/button'
 import { DemandesAccord } from '@renderer/accords/DemandesAccord'
@@ -21,10 +22,16 @@ interface ProprietesCoquille {
 
 const ID_CONTENU = 'contenu-principal'
 
+/** Repli d'une zone qui flotte au-dessus des autres (modales, aperçu du bureau) : il flotte
+ *  aussi, en bas à droite, au lieu de pousser la mise en page. */
+const CLASSES_REPLI_FLOTTANT =
+  'fixed right-4 bottom-4 z-50 max-w-sm rounded-lg border border-bordure bg-surface shadow-lg'
+
 /** La fenêtre : colonne de navigation, contenu de la route ouverte, panneau de droite
  *  éventuel, incrustation du bureau, et les modales partagées. */
 export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Element {
   const { chargement, erreurChargement, recharger } = useMoteur()
+  const { pathname } = useLocation()
   const memoireMonde = useRef(creerMonde())
   const bandeaux = useRef<HTMLDivElement>(null)
 
@@ -68,7 +75,13 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         >
           Aller au contenu
         </button>
-        <ColonneGauche />
+        {/* Chaque zone arrête ses propres erreurs d'affichage : le reste reste utilisable. */}
+        <BarriereErreur
+          zone="La colonne de gauche"
+          className="mt-(--hauteur-barre-titre) w-[288px] shrink-0"
+        >
+          <ColonneGauche />
+        </BarriereErreur>
         <main
           id={ID_CONTENU}
           tabIndex={-1}
@@ -76,12 +89,23 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         >
           {chargement === 'pret' && (
             <div ref={bandeaux} data-bandeaux className="shrink-0">
-              <DemandesAccord />
-              <BandeauConsommation />
-              <BandeauMiseAJour />
+              <BarriereErreur zone="Les demandes d'accord" compacte>
+                <DemandesAccord />
+              </BarriereErreur>
+              <BarriereErreur zone="Le bandeau de consommation" compacte>
+                <BandeauConsommation />
+              </BarriereErreur>
+              <BarriereErreur zone="Le bandeau de mise à jour" compacte>
+                <BandeauMiseAJour />
+              </BarriereErreur>
             </div>
           )}
-          {chargement === 'pret' && <Outlet />}
+          {/* Changer de page reprend une page tombée. */}
+          {chargement === 'pret' && (
+            <BarriereErreur zone="Cette page" cle={pathname} className="flex-1">
+              <Outlet />
+            </BarriereErreur>
+          )}
           {chargement === 'erreur' && (
             <EtatVide
               className="flex-1"
@@ -98,11 +122,19 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         </main>
         {panneauDroit && (
           <aside className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex w-[320px] shrink-0 flex-col overflow-hidden rounded-lg border border-bordure bg-surface">
-            {panneauDroit}
+            <BarriereErreur zone="Ce panneau">{panneauDroit}</BarriereErreur>
           </aside>
         )}
-        {chargement === 'pret' && <ModalesCoquille />}
-        {chargement === 'pret' && <Incrustation idContenu={ID_CONTENU} />}
+        {chargement === 'pret' && (
+          <BarriereErreur zone="Une fenêtre de l'application" className={CLASSES_REPLI_FLOTTANT}>
+            <ModalesCoquille />
+          </BarriereErreur>
+        )}
+        {chargement === 'pret' && (
+          <BarriereErreur zone="L'aperçu du bureau" className={CLASSES_REPLI_FLOTTANT}>
+            <Incrustation idContenu={ID_CONTENU} />
+          </BarriereErreur>
+        )}
       </div>
     </ContexteMondeBureau>
   )

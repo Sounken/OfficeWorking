@@ -23,6 +23,7 @@ import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentDuFil, etatDe, filsRecents, occupeDansLeFil } from '@renderer/moteur/selecteurs'
 import { BlocMissions } from './accueil/BlocMissions'
+import { BlocPointDuJour } from './accueil/BlocPointDuJour'
 
 export function Accueil(): React.JSX.Element {
   const { projets, equipe, fils } = useMoteur()
@@ -54,18 +55,21 @@ export function Accueil(): React.JSX.Element {
           description="Reprenez un fil, ou ouvrez-en un nouveau avec le chef d'équipe."
           actions={<BoutonNouveauFil projets={projets} />}
         />
-        <Carte titre="Missions" rang={1}>
+        <Carte titre="Point du jour" rang={1}>
+          <BlocPointDuJour />
+        </Carte>
+        <Carte titre="Missions" rang={2}>
           <BlocMissions />
         </Carte>
         <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-5">
-          <Carte titre="Fils récents" rang={2}>
+          <Carte titre="Fils récents" rang={3}>
             <FilsRecents fils={filsRecents(fils).slice(0, 12)} projets={projets} />
           </Carte>
-          <Carte titre="Projets" rang={3}>
+          <Carte titre="Projets" rang={4}>
             <ListeProjets projets={projets} fils={fils} />
           </Carte>
         </div>
-        <Carte titre="Équipe" rang={4}>
+        <Carte titre="Équipe" rang={5}>
           <GrilleEquipe equipe={equipe} />
         </Carte>
       </div>

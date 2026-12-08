@@ -4,6 +4,7 @@ import type { Agent, EtatAgent, Message } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { useMaintenant } from '@renderer/lib/dates'
+import { separerFichiersTouches } from '@renderer/lib/fichiers-touches'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
@@ -104,7 +105,9 @@ export function FilMessages({
   // Calculé au rendu : un questionnaire est répondu dès qu'un message du fil porte ses réponses.
   const reponsesParQuestionnaire = new Map(
     (messages ?? []).flatMap((m) =>
-      m.reponsesQuestionnaire ? [[m.reponsesQuestionnaire.questionnaireId, m.reponsesQuestionnaire] as const] : []
+      m.reponsesQuestionnaire
+        ? [[m.reponsesQuestionnaire.questionnaireId, m.reponsesQuestionnaire] as const]
+        : []
     )
   )
   const reponseEnCours = messages?.some((m) => m.etat === 'en_cours') ?? false
@@ -142,7 +145,13 @@ export function FilMessages({
                 corps = <MessageUtilisateur message={message} maintenant={maintenant} />
                 break
               case 'application':
-                corps = <MessageApplication message={message} maintenant={maintenant} />
+                corps = (
+                  <MessageApplication
+                    message={message}
+                    maintenant={maintenant}
+                    fichiersTouches={separerFichiersTouches(message, missions)}
+                  />
+                )
                 break
               case 'agent': {
                 const auteur = agentParId(equipe, message.auteur.agentId)

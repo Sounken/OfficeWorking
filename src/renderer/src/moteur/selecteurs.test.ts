@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Agent, EtatAgent, Fil, Mission } from '@shared/contrat'
-import { filsDuChef, tacheDe } from './selecteurs'
+import type { Agent, AlerteBoucle, EtatAgent, Fil, Mission } from '@shared/contrat'
+import { alerteDuFil, filsDuChef, tacheDe } from './selecteurs'
 
 function agent(id: string, estChef = false): Agent {
   return {
@@ -68,5 +68,35 @@ describe('tacheDe', () => {
 
   it("n'a ni mission ni fil pour un agent libre", () => {
     expect(tacheDe('lea', libre, [], fils)).toEqual({ mission: undefined, fil: undefined })
+  })
+})
+
+describe('alerteDuFil', () => {
+  function alerte(filId: string, missionId: string | null, date: string): AlerteBoucle {
+    return { agentId: 'lea', filId, missionId, commande: 'npm test', echecs: 3, date }
+  }
+  const missions = [
+    { id: 'm1', filId: 'fm1', filOrigineId: 'chef' },
+    { id: 'm2', filId: 'fm2', filOrigineId: 'chef' },
+    { id: 'm3', filId: 'fm3', filOrigineId: 'autre' }
+  ] as Mission[]
+
+  it("donne l'alerte du fil lui-même en premier", () => {
+    const alertes = {
+      chef: alerte('chef', null, '2026-12-08T09:00:00Z'),
+      fm1: alerte('fm1', 'm1', '2026-12-08T10:00:00Z')
+    }
+    expect(alerteDuFil('chef', alertes, missions)?.filId).toBe('chef')
+  })
+
+  it('fait remonter au fil du chef la plus récente alerte de ses missions', () => {
+    const alertes = {
+      fm1: alerte('fm1', 'm1', '2026-12-08T10:00:00Z'),
+      fm2: alerte('fm2', 'm2', '2026-12-08T11:00:00Z'),
+      fm3: alerte('fm3', 'm3', '2026-12-08T12:00:00Z')
+    }
+    expect(alerteDuFil('chef', alertes, missions)?.filId).toBe('fm2')
+    expect(alerteDuFil('fm1', alertes, missions)?.filId).toBe('fm1')
+    expect(alerteDuFil('rien', alertes, missions)).toBeUndefined()
   })
 })

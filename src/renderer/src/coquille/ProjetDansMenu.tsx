@@ -10,6 +10,7 @@ import {
   Users
 } from 'lucide-react'
 import type { Fil, Projet } from '@shared/contrat'
+import { BarriereErreur } from '@renderer/components/BarriereErreur'
 import { Confirmation } from '@renderer/components/Confirmation'
 import { Button } from '@renderer/components/ui/button'
 import {
@@ -138,12 +139,9 @@ export function ProjetDansMenu({
           {fils.length > 0 ? (
             <ul className="mt-px space-y-px">
               {fils.map((fil) => (
-                <LigneFil
-                  key={fil.id}
-                  fil={fil}
-                  maintenant={maintenant}
-                  ouvert={fil.id === filOuvert}
-                />
+                <BarriereErreur key={fil.id} zone="Ce fil" compacte element="li">
+                  <LigneFil fil={fil} maintenant={maintenant} ouvert={fil.id === filOuvert} />
+                </BarriereErreur>
               ))}
             </ul>
           ) : (

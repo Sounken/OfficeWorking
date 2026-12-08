@@ -130,3 +130,37 @@ describe('fils et projets', () => {
     expect(etat.fils[0].titre).toBe('Renommé')
   })
 })
+
+describe('alertes de boucle', () => {
+  const alerte = {
+    agentId: 'lea',
+    filId: 'f1',
+    missionId: null,
+    commande: 'npm test',
+    echecs: 3,
+    date: '2026-12-08T10:00:00.000Z'
+  }
+
+  it("garde la dernière alerte d'un fil jusqu'à ce qu'elle soit écartée", () => {
+    const etat = recevoir(
+      charge,
+      { type: 'boucle_detectee', alerte },
+      { type: 'boucle_detectee', alerte: { ...alerte, commande: 'npm run lint' } }
+    )
+    expect(etat.alertesBoucle.f1.commande).toBe('npm run lint')
+    const vue = reduireMoteur(etat, { type: 'alerte_boucle_vue', filId: 'f1' })
+    expect(vue.alertesBoucle).toEqual({})
+  })
+
+  it('ignore une alerte sans fil, et retire celle d’un fil supprimé', () => {
+    expect(recevoir(charge, { type: 'boucle_detectee', alerte: { ...alerte, filId: null } })).toBe(
+      charge
+    )
+    const etat = recevoir(
+      charge,
+      { type: 'boucle_detectee', alerte },
+      { type: 'fil_supprime', filId: 'f1' }
+    )
+    expect(etat.alertesBoucle).toEqual({})
+  })
+})

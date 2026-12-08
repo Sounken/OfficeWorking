@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { Timer } from 'lucide-react'
 import type { Agent, EtatAgent, Message, ReponsesQuestionnaire } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
+import { FichiersTouches } from '@renderer/components/FichiersTouches'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { TexteRiche } from '@renderer/components/TexteRiche'
 import { dateComplete, horodatage } from '@renderer/lib/dates'
@@ -50,17 +51,23 @@ export function MessageUtilisateur({
   )
 }
 
-/** Un retour de mission se lit d'abord en deux lignes ; le texte entier est un geste de lecture. */
+/** Un retour de mission se lit d'abord en deux lignes ; le texte entier est un geste de lecture.
+ *  Les fichiers touchés par la mission, quand le moteur les a joints, ont leur propre ligne
+ *  repliée sous le texte. */
 export function MessageApplication({
   message,
-  maintenant
+  maintenant,
+  fichiersTouches
 }: {
   message: Message
   maintenant: number
+  /** Le texte sans le résumé des fichiers touchés, et ce résumé (`separerFichiersTouches`). */
+  fichiersTouches?: { texte: string; resume: string } | null
 }): React.JSX.Element {
   const [deplie, setDeplie] = useState(false)
   const idTexte = useId()
-  const repliable = message.texte.includes('\n')
+  const texte = fichiersTouches?.texte ?? message.texte
+  const repliable = texte.includes('\n')
 
   return (
     <aside
@@ -79,14 +86,15 @@ export function MessageApplication({
               repliable && 'line-clamp-2 [overflow-wrap:anywhere]'
             )}
           >
-            {repliable ? message.texte.replace(/\*\*|`/g, '') : message.texte} · <Heure iso={message.date} maintenant={maintenant} />
+            {repliable ? texte.replace(/\*\*|`/g, '') : texte} ·{' '}
+            <Heure iso={message.date} maintenant={maintenant} />
           </p>
         )}
         <span aria-hidden="true" className="h-px flex-1 bg-bordure-ligne" />
       </div>
       {repliable && deplie && (
         <div id={idTexte} className="deplier w-full max-w-[70%] text-texte-doux">
-          <TexteRiche texte={message.texte} />
+          <TexteRiche texte={texte} />
         </div>
       )}
       {repliable && (
@@ -99,6 +107,12 @@ export function MessageApplication({
         >
           {deplie ? 'Replier' : 'Afficher tout le compte rendu'}
         </button>
+      )}
+      {fichiersTouches && (
+        <FichiersTouches
+          resume={fichiersTouches.resume}
+          className="flex w-full max-w-[70%] flex-col items-center"
+        />
       )}
     </aside>
   )

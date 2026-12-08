@@ -1,4 +1,5 @@
 import { userInfo } from 'os'
+import { SEUIL_ALERTE_PAR_DEFAUT } from '@shared/alerte-consommation'
 import type { Api, Reglages } from '@shared/contrat'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import { erreurReglages } from './bornes'
@@ -9,7 +10,10 @@ const REGLAGES_PAR_DEFAUT: Reglages = {
   nomUtilisateur: userInfo().username,
   modeAccord: 'automatique',
   budgetToursParDefaut: 8,
-  plafondLignesLecture: 200
+  plafondLignesLecture: 200,
+  alerteConsommationActive: true,
+  alerteConsommationSeuil: SEUIL_ALERTE_PAR_DEFAUT,
+  notificationsActives: true
 }
 
 function fichierReglages(): string {
@@ -35,7 +39,10 @@ export const serviceReglages: Api['reglages'] = {
       nomUtilisateur: reglages.nomUtilisateur.trim(),
       modeAccord: reglages.modeAccord,
       budgetToursParDefaut: reglages.budgetToursParDefaut,
-      plafondLignesLecture: reglages.plafondLignesLecture
+      plafondLignesLecture: reglages.plafondLignesLecture,
+      alerteConsommationActive: reglages.alerteConsommationActive,
+      alerteConsommationSeuil: reglages.alerteConsommationSeuil,
+      notificationsActives: reglages.notificationsActives
     }
     ecrireJson(fichierReglages(), retenus)
     appliquerTheme(retenus.theme)

@@ -393,6 +393,13 @@ export interface Reglages {
   budgetToursParDefaut: number
   /** Nombre de lignes au plus rendues par une lecture de base. */
   plafondLignesLecture: number
+  /** Faux : aucune alerte quand la limite des 5 heures de l'abonnement se remplit. */
+  alerteConsommationActive: boolean
+  /** Part de la limite des 5 heures (en %, entier) à partir de laquelle l'alerte se déclenche. */
+  alerteConsommationSeuil: number
+  /** Vrai : une notification Windows prévient d'une fin de tour ou de mission, d'un accord
+   *  attendu, d'un seuil de consommation franchi. Jamais quand la fenêtre a le focus. */
+  notificationsActives: boolean
 }
 
 // ---------- Canal de l'équipe ----------

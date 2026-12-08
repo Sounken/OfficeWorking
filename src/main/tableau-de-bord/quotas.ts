@@ -1,6 +1,9 @@
+import { partCinqHeures, seuilFranchi } from '@shared/alerte-consommation'
 import type { Quota } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
+import { notifierSeuilConsommation } from '../notifications/notifications'
+import { lireReglages } from '../reglages/reglages'
 import {
   analyserQuotas,
   fusionnerQuotas,
@@ -27,9 +30,21 @@ function quotasMemorises(): Quota[] {
 export function noterQuota(info: unknown): void {
   const releves = analyserQuotas(info)
   if (releves.length === 0) return
+  const avant = partCinqHeures(quotasConnus())
   connus = fusionnerQuotas(quotasMemorises(), releves)
   ecrireJson(cheminDonnees(FICHIER_QUOTAS), connus)
   diffuser({ type: 'consommation_modifiee' })
+  prevenirSiSeuilFranchi(avant)
+}
+
+/** Une notification Windows au passage du seuil d'alerte ; l'interface, elle, affiche l'alerte
+ *  tant que le seuil est dépassé. */
+function prevenirSiSeuilFranchi(avant: number | null): void {
+  const { alerteConsommationActive, alerteConsommationSeuil } = lireReglages()
+  const apres = partCinqHeures(quotasConnus())
+  if (seuilFranchi(avant, apres, alerteConsommationActive, alerteConsommationSeuil)) {
+    notifierSeuilConsommation()
+  }
 }
 
 export function quotasConnus(): Quota[] {

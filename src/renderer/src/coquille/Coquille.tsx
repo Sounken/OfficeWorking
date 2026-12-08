@@ -6,6 +6,7 @@ import { Button } from '@renderer/components/ui/button'
 import { DemandesAccord } from '@renderer/accords/DemandesAccord'
 import { creerMonde } from '@renderer/bureau/simulation'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { BandeauConsommation } from './BandeauConsommation'
 import { BandeauMiseAJour } from './BandeauMiseAJour'
 import { ColonneGauche } from './ColonneGauche'
 import { Incrustation } from './Incrustation'
@@ -51,6 +52,8 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
           tabIndex={-1}
           className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-bordure bg-surface outline-none"
         >
+          {chargement === 'pret' && <DemandesAccord />}
+          {chargement === 'pret' && <BandeauConsommation />}
           {chargement === 'pret' && <BandeauMiseAJour />}
           {chargement === 'pret' && <Outlet />}
           {chargement === 'erreur' && (
@@ -74,7 +77,6 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         )}
         {chargement === 'pret' && <ModalesCoquille />}
         {chargement === 'pret' && <Incrustation idContenu={ID_CONTENU} />}
-        {chargement === 'pret' && <DemandesAccord />}
       </div>
     </ContexteMondeBureau>
   )

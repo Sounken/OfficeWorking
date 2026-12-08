@@ -1,7 +1,9 @@
 import { EnTetePage } from '@renderer/components/EnTetePage'
+import { BlocAlertes } from './BlocAlertes'
 import { BlocApparence } from './BlocApparence'
 import { BlocIdentite } from './BlocIdentite'
 import { BlocMiseAJour } from './BlocMiseAJour'
+import { BlocModeAccord } from './BlocModeAccord'
 import { BlocSalonsEtLectures } from './BlocSalonsEtLectures'
 
 /** Une pile de blocs indépendants : chacun lit les réglages et enregistre les siens. Ajouter un
@@ -17,7 +19,9 @@ export function PageReglages(): React.JSX.Element {
         />
         <BlocApparence />
         <BlocIdentite rang={1} />
-        <BlocSalonsEtLectures rang={2} />
+        <BlocModeAccord rang={2} />
+        <BlocAlertes rang={3} />
+        <BlocSalonsEtLectures rang={4} />
         <BlocMiseAJour />
       </div>
     </div>

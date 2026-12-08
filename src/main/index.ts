@@ -5,6 +5,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { api } from './api'
 import { brancherApi } from './ipc'
 import { demarrerMisesAJour } from './mise-a-jour/mise-a-jour'
+import { demarrerNotifications } from './notifications/notifications'
 import { lireReglages } from './reglages/reglages'
 import { appliquerTheme } from './reglages/theme'
 import icone from '../../resources/icon.png?asset'
@@ -138,6 +139,7 @@ app.whenReady().then(() => {
   electronApp.setAppUserModelId('fr.officeworking')
   app.on('browser-window-created', (_, fenetre) => optimizer.watchWindowShortcuts(fenetre))
   brancherApi(api)
+  demarrerNotifications()
   appliquerTheme(lireReglages().theme)
   // Le thème change par les réglages ou, en mode « comme Windows », par le système.
   nativeTheme.on('updated', () => {

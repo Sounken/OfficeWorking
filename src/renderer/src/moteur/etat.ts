@@ -60,7 +60,10 @@ export const ETAT_INITIAL: EtatMoteur = {
     nomUtilisateur: '',
     modeAccord: 'automatique',
     budgetToursParDefaut: 0,
-    plafondLignesLecture: 0
+    plafondLignesLecture: 0,
+    alerteConsommationActive: false,
+    alerteConsommationSeuil: 0,
+    notificationsActives: false
   },
   miseAJour: { versionActuelle: '', etat: { type: 'inactive' } },
   versionConsommation: 0

@@ -4,19 +4,22 @@ Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026.
 
 ## Lot 10 — arrêté le 08/12/2026 à 80 % de la limite des 5 heures (branche `dev/lot-10`)
 
-Intégré dans `dev/lot-10`, vérifié (885 tests, captures), **pas publié** : liste de l'équipe
-équilibrée, barre de défilement fine du fil, focus de la visionneuse, chemins d'images en `/`,
-taille du contexte sous la saisie, import limité aux vrais projets (`.wdp` compris), agents libres assis normalement (gorgée de café, étirement rare ; `bureau/gestes.ts`), canal de l'équipe par projet (messages de deux lignes, réactions emoji, environ 320 jetons de plus au départ d'un agent ; le moteur y annonce lui-même chaque mission confiée), résumé d'un agent au clic dans la liste de l'équipe (tâche, action en cours, « Lui écrire »).
+Intégré dans `dev/lot-10`, vérifié (907 tests, captures), **pas publié** :
 
-Aucune mission en cours. Reste avant publication : relecture avant push, version 0.5.0, `npm run publier`.
+- liste de l'équipe équilibrée, barre de défilement fine du fil, focus de la visionneuse,
+  chemins d'images en `/` ;
+- taille du contexte sous la saisie ; import limité aux vrais projets (`.wdp` compris) ;
+- agents libres assis normalement (gorgée de café, étirement rare ; `bureau/gestes.ts`) ;
+- canal de l'équipe par projet : messages de deux lignes, réactions emoji, environ 320 jetons
+  de plus au départ d'un agent (estimé) ; le moteur y annonce lui-même chaque mission confiée ;
+- résumé d'un agent au clic dans la liste de l'équipe (tâche, action en cours, « Lui écrire »).
 
-En cours au moment de l'arrêt, chacun dans son dossier `.claude\worktrees\<nom>` :
+Aucune mission en cours. Pour reprendre : relecture avant push (`CSTH-revue-code`), version
+0.5.0, fusion dans `main`, `npm run publier`. Puis : personnage d'Oscar (agent de réflexion) dans
+le bureau et sa fiche `equipe/oscar.md` dans l'équipe de départ.
 
-
-Pour reprendre : regarder l'état de chaque branche (commits, fichiers non commités), relancer la
-mission avec « reprise », vérifier, fusionner dans `dev/lot-10`, relecture avant push, version
-0.5.0, `npm run publier`. Puis : personnage d'Oscar (nouvel agent de réflexion) dans le bureau et
-sa fiche `equipe/oscar.md` dans l'équipe de départ.
+Non vérifié en vrai : envoi depuis le panneau d'un agent et depuis la page du canal, réaction
+de Damien au clic. La modale de nouveau fil ne connaît pas le projet courant.
 
 ## Lots 7 et 8 — demandes de Damien du 08/12/2026 (publiés en 0.2.0 et 0.3.0)
 

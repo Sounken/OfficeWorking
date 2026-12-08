@@ -243,6 +243,22 @@ const APPARENCES_FIGURES: Record<Figure, Apparence> = {
     chemise: '#cfe0ef',
     silhouette: 'normale',
     robe: false
+  },
+  // Dessiné pour l'application, style décontracté : peau foncée, crâne rasé, barbe courte,
+  // sweat à capuche bleu canard sur un tee-shirt clair, jean. Ni cravate ni chemise.
+  darryl: {
+    cle: 'figure-darryl',
+    coiffure: 'chauve',
+    peau: 4,
+    cheveux: '#241c1c',
+    vetement: '#2f7a7e',
+    pantalon: '#4d6a8f',
+    lunettes: false,
+    barbe: true,
+    cravate: null,
+    chemise: '#e9e4da',
+    silhouette: 'grande',
+    robe: false
   }
 }
 

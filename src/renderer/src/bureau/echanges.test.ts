@@ -6,7 +6,8 @@ import {
   echangesDesMissions,
   echangesDesQuestions,
   etatsPourLeBureau,
-  questionsEnCours
+  questionsEnCours,
+  reunionsDuBureau
 } from './echanges'
 import { PLACE_VISITE_PATRON, PLACES_VISITE, POSTES, REPARTITION_DES_POSTES } from './plan'
 import {
@@ -120,18 +121,33 @@ describe('échanges entre agents dans le bureau', () => {
     expect(m.echangesPris).toContain(CONFIER.id)
   })
 
-  it('fait attendre son tour à un second échange du même agent', () => {
-    const second: Echange = {
-      ...CONFIER,
-      id: 'm2:confiee',
-      vers: { agentId: 'lea', reponse: 'Oui ?' },
-      texte: 'lea, une mission'
+  it('fait une tournée : un échange à la fois, le plus proche d’abord, sans repasser au poste', () => {
+    const echanges: Echange[] = ['jim', 'lea', 'tom'].map((id) => ({
+      id: `m-${id}:confiee`,
+      de: 'chef',
+      vers: { agentId: id, reponse: 'Oui ?' },
+      texte: `${id}, une mission`
+    }))
+    const e = entree(echanges, { chef: 'travaille' })
+    const alea = aleaFixe()
+    let m = avancer(creerMonde(), e, IMAGE_MS, alea)
+    const chef0 = personnage(m, 'chef')
+    const distance = (id: string): number => {
+      const v = visiteDe(id)
+      return v ? Math.abs(v.x - chef0.x) + Math.abs(v.y - chef0.y) : Infinity
     }
-    const e = entree([CONFIER, second], { chef: 'travaille' })
-    let m = jusqua(creerMonde(), e, (monde) => paroleDe(monde, 'chef') === CONFIER.texte)
-    expect(m.echangesPris).not.toContain(second.id)
-    m = jusqua(m, e, (monde) => paroleDe(monde, 'chef') === second.texte)
-    expect(placeDe(personnage(m, 'chef'))).toBe(visiteDe('lea'))
+    const ordreAttendu = ['jim', 'lea', 'tom'].sort((a, b) => distance(a) - distance(b))
+    expect(m.echangesPris).toHaveLength(1)
+    const dits: string[] = []
+    for (let t = 0; t < 180_000 && dits.length < 3; t += IMAGE_MS) {
+      m = avancer(m, e, IMAGE_MS, alea)
+      const phrase = paroleDe(m, 'chef')
+      if (phrase && !dits.includes(phrase)) dits.push(phrase)
+      // Entre la première visite et la dernière, il ne regagne pas son poste.
+      const chef = personnage(m, 'chef')
+      if (dits.length < 3) expect(placeDe(chef)?.genre).not.toBe('poste')
+    }
+    expect(dits).toEqual(ordreAttendu.map((id) => `${id}, une mission`))
   })
 
   it('fait passer le chef au bureau de l’utilisateur, puis le renvoie travailler', () => {
@@ -306,8 +322,12 @@ describe('échanges tirés des missions', () => {
       equipe,
       LANCEMENT
     )
-    expect(finieDepuis.map((e) => e.id)).toEqual(['m1:rendue'])
-    expect(finieDepuis[0].texte).toContain('relire le plan')
+    // Échouée : c'est celui qui l'avait confiée qui passe voir l'agent, qui lui dit où il bloque.
+    expect(
+      finieDepuis.map((e) => [e.id, e.de, e.vers !== 'utilisateur' && e.vers.agentId])
+    ).toEqual([['m1:echouee', 'chef', 'jim']])
+    const reponse = finieDepuis[0].vers !== 'utilisateur' ? finieDepuis[0].vers.reponse : ''
+    expect(reponse).toContain('relire le plan')
     expect(finieDepuis[0].texte).not.toContain('{')
     expect(
       echangesDesMissions(
@@ -317,6 +337,22 @@ describe('échanges tirés des missions', () => {
         LANCEMENT
       )
     ).toEqual([])
+  })
+
+  it('envoie aussi le testeur voir l’agent dont la mission a échoué', () => {
+    const avecTesteur = [...equipe, { ...agent('tom'), role: 'Testeur' }]
+    const fils = [fil('f1', 'direct', ['chef'])]
+    const visiteurs = new Set<string>()
+    for (let i = 0; i < 20; i++) {
+      const echouee = { ...mission('echouee', LANCEMENT - 20, LANCEMENT + 5), id: `m${i}` }
+      const [echange] = echangesDesMissions([echouee], fils, avecTesteur, LANCEMENT)
+      expect(echange.id).toBe(`m${i}:echouee`)
+      expect(echange.vers !== 'utilisateur' && echange.vers.agentId).toBe('jim')
+      visiteurs.add(echange.de)
+      // Toujours le même visiteur pour une même mission.
+      expect(echangesDesMissions([echouee], fils, avecTesteur, LANCEMENT)[0].de).toBe(echange.de)
+    }
+    expect([...visiteurs].sort()).toEqual(['chef', 'tom'])
   })
 
   it('n’invente pas d’échange quand l’agent s’est confié la mission à lui-même', () => {
@@ -371,5 +407,18 @@ describe('échanges tirés des messages et des questions', () => {
     const affiches = etatsPourLeBureau(etats, questions, equipe)
     expect(affiches.jim).toEqual({ activite: 'travaille', filId: 'f1', detail: 'répond à CHEF' })
     expect(affiches.lea).toBe(etats.lea)
+  })
+
+  it('réunit les agents d’un même salon, et laisse seul celui qui parle à l’utilisateur', () => {
+    const etats: Record<string, EtatAgent> = {
+      chef: { activite: 'en_reunion', filId: 's1', detail: null },
+      jim: { activite: 'en_reunion', filId: 's1', detail: null },
+      lea: { activite: 'en_reunion', filId: 'f-lea', detail: null },
+      tom: { activite: 'travaille', filId: 's1', detail: null }
+    }
+    expect(reunionsDuBureau(etats)).toEqual([
+      { id: 's1', participants: ['chef', 'jim'] },
+      { id: 'f-lea', participants: ['lea'] }
+    ])
   })
 })

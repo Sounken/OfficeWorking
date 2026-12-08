@@ -5,6 +5,7 @@
 import type { ActiviteAgent } from '@shared/contrat'
 import type { Pose } from './personnages'
 import { placeDe, postureDe, type Personnage } from './simulation'
+import { tirage } from './vie'
 
 /** Un agent libre assis fait au plus un geste par période. */
 export const PERIODE_DES_GESTES_MS = 20_000
@@ -16,39 +17,33 @@ const GESTES = [
   { pose: 'etire', part: 0.06, dureeMs: 1_400 }
 ] as const satisfies readonly { pose: Pose; part: number; dureeMs: number }[]
 
+/** Fatigué, on s'étire plus souvent : jusqu'à ce surcroît de part des périodes. */
+const ETIREMENTS_EN_PLUS_FATIGUE = 0.14
+
 export type Geste = (typeof GESTES)[number]['pose']
 
 /** Places où l'on se tient debout une tasse à la main. */
 const PLACES_A_TASSE: ReadonlySet<string> = new Set(['cafe', 'frigo', 'fontaine', 'detente_debout'])
-
-/** Nombre stable entre 0 et 1, propre à un texte : le calendrier d'un agent ne dépend que de lui. */
-function tirage(texte: string): number {
-  let h = 0x811c9dc5
-  for (let i = 0; i < texte.length; i++) {
-    h ^= texte.charCodeAt(i)
-    h = Math.imul(h, 0x01000193)
-  }
-  // Mélange final : des textes voisins (« a:1 », « a:2 ») donnent des tirages éloignés.
-  h ^= h >>> 15
-  h = Math.imul(h, 0x2c1b3c6d)
-  h ^= h >>> 12
-  return (h >>> 0) / 4294967296
-}
 
 /** Décalage propre à chaque agent, pour que tous ne clignent pas ou ne tapent pas en même temps. */
 export function phase(agentId: string): number {
   return Math.floor(tirage(agentId) * PERIODE_DES_GESTES_MS)
 }
 
-/** Le geste que fait un agent libre assis à cet instant, ou `null` : il est assis normalement. */
-export function gesteDuLibre(agentId: string, temps: number): Geste | null {
+/** Le geste que fait un agent libre assis à cet instant, ou `null` : il est assis normalement.
+ *  `fatigue` (0 à 1) rend l'étirement plus fréquent. */
+export function gesteDuLibre(agentId: string, temps: number, fatigue = 0): Geste | null {
   const t = temps + phase(agentId)
   const periode = Math.floor(t / PERIODE_DES_GESTES_MS)
   const dans = t - periode * PERIODE_DES_GESTES_MS
   let tire = tirage(`${agentId}:${periode}`)
   for (const geste of GESTES) {
-    if (tire >= geste.part) {
-      tire -= geste.part
+    const part =
+      geste.pose === 'etire'
+        ? geste.part + ETIREMENTS_EN_PLUS_FATIGUE * Math.max(0, Math.min(1, fatigue))
+        : geste.part
+    if (tire >= part) {
+      tire -= part
       continue
     }
     const debut = tirage(`${agentId}:${periode}:debut`) * (PERIODE_DES_GESTES_MS - geste.dureeMs)
@@ -80,7 +75,7 @@ export function poseDe(
       if (enRafale) return Math.floor(t / 130) % 2 === 0 ? 'tape0' : 'tape1'
     }
     if (libre && !mouvementReduit && (genre === 'poste' || genre === 'detente')) {
-      const geste = gesteDuLibre(p.agentId, temps)
+      const geste = gesteDuLibre(p.agentId, temps, p.jauges.fatigue)
       if (geste !== null) return geste
     }
     return cligne ? 'assis-cligne' : 'assis'

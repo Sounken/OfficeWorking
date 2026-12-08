@@ -8,7 +8,8 @@
 import type { Agent, EtatAgent, Fil, Message, Mission } from '@shared/contrat'
 import { creerAlea, graineDepuis } from './grammaire'
 import { dit, type Intention } from './repliques'
-import type { Echange } from './simulation'
+import type { Echange, Reunion } from './simulation'
+import { tirage } from './vie'
 import { metierDe } from './vocabulaire'
 
 const prenomDans =
@@ -83,14 +84,35 @@ export function echangesDesMissions(
     }
     const rendue = mission.etat === 'livree' || mission.etat === 'echouee'
     if (!rendue || mission.fin === null || Date.parse(mission.fin) < depuis) continue
-    const livree = mission.etat === 'livree'
+    if (mission.etat === 'echouee') {
+      // Une mission échouée : le chef, ou le testeur, passe voir l'agent pour l'aider.
+      const id = `${mission.id}:echouee`
+      const visiteur = visiteurDeLEchec(mission, donneur, equipe)
+      const aider = phraseDe(equipe, id, 'aider', visiteur, {
+        prenom: prenom(mission.agentId),
+        heure
+      })
+      const bloquer = phraseDe(equipe, id, 'bloquer', mission.agentId, {
+        prenom: prenom(visiteur),
+        titre: mission.titre,
+        heure
+      })
+      echanges.push({
+        id,
+        de: visiteur,
+        vers: { agentId: mission.agentId, reponse: bloquer.texte },
+        texte: aider.texte,
+        cles: [aider.cle, bloquer.cle]
+      })
+      continue
+    }
     const id = `${mission.id}:rendue`
-    const rendre = phraseDe(equipe, id, livree ? 'livrer' : 'bloquer', mission.agentId, {
+    const rendre = phraseDe(equipe, id, 'livrer', mission.agentId, {
       prenom: prenom(donneur),
       titre: mission.titre,
       heure
     })
-    const repondre = phraseDe(equipe, id, livree ? 'remercier' : 'aider', donneur, {
+    const repondre = phraseDe(equipe, id, 'remercier', donneur, {
       prenom: prenom(mission.agentId),
       heure
     })
@@ -103,6 +125,28 @@ export function echangesDesMissions(
     })
   }
   return echanges
+}
+
+/** Qui passe voir l'agent dont la mission a échoué : le testeur de l'équipe une fois sur deux
+ *  (selon la mission, toujours le même pour elle), sinon celui qui l'avait confiée. */
+function visiteurDeLEchec(mission: Mission, donneur: string, equipe: readonly Agent[]): string {
+  const testeur = equipe.find(
+    (a) => a.id !== mission.agentId && a.id !== donneur && metierDe(a.role, a.nom) === 'test'
+  )
+  if (!testeur) return donneur
+  return tirage(`${mission.id}:visiteur`) < 0.5 ? testeur.id : donneur
+}
+
+/** Les réunions en cours : les agents en réunion sur un même fil (un salon) sont ensemble. Un
+ *  agent seul en discussion avec l'utilisateur forme une réunion d'une personne. */
+export function reunionsDuBureau(etats: Readonly<Record<string, EtatAgent>>): Reunion[] {
+  const parFil = new Map<string, string[]>()
+  for (const [agentId, etat] of Object.entries(etats)) {
+    if (etat.activite !== 'en_reunion') continue
+    const cle = etat.filId ?? `seul:${agentId}`
+    parFil.set(cle, [...(parFil.get(cle) ?? []), agentId])
+  }
+  return [...parFil].map(([id, participants]) => ({ id, participants }))
 }
 
 /** Les messages que l'utilisateur a écrits au chef d'équipe depuis `depuis`, dans les fils

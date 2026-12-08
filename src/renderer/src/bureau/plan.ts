@@ -190,6 +190,8 @@ export type GenrePlace =
   | 'frigo'
   | 'fenetre'
   | 'bibliotheque'
+  /** Couloir de l'entrée : on y part le soir (places de la vie, `vie.ts`). */
+  | 'ascenseur'
 
 /** Côté vers lequel s'étire la bulle d'un personnage arrivé à sa place, pour ne pas
  *  recouvrir celle de son voisin d'îlot. */
@@ -412,10 +414,10 @@ ajouterPoste(
 }
 
 // Le reste de l'open space : la grappe de droite, celle du bas, sous l'allée qui sépare les deux
-// premières, puis le bureau fermé.
+// premières, puis le bureau fermé, qui a sa zone : c'est celui de Darryl.
 grappe('bureau:grappe:1', 22, 13, ['bout', 'ouest', 'est'], 'open-space')
 grappe('bureau:grappe:2', 18, 19, ['ouest', 'est', 'bout'], 'open-space')
-bureauSeul('bureau:seul', 25, 21, 'open-space')
+bureauSeul('bureau:seul', 25, 21, 'bureau-ferme')
 
 // Salle de réunion : un bureau étroit, d'une case, dans le coin de droite ; son occupant, adossé
 // au mur du haut, regarde la salle. L'allée entre la table et le mur reste libre. Déclaré en

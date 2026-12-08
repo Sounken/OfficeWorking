@@ -1,6 +1,6 @@
 // Dessin du bureau depuis l'atlas : le fond (sols, murs, tapis, décor mural) une fois pour toutes,
 // puis à chaque image les meubles et les personnages triés par profondeur, et les bulles.
-import type { ActiviteAgent } from '@shared/contrat'
+import { phase, poseDe } from './gestes'
 import {
   COLONNE_CUISINE,
   HAUTEUR,
@@ -211,52 +211,6 @@ export function ancrePersonnage(p: Personnage): Ancre {
 export function ancrePatron(): Ancre {
   const coin = coinPersonnage(PLACE_PATRON.x, PLACE_PATRON.y, 'bas', true, true)
   return { x: coin.x + 8, y: coin.y + 2, cote: 'centre', etiquetteDecalee: false }
-}
-
-/** Décalage propre à chaque agent, pour que tous ne clignent pas ou ne tapent pas en même temps. */
-function phase(agentId: string): number {
-  let h = 7
-  for (let i = 0; i < agentId.length; i++) h = (h * 31 + agentId.charCodeAt(i)) >>> 0
-  return h % 10_000
-}
-
-/** Un agent libre assis prend sa tasse ce temps-là, une fois par cycle ; le reste du cycle,
- *  il est adossé, les mains derrière la tête. */
-const CYCLE_DU_LIBRE_MS = 16_000
-const GORGEE_MS = 3_500
-/** Places où l'on se tient debout une tasse à la main. */
-const PLACES_A_TASSE: ReadonlySet<string> = new Set(['cafe', 'frigo', 'fontaine', 'detente_debout'])
-
-/** Ce que fait le personnage, de façon visible même en tout petit : celui qui travaille tape au
- *  clavier ; celui qui est libre s'adosse ou boit un café. */
-function poseDe(
-  p: Personnage,
-  activite: ActiviteAgent,
-  temps: number,
-  mouvementReduit: boolean
-): Pose {
-  const posture = postureDe(p)
-  const t = temps + phase(p.agentId)
-  if (posture === 'marche') return `marche${Math.floor(p.distance * 4) % 4}` as Pose
-  const cligne = p.direction === 'bas' && t % 4300 < 130
-  const genre = placeDe(p)?.genre
-  const libre = activite === 'libre'
-  if (posture === 'assis') {
-    if (activite === 'travaille' && genre === 'poste') {
-      // Les mains restent sur le clavier sans animation.
-      if (mouvementReduit) return 'tape0'
-      // Frappe par rafales, avec de courtes pauses pour relire.
-      const enRafale = Math.sin(t / 700) + Math.sin(t / 1900) > -0.7
-      if (enRafale) return Math.floor(t / 130) % 2 === 0 ? 'tape0' : 'tape1'
-    }
-    if (libre && (genre === 'poste' || genre === 'detente')) {
-      const gorgee = !mouvementReduit && t % CYCLE_DU_LIBRE_MS < GORGEE_MS
-      return gorgee ? 'tasse' : 'adosse'
-    }
-    return cligne ? 'assis-cligne' : 'assis'
-  }
-  if (libre && genre !== undefined && PLACES_A_TASSE.has(genre)) return 'debout-tasse'
-  return cligne ? 'debout-cligne' : 'debout'
 }
 
 // ---------- Scène ----------

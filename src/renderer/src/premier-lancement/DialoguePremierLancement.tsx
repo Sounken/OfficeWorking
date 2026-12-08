@@ -37,8 +37,12 @@ export function DialoguePremierLancement({
 }: ProprietesDialogue): React.JSX.Element {
   return (
     <Dialog open={ouvert} onOpenChange={(ouverte) => !ouverte && onReporter()}>
+      {/* Seul « Plus tard » ferme l'écran : un clic à côté ou Échap pendant l'enregistrement le
+          refermerait comme un report, alors que l'équipe s'enregistre quand même. */}
       <DialogContent
         showCloseButton={false}
+        onEscapeKeyDown={(evenement) => evenement.preventDefault()}
+        onInteractOutside={(evenement) => evenement.preventDefault()}
         className="h-[calc(100vh-4rem)] grid-rows-[auto_minmax(0,1fr)_auto] gap-4 overflow-hidden sm:max-w-3xl"
       >
         <Contenu onReporter={onReporter} onTermine={onTermine} />

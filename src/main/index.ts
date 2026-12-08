@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { api } from './api'
+import { purgerJournalLectures } from './connexions/journal'
 import { synchroniserEquipeDeDepart } from './equipe/equipe'
 import { brancherApi } from './ipc'
 import { demarrerMisesAJour } from './mise-a-jour/mise-a-jour'
@@ -149,6 +150,12 @@ app.whenReady().then(() => {
   } catch (erreur) {
     // L'équipe installée reste telle quelle : l'application démarre quand même.
     console.error("Mise à jour de l'équipe de départ impossible :", erreur)
+  }
+  try {
+    purgerJournalLectures()
+  } catch (erreur) {
+    // Le journal garde ses lignes : la purge est refaite à la prochaine lecture d'un agent.
+    console.error('Purge du journal des lectures impossible :', erreur)
   }
   demarrerNotifications()
   demarrerCanalHumain()

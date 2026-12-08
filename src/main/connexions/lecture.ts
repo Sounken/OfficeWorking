@@ -1,6 +1,5 @@
 import { ConnectionPool, type Request, type config as ConfigurationPilote } from 'mssql'
 import type { ConnexionBase, LectureBase } from '@shared/contrat'
-import { ajouterLigne, cheminDonnees } from '../noyau/stockage'
 import { lireReglages } from '../reglages/reglages'
 import { analyserAdresseServeur, type AdresseServeur } from './adresse'
 import { dechiffrerMotDePasse, trouverConnexionParNom } from './coffre'
@@ -11,6 +10,7 @@ import {
   traduireErreurPilote
 } from './erreurs'
 import { verifierLecture } from './filtre'
+import { enregistrerLecture } from './journal'
 
 export interface ResultatLecture {
   colonnes: string[]
@@ -19,7 +19,6 @@ export interface ResultatLecture {
   tronque: boolean
 }
 
-const JOURNAL = 'journal-lectures.jsonl'
 /** Visible dans les outils d'administration de SQL Server : on sait qui lit. */
 const NOM_APPLICATION = 'OfficeWorking'
 
@@ -47,12 +46,8 @@ export async function lireBase(
     requete,
     nombreLignes: resultat.lignes.length
   }
-  ajouterLigne(cheminJournal(), lecture)
+  enregistrerLecture(lecture)
   return resultat
-}
-
-export function cheminJournal(): string {
-  return cheminDonnees(JOURNAL)
 }
 
 /** Ouvre la connexion, lit au plus `plafond` lignes et la referme. Le filtre de lecture passe

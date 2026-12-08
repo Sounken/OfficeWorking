@@ -389,6 +389,9 @@ export interface PointDuJour {
   questionnairesSansReponse: QuestionnaireEnAttente[]
   /** Dépense de la veille (jour local), estimée au tarif de l'API. */
   coutHierUsd: number
+  /** Clés des points « À décider » / « Non vérifié » que l'utilisateur a classés. La clé d'un
+   *  point est calculée par l'interface ; le moteur la garde sans l'interpréter. */
+  pointsClasses: string[]
 }
 
 // ---------- Accords ----------
@@ -852,6 +855,11 @@ export interface Api {
     /** Missions finies depuis la veille et ce qu'elles laissent à vérifier ou à décider,
      *  questionnaires sans réponse, coût d'hier. Aucun appel à Claude. */
     pointDuJour(): Promise<PointDuJour>
+    /** Classe un point « À décider » / « Non vérifié » : il ne revient plus, même après un
+     *  redémarrage. Rend la liste à jour des clés classées. */
+    classerPoint(cle: string): Promise<string[]>
+    /** Annule le classement d'un point. Rend la liste à jour des clés classées. */
+    declasserPoint(cle: string): Promise<string[]>
   }
   poste: {
     /** Claude Code installé et connecté, règles du poste présentes. Lecture seule. */
@@ -913,7 +921,15 @@ export const APPELS = {
   missions: ['lister', 'interrompre'],
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
-  tableauDeBord: ['consommation', 'efficacite', 'quotas', 'machine', 'pointDuJour'],
+  tableauDeBord: [
+    'consommation',
+    'efficacite',
+    'quotas',
+    'machine',
+    'pointDuJour',
+    'classerPoint',
+    'declasserPoint'
+  ],
   poste: ['verifier'],
   reglages: ['lire', 'ecrire'],
   fichiers: ['lireImage'],

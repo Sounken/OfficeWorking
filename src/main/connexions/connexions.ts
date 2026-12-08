@@ -7,7 +7,8 @@ import {
   trouverConnexion
 } from './coffre'
 import { ErreurConnexion } from './erreurs'
-import { cheminJournal, executerLecture } from './lecture'
+import { cheminJournal } from './journal'
+import { executerLecture } from './lecture'
 
 /** Lectures montrées dans l'interface, les plus récentes d'abord. */
 const LECTURES_AFFICHEES = 200

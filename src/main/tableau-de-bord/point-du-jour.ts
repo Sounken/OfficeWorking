@@ -143,6 +143,8 @@ export interface DonneesDuPoint {
   questionnaires: readonly QuestionnaireEnAttente[]
   tours: readonly TourConsomme[]
   maintenant: Date
+  /** Clés des points classés par l'utilisateur ; aucune par défaut. */
+  pointsClasses?: readonly string[]
 }
 
 /** Le point du jour. « Depuis la veille » : depuis minuit (heure du poste) du jour d'avant. */
@@ -179,6 +181,7 @@ export function composerPointDuJour(donnees: DonneesDuPoint): PointDuJour {
     questionnairesSansReponse: [...donnees.questionnaires].sort((a, b) =>
       a.date.localeCompare(b.date)
     ),
-    coutHierUsd
+    coutHierUsd,
+    pointsClasses: [...(donnees.pointsClasses ?? [])]
   }
 }

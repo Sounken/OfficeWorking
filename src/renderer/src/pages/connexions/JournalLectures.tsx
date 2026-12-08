@@ -100,6 +100,9 @@ export function JournalLectures({
           </tbody>
         </table>
       </div>
+      <p className="border-t border-bordure-ligne px-5 py-2 text-petite text-texte-pale">
+        Les lectures de plus de 30 jours sont effacées automatiquement.
+      </p>
     </section>
   )
 }

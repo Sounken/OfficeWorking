@@ -22,7 +22,7 @@ export function PageTableauDeBord(): React.JSX.Element {
         <EnTetePage
           className="cascade-page"
           titre="Tableau de bord"
-          description="Ce que l'équipe consomme, au tarif de l'API : avec l'abonnement, rien n'est facturé au tour."
+          description="Ce que l'équipe consomme, estimé au tarif de l'API."
           actions={<RepereMachine lecture={machine} />}
         />
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1fr)] gap-4">

@@ -2,7 +2,7 @@
 import type { SyntheseConsommation } from '@shared/contrat'
 import { COULEURS_TEINTE } from '@shared/teintes'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
-import { formaterCout, formaterJetons, formaterPourcentage } from '@renderer/lib/format'
+import { formaterCout, formaterNombreJetons, formaterPourcentage } from '@renderer/lib/format'
 import { nomModele } from '@renderer/lib/modeles'
 import { agentParId } from '@renderer/moteur/selecteurs'
 import { useMoteur } from '@renderer/moteur/contexte'
@@ -165,7 +165,7 @@ function TableauRepartition({
                 {formaterCout(ligne.coutUsd)}
               </td>
               <td className="border-t border-bordure-ligne text-right text-libelle text-texte-doux">
-                {formaterJetons(ligne.jetons)}
+                {formaterNombreJetons(ligne.jetons)}
               </td>
             </tr>
           ))}

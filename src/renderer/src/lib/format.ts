@@ -26,9 +26,15 @@ const formatCompact = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 1
 })
 
+/** Volume de jetons sans unité : « 840 », « 12,4 k », « 3,1 M ». Pour une colonne ou une valeur
+ *  forte dont l'unité s'écrit ailleurs. */
+export function formaterNombreJetons(jetons: number): string {
+  return formatCompact.format(jetons)
+}
+
 /** Volume de jetons : « 840 jetons », « 12,4 k jetons », « 3,1 M jetons ». */
 export function formaterJetons(jetons: number): string {
-  return `${formatCompact.format(jetons)} jetons`
+  return `${formaterNombreJetons(jetons)} jetons`
 }
 
 const formatPourcentage = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 })

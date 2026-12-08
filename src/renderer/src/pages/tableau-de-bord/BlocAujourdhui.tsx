@@ -1,5 +1,5 @@
 import type { SyntheseConsommation } from '@shared/contrat'
-import { formaterJetons, formaterMontant } from '@renderer/lib/format'
+import { formaterMontant, formaterNombreJetons } from '@renderer/lib/format'
 import { Carte, ContenuLecture, Squelette, ValeurForte } from './Carte'
 import type { Lecture } from './lecture'
 
@@ -28,7 +28,7 @@ export function BlocAujourdhui({
             <ValeurForte libelle="Coût" valeur={formaterMontant(aujourdhui.coutUsd)} unite="$" />
             <ValeurForte
               libelle="Jetons"
-              valeur={formaterJetons(aujourdhui.jetons)}
+              valeur={formaterNombreJetons(aujourdhui.jetons)}
               unite="jetons"
             />
             <p className="mt-auto text-petite text-pretty text-texte-pale">

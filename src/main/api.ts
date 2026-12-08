@@ -7,6 +7,7 @@ import { serviceFichiers } from './fichiers/fichiers'
 import { serviceFils } from './fils/fils'
 import { serviceMiseAJour } from './mise-a-jour/mise-a-jour'
 import { serviceMissions } from './missions/missions'
+import { servicePoste } from './poste/poste'
 import { serviceProjets } from './projets/projets'
 import { serviceReglages } from './reglages/reglages'
 import { serviceTableauDeBord } from './tableau-de-bord/tableau-de-bord'
@@ -21,6 +22,7 @@ export const api: Api = {
   accords: serviceAccords,
   connexions: serviceConnexions,
   tableauDeBord: serviceTableauDeBord,
+  poste: servicePoste,
   reglages: serviceReglages,
   fichiers: serviceFichiers,
   miseAJour: serviceMiseAJour

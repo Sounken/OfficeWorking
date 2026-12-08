@@ -61,9 +61,13 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
   // Chiffres proportionnels par défaut : avec Inter, les chiffres tabulaires du thème
   // élargissent aussi le trait d'union (« custom - agent »). Les heures, coûts et compteurs
   // repassent en tabulaires là où ils s'alignent.
+  // `overflow-clip`, pas `overflow-hidden`, sur la fenêtre, le contenu et le panneau : un
+  // conteneur masqué se fait encore défiler par le navigateur (élément amené à l'écran, curseur
+  // suivi), et tout son contenu glisse alors hors de vue sans barre pour revenir. Seules les
+  // listes qu'ils contiennent défilent.
   return (
     <ContexteMondeBureau value={memoireMonde}>
-      <div className="flex h-screen overflow-hidden bg-fond-page text-texte normal-nums">
+      <div className="flex h-screen overflow-clip bg-fond-page text-texte normal-nums">
         {/* La bande du haut remplace la barre de titre de Windows : on y tire la fenêtre. Rien
           de cliquable n'y passe, sauf le lien d'évitement, qui s'en exclut. Le contenu et le
           panneau de droite commencent dessous, hors des boutons de Windows. */}
@@ -88,7 +92,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         <main
           id={ID_CONTENU}
           tabIndex={-1}
-          className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-bordure bg-surface outline-none"
+          className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-lg border border-bordure bg-surface outline-none"
         >
           {chargement === 'pret' && (
             <div ref={bandeaux} data-bandeaux className="shrink-0">
@@ -124,7 +128,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
           )}
         </main>
         {panneauDroit && (
-          <aside className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex w-[320px] shrink-0 flex-col overflow-hidden rounded-lg border border-bordure bg-surface">
+          <aside className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex w-[320px] shrink-0 flex-col overflow-clip rounded-lg border border-bordure bg-surface">
             <BarriereErreur zone="Ce panneau">{panneauDroit}</BarriereErreur>
           </aside>
         )}

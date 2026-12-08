@@ -5,6 +5,7 @@ import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { useMaintenant } from '@renderer/lib/dates'
 import { separerFichiersTouches } from '@renderer/lib/fichiers-touches'
+import { useDefilementClavier } from '@renderer/lib/useDefilementClavier'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
@@ -44,6 +45,7 @@ export function FilMessages({
   const contenu = useRef<HTMLDivElement>(null)
   const colle = useRef(true)
   const [auBas, setAuBas] = useState(true)
+  useDefilementClavier(zone)
 
   function allerEnBas(comportement: ScrollBehavior): void {
     const element = zone.current

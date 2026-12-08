@@ -71,7 +71,9 @@ function ContenuPoint({ point }: { point: PointDuJour }): React.JSX.Element {
             {point.missionsFinies.length === 0 ? (
               <p className="text-libelle text-texte-pale">Aucune mission finie depuis hier.</p>
             ) : (
-              <ul className="max-h-[240px] overflow-y-auto">
+              // Le fond de survol des lignes déborde de 8 px : la marge le contient, sinon le
+              // défilement vertical fait aussi paraître une barre horizontale.
+              <ul className="-mx-2 max-h-[240px] overflow-y-auto px-2">
                 {point.missionsFinies.map((mission) => (
                   <LigneMission key={mission.missionId} mission={mission} />
                 ))}

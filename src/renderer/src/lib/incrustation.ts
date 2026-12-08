@@ -8,7 +8,7 @@ export const COINS = ['haut-gauche', 'haut-droite', 'bas-gauche', 'bas-droite'] 
 export type Coin = (typeof COINS)[number]
 
 /** Le coin d'où part l'incrustation tant qu'elle n'a pas été déplacée. */
-export const COIN_PAR_DEFAUT: Coin = 'bas-droite'
+export const COIN_PAR_DEFAUT: Coin = 'haut-droite'
 
 /** Le coin le plus proche d'un point de la zone : celui du quart où il se trouve. */
 export function coinLePlusProche(

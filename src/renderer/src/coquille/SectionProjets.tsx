@@ -3,15 +3,15 @@ import { Button } from '@renderer/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 import { useMaintenant } from '@renderer/lib/dates'
 import { useMoteur } from '@renderer/moteur/contexte'
-import { filsRecents } from '@renderer/moteur/selecteurs'
+import { filsDuChef, filsRecents } from '@renderer/moteur/selecteurs'
 import { ProjetDansMenu } from './ProjetDansMenu'
 import { useModales } from './useModales'
 
 export function SectionProjets(): React.JSX.Element {
-  const { projets, fils } = useMoteur()
+  const { projets, fils, equipe } = useMoteur()
   const modales = useModales()
   const maintenant = useMaintenant()
-  const recents = filsRecents(fils)
+  const recents = filsRecents(filsDuChef(fils, equipe))
 
   return (
     <section aria-labelledby="titre-projets" className="mt-6 flex min-h-0 flex-1 flex-col">

@@ -1,22 +1,52 @@
-import type { Agent, EtatMessage, Mission, Projet } from '@shared/contrat'
+import { randomUUID } from 'crypto'
+import type {
+  Agent,
+  EtatMessage,
+  Fil,
+  FileDAttente,
+  Mission,
+  PieceAEnvoyer,
+  PieceJointe,
+  Projet
+} from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
 import type { ActionsEquipe, DemandeMission } from '../equipe/outils-equipe'
 import { creerMission, mettreAJourMission } from '../missions/registre'
 import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
+import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
+import { conduireSalon } from '../salons/salons'
 import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
 import { executerTour } from '../seance/seance'
-import { ouvrirMessage, publierMessage } from './messages'
-import { dossiersDePiecesExistants } from './pieces'
+import {
+  FILE_VIDE,
+  ajouter,
+  apresTour,
+  prendre,
+  remettreEnTete,
+  retirer,
+  type FileDuFil,
+  type IssueDeTour,
+  type MessageEnFile
+} from './file-attente'
+import { messagesDuFil, ouvrirMessage, publierMessage } from './messages'
+import { dossiersDePiecesExistants, enregistrerPieces, piecesLisibles } from './pieces'
 import { definirSessionDuFil, enregistrerFil, filParId, nouveauFil, sessionDuFil } from './registre'
-import { regrouperRetours, titreDepuisTexte } from './regles'
+import { TITRE_NOUVEAU_FIL, regrouperRetours, titreDepuisTexte } from './regles'
+import { texteAvecPieces } from './regles-pieces'
 
-// Conduite des tours d'un fil direct : lancer le tour d'un agent, lui donner de quoi confier
-// une mission ou interroger un collègue, terminer la mission qu'il menait, et rendre la main
-// au fil d'origine quand une mission revient.
+// Conduite des tours d'un fil : y faire partir le message de l'utilisateur, ou le garder en
+// file d'attente pendant un tour ; lancer le tour d'un agent, lui donner de quoi confier une
+// mission ou interroger un collègue, terminer la mission qu'il menait, et rendre la main au fil
+// d'origine quand une mission revient.
 
 /** Un seul tour à la fois par fil : le contrôleur du tour en cours, pour l'interrompre. */
-export const toursEnCours = new Map<string, AbortController>()
+const toursEnCours = new Map<string, AbortController>()
+
+/** Messages de l'utilisateur envoyés pendant un tour : ils partent un par un à la fin de
+ *  chaque tour. Gardés en mémoire du moteur, ils survivent à un changement de fil mais pas à
+ *  la fermeture de l'application. */
+const files = new Map<string, FileDuFil>()
 
 /** Retours de mission arrivés pendant un tour du fil : ils partent ensemble à la fin du tour. */
 const retoursEnAttente = new Map<string, string[]>()
@@ -62,13 +92,17 @@ export function lancerTour(tour: TourDeFil): void {
 }
 
 async function menerTour(tour: TourDeFil, controleur: AbortController): Promise<void> {
+  let issue: IssueDeTour
   try {
     const fin = await redigerTour(tour, controleur.signal)
+    issue = fin.etat
     if (tour.mission) finirMission(tour.mission, tour.agent, fin)
   } finally {
     if (toursEnCours.get(tour.filId) === controleur) toursEnCours.delete(tour.filId)
   }
-  relancerSiAuRepos(tour.filId)
+  // Les retours de mission passent avant la file : ils lancent le tour suivant, dont la fin
+  // décidera du départ du message en attente.
+  if (!relancerSiAuRepos(tour.filId)) avancerLaFile(tour.filId, issue)
 }
 
 /** Mène le tour en écrivant la réponse de l'agent dans le fil, au fil de l'eau. */
@@ -200,19 +234,22 @@ export function soumettreAuFil(filId: string, texte: string): void {
   relancerSiAuRepos(filId)
 }
 
-function relancerSiAuRepos(filId: string): void {
-  if (toursEnCours.has(filId)) return
+/** Relance l'agent avec les retours de mission en attente si le fil est au repos. Rend vrai
+ *  si un tour est parti. */
+function relancerSiAuRepos(filId: string): boolean {
+  if (toursEnCours.has(filId)) return false
   const retours = retoursEnAttente.get(filId)
-  if (!retours) return
+  if (!retours) return false
   retoursEnAttente.delete(filId)
   const fil = filParId(filId)
   // Un salon ne se relance pas, et un agent ou un projet disparu non plus : l'annonce reste
   // dans le fil.
-  if (fil?.type !== 'direct') return
+  if (fil?.type !== 'direct') return false
   const agent = agentParId(fil.participants[0] ?? '')
   const projet = projetParId(fil.projetId)
-  if (!agent || !projet) return
+  if (!agent || !projet) return false
   lancerTour({ filId, agent, projet, texte: regrouperRetours(retours), mission: null })
+  return true
 }
 
 /** Arrête le tour en cours du fil, s'il y en a un. Une mission menée dans ce fil se termine
@@ -221,11 +258,180 @@ export function interrompreTour(filId: string): void {
   toursEnCours.get(filId)?.abort()
 }
 
-/** Le fil est supprimé : son tour s'arrête et ses retours en attente sont oubliés. */
+/** Le fil est supprimé : son tour s'arrête, ses retours et ses messages en attente sont oubliés. */
 export function oublierFil(filId: string): void {
   interrompreTour(filId)
   toursEnCours.delete(filId)
   retoursEnAttente.delete(filId)
+  files.delete(filId)
+}
+
+// ---------- Messages de l'utilisateur et file d'attente ----------
+
+/** Fait partir le message de l'utilisateur, ou le met en file si le fil a un tour en cours ou
+ *  des messages qui attendent déjà : l'ordre d'envoi est celui de la saisie. Une file en pause
+ *  repart avec ce nouveau message, derrière les précédents. */
+export function soumettreMessage(fil: Fil, texte: string, pieces: readonly PieceAEnvoyer[]): void {
+  const file = fileDe(fil.id)
+  if (!toursEnCours.has(fil.id) && file.messages.length === 0) {
+    demarrerLeTour(fil, texte, pieces)
+    return
+  }
+  changerFile(fil.id, ajouter(file, { id: randomUUID(), texte, pieces: [...pieces] }))
+  if (!toursEnCours.has(fil.id)) reprendreLaFile(fil.id)
+}
+
+/** Retire un message de la file avant son départ. */
+export function retirerDeLaFile(filId: string, messageId: string): void {
+  const file = files.get(filId)
+  if (file) changerFile(filId, retirer(file, messageId))
+}
+
+/** Envoie le premier message d'une file au repos (en pause) ; les suivants repartent à la fin
+ *  des tours. Sans effet pendant un tour : la file repartira seule. */
+export function reprendreLaFile(filId: string): void {
+  const file = files.get(filId)
+  const fil = filParId(filId)
+  if (!file || !fil || toursEnCours.has(filId)) return
+  const sortie = prendre(file)
+  if (!sortie) return
+  partirDepuisLaFile(fil, sortie.suivant, sortie.reste)
+}
+
+/** Les files non vides, pour l'interface qui s'ouvre ou se recharge. */
+export function filesEnAttente(): Record<string, FileDAttente> {
+  return Object.fromEntries([...files].map(([filId, file]) => [filId, versContrat(file)]))
+}
+
+/** Fin d'un tour sans retour de mission à rapporter : le message suivant part si le tour s'est
+ *  bien terminé. Après un arrêt ou une erreur, la file passe en pause : l'utilisateur voit ses
+ *  messages et décide, rien n'est envoyé ni effacé à sa place. */
+function avancerLaFile(filId: string, issue: IssueDeTour): void {
+  const fil = filParId(filId)
+  const file = files.get(filId)
+  if (!fil || !file) return
+  const suite = apresTour(file, issue)
+  if (!suite.suivant) {
+    changerFile(filId, suite.file)
+    return
+  }
+  partirDepuisLaFile(fil, suite.suivant, suite.file)
+}
+
+function partirDepuisLaFile(fil: Fil, message: MessageEnFile, reste: FileDuFil): void {
+  changerFile(fil.id, reste)
+  try {
+    demarrerLeTour(fil, message.texte, message.pieces)
+  } catch (erreur) {
+    // L'agent ou le projet a disparu depuis l'envoi : le message reste en tête de file, avec
+    // la raison dans le fil, plutôt que de se perdre.
+    const raison = erreur instanceof Error ? erreur.message : 'erreur inattendue.'
+    publierMessage(
+      fil.id,
+      { type: 'application' },
+      `Un message en attente n'est pas parti : ${raison}`
+    )
+    changerFile(fil.id, remettreEnTete(reste, message))
+  }
+}
+
+function fileDe(filId: string): FileDuFil {
+  return files.get(filId) ?? FILE_VIDE
+}
+
+function versContrat(file: FileDuFil): FileDAttente {
+  return {
+    messages: file.messages.map((message) => ({
+      id: message.id,
+      texte: message.texte,
+      nomsPieces: message.pieces.map((piece) => piece.nom)
+    })),
+    enPause: file.enPause
+  }
+}
+
+function changerFile(filId: string, file: FileDuFil): void {
+  if (file.messages.length === 0) files.delete(filId)
+  else files.set(filId, file)
+  diffuser({ type: 'file_modifiee', filId, file: versContrat(file) })
+}
+
+function demarrerLeTour(fil: Fil, texte: string, pieces: readonly PieceAEnvoyer[]): void {
+  switch (fil.type) {
+    case 'direct':
+      return demarrerDansUnFilDirect(fil, texte, pieces)
+    case 'salon':
+      return demarrerDansUnSalon(fil, texte, pieces)
+  }
+}
+
+/** Range les pièces et publie le message de l'utilisateur ; le premier message d'un fil neuf
+ *  lui donne son titre, tiré de son texte ou, sans texte, du nom de sa première pièce. */
+function noterMessageDeLUtilisateur(
+  fil: Fil,
+  texte: string,
+  aRanger: readonly PieceAEnvoyer[]
+): PieceJointe[] {
+  const estLePremier = messagesDuFil(fil.id).length === 0
+  const pieces = enregistrerPieces(fil.id, aRanger)
+  publierMessage(fil.id, { type: 'utilisateur' }, texte, pieces)
+  const titre =
+    estLePremier && fil.titre === TITRE_NOUVEAU_FIL
+      ? titreDepuisTexte(texte || (pieces[0]?.nom ?? '')) || TITRE_NOUVEAU_FIL
+      : fil.titre
+  enregistrerFil({ ...fil, titre })
+  return pieces
+}
+
+function projetExistant(projetId: string): Projet {
+  const projet = projetParId(projetId)
+  if (!projet) throw new Error("Ce projet n'est plus importé dans l'application.")
+  return projet
+}
+
+/** Un fil de mission est un fil direct comme un autre : l'utilisateur y parle ensuite à
+ *  l'agent avec les règles habituelles, hors mission. */
+function demarrerDansUnFilDirect(fil: Fil, texte: string, aRanger: readonly PieceAEnvoyer[]): void {
+  const agent = agentParId(fil.participants[0] ?? '')
+  if (!agent) throw new Error("L'agent de ce fil ne fait plus partie de l'équipe.")
+  const projet = projetExistant(fil.projetId)
+  const pieces = noterMessageDeLUtilisateur(fil, texte, aRanger)
+  lancerTour({
+    filId: fil.id,
+    agent,
+    projet,
+    texte: texteAvecPieces(texte, piecesLisibles(fil.id, pieces)),
+    mission: null
+  })
+}
+
+/** Lance la discussion du salon sans l'attendre : le modérateur et les invités répondent par
+ *  les événements de leurs messages. Les pièces leur parviennent avec le message, que chacun
+ *  lit dans le fil. */
+function demarrerDansUnSalon(fil: Fil, texte: string, aRanger: readonly PieceAEnvoyer[]): void {
+  const projet = projetExistant(fil.projetId)
+  noterMessageDeLUtilisateur(fil, texte, aRanger)
+  const controleur = new AbortController()
+  toursEnCours.set(fil.id, controleur)
+  let issue: IssueDeTour = 'termine'
+  void conduireSalon(fil, projet, texte, controleur.signal)
+    .catch((erreur: unknown) => {
+      // Repli : l'anomalie s'affiche dans le salon au lieu de le laisser muet.
+      console.error(erreur)
+      issue = 'erreur'
+      if (filParId(fil.id)) {
+        publierMessage(
+          fil.id,
+          { type: 'application' },
+          "La discussion s'est arrêtée sur une erreur inattendue."
+        )
+      }
+    })
+    .finally(() => {
+      if (toursEnCours.get(fil.id) !== controleur) return
+      toursEnCours.delete(fil.id)
+      avancerLaFile(fil.id, controleur.signal.aborted ? 'interrompu' : issue)
+    })
 }
 
 // ---------- Question à un collègue ----------

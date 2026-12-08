@@ -25,6 +25,14 @@ export function tourEnCours(messages: Message[], etat: EtatAgent, filId: string)
   return occupeDansLeFil(etat, filId) || messages.some((message) => message.etat === 'en_cours')
 }
 
+/** Les fils directs avec le chef d'équipe : les seuls que la colonne de gauche liste. Ceux des
+ *  autres agents et des missions s'ouvrent depuis le bureau. */
+export function filsDuChef(fils: Fil[], equipe: Agent[]): Fil[] {
+  const chef = equipe.find((agent) => agent.estChef)
+  if (!chef) return []
+  return fils.filter((fil) => fil.type === 'direct' && fil.participants[0] === chef.id)
+}
+
 /** Fils du plus récent au plus ancien. */
 export function filsRecents(fils: Fil[]): Fil[] {
   return [...fils].sort((a, b) => b.modifieLe.localeCompare(a.modifieLe))

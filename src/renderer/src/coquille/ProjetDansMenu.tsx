@@ -20,7 +20,7 @@ import { useModales } from './useModales'
 
 interface ProprietesProjetDansMenu {
   projet: Projet
-  /** Les fils du projet, déjà triés. */
+  /** Les fils du projet à lister (ceux du chef d'équipe), déjà triés. */
   fils: Fil[]
   maintenant: number
 }
@@ -30,7 +30,7 @@ export function ProjetDansMenu({
   fils,
   maintenant
 }: ProprietesProjetDansMenu): React.JSX.Element {
-  const { actions } = useMoteur()
+  const { actions, fils: tousLesFils } = useMoteur()
   const modales = useModales()
   const ouvrirFilDuChef = useFilDuChef()
   const navigate = useNavigate()
@@ -40,7 +40,8 @@ export function ProjetDansMenu({
   const idListe = `fils-${projet.id}`
 
   async function retirer(): Promise<void> {
-    const ouvertIci = fils.some((fil) => fil.id === filOuvert)
+    // Le fil ouvert peut être un fil de mission, que la liste ne montre pas.
+    const ouvertIci = tousLesFils.some((fil) => fil.projetId === projet.id && fil.id === filOuvert)
     await actions.retirerProjet(projet.id)
     if (ouvertIci) navigate('/')
   }

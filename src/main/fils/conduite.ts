@@ -11,6 +11,7 @@ import type {
 } from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
 import type { ActionsEquipe, DemandeMission } from '../equipe/outils-equipe'
+import { posterDansLeCanal } from '../canal/canal'
 import { creerMission, mettreAJourMission } from '../missions/registre'
 import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
 import { diffuser } from '../noyau/diffusion'
@@ -194,6 +195,13 @@ function confierMission(tour: TourDeFil, demande: DemandeMission): Mission {
     filId: fil.id,
     toucheInterface: demande.toucheInterface
   })
+  // L'annonce est écrite par le moteur : elle ne coûte aucun jeton et ne dépend pas d'un oubli.
+  const resume = titre.replace(/\s+/g, ' ').slice(0, 120)
+  posterDansLeCanal(
+    tour.projet.id,
+    { type: 'agent', agentId: chef.id },
+    `📋 ${agent.nom} : ${resume}`
+  )
   lancerTour({
     filId: fil.id,
     agent,

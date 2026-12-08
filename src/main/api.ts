@@ -1,5 +1,6 @@
 import type { Api } from '@shared/contrat'
 import { serviceAccords } from './accords/accords'
+import { serviceCanal } from './canal/canal'
 import { serviceConnexions } from './connexions/connexions'
 import { serviceEquipe } from './equipe/equipe'
 import { serviceFichiers } from './fichiers/fichiers'
@@ -15,6 +16,7 @@ export const api: Api = {
   projets: serviceProjets,
   equipe: serviceEquipe,
   fils: serviceFils,
+  canal: serviceCanal,
   missions: serviceMissions,
   accords: serviceAccords,
   connexions: serviceConnexions,

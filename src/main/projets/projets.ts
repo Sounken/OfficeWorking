@@ -4,6 +4,7 @@ import { basename, resolve } from 'path'
 import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron'
 import { listSessions } from '@anthropic-ai/claude-agent-sdk'
 import type { Api, Projet, ProjetDetecte, SessionClaude } from '@shared/contrat'
+import { supprimerCanal } from '../canal/canal'
 import { supprimerFilsDuProjet } from '../fils/fils'
 import { raisonEcarteeSurDisque } from './candidats'
 import { cleDeDossier, enregistrerProjets, listerProjets, projetParId } from './registre'
@@ -114,6 +115,7 @@ export const serviceProjets: Api['projets'] = {
   /** Le dossier du projet n'est jamais touché : seules les données de l'application partent. */
   async retirer(projetId) {
     supprimerFilsDuProjet(projetId)
+    supprimerCanal(projetId)
     enregistrerProjets(listerProjets().filter((projet) => projet.id !== projetId))
   },
   sessionsClaude

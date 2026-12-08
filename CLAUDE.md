@@ -60,7 +60,7 @@ interface → passerelle → moteur.
 - `src/main` : le moteur (processus principal), un dossier par domaine.
   - `noyau` : stockage en fichiers JSON dans le dossier de l'utilisateur, diffusion des événements.
   - `seance` : un tour d'un agent, par le Claude Agent SDK. Seul endroit qui appelle le SDK.
-  - `equipe`, `projets`, `fils`, `missions`, `salons`, `accords`, `connexions`,
+  - `equipe`, `projets`, `fils`, `missions`, `salons`, `canal`, `accords`, `connexions`,
     `tableau-de-bord`, `reglages`.
 - `src/preload` : la passerelle. La fenêtre ne reçoit que les appels du contrat, sous
   `window.bureau`.

@@ -8,6 +8,8 @@ import { DemandesAccord } from '@renderer/accords/DemandesAccord'
 import { creerMonde } from '@renderer/bureau/simulation'
 import { VARIABLE_HAUTEUR_BANDEAUX } from '@renderer/lib/incrustation'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { DialoguePremierLancement } from '@renderer/premier-lancement/DialoguePremierLancement'
+import { usePremierLancement } from '@renderer/premier-lancement/usePremierLancement'
 import { BandeauConsommation } from './BandeauConsommation'
 import { BandeauMiseAJour } from './BandeauMiseAJour'
 import { ColonneGauche } from './ColonneGauche'
@@ -34,6 +36,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
   const { pathname } = useLocation()
   const memoireMonde = useRef(creerMonde())
   const bandeaux = useRef<HTMLDivElement>(null)
+  const premierLancement = usePremierLancement(chargement === 'pret')
 
   // Les bandeaux du haut (accords, consommation, mise à jour) disent leur hauteur à l'aperçu du
   // bureau, qui flotte au-dessus : il se pose dessous au lieu de les masquer.
@@ -128,6 +131,15 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         {chargement === 'pret' && (
           <BarriereErreur zone="Une fenêtre de l'application" className={CLASSES_REPLI_FLOTTANT}>
             <ModalesCoquille />
+          </BarriereErreur>
+        )}
+        {chargement === 'pret' && (
+          <BarriereErreur zone="L'écran du premier lancement" className={CLASSES_REPLI_FLOTTANT}>
+            <DialoguePremierLancement
+              ouvert={premierLancement.ouvert}
+              onReporter={premierLancement.reporter}
+              onTermine={premierLancement.termine}
+            />
           </BarriereErreur>
         )}
         {chargement === 'pret' && (

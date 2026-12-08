@@ -145,10 +145,10 @@ describe('équipe de départ', () => {
     .filter((fichier) => fichier.endsWith('.md'))
     .map((fichier) => lireFiche(fichier, readFileSync(join(dossier, fichier), 'utf8')))
 
-  // Douze agents pour dix teintes : toutes servent, et deux agents qui en partagent une n'ont pas
-  // la même initiale, pour qu'aucune pastille ne se confonde.
+  // Dix agents pour dix teintes : toutes servent, et deux agents qui en partageraient une n'auraient
+  // pas la même initiale, pour qu'aucune pastille ne se confonde.
   it('se lit sans erreur, avec un seul chef, des prénoms distincts et des pastilles distinctes', () => {
-    expect(equipe).toHaveLength(12)
+    expect(equipe).toHaveLength(10)
     expect(equipe.filter((agent) => agent.estChef).map((agent) => agent.id)).toEqual(['claude'])
     expect(new Set(equipe.map((agent) => agent.nom)).size).toBe(equipe.length)
     expect(new Set(equipe.map((agent) => agent.teinte))).toEqual(new Set(TEINTES_AGENT))
@@ -156,9 +156,9 @@ describe('équipe de départ', () => {
     expect(new Set(pastilles).size).toBe(equipe.length)
   })
 
-  it('donne des skills à chacun sauf au chef, à Andy, à Darryl, à Jim, à Kevin et à Oscar', () => {
+  it('donne des skills à chacun sauf au chef, à Jim, à Kevin et à Oscar', () => {
     const sans = equipe.filter((agent) => agent.skills.length === 0).map((agent) => agent.id)
-    expect(sans.sort()).toEqual(['andy', 'claude', 'darryl', 'jim', 'kevin', 'oscar'])
+    expect(sans.sort()).toEqual(['claude', 'jim', 'kevin', 'oscar'])
   })
 
   it('met Oscar en lecture seule, et lui seul', () => {

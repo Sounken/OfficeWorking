@@ -251,9 +251,9 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
 - **Premier lancement** : une installation neuve démarre avec le chef seul ; la personne coche
   ses agents ou décrit son métier au chef, qui pré-coche une équipe (rien n'est enregistré sans
   elle). Fermer sans choisir garde le chef seul, l'écran revient au démarrage suivant.
-- **Darryl (moteur) et Andy (React complet) rejoignent l'équipe de départ.** Douze agents pour dix
-  teintes : Andy partage le violet de Kevin, Darryl l'ardoise de Kelly, jamais avec la même
-  initiale.
+- **Décision de Damien (08/12/2026, soir) : le pôle développement se réduit à Jim et Léa,
+  développeurs experts généralistes sur Sonnet ; Andy et Darryl quittent l'équipe de départ**
+  (leurs personnages restent dans le bureau). Dix agents pour dix teintes.
 - **Exception aux « phrases originales » du bureau** : les répliques du projet libre cubicle
   (licence MIT) sont reprises, adaptées en français (`bureau/repliques-cubicle.ts`, mention de
   licence en tête, crédit dans `bureau/planches/LICENCE.md`) ; la règle reste vraie pour la série.

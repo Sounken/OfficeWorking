@@ -2,27 +2,22 @@ import { Link } from 'react-router'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import type { TonStatut } from '@renderer/components/statuts'
-import { dateComplete, dateRelative, useMaintenant } from '@renderer/lib/dates'
-import { cn } from '@renderer/lib/utils'
+import { dateComplete, useMaintenant } from '@renderer/lib/dates'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
-import { dureeEcoulee, missionsSuivies, type EtatSuivi } from './missions-en-cours'
+import { dureeEcoulee, type EtatSuivi, type MissionSuivie } from './missions-en-cours'
 
 const LIBELLES: Record<EtatSuivi, string> = {
   attend_accord: 'Attend un accord',
   en_cours: 'En cours',
-  en_file: 'En file',
-  echouee: 'Échouée',
-  livree: 'Livrée'
+  en_file: 'En file'
 }
 
 /** Mêmes couleurs que l'activité des agents : travail en vert, accord en ambre. */
 const TONS: Record<EtatSuivi, TonStatut> = {
   attend_accord: 'attention',
   en_cours: 'succes',
-  en_file: 'neutre',
-  echouee: 'danger',
-  livree: 'information'
+  en_file: 'neutre'
 }
 
 const ANIMES: ReadonlySet<EtatSuivi> = new Set(['attend_accord', 'en_cours'])
@@ -30,20 +25,11 @@ const ANIMES: ReadonlySet<EtatSuivi> = new Set(['attend_accord', 'en_cours'])
 const LIGNE =
   'flex h-12 items-center gap-3 px-5 transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vert'
 
-/** Qui fait quoi : les missions qui courent, puis celles finies dans la journée. Une ligne
- *  ouvre le fil de la mission. */
-export function BlocMissions(): React.JSX.Element {
-  const { missions, accords, etats, equipe, projets } = useMoteur()
+/** Qui fait quoi : les missions qui courent (les finies sont dans le point du jour). Une ligne
+ *  ouvre le fil de la mission. L'accueil ne montre pas le bloc quand aucune ne court. */
+export function BlocMissions({ suivies }: { suivies: MissionSuivie[] }): React.JSX.Element {
+  const { equipe, projets } = useMoteur()
   const maintenant = useMaintenant()
-  const suivies = missionsSuivies(missions, accords, etats, maintenant)
-
-  if (suivies.length === 0) {
-    return (
-      <p className="px-5 pt-1 pb-4 text-texte-doux">
-        Aucune mission en cours. Le chef d&apos;équipe en confie quand vous lui demandez un travail.
-      </p>
-    )
-  }
 
   return (
     // Cinq lignes visibles, les suivantes défilent dans le bloc.
@@ -51,7 +37,6 @@ export function BlocMissions(): React.JSX.Element {
       {suivies.map(({ mission, etat, depuis }) => {
         const agent = agentParId(equipe, mission.agentId)
         const projet = projets.find((candidat) => candidat.id === mission.projetId)
-        const termine = etat === 'livree' || etat === 'echouee'
         return (
           <li key={mission.id}>
             <Link
@@ -73,14 +58,9 @@ export function BlocMissions(): React.JSX.Element {
               <time
                 dateTime={depuis}
                 title={dateComplete(depuis)}
-                className={cn(
-                  'w-[104px] shrink-0 text-right text-petite whitespace-nowrap tabular-nums',
-                  termine ? 'text-texte-pale' : 'text-texte-doux'
-                )}
+                className="w-[104px] shrink-0 text-right text-petite whitespace-nowrap text-texte-doux tabular-nums"
               >
-                {termine
-                  ? dateRelative(depuis, maintenant)
-                  : `depuis ${dureeEcoulee(depuis, maintenant)}`}
+                depuis {dureeEcoulee(depuis, maintenant)}
               </time>
               <PastilleStatut ton={TONS[etat]} anime={ANIMES.has(etat)} className="w-[132px]">
                 {LIBELLES[etat]}

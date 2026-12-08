@@ -38,9 +38,17 @@ export function ecrireCoin(coin: Coin): void {
 export const LARGEUR_PAR_DEFAUT_PX = 400
 /** En deçà, les personnages ne se distinguent plus. */
 export const LARGEUR_MINIMALE_PX = 240
-/** Part de la fenêtre, en largeur comme en hauteur, que l'incrustation peut couvrir : au-delà,
- *  elle cacherait la page qu'elle accompagne. */
+/** Part de la fenêtre, en largeur comme en hauteur, que l'incrustation peut occuper : au-delà,
+ *  elle prendrait le pas sur la page qu'elle accompagne. */
 export const PART_MAXIMALE_FENETRE = 0.5
+/** Ouverte, l'incrustation a sa colonne à côté du contenu, qui se resserre au lieu d'être
+ *  couvert. Ce qui reste à côté d'elle : la colonne de navigation (288 px, voir la coquille),
+ *  une largeur de contenu encore lisible et les marges autour de l'aperçu. */
+export const LARGEUR_COLONNE_GAUCHE_PX = 288
+export const LARGEUR_CONTENU_MINIMALE_PX = 560
+export const MARGES_APERCU_PX = 24
+const RESERVE_HORS_APERCU_PX =
+  LARGEUR_COLONNE_GAUCHE_PX + LARGEUR_CONTENU_MINIMALE_PX + MARGES_APERCU_PX
 /** Ce que gagne ou perd la largeur à chaque flèche du clavier. */
 export const PAS_LARGEUR_PX = 40
 
@@ -53,13 +61,29 @@ export interface Zone {
   hauteur: number
 }
 
-/** La plus grande largeur permise dans la zone, pour une proportion largeur / hauteur. */
+/** La plus grande largeur permise dans la zone (la fenêtre moins les bandeaux du haut), pour
+ *  une proportion largeur / hauteur : la moitié de la fenêtre au plus, et jamais de quoi
+ *  serrer le contenu sous sa largeur minimale. */
 export function largeurMaximale(zone: Zone, proportion: number): number {
-  return Math.floor(Math.min(zone.largeur, zone.hauteur * proportion) * PART_MAXIMALE_FENETRE)
+  const parLaFenetre = Math.min(zone.largeur, zone.hauteur * proportion) * PART_MAXIMALE_FENETRE
+  const aCoteDuContenu = zone.largeur - RESERVE_HORS_APERCU_PX
+  return Math.max(0, Math.floor(Math.min(parLaFenetre, aCoteDuContenu)))
+}
+
+/** Assez de place pour l'aperçu à sa largeur minimale ? Sinon il s'efface jusqu'à ce que la
+ *  fenêtre s'élargisse, plutôt que de couvrir le contenu ou de le serrer. */
+export function apercuTient(zone: Zone, proportion: number): boolean {
+  return largeurMaximale(zone, proportion) >= LARGEUR_MINIMALE_PX
+}
+
+/** La largeur réservée à côté du contenu pour un aperçu de cette largeur : l'aperçu et ses
+ *  marges (à droite, la marge du contenu sert déjà d'un côté). */
+export function largeurReservee(largeur: number, coin: Coin): number {
+  return largeur + (coin.endsWith('gauche') ? 16 : 8)
 }
 
 /** La largeur ramenée dans ses bornes, au pixel entier. Dans une zone trop petite pour la
- *  largeur minimale, le maximum l'emporte : l'incrustation ne déborde jamais. */
+ *  largeur minimale, le maximum l'emporte (l'aperçu ne s'affiche alors pas : `apercuTient`). */
 export function bornerLargeur(largeur: number, zone: Zone, proportion: number): number {
   const maximum = largeurMaximale(zone, proportion)
   return Math.min(maximum, Math.max(LARGEUR_MINIMALE_PX, Math.round(largeur)))

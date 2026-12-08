@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DemandeAccord, EtatAgent, Mission } from '@shared/contrat'
-import { dureeEcoulee, missionsSuivies } from './missions-en-cours'
+import { dureeEcoulee, missionsActives } from './missions-en-cours'
 
 const MAINTENANT = Date.parse('2026-12-08T12:00:00Z')
 
@@ -43,53 +43,48 @@ function demande(missionId: string | null, filId: string | null): DemandeAccord 
 }
 
 describe('missions montrées sur l’accueil', () => {
-  it('trie : accord attendu, en cours, en file, échouée, livrée ; les plus récentes d’abord', () => {
+  it('trie : accord attendu, en cours, en file ; les plus récentes d’abord', () => {
     const missions = [
-      mission('livree', { etat: 'livree', fin: '2026-12-08T11:50:00Z' }),
-      mission('echouee', { etat: 'echouee', fin: '2026-12-08T10:00:00Z' }),
       mission('enfile', { agentId: 'kelly' }),
       mission('ancienne', { debut: '2026-12-08T09:00:00Z' }),
       mission('recente', { debut: '2026-12-08T11:45:00Z', agentId: 'jim' }),
       mission('accord')
     ]
-    const suivies = missionsSuivies(missions, [demande('accord', null)], OCCUPEE, MAINTENANT)
+    const suivies = missionsActives(missions, [demande('accord', null)], OCCUPEE)
     expect(suivies.map((s) => [s.mission.id, s.etat])).toEqual([
       ['accord', 'attend_accord'],
       ['recente', 'en_cours'],
       ['ancienne', 'en_cours'],
-      ['enfile', 'en_file'],
-      ['echouee', 'echouee'],
-      ['livree', 'livree']
+      ['enfile', 'en_file']
     ])
   })
 
   it('reconnaît un accord attendu par le fil de la mission', () => {
-    const [suivie] = missionsSuivies([mission('a')], [demande(null, 'fil-a')], OCCUPEE, MAINTENANT)
+    const [suivie] = missionsActives([mission('a')], [demande(null, 'fil-a')], OCCUPEE)
     expect(suivie.etat).toBe('attend_accord')
   })
 
-  it('date une mission qui court par son début, une mission finie par sa fin', () => {
-    const suivies = missionsSuivies(
-      [mission('a'), mission('b', { etat: 'livree', fin: '2026-12-08T11:58:00Z' })],
-      [],
-      OCCUPEE,
-      MAINTENANT
-    )
-    expect(suivies.map((s) => s.depuis)).toEqual(['2026-12-08T11:00:00Z', '2026-12-08T11:58:00Z'])
+  it('date une mission par son début', () => {
+    const [suivie] = missionsActives([mission('a')], [], OCCUPEE)
+    expect(suivie.depuis).toBe('2026-12-08T11:00:00Z')
   })
 
-  it('écarte les missions finies depuis plus d’un jour et les interrompues', () => {
-    const suivies = missionsSuivies(
+  it('laisse au point du jour les missions finies, même à l’instant', () => {
+    const suivies = missionsActives(
       [
-        mission('vieille', { etat: 'livree', fin: '2026-12-07T11:00:00Z' }),
+        mission('livree', { etat: 'livree', fin: '2026-12-08T11:59:00Z' }),
+        mission('echouee', { etat: 'echouee', fin: '2026-12-08T11:59:00Z' }),
         mission('arretee', { etat: 'interrompue', fin: '2026-12-08T11:59:00Z' }),
         mission('vieille-en-cours', { debut: '2026-12-01T09:00:00Z' })
       ],
       [],
-      OCCUPEE,
-      MAINTENANT
+      OCCUPEE
     )
     expect(suivies.map((s) => s.mission.id)).toEqual(['vieille-en-cours'])
+  })
+
+  it('ne rend rien quand aucune mission ne court', () => {
+    expect(missionsActives([mission('a', { etat: 'livree' })], [], OCCUPEE)).toEqual([])
   })
 })
 

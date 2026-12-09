@@ -2,7 +2,7 @@
 
 ## Hypothèses
 
-- **Racine du projet** : `c:\Users\Damien\Downloads\dev\OfficeWorking` (dossier de travail). Historique Git utilisé (Git 2.56, aucun lien symbolique, aucune clé de configuration Git à risque).
+- **Racine du projet** : la racine du dépôt (dossier de travail). Historique Git utilisé (Git 2.56, aucun lien symbolique, aucune clé de configuration Git à risque).
 - **Périmètre** : tout ce qui parvient aux modèles comme texte dans le dépôt :
   - les fiches `equipe/*.md` (10 agents) et `equipe/connaissances/clinique.md` ;
   - l'assemblage des consignes (`src/main/seance/consignes.ts`, `seance.ts`) ;

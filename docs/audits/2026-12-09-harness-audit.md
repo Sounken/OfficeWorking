@@ -2,7 +2,7 @@
 
 ## Hypothèses
 
-- **Racine** : `c:\Users\Damien\Downloads\dev\OfficeWorking`. Historique Git utilisé (mêmes vérifications que l'audit des consignes).
+- **Racine** : la racine du dépôt. Historique Git utilisé (mêmes vérifications que l'audit des consignes).
 - **Harnais audité** : l'application pilote Claude Code par le Claude Agent SDK (`src/main/seance/seance.ts`). La boucle d'agent elle-même est celle de Claude Code. L'audit porte sur ce que l'application règle autour d'elle :
   - les outils, les profils et les accords ;
   - les missions et les salons ;

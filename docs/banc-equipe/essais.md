@@ -18,7 +18,7 @@ node scripts/banc-equipe/verifier-taches.mjs
 - `verifier-taches.mjs` n'appelle pas Claude : il prouve que les juges échouent au départ et
   passent au commit réel. S'il échoue sur ce poste, le banc n'y est pas fiable : s'arrêter là
   et chercher pourquoi.
-- Attendu le 09/12 sur l'autre poste : types sans erreur, 1 009 tests réussis et 4 ignorés,
+- Attendu le 09/12 sur l'autre poste : types sans erreur, 1 011 tests réussis et 4 ignorés,
   lint sans erreur (une centaine d'avertissements de mise en forme, plus aucun sur les fins
   de ligne).
 - Lancer l'application (`npm run dev`) et, page Équipe, accepter la nouvelle fiche du chef si
@@ -80,6 +80,10 @@ reprise saute ce qui est déjà mesuré.
 - Attendu, à confirmer : le prix du modèle est le levier. Le 09/12, le chef sur Opus portait
   plus de la moitié de la dépense, et la délégation au cas par cas n'a pas changé le coût
   parce que le code est passé de Sonnet (en mission) à Opus (le chef).
+- Seule indication à ce jour pour l'essai 1 : après la fusion du 09/12, `un-agents` envoyée
+  droit à Léa a réussi pour 0,12 $ en 52 s, contre 0,28 $ par le chef sur la référence. Une
+  tâche, une fois, sur un dépôt qui avait changé : cela valide l'option `--agent` et le détail
+  des jetons, pas l'hypothèse.
 - Non mesurables avec les cinq tâches actuelles : le seuil de compactage (aucune tâche ne
   dépasse 110 000 jetons de contexte), les sous-agents (aucun lancé), les limites de tours des
   salons. Il faut d'abord des tâches plus longues ou plus dures (`taches.mjs`).

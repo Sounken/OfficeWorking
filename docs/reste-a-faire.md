@@ -32,7 +32,7 @@ pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
    moyen (`chef-medium`). Rien n'est gardé sans cette mesure.
 6. **Publier**, si la version doit partir : changer la version de `package.json`, puis
    `npm run publier` (`-- --essai` d'abord). Ni la délégation au cas par cas ni « Envoyer
-   maintenant » ne sont dans une version publiée (dernière : 0.13.0).
+   maintenant » ne sont dans une version publiée (dernière : 0.13.1).
 7. **Durcir le jeu de tâches** (`scripts/banc-equipe/taches.mjs`) : les cinq tâches actuelles
    réussissent toutes sur la référence, elles ne départagent pas les variantes sur la
    réussite. Ajouter des demandes que l'équipe a ratées ou payées cher (le 08/12 : 140,56 $,

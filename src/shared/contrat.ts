@@ -257,12 +257,17 @@ export interface Message {
   reponsesQuestionnaire?: ReponsesQuestionnaire
 }
 
-/** Message de l'utilisateur envoyé pendant qu'un tour est en cours : il part à la fin du tour. */
+/** Message de l'utilisateur envoyé pendant qu'un tour est en cours : il part à la fin du tour,
+ *  ou tout de suite par « Envoyer maintenant » (`fils.envoyerMaintenant`). */
 export interface MessageEnAttente {
   id: string
   texte: string
   /** Noms des pièces jointes ; leur contenu reste dans le moteur. */
   nomsPieces: string[]
+  /** Pourquoi le message ne peut pas être remis à l'agent pendant le tour en cours, en une
+   *  phrase ; `null` : il peut l'être. Sans tour en cours, « Envoyer maintenant » le fait
+   *  partir aussitôt, quelle que soit cette valeur. */
+  pasPendantLeTour: string | null
 }
 
 /** Messages en attente d'un fil, dans l'ordre d'envoi. `enPause` : le tour précédent s'est
@@ -794,8 +799,14 @@ export interface Api {
     ): Promise<Fil>
     messages(filId: string): Promise<Message[]>
     /** Le texte peut être vide si au moins une pièce est jointe. Pendant un tour, le message
-     *  entre dans la file d'attente du fil. */
-    envoyer(filId: string, texte: string, pieces?: PieceAEnvoyer[]): Promise<void>
+     *  entre dans la file d'attente du fil ; avec `maintenant`, il est remis à l'agent pendant
+     *  son tour, comme par `envoyerMaintenant`, et reste en file si ce n'est pas possible. */
+    envoyer(
+      filId: string,
+      texte: string,
+      pieces?: PieceAEnvoyer[],
+      maintenant?: boolean
+    ): Promise<void>
     /** Répond au questionnaire d'un message du chef : poste dans le fil un message de l'utilisateur
      *  lisible (numéro, choix, commentaire) qui relance le chef, ou le met en file pendant un tour.
      *  Une réponse invalide, ou un questionnaire déjà répondu, lève une erreur en une phrase. */
@@ -810,8 +821,17 @@ export interface Api {
     retirerDeLaFile(filId: string, messageId: string): Promise<void>
     /** Envoie le premier message d'une file en pause ; les suivants repartent à sa suite. */
     reprendreLaFile(filId: string): Promise<void>
+    /** « Envoyer maintenant » : pendant un tour, le message en file est remis à l'agent, qui le
+     *  lit à sa prochaine étape sans que le tour s'arrête ; il s'inscrit dans le fil à l'endroit
+     *  où il est lu. Sans tour en cours, il part aussitôt, devant les autres ; une file en pause
+     *  le reste. Un message que le tour ne peut pas prendre (`pasPendantLeTour`) lève une erreur
+     *  en une phrase ; un tour qui s'achève au même instant le garde en tête de file. */
+    envoyerMaintenant(filId: string, messageId: string): Promise<void>
     /** Contenu d'une pièce jointe d'un message du fil, pour l'afficher ou l'ouvrir. */
     contenuPiece(filId: string, pieceId: string): Promise<Uint8Array>
+    /** Arrête le tour en cours du fil et les missions encore en cours qu'il a confiées. La
+     *  session est gardée : le fil reprend où il en était au message suivant. La file passe en
+     *  pause, et les retours de mission arrivés entre-temps attendent la fin du tour suivant. */
     interrompre(filId: string): Promise<void>
     /** Commande `/clear` : le fil oublie la session de l'agent, la prochaine réponse repart d'un
      *  contexte vide. Les messages affichés restent. Refusé pendant un tour. Aucun tour d'agent. */
@@ -910,6 +930,7 @@ export const APPELS = {
     'files',
     'retirerDeLaFile',
     'reprendreLaFile',
+    'envoyerMaintenant',
     'contenuPiece',
     'interrompre',
     'viderContexte',

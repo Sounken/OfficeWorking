@@ -1,8 +1,9 @@
 import type { PieceAEnvoyer, ReponsesQuestionnaire } from '@shared/contrat'
 
 // Règles de la file d'attente d'un fil : les messages que l'utilisateur envoie pendant un tour
-// partent un par un, dans l'ordre, à la fin de chaque tour. Fonctions pures : l'état et les
-// événements restent dans la conduite.
+// partent un par un, dans l'ordre, à la fin de chaque tour, sauf celui qu'il envoie maintenant :
+// celui-là est remis à l'agent pendant son tour. Fonctions pures : l'état et les événements
+// restent dans la conduite.
 
 export interface MessageEnFile {
   id: string
@@ -62,4 +63,46 @@ export function apresTour(
 /** Un message qui n'a pas pu partir revient en tête, la file en pause. */
 export function remettreEnTete(file: FileDuFil, message: MessageEnFile): FileDuFil {
   return { messages: [message, ...file.messages], enPause: true }
+}
+
+// ---------- « Envoyer maintenant » ----------
+
+/** Sort un message précis de la file, où qu'il soit ; la pause ne change pas : les autres
+ *  messages attendent comme avant. */
+export function sortir(
+  file: FileDuFil,
+  messageId: string
+): { message: MessageEnFile; reste: FileDuFil } | null {
+  const message = file.messages.find((candidat) => candidat.id === messageId)
+  if (!message) return null
+  return { message, reste: retirer(file, messageId) }
+}
+
+/** Des messages remis à l'agent qu'il n'a pas lus (tour fini ou arrêté avant) reviennent en
+ *  tête, dans leur ordre : ils partent les premiers, comme des messages en file. La pause ne
+ *  change pas ici : c'est l'issue du tour qui en décide (`apresTour`). */
+export function remettreDevant(file: FileDuFil, messages: readonly MessageEnFile[]): FileDuFil {
+  if (messages.length === 0) return file
+  return { ...file, messages: [...messages, ...file.messages] }
+}
+
+/** Ce que le tour en cours permet pour un message en file. */
+export interface TourPourUnMessage {
+  /** Le fil est un salon : plusieurs agents, pas un seul tour où remettre le message. */
+  salon: boolean
+  /** Le tour lit le dossier des pièces du fil sans demander : il existait à son départ. */
+  piecesLisibles: boolean
+}
+
+export const PAS_DANS_UN_SALON =
+  'Dans un salon, le message attend la fin de la discussion : il ne peut pas être remis pendant le tour.'
+export const PIECES_PAS_LISIBLES =
+  "Ses pièces jointes sont les premières du fil : l'agent ne pourrait pas les lire pendant ce tour. Le message partira à la fin du tour."
+
+/** Pourquoi le message ne peut pas être remis à l'agent pendant le tour ; `null` s'il le peut.
+ *  Une réponse à un questionnaire se remet comme un autre message. */
+export function pasPendantLeTour(message: MessageEnFile, tour: TourPourUnMessage): string | null {
+  if (tour.salon) return PAS_DANS_UN_SALON
+  if (message.pieces.length > 0 && !tour.piecesLisibles) return PIECES_PAS_LISIBLES
+  return null
 }

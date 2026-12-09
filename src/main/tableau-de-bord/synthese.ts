@@ -18,7 +18,19 @@ export interface TourConsomme {
   projetId: string
   filId: string | null
   coutUsd: number
-  modeles: { modele: string; jetons: number; coutUsd: number }[]
+  modeles: { modele: string; jetons: number; coutUsd: number; detail?: DetailJetons }[]
+}
+
+/** Les jetons d'un modèle tels que Claude Code les annonce, sans les additionner : ils n'ont
+ *  pas le même prix (une lecture en cache coûte un vingtième d'une entrée, une écriture plus
+ *  qu'une entrée). La part lue en cache dit si une séance a gardé son cache ; l'écriture, ce
+ *  que coûte son démarrage. Absent des tours enregistrés avant le 09/12/2026 et des tours
+ *  interrompus, dont seul le total est connu. */
+export interface DetailJetons {
+  entree: number
+  sortie: number
+  lectureCache: number
+  ecritureCache: number
 }
 
 const NOMBRE_JOURS_HISTORIQUE = 7

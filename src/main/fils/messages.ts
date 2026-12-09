@@ -83,11 +83,20 @@ export interface RedactionMessage {
     coutUsd: number | null,
     duree?: DureeTour
   ): void
+  /** Le tour continue dans un autre message (un message de l'utilisateur vient d'être lu) :
+   *  celui-ci se clôt tel quel, sans coût ni durée, qui iront au dernier message du tour. Rend
+   *  les actions encore en cours, retirées de celui-ci pour suivre dans le suivant. */
+  passerLaMain(): Action[]
 }
 
-/** Ouvre le message d'un agent qui répond ; il s'écrit au fil de la réponse. */
-export function ouvrirMessage(filId: string, auteur: Auteur): RedactionMessage {
-  const message = nouveauMessage(filId, auteur, '', 'en_cours')
+/** Ouvre le message d'un agent qui répond ; il s'écrit au fil de la réponse. `actions` : celles
+ *  encore en cours que lui passe le message précédent du même tour (`passerLaMain`). */
+export function ouvrirMessage(
+  filId: string,
+  auteur: Auteur,
+  actions: readonly Action[] = []
+): RedactionMessage {
+  const message = { ...nouveauMessage(filId, auteur, '', 'en_cours'), actions: [...actions] }
   enRedaction.set(message.id, message)
   diffuser({ type: 'message_ajoute', message })
 
@@ -143,6 +152,23 @@ export function ouvrirMessage(filId: string, auteur: Auteur): RedactionMessage {
         coutUsd,
         ...(duree ? { duree } : {})
       })
+    },
+
+    passerLaMain() {
+      verifierOuvert()
+      termine = true
+      const enCours = message.actions.filter((action) => action.etat === 'en_cours')
+      if (filSupprime()) return enCours
+      enRedaction.delete(message.id)
+      Object.assign(message, {
+        etat: 'termine',
+        actions: message.actions.filter((action) => action.etat !== 'en_cours')
+      })
+      ajouterLigne(journalDuFil(filId), message)
+      // Annoncé en entier, pas par `message_termine` : la fenêtre reprend aussi les actions
+      // passées au message suivant, et la fin d'un morceau de tour ne notifie pas l'utilisateur.
+      diffuser({ type: 'message_ajoute', message: structuredClone(message) })
+      return enCours
     }
   }
 }

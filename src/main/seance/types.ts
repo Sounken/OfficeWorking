@@ -1,6 +1,7 @@
 import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-sdk'
 import type { Action, Agent, ContexteFil, DureeTour, Projet } from '@shared/contrat'
 import type { Boucle } from './boucle'
+import type { EntreeDuTour } from './entree'
 
 /** Ce qu'un agent a sous la main pendant un tour, du plus large au plus léger.
  *  `travail` : tous les outils de Claude Code, avec les règles et les hooks du poste.
@@ -33,14 +34,22 @@ export interface DemandeTour {
    *  pendant un tour précédent, retour de mission. Absent : parti aussitôt. */
   enFileDepuis?: number
   signal: AbortSignal
+  /** Entrée du tour, pour lui remettre des messages pendant qu'il dure (« Envoyer
+   *  maintenant ») ; absente, la question part seule. La séance la ferme à la fin du tour. */
+  entree?: EntreeDuTour
   surTexte(ajout: string): void
   surAction(action: Action): void
   /** Appelé quand l'agent relance la même commande en échec (`boucle.ts`). Le tour continue. */
   surBoucle?(boucle: Boucle): void
+  /** L'agent vient de lire un message remis (`remiseId`, rendu par `entree.remettre`) : ce qui
+   *  suit dans la réponse vient après lui. Le texte de `surTexte` et de `ResultatTour.texte`
+   *  repart de zéro à cet instant. */
+  surMessageLu?(remiseId: string): void
 }
 
 export interface ResultatTour {
   etat: 'termine' | 'interrompu' | 'erreur'
+  /** La réponse depuis le dernier message remis lu, ou depuis le début du tour. */
   texte: string
   /** Session à reprendre au tour suivant ; `null` si elle n'a pas pu s'ouvrir. */
   sessionClaudeId: string | null

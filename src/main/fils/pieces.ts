@@ -51,6 +51,12 @@ export function enregistrerPieces(filId: string, pieces: readonly PieceAEnvoyer[
   }
 }
 
+/** Retire des pièces rangées qu'aucun message du fil ne citera : remises à l'agent avec un
+ *  message qu'il n'a pas lu, elles seront rangées de nouveau au départ de ce message. */
+export function supprimerPieces(filId: string, pieces: readonly PieceJointe[]): void {
+  for (const piece of pieces) rmSync(cheminPiece(filId, piece), { force: true })
+}
+
 /** Contenu d'une pièce du fil, que l'appelant a trouvée dans un message de ce fil. */
 export function lireContenuPiece(filId: string, piece: PieceJointe): Uint8Array {
   const chemin = cheminPiece(filId, piece)

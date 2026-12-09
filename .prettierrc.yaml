@@ -2,3 +2,6 @@ singleQuote: true
 semi: false
 printWidth: 100
 trailingComma: none
+# Les fichiers sont en CRLF sur un poste Windows (autocrlf) et en LF ailleurs : Prettier garde
+# la fin de ligne du fichier au lieu de signaler chaque ligne.
+endOfLine: auto

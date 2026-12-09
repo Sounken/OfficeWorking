@@ -224,6 +224,21 @@ describe('garde-fous : secrets dans un commit ou un push', () => {
     expect(lignes.filter((ligne) => chercherSecretsDansTexte(ligne).length > 0)).toEqual([])
   })
 
+  it('laisse passer un argument nommé qui reçoit une variable', () => {
+    const motCle = 'pass' + 'word='
+    const lignes = [
+      `cx = connect(dsn=hote, user=compte, ${motCle}mdp, database="BASE")`,
+      `    ${motCle}login.mot_de_passe,`,
+      `ouvrir(${motCle}mdp)`
+    ]
+    expect(lignes.filter((ligne) => chercherSecretsDansTexte(ligne).length > 0)).toEqual([])
+  })
+
+  it('repère encore une chaîne de connexion dont le mot de passe contient une virgule', () => {
+    const ligne = ['Server=sql1;Pass', 'word=Zq8rTk', ',x9;'].join('')
+    expect(chercherSecretsDansTexte(ligne)).toContain('mot de passe (chaîne de connexion)')
+  })
+
   it('reconnaît un fichier sensible par son nom', () => {
     const cas: [string, boolean][] = [
       ['config/.env', true],

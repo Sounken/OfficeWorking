@@ -232,10 +232,11 @@ const MOTIFS_SECRETS: readonly MotifSecret[] = [
     re: /\b(?:password|passwd|pwd|mot_?de_?passe|secret|api_?key|token)\w*["']?\s*[:=]\s*["']([^"'\s]{4,})["']/i,
     groupe: 1
   },
-  // Mot de passe dans une chaîne de connexion.
+  // Mot de passe dans une chaîne de connexion. Un argument nommé qui reçoit une variable, suivi
+  // d'une virgule ou d'une parenthèse puis d'un blanc ou de la fin de ligne, n'en est pas une.
   {
     nom: 'mot de passe (chaîne de connexion)',
-    re: /\b(?:Password|Pwd)\s*=\s*([^;"'\s]{4,})/i,
+    re: /\b(?:Password|Pwd)\s*=\s*(?![A-Za-z_][\w.]*[,)](?:\s|$))([^;"'\s]{4,})/i,
     groupe: 1
   }
 ]

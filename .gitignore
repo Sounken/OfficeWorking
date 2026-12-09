@@ -26,3 +26,6 @@ out-*/
 
 # Dossiers de travail Git des sous-agents
 .claude/worktrees/
+
+# Réglages de Claude Code propres au poste (droits accordés, chemins locaux)
+.claude/settings.local.json

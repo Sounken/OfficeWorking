@@ -1,6 +1,59 @@
 # Reste à faire
 
-Tenu à jour à chaque étape terminée. Dernière mise à jour : 08/12/2026 (soir).
+Tenu à jour à chaque étape terminée. Dernière mise à jour : 09/12/2026.
+
+## Audits du 09/12/2026 — fonctionnement de l'équipe
+
+Fait : `CLAUDE.md` remis en règles en vigueur, journal dans `docs/decisions.md` ; fiche du chef
+exclue des fichiers d'instructions (`.claude/settings.json`) ; banc de l'équipe
+(`scripts/banc-equipe/`) ; mesures dans `docs/audits/2026-12-09-mesures.md` ; décisions de
+Damien du 09/12 au soir (délégation au cas par cas appliquée ; plafonds des comptes rendus,
+mode d'accord et prénoms gardés).
+
+Reste, dans l'ordre conseillé (à reprendre le 10/12 sur le poste de travail) :
+
+1. **Prendre la nouvelle fiche du chef.** Après le `git pull`, lancer l'application : si la
+   fiche installée du chef a été modifiée ou vient d'une installation ancienne, la version
+   « délégation au cas par cas » est proposée dans la page Équipe ; l'accepter. Tant que ce
+   n'est pas fait, le chef garde l'ancien mandat sur ce poste.
+2. **Publier**, si la version doit partir : changer la version de `package.json`, puis
+   `npm run publier` (`-- --essai` d'abord). La délégation au cas par cas n'est dans aucune
+   version publiée (dernière : 0.13.0).
+3. **Refaire la référence du banc.** Le dépôt contient maintenant la délégation et les clones
+   se font avec `core.autocrlf=false` : les 25 résultats du 09/12 ne se comparent plus
+   exactement aux nouvelles passes. Depuis PowerShell :
+   `node scripts/banc-equipe/construire.mjs reference`, puis
+   `node scripts/banc-equipe/lancer.mjs --variante reference --passe 3` et `--passe 4`
+   (deux passes, pour connaître la variation). Une passe coûte environ 5 $ au tarif de l'API
+   et 15 à 20 min ; le poste doit avoir Claude Code connecté.
+4. **Mesurer une boucle principale sur Sonnet**, la piste que le banc désigne : mettre
+   `model: sonnet` dans `equipe/claude.md`, `construire.mjs chef-sonnet`,
+   `lancer.mjs --variante chef-sonnet --passe 1`, puis remettre la fiche. À comparer aussi à
+   `lancer.mjs --variante reference --passe 3 --agent lea` (la demande va droit à un
+   développeur sur Sonnet, sans chef). Résultat avec `node scripts/banc-equipe/bilan.mjs`.
+   Rien n'est gardé sans cette mesure.
+5. **Durcir le jeu de tâches** (`scripts/banc-equipe/taches.mjs`) : les cinq tâches actuelles
+   réussissent toutes sur la référence, elles ne départagent pas les variantes sur la
+   réussite. Ajouter des demandes que l'équipe a ratées ou payées cher (le 08/12 : 140,56 $,
+   dont 72 % en missions), puis une seconde passe par variante.
+6. **Vérifier la délégation sur de vraies journées** : part des missions dans la dépense et
+   coût par demande, dans le tableau de bord, comparés au 08/12.
+7. **Bureau** : il s'anime surtout par les missions ; avec moins de missions, montrer le chef
+   au travail. Idée, à décider par Damien.
+
+Petites corrections, sans ordre :
+
+- `src/main/canal/memoire.test.ts` échoue parfois sur un poste chargé (`ENOTEMPTY` au
+  nettoyage de son dossier temporaire).
+- `canal_poster` annonce 200 caractères que le schéma n'applique pas (audit des consignes, P5).
+- Balayage de l'effort par agent, limites de tours des salons : non mesurés.
+- Boucle unique par skills : à reprendre seulement avec les métiers dont la fiche porte un vrai
+  contenu (Pam, Kevin, Kelly) et des tâches qui en ont besoin.
+- Skills synchronisées de l'organisation : à corriger à la source, pas ici.
+
+Sur le poste où le banc a tourné le 09/12 seulement, pas sur l'autre : supprimer les dossiers
+`banc-equipe` du dossier temporaire et `…banc-equipe…` de `~/.claude/projects/`, ainsi que
+`out-banc/` à la racine du dépôt (ignoré par Git).
 
 ## Lot 13 — demandes de Damien du 08/12/2026 (soir), après un tour d'idées avec Oscar
 

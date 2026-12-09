@@ -353,6 +353,7 @@ export function serveurEquipe(
     'confier_mission',
     [
       "Confie une mission à un collègue : un travail autonome, mené dans son propre fil, que l'utilisateur peut suivre.",
+      "À utiliser pour un travail important et indépendant, un métier qui n'est pas le tien, ou des pistes à mener en parallèle. Pas pour ce que tu finis toi-même en quelques actions, ni pour vérifier ton propre travail.",
       "Le collègue n'a aucune mémoire et ne voit pas ce fil : la consigne doit porter tout le contexte, le résultat attendu et la façon de le vérifier.",
       "touche_interface : vrai seulement si l'utilisateur a demandé un changement d'interface ; il le confirme alors lui-même avant le départ de la mission, et l'appel attend sa réponse. Sinon, toute écriture dans un fichier d'interface demandera son accord.",
       "La mission part en arrière-plan et son compte rendu reviendra dans ce fil, qui te rendra la main : inutile d'attendre ni de relancer. Plusieurs missions peuvent tourner en même temps."

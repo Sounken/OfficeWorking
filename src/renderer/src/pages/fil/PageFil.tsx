@@ -63,6 +63,11 @@ export function PageFil(): React.JSX.Element {
   const liste = messages[filId]
   const file = files[filId]
   const alerte = alerteDuFil(filId, alertesBoucle, missions)
+  const enCours = tourEnCours(liste ?? [], etat, filId)
+  // Confiées depuis ce fil et pas finies : « Arrêter » les arrête avec le tour.
+  const missionsEnCours = missions.filter(
+    (mission) => mission.filOrigineId === filId && mission.etat === 'en_cours'
+  ).length
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -82,12 +87,13 @@ export function PageFil(): React.JSX.Element {
           etatDansLeFil={occupeDansLeFil(etat, filId) ? etat : null}
           cible={parametres.get('message')}
         />
-        {file && <MessagesEnAttente filId={filId} file={file} />}
+        {file && <MessagesEnAttente filId={filId} file={file} tourEnCours={enCours} />}
         <Saisie
           filId={filId}
           salon={fil.type === 'salon'}
           nomAgent={agent?.nom ?? "l'agent"}
-          tourEnCours={tourEnCours(liste ?? [], etat, filId)}
+          tourEnCours={enCours}
+          missionsEnCours={missionsEnCours}
           contexte={fil.contexte}
         />
       </Fragment>

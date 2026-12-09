@@ -3,7 +3,8 @@
 Application de bureau (Windows) pour piloter une équipe d'agents Claude Code sur les projets
 locaux du poste : projets, discussions avec chaque agent, salons entre agents, vue du bureau en
 pixel art, tableau de bord. Projet personnel de Damien, destiné à être confié plus tard à un
-stagiaire ou un alternant. Le reste à faire est dans `docs/reste-a-faire.md`.
+stagiaire ou un alternant. Le reste à faire est dans `docs/reste-a-faire.md` ; l'historique des
+décisions, dans `docs/decisions.md`. Ce fichier énonce les règles en vigueur.
 
 ## Commandes
 
@@ -22,7 +23,7 @@ une route comme `/bureau` en chemin Windows.
 
 ### Vérifier en vrai
 
-Hors version installée, cinq variables d'environnement pilotent l'application
+Hors version installée, six variables d'environnement pilotent l'application
 (`src/main/index.ts`, `src/main/mise-a-jour/mise-a-jour.ts`) :
 
 | Variable | Effet |
@@ -31,12 +32,16 @@ Hors version installée, cinq variables d'environnement pilotent l'application
 | `OFFICEWORKING_ROUTE` | écran ouvert au lancement, par exemple `/bureau` |
 | `OFFICEWORKING_CAPTURE` | fichier PNG écrit après 4 s, puis l'application se ferme |
 | `OFFICEWORKING_SCENARIO` | script joué dans la fenêtre (il a `window.bureau`) ; `console.log('SCENARIO_FIN')` ferme l'application, après la capture si elle est demandée |
+| `OFFICEWORKING_DELAI_MAX` | délai de garde d'une capture ou d'un scénario, en secondes (60 par défaut) ; le banc de l'équipe l'allonge pour mener de vrais tours d'agents |
 | `OFFICEWORKING_MAJ_ESSAI` | adresse d'un dépôt de remplacement (`http://hote:port/proprietaire/depot`) : active la recherche de mises à jour, inactive sinon hors version installée |
 
 Après `npx electron-vite build`, lancer `npx electron .`. Un scénario qui appelle
 `fils.envoyer` lance un vrai tour d'agent : il consomme l'abonnement. Avec une capture ou un
 scénario, la fenêtre reste cachée et se dessine hors écran (`offscreen`) : environ 40 images/s,
 la simulation du bureau tourne à vitesse normale, `requestAnimationFrame` s'utilise tel quel.
+
+La skill `verify` du projet (`.claude/skills/verify/`, script `lancer.ps1`) enchaîne ces
+étapes : construction, dossier de données d'essai, capture ou scénario, sortie à lire.
 
 ### Mises à jour automatiques
 
@@ -92,7 +97,6 @@ interface → passerelle → moteur.
   supprimé ne l'est plus du tout.
 - Tests : Vitest, à côté du code (`*.test.ts`), sur les règles seulement (accords, filtre de
   lecture SQL, tour de parole, déplacements du bureau, synthèse de consommation).
-
 ## Règles propres au projet
 
 - **Un agent ne voit jamais un mot de passe.** Les connexions aux bases sont chiffrées par
@@ -100,160 +104,164 @@ interface → passerelle → moteur.
   lecture de l'application. Rien de tout cela ne va dans le dépôt ni dans l'environnement des
   agents.
 - **Lecture seule sur les bases** : l'outil refuse tout ce qui n'est pas un `SELECT` unique. La
-  vraie garantie reste les droits du compte SQL saisi.
+  vraie garantie reste les droits du compte SQL saisi. Lire une base par l'outil ne demande
+  jamais l'accord ; écrire est toujours refusé.
 - **Les règles du poste restent actives** : chaque séance de travail charge les réglages
-  utilisateur de Claude Code (`CLAUDE.md`, hooks de `custom-agent`). L'application n'en copie
-  aucune.
-- **Les garde-fous de `custom-agent` sont aussi dans l'application**, pour un poste qui ne les
-  a pas (`src/main/accords/garde-fous.ts`, appelé par le hook de `seance.ts`), sur les commandes
-  Bash et PowerShell, par refus net : secret probable dans ce que `git commit` ou `git push`
-  enverrait (diff, nouveaux fichiers ajoutés), et écriture vers une base protégée. Un contrôle
-  qui ne s'exécute pas refuse. Les noms des bases protégées sont propres au lieu de travail : ils
-  vont dans `<données>\garde-fous.json` (hors de Git, lu à chaque tour, absent = aucune base ;
-  illisible = toute commande refusée), modèle générique dans `docs/garde-fous.exemple.json`.
-  Non repris : push forcé et `reset --hard` (déjà dans `regles.ts`), commit sur `main` et ligne
-  de co-auteur (habitudes de Damien). Si le hook du poste tourne aussi, le refus l'emporte.
+  utilisateur de Claude Code (`CLAUDE.md`, hooks, skills). L'application n'en copie aucune.
+- **Garde-fous intégrés à l'application** (`src/main/accords/garde-fous.ts`, appelé par le hook
+  de `seance.ts`), repris des hooks personnels de Damien pour un poste qui ne les a pas. Ils
+  portent sur les commandes Bash et PowerShell, par refus net : secret probable dans ce que
+  `git commit` ou `git push` enverrait (diff, nouveaux fichiers ajoutés), et écriture vers une
+  base protégée. Un contrôle qui ne s'exécute pas refuse. Les noms des bases protégées sont
+  propres au lieu de travail : ils vont dans `<données>\garde-fous.json` (hors de Git, lu à
+  chaque tour, absent = aucune base ; illisible = toute commande refusée), modèle générique dans
+  `docs/garde-fous.exemple.json`. Non repris : push forcé et `reset --hard` (déjà dans
+  `regles.ts`), commit sur `main` et ligne de co-auteur (habitudes de Damien). Si un hook du
+  poste tourne aussi, le refus l'emporte.
+- **Le dossier de données de l'application est protégé** (`src/main/accords/dossier-donnees.ts`).
+  Les agents lisent tout le poste ; restent refusées l'écriture dans le dossier de données et la
+  lecture du fichier des connexions. Le dossier contient les fiches de l'équipe et les réglages
+  des accords ; une commande qui le cite est refusée, car elle peut écrire. Le refus est net,
+  sans demande d'accord. Une commande est aussi refusée quand elle contient une racine de type
+  AppData (`appdata`, `roaming`, `GetFolderPath`, `SpecialFolder`, ou un dossier courant sous
+  AppData) et le nom du dossier de l'application (`OfficeWorking`) hors d'un chemin absolu
+  littéral : `cd $env:APPDATA; … OfficeWorking\donnees\x`. `~` et `$HOME` seuls n'en font pas
+  partie (le dossier vit sous AppData : `cd ~/projets/OfficeWorking` passe). Faux refus connus :
+  `OfficeWorking` cherché comme un mot à côté de `APPDATA`, un dépôt voisin écrit en relatif ;
+  l'agent passe par `Grep`/`Read`. C'est un filet, pas une frontière (chemin construit à
+  l'exécution, joker, lien, `cd` d'une commande précédente, script lancé).
+- **La configuration de Claude Code est interdite en écriture**
+  (`src/main/accords/config-claude.ts`), car elle est chargée à chaque séance (`settingSources`)
+  et fixerait les droits des agents : tout `~/.claude/` (ou `CLAUDE_CONFIG_DIR`),
+  `~/.claude.json`, et, dans n'importe quel dossier, `.claude/settings.json` et
+  `.claude/settings.local.json`. Refus net, message distinct. Le `CLAUDE.md` d'un projet et le
+  reste de son `.claude` (agents, commands) restent modifiables ; la lecture est permise (par
+  `Read`, pas par une commande). Mêmes limites de filet.
+- **Un agent en lecture seule** (clé de fiche `lectureSeule`, case dans la page Équipe) ne
+  modifie rien, et c'est l'outillage de sa séance qui le garantit
+  (`src/main/seance/outils-integres.ts`), pas seulement sa consigne. Il n'a pas le serveur
+  `bases` (`src/main/seance/outils.ts`) : il garde `WebSearch` et `WebFetch`, par lesquels une
+  page piégée aurait pu faire sortir le résultat d'une requête.
+- **Les outils qui agissent hors de l'application** (tâches planifiées, déclencheurs distants)
+  sont retirés aux agents.
+- **Un agent ne se donne pas de connaissances** : le chef d'équipe crée un agent sans ; elles se
+  décident dans la fiche, par Damien.
 - **La fenêtre n'a ni Node ni `ipcRenderer`** : isolation du contexte, bac à sable, pas de
   contenu distant.
 - **Le dépôt est lisible par d'autres** : aucun nom de serveur, adresse, chemin réseau ni nom de
   produit de sécurité de la clinique dans un fichier suivi, y compris dans `equipe/`.
+- **`equipe/claude.md` est une fiche d'agent, pas un fichier d'instructions.** Sous Windows,
+  Claude Code le lirait comme le `CLAUDE.md` du dossier `equipe/` ; `.claude/settings.json`
+  l'exclut (`claudeMdExcludes`). Ce réglage reste en place tant que la fiche porte ce nom.
 
-## Choix de sécurité à confirmer par Damien
+## Accords
 
-Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa part :
+Le mode d'accord se règle dans l'application (`src/main/accords/mode.ts`). Les consignes des
+agents suivent le mode réglé (`consigneAccords`, `src/main/seance/consignes.ts`, recomposées à
+chaque tour).
 
-- **Changer l'équipe demande l'accord** (motif `equipe`) : quand le chef d'équipe crée ou
-  modifie un agent, Damien lit la fiche avant qu'elle soit enregistrée. Les consignes d'un agent
-  valent pour toutes ses séances : un texte piégé lu dans un projet ne doit pas pouvoir s'y
-  installer.
-- **Une mission qui modifie l'interface se confirme au départ** : c'est Damien, pas le chef
-  d'équipe, qui dit qu'un changement d'interface a été demandé.
-- **Dans le doute, l'accord est demandé** : une commande que les règles ne savent pas lire
-  (`src/main/accords/regles.ts`) est traitée comme une suppression possible.
+| Mode | Ce qui attend l'accord de Damien |
+|---|---|
+| `automatique` (par défaut) | rien : supprimer, toucher à une base, modifier une interface, changer l'équipe et ce qu'une règle du poste soumettrait à accord partent sans question, comme le mode auto de Claude Code |
+| `tout_sauf_sensible` | supprimer, toucher à une base, modifier une interface sans qu'il l'ait demandé ; créer ou modifier un agent (motif `equipe`) ; une mission qui modifie l'interface, confirmée au départ ; une commande que les règles ne savent pas lire (`src/main/accords/regles.ts`), traitée comme une suppression possible ; un outil que les règles ne connaissent pas |
+| `demander` | chaque action |
 
-Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
+Toujours refusé, quel que soit le mode, sans demande : l'écriture dans le dossier de données de
+l'application, la lecture du fichier des connexions, l'écriture dans la configuration de Claude
+Code, toute écriture par l'outil de base, ce que les garde-fous intégrés et les hooks du poste
+bloquent. Accepter ou refuser une fiche de l'équipe de départ passe par l'interface, jamais par
+un outil d'agent.
 
-- **Décision de Damien (08/12/2026) : les agents lisent tout le poste ; restent refusés
-  l'écriture dans le dossier de données de l'application et la lecture du fichier des
-  connexions** (`src/main/accords/dossier-donnees.ts`). Le dossier contient les fiches de
-  l'équipe et les réglages des accords ; une commande qui le cite est refusée, car elle peut
-  écrire. Le refus est net, sans demande d'accord. Une commande est aussi refusée quand elle
-  contient une racine de type AppData (`appdata`, `roaming`, `GetFolderPath`, `SpecialFolder`, ou
-  un dossier courant sous AppData) et le nom du dossier de l'application (`OfficeWorking`) hors
-  d'un chemin absolu littéral : `cd $env:APPDATA; … OfficeWorking\donnees\x`. `~` et `$HOME` seuls
-  n'en font pas partie (le dossier vit sous AppData : `cd ~/projets/OfficeWorking` passe). Faux
-  refus connus : `OfficeWorking` cherché comme un mot à côté de `APPDATA`, un dépôt voisin écrit
-  en relatif ; l'agent passe par `Grep`/`Read`. Un filet, pas une frontière (chemin construit à
-  l'exécution, joker, lien, `cd` d'une commande précédente, script lancé).
-- **Configuration de Claude Code interdite en écriture** (`src/main/accords/config-claude.ts`),
-  car elle est chargée à chaque séance (`settingSources`) et fixerait les droits des agents :
-  tout `~/.claude/` (ou `CLAUDE_CONFIG_DIR`), `~/.claude.json`, et, dans n'importe quel dossier,
-  `.claude/settings.json` et `.claude/settings.local.json`. Refus net, message distinct. Le
-  `CLAUDE.md` d'un projet et le reste de son `.claude` (agents, commands) restent modifiables ;
-  la lecture est permise (par `Read`, pas par une commande). Mêmes limites de filet. `~/.claude.json`
-  (serveurs MCP de l'utilisateur) est ajouté par le chef d'équipe : même risque.
-- **Un agent en lecture seule n'a pas le serveur `bases`** (`src/main/seance/outils.ts`) : il
-  garde `WebSearch` et `WebFetch`, par lesquels une page piégée aurait pu faire sortir le
-  résultat d'une requête.
-- **Un outil que les règles ne connaissent pas demande l'accord**, et les outils qui agissent
-  hors de l'application (tâches planifiées, déclencheurs distants) sont retirés aux agents.
-- **Un agent ne se donne pas de connaissances** : le chef d'équipe crée un agent sans ; elles se
-  décident dans la fiche, par Damien.
+## Équipe
 
-## Décisions de Damien (04/12/2026)
-
-- Application de bureau, ce poste seulement. Équipe globale, affectée aux projets.
-- Agents sans mémoire : un rôle et une manière de réagir fixes.
-- Mode d'accord par défaut : tout part sans question, sauf trois familles qui demandent son
-  accord, présentées par le chef d'équipe : **supprimer**, **toucher à une base de données**,
-  **modifier une interface sans qu'il l'ait demandé**.
-- Salons : le chef d'équipe modère, coupe ce qui dévie et va droit au but ; les agents peuvent
-  s'interpeller avec `@Prénom` ; un nombre de tours limité rend la main à Damien.
+- Application de bureau, ce poste seulement. L'équipe est globale et s'affecte aux projets. Les
+  agents n'ont pas de mémoire : un rôle et une manière de réagir fixes.
+- Dix agents de départ, un par teinte : Claude (chef d'équipe), Jim et Léa (développeurs
+  généralistes), Pam (designer d'interface), Kelly (rédactrice), Kevin (SQL Server), Tom
+  (testeur), Dwight (RSSI : gouvernance, risque, conformité), Ryan (sécurité technique : failles
+  et CVE vérifiées dans les sources à jour, jamais de mémoire), Oscar (partenaire de réflexion,
+  en lecture seule). Dwight et Ryan reçoivent `equipe/connaissances/clinique.md`.
+- La sécurité du code se relit avec Ryan ; Dwight donne un avis de gouvernance avant une mise
+  en production à la clinique. C'est un contrôle de sécurité : il reste, quel que soit le
+  fonctionnement de l'équipe.
+- Chaque agent a son modèle et son effort, réglés par Damien dans la page Équipe ; les valeurs
+  de départ sont dans les fiches (`equipe/*.md`) : Sonnet pour Jim, Léa et Kelly, Opus pour les
+  autres ; effort élevé, sauf Kelly en effort moyen. Ces valeurs sont à l'essai : elles viennent
+  de `docs/comparatif-agents.html`, qui compare des séances seules, pas des missions réelles.
+  Elles valent pour les agents de l'application, pas pour les sous-agents qui développent
+  OfficeWorking.
+- On parle au chef d'équipe par défaut : ouvrir un projet ou un nouveau fil ne demande pas avec
+  quel agent. Parler directement à un autre agent reste possible, en second choix.
+- Délégation au cas par cas : le chef fait lui-même le travail courant. Une mission coûte cher
+  (le collègue repart sans mémoire, relit le projet, puis le chef relit son compte rendu) : il
+  en confie une pour un travail important et indépendant, un métier qui n'est pas le sien
+  (sécurité, base de données, rédaction) ou des pistes à mener en parallèle ; pas pour vérifier
+  son propre travail. La même règle vaut pour les sous-agents (outil `Agent`) de chaque agent
+  (`equipe/claude.md`, `src/main/seance/consignes.ts`).
+- Comptes rendus : 10 lignes au plus, rubriques Fait / Preuve / Non vérifié / À décider quand
+  elles ne sont pas vides, sans récit du travail.
+- Le chef d'équipe tranche les questions courantes et ne pose que les vraies, groupées en un
+  questionnaire numéroté avec sa recommandation (`poser_questionnaire`).
+- Vérification : quand il a confié une mission, le chef lit la sortie brute que l'agent fournit
+  au lieu de tout relancer, avec une seule vérification complète par lot après fusion ; une
+  correction de sécurité se revérifie une par une. Les changements d'un même fichier vont dans
+  une seule mission ; des missions sur des fichiers différents partent en parallèle, chacune
+  dans un `git worktree`.
+- Publication sans demande : le chef relit ce que livrent les agents ; s'il le juge bon, il
+  fusionne dans `main`, pousse et publie la version (`npm run publier`).
+- Premier lancement : une installation neuve démarre avec le chef seul ; la personne coche ses
+  agents ou décrit son métier au chef, qui pré-coche une équipe (rien n'est enregistré sans
+  elle). Fermer sans choisir garde le chef seul, l'écran revient au démarrage suivant.
+- Salons : le chef modère, coupe ce qui dévie et va droit au but ; les agents s'interpellent
+  avec `@Prénom` ; un nombre de tours limité rend la main à Damien.
+- Message pendant le tour d'un agent : il attend la fin du tour dans la file, sauf « Envoyer
+  maintenant » (Ctrl+Entrée), qui le remet à l'agent à sa prochaine étape, sans arrêter son
+  travail (`src/main/seance/entree.ts`, fils directs). Arrêter un fil coupe net son tour et
+  les missions qu'il a confiées ; le fil se reprend ensuite.
 - Bases : SQL Server, identifiant et mot de passe saisis dans l'application.
-- Bureau en pixel art dessiné par le code d'abord ; un pack de sprites pourra le remplacer.
-- Ambiance « The Office », mais décor et personnages originaux.
-- Pas d'artifact web : les livrables restent dans le dépôt.
 
-## Décisions de Damien (07/12/2026)
+## Bureau et interface
 
-- **Mode sombre voulu dans cette application**, avec le choix clair, sombre ou comme Windows. Le
-  sombre reprend la palette Gruvbox « dark soft » de son éditeur (`styles/jetons.css`). La
-  règle « pas de mode sombre » de `conventions/design.md` reste vraie pour les applications de la
-  clinique ; ici, ce fichier prime.
-- **On parle au chef d'équipe par défaut** : ouvrir un projet ou un nouveau fil ne demande pas
-  avec quel agent. Parler directement à un autre agent reste possible, en second choix.
-- **Chaque agent a son modèle et son effort**, réglés par Damien dans la page Équipe.
-- Le personnage de Damien dans le bureau lui ressemble : homme brun, coupe dégradée très courte.
-- **Le plan du bureau reprend la disposition de l'open space de la série The Office** (accueil,
-  îlots de bureaux, bureau du directeur, salle de réunion, cuisine, annexe, salle de pause),
-  d'après deux plans montrés par Damien. Cela remplace « décor original » du 04/12/2026 pour la
-  disposition. Choix de Claude, à confirmer : ni le nom ni le logo de la série ou de son
-  entreprise dans l'application, et les deux plans, qui ont des auteurs, ne vont pas dans le dépôt.
-- **Des agents portent un prénom de la série**, avec le personnage en pixel qui va avec et sa
-  place dans le bureau (`src/renderer/src/bureau/figures.ts`) : Dwight (sécurité, ex-Karim), Jim
-  (.NET, ex-Hugo), Pam (designer, ex-Inès, à l'accueil), Kelly (rédactrice, ex-Jeanne, à
-  l'annexe), Kevin (SQL Server, ex-Sarah, à la comptabilité), puis Ryan (lot 5) et Oscar
-  (lot 11). Claude, Léa et Tom gardent leur prénom. Les rôles et les consignes ne changent pas.
-- **Deux agents pour la sécurité, qui connaissent la clinique** : Dwight devient RSSI
-  (gouvernance, risque, conformité) ; Ryan, son alternant, est l'expert technique (failles,
-  CVE vérifiées dans les sources à jour, jamais de mémoire). Tous deux reçoivent
-  `equipe/connaissances/clinique.md`. Choix de Claude, à confirmer : le prénom Ryan et son
-  personnage, la neuvième teinte « brun ».
-- **Les agents ne demandent plus rien** : le mode d'accord par défaut est `automatique`
-  (`src/main/accords/mode.ts`). Cela remplace, comme réglage par défaut, « tout part sans
-  question, sauf trois familles » du 04/12/2026 : supprimer, toucher à une base, modifier une
-  interface et changer l'équipe partent sans question. Restent refusés le dossier de données de
-  l'application, toute écriture par l'outil de base et ce que les hooks du poste bloquent. Ce
-  qu'une règle du poste soumet à accord (lecture hors du projet, par exemple) part aussi sans
-  question, comme le mode auto de Claude Code (décision de Damien du 08/12/2026).
-- **Disposition des bureaux validée sur capture** : des grappes de trois (deux bureaux en long
-  où l'on se fait face, un troisième au bout) et un comptoir d'accueil en quart de cercle. Un
-  rendu d'après une image de Damien se fait dans la session qui voit l'image, pas par un
+- La vue du bureau en pixel art et ses personnages restent : c'est ce qui rend l'application
+  agréable pendant une session de code.
+- Le bureau vit sans dépenser l'usage : un agent marche jusqu'au poste d'un collègue pour lui
+  confier une mission ou lui dire qu'elle est finie, et de petites phrases sortent pendant les
+  pauses. Tout est écrit dans l'application (`bureau/echanges.ts`, `bureau/repliques.ts`) :
+  aucun appel à Claude pour animer le bureau.
+- Le plan reprend la disposition de l'open space de la série The Office (accueil, îlots de
+  bureaux, bureau du directeur, salle de réunion, cuisine, annexe, salle de pause) : des grappes
+  de trois bureaux et un comptoir d'accueil en quart de cercle. Ni le nom ni le logo de la série
+  ou de son entreprise dans l'application ; les plans montrés par Damien, qui ont des auteurs,
+  ne vont pas dans le dépôt.
+- Sept agents portent un prénom de la série (Dwight, Jim, Pam, Kelly, Kevin, Ryan, Oscar), avec
+  le personnage en pixel qui va avec et sa place dans le bureau
+  (`src/renderer/src/bureau/figures.ts`) ; Claude, Léa et Tom gardent le leur. Les personnages
+  d'Andy et de Darryl restent dans le bureau, bien qu'ils aient quitté l'équipe. Le personnage
+  de Damien lui ressemble : homme brun, coupe dégradée très courte.
+- Les personnages sont dessinés par le code ; le mobilier vient d'un pack d'images libre, en
+  licence CC0 puisque les fichiers sont dans le dépôt.
+- Les phrases du bureau sont originales, pas des répliques de la série. Exception : les
+  répliques du projet libre cubicle (licence MIT), adaptées en français
+  (`bureau/repliques-cubicle.ts`, mention de licence en tête, crédit dans
+  `bureau/planches/LICENCE.md`).
+- Un rendu d'après une image de Damien se fait dans la session qui voit l'image, pas par un
   sous-agent, et se montre en capture avant la mise à jour.
-- **Le bureau vit sans dépenser l'usage** : un agent marche jusqu'au poste d'un collègue pour
-  lui confier une mission ou lui dire qu'elle est finie, et de petites phrases sortent pendant
-  les pauses. Tout est écrit dans l'application (`bureau/echanges.ts`, `bureau/repliques.ts`) :
-  aucun appel à Claude pour animer le bureau. Les phrases sont originales, pas des répliques de
-  la série.
-- **Usage dans l'application** : dépense du jour au tarif de l'API dans la colonne, détail par
+- Mode sombre voulu ici, avec le choix clair, sombre ou comme Windows ; le sombre reprend la
+  palette Gruvbox « dark soft » (`styles/jetons.css`). C'est propre à cette application : les
+  applications de la clinique n'ont pas de mode sombre.
+- Usage dans l'application : dépense du jour au tarif de l'API dans la colonne, détail par
   modèle et par agent dans une modale, roue des 5 heures dans la saisie
   (`src/renderer/src/usage/`).
-- **Mobilier du bureau tiré d'un pack d'images libre**, en licence CC0 puisque les fichiers sont
-  dans le dépôt ; les personnages restent dessinés par le code.
-- **Modèles de l'équipe, à l'essai** : effort toujours élevé ; Sonnet pour ceux qui écrivent sur
-  une mission cadrée (Jim, Léa, Kelly), Opus pour ceux qui cadrent ou vérifient (Claude, Dwight,
-  Tom, Kevin, Pam). D'après `docs/comparatif-agents.html`. Exception à la règle globale « Opus
-  pour écrire du code » : elle vaut pour les agents de l'application, pas pour les sous-agents
-  qui développent OfficeWorking.
+- Pas d'artifact web : les livrables restent dans le dépôt.
 
-## Décisions de Damien (08/12/2026)
+## Changer les consignes ou le fonctionnement de l'équipe
 
-- **Effort élevé pour Jim et Léa, moyen pour Kelly** (décision du 08/12/2026, soir) : Jim et Léa
-  sont les piliers du code ; Kelly exécute des missions cadrées ; élevé pour les autres. Pour
-  économiser l'abonnement.
-- **Publication sans demande** : le chef d'équipe relit ce que livrent les agents ; s'il le juge
-  bon, il fusionne dans `main`, pousse et publie la version (`npm run publier`). Les lots
-  suivants se fusionnent sans demander.
-- **Le chef d'équipe tranche les questions courantes** et ne pose que les vraies, groupées en
-  questionnaire (fiche `equipe/claude.md`).
-- **La lecture d'une base par l'outil de l'application ne demande pas l'accord**, quel que soit
-  le mode : seule l'écriture est refusée. Tranche le point de la revue du 07/12/2026.
-- **Consignes des agents : moins de tours dans le vide** (08/12/2026, soir). Les consignes
-  communes suivent le mode d'accord réglé (`consigneAccords`, `src/main/seance/consignes.ts`,
-  recomposées à chaque tour). Comptes rendus de 10 lignes au plus (Fait / Preuve / Non vérifié /
-  À décider) ; notes de suivi seulement pour un gros besoin ou un gros changement. Chef d'équipe
-  (`equipe/claude.md`) : questionnaire groupé et numéroté avec recommandation ; il lit la sortie
-  brute de l'agent au lieu de tout relancer, avec une seule vérification complète par lot après
-  fusion (une correction de sécurité se revérifie une par une) ; une mission par fichier, en
-  parallèle dans des `git worktree` ; sécurité du code à Ryan, Dwight pour la gouvernance avant
-  une mise en production à la clinique.
-- **Agents en lecture seule** (clé de fiche `lectureSeule`, case dans la page Équipe) : Oscar ne modifie rien, et l'outillage de sa séance de travail le garantit (`src/main/seance/outils-integres.ts`), pas seulement sa consigne. Il garde `WebSearch` et `WebFetch`, qui ne font que lire.
-- **Premier lancement** : une installation neuve démarre avec le chef seul ; la personne coche
-  ses agents ou décrit son métier au chef, qui pré-coche une équipe (rien n'est enregistré sans
-  elle). Fermer sans choisir garde le chef seul, l'écran revient au démarrage suivant.
-- **Décision de Damien (08/12/2026, soir) : le pôle développement se réduit à Jim et Léa,
-  développeurs experts généralistes sur Sonnet ; Andy et Darryl quittent l'équipe de départ**
-  (leurs personnages restent dans le bureau). Dix agents pour dix teintes.
-- **Exception aux « phrases originales » du bureau** : les répliques du projet libre cubicle
-  (licence MIT) sont reprises, adaptées en français (`bureau/repliques-cubicle.ts`, mention de
-  licence en tête, crédit dans `bureau/planches/LICENCE.md`) ; la règle reste vraie pour la série.
+Un changement de consignes est une hypothèse, pas un gain : il se mesure avant d'être gardé.
+Le banc `scripts/banc-equipe/` rejoue des demandes réelles par l'application, sur une copie
+jetable du dépôt, et relève la réussite, le coût, la durée, les missions et les sous-agents
+(`scripts/banc-equipe/LISEZMOI.md`). Critère principal : le coût par tâche réussie. Un
+changement à la fois, comparé à la référence sur les mêmes tâches et mesurée sur le même poste ;
+un gain plus petit que l'écart entre deux passes de la référence ne prouve rien. Les résultats
+sont dans `docs/banc-equipe/`, les essais à mener dans `docs/banc-equipe/essais.md`. Les
+décisions et leur date vont dans `docs/decisions.md`, pas ici : ce fichier ne garde que ce qui
+est en vigueur.

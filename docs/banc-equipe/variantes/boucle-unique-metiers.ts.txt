@@ -1,0 +1,58 @@
+import { mkdirSync, rmSync, writeFileSync } from 'fs'
+import { dirname, join } from 'path'
+import type { Agent } from '@shared/contrat'
+import { cheminDonnees } from '../noyau/stockage'
+
+// PROTOTYPE DE MESURE (banc de l'équipe, variante « boucle unique ») : le savoir-faire de chaque
+// métier devient une skill que le chef d'équipe charge pour faire le travail dans son tour, au
+// lieu de le confier à un collègue qui repart sans mémoire. Les fiches restent la seule source :
+// le plugin est réécrit à chaque tour, dans le dossier de données, où aucun agent n'écrit.
+
+export const PLUGIN_METIERS = 'metiers'
+
+/** Restent des agents à part : leur intérêt est d'être un autre regard que celui du chef. */
+const RELECTEURS_DE_SECURITE = ['ryan', 'dwight']
+
+/** Les collègues dont le métier se charge par skill : ni le chef, ni un agent en lecture seule
+ *  (ses droits plus étroits sont sa raison d'être), ni la relecture de sécurité. */
+export function metiersEnSkill(equipe: Agent[]): Agent[] {
+  return equipe.filter(
+    (agent) => !agent.estChef && !agent.lectureSeule && !RELECTEURS_DE_SECURITE.includes(agent.id)
+  )
+}
+
+function skillDe(agent: Agent): string {
+  const description = `Savoir-faire de ${agent.role} (${agent.nom}). ${agent.description} À charger avant de faire toi-même ce travail.`
+  return [
+    '---',
+    `name: ${agent.id}`,
+    `description: ${JSON.stringify(description)}`,
+    '---',
+    '',
+    `Tu fais ce travail toi-même, dans ton tour, avec le savoir-faire de ${agent.role}. Le texte ci-dessous a été écrit pour ${agent.nom} : applique son fonctionnement et ce qu'il refuse ; son prénom et sa manière de parler ne te concernent pas.`,
+    '',
+    agent.consignes.trim(),
+    ''
+  ].join('\n')
+}
+
+/** Écrit le plugin des métiers et rend son dossier, à passer à l'option `plugins` du SDK. */
+export function ecrirePluginMetiers(equipe: Agent[]): string {
+  const dossier = dirname(dirname(cheminDonnees(PLUGIN_METIERS, '.claude-plugin', 'plugin.json')))
+  rmSync(join(dossier, 'skills'), { recursive: true, force: true })
+  writeFileSync(
+    join(dossier, '.claude-plugin', 'plugin.json'),
+    JSON.stringify(
+      { name: PLUGIN_METIERS, version: '0.0.1', description: "Les métiers de l'équipe OfficeWorking." },
+      null,
+      2
+    ),
+    'utf8'
+  )
+  for (const agent of metiersEnSkill(equipe)) {
+    const dossierSkill = join(dossier, 'skills', agent.id)
+    mkdirSync(dossierSkill, { recursive: true })
+    writeFileSync(join(dossierSkill, 'SKILL.md'), skillDe(agent), 'utf8')
+  }
+  return dossier
+}

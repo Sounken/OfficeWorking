@@ -1,0 +1,3 @@
+{
+  "claudeMdExcludes": ["**/equipe/CLAUDE.md", "**/equipe/claude.md"]
+}

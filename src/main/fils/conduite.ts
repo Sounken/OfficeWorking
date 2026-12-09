@@ -14,7 +14,7 @@ import type {
 import { agentParId, listerEquipe } from '../equipe/equipe'
 import type { ActionsEquipe, DemandeMission } from '../equipe/outils-equipe'
 import { annoncerQuestion, annoncerReponse } from '../canal/humain'
-import { creerMission, mettreAJourMission } from '../missions/registre'
+import { creerMission, listerMissions, mettreAJourMission } from '../missions/registre'
 import { fichiersTouchesParLaMission } from '../missions/fichiers-touches-acces'
 import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
 import { diffuser } from '../noyau/diffusion'
@@ -23,25 +23,31 @@ import { prevenirDesDurees } from '../tableau-de-bord/durees'
 import { conduireSalon } from '../salons/salons'
 import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
 import { texteAlerteBoucle, type Boucle } from '../seance/boucle'
+import { EntreeDuTour } from '../seance/entree'
 import { executerTour } from '../seance/seance'
 import {
   FILE_VIDE,
   ajouter,
   apresTour,
+  pasPendantLeTour,
   prendre,
+  remettreDevant,
   remettreEnTete,
   retirer,
+  sortir,
   type FileDuFil,
   type IssueDeTour,
-  type MessageEnFile
+  type MessageEnFile,
+  type TourPourUnMessage
 } from './file-attente'
+import { messagesDuFil, ouvrirMessage, publierMessage, type RedactionMessage } from './messages'
 import {
-  messagesDuFil,
-  ouvrirMessage,
-  publierMessage,
-  type RedactionMessage
-} from './messages'
-import { dossiersDePiecesExistants, enregistrerPieces, piecesLisibles } from './pieces'
+  dossierDesPieces,
+  dossiersDePiecesExistants,
+  enregistrerPieces,
+  piecesLisibles,
+  supprimerPieces
+} from './pieces'
 import {
   definirSessionDuFil,
   enregistrerFil,
@@ -53,8 +59,9 @@ import {
 import { TITRE_NOUVEAU_FIL, regrouperRetours, titreDepuisTexte } from './regles'
 import { texteAvecPieces } from './regles-pieces'
 
-// Conduite des tours d'un fil : y faire partir le message de l'utilisateur, ou le garder en
-// file d'attente pendant un tour ; lancer le tour d'un agent, lui donner de quoi confier une
+// Conduite des tours d'un fil : y faire partir le message de l'utilisateur, le garder en file
+// d'attente pendant un tour, ou le remettre à l'agent pendant son tour quand l'utilisateur
+// l'envoie maintenant ; lancer le tour d'un agent, lui donner de quoi confier une
 // mission ou interroger un collègue, terminer la mission qu'il menait, et rendre la main au fil
 // d'origine quand une mission revient.
 
@@ -65,6 +72,18 @@ const toursEnCours = new Map<string, AbortController>()
  *  chaque tour. Gardés en mémoire du moteur, ils survivent à un changement de fil mais pas à
  *  la fermeture de l'application. */
 const files = new Map<string, FileDuFil>()
+
+/** Ce que le tour en cours d'un fil direct prend pendant qu'il dure : les messages que
+ *  l'utilisateur envoie maintenant (`seance/entree.ts`). */
+interface RemisesDuTour {
+  entree: EntreeDuTour
+  /** Le tour lit sans demander le dossier des pièces du fil : il existait à son départ. */
+  piecesLisibles: boolean
+  /** Messages remis à l'agent, par identifiant de remise, jusqu'à ce qu'il les lise. Le
+   *  message de la file est gardé tel quel : non lu, il y revient. */
+  remis: Map<string, { message: MessageEnFile; pieces: PieceJointe[] }>
+}
+const remisesEnCours = new Map<string, RemisesDuTour>()
 
 /** Retours de mission arrivés pendant un tour du fil : ils partent ensemble à la fin du tour. */
 const retoursEnAttente = new Map<string, string[]>()
@@ -124,14 +143,27 @@ async function menerTour(tour: TourDeFil, controleur: AbortController): Promise<
     if (toursEnCours.get(tour.filId) === controleur) toursEnCours.delete(tour.filId)
   }
   // Les retours de mission passent avant la file : ils lancent le tour suivant, dont la fin
-  // décidera du départ du message en attente.
-  if (!relancerSiAuRepos(tour.filId)) avancerLaFile(tour.filId, issue)
+  // décidera du départ du message en attente. Après un arrêt, rien ne repart seul : les retours
+  // attendent la fin du prochain tour, que l'utilisateur lance.
+  if (issue === 'interrompu' || !relancerSiAuRepos(tour.filId)) avancerLaFile(tour.filId, issue)
 }
 
-/** Mène le tour en écrivant la réponse de l'agent dans le fil, au fil de l'eau. */
+/** Mène le tour en écrivant la réponse de l'agent dans le fil, au fil de l'eau. Un message que
+ *  l'utilisateur envoie maintenant s'y inscrit quand l'agent le lit : la réponse continue dans
+ *  un nouveau message, après lui. */
 async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeTour> {
   const { filId, agent, projet, mission } = tour
-  const redaction = ouvrirMessage(filId, { type: 'agent', agentId: agent.id })
+  const auteur = { type: 'agent', agentId: agent.id } as const
+  const dossiersEnLecture = dossiersDePiecesDuTour(tour)
+  const remises: RemisesDuTour = {
+    entree: new EntreeDuTour(),
+    piecesLisibles: dossiersEnLecture.includes(dossierDesPieces(filId)),
+    remis: new Map()
+  }
+  remisesEnCours.set(filId, remises)
+  // Ce que la file peut remettre dépend du tour qui commence.
+  rafraichirFile(filId)
+  let redaction = ouvrirMessage(filId, auteur)
   try {
     const resultat = await executerTour({
       agent,
@@ -141,16 +173,28 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
       texte: tour.texte,
       sessionClaudeId: sessionDuFil(filId),
       filId,
-      dossiersEnLecture: dossiersDePiecesDuTour(tour),
+      dossiersEnLecture,
       missionId: mission?.id ?? null,
       interfaceAutorisee: mission?.toucheInterface ?? false,
-      outils: outilsDeTravail({ agent, projet, filId }, actionsDuTour(tour, signal, redaction)),
+      outils: outilsDeTravail(
+        { agent, projet, filId },
+        actionsDuTour(tour, signal, () => redaction)
+      ),
       consignesDuTour: mission ? CONSIGNES_DE_MISSION : null,
       ...(tour.enFileDepuis !== undefined ? { enFileDepuis: tour.enFileDepuis } : {}),
       signal,
+      entree: remises.entree,
       surTexte: (ajout) => redaction.ajouterTexte(ajout),
       surAction: (action) => redaction.noterAction(action),
-      surBoucle: (boucle) => signalerBoucle(tour, boucle)
+      surBoucle: (boucle) => signalerBoucle(tour, boucle),
+      surMessageLu: (remiseId) => {
+        const lu = remises.remis.get(remiseId)
+        if (!lu) return
+        remises.remis.delete(remiseId)
+        const actionsEnCours = redaction.passerLaMain()
+        inscrireMessageRemis(filId, lu)
+        redaction = ouvrirMessage(filId, auteur, actionsEnCours)
+      }
     })
     // Fil supprimé pendant le tour : sa session n'a plus où être gardée.
     if (filParId(filId) && resultat.sessionClaudeId) {
@@ -163,6 +207,12 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
         ? (resultat.erreur ?? `Le tour de ${agent.nom} a échoué sans explication.`)
         : resultat.texte
     redaction.terminer(resultat.etat, texte, resultat.coutUsd, resultat.duree)
+    // Lus sans que la réponse dise où : ils s'inscrivent après elle.
+    for (const remiseId of remises.entree.lusApresLaReponse()) {
+      const lu = remises.remis.get(remiseId)
+      remises.remis.delete(remiseId)
+      if (lu) inscrireMessageRemis(filId, lu)
+    }
     return { etat: resultat.etat, texte, coutUsd: resultat.coutUsd, duree: resultat.duree }
   } catch (erreur) {
     // Repli : une anomalie ne doit pas laisser le message « en cours » pour toujours. Le
@@ -171,7 +221,43 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
     const texte = `Le tour de ${agent.nom} s'est arrêté sur une erreur inattendue.`
     redaction.terminer('erreur', texte, null)
     return { etat: 'erreur', texte, coutUsd: 0, duree: null }
+  } finally {
+    rendreLesMessagesNonLus(filId, remises)
   }
+}
+
+/** Le message remis que l'agent vient de lire entre dans le fil, avec ses pièces déjà rangées. */
+function inscrireMessageRemis(
+  filId: string,
+  lu: { message: MessageEnFile; pieces: PieceJointe[] }
+): void {
+  if (!filParId(filId)) return
+  publierMessage(filId, { type: 'utilisateur' }, lu.message.texte, lu.pieces, lu.message.reponses)
+}
+
+/** Fin du tour : les messages remis que l'agent n'a pas lus (tour arrêté, en erreur, ou fini
+ *  avant) reviennent en tête de la file, tels qu'envoyés ; leurs pièces rangées pour la remise
+ *  sont retirées, elles le seront de nouveau au départ. Rien n'est perdu. */
+function rendreLesMessagesNonLus(filId: string, remises: RemisesDuTour): void {
+  if (remisesEnCours.get(filId) === remises) remisesEnCours.delete(filId)
+  const nonLus = remises.entree
+    .fermer()
+    .map((remiseId) => remises.remis.get(remiseId))
+    .filter((remis) => remis !== undefined)
+  remises.remis.clear()
+  for (const { pieces } of nonLus) supprimerPieces(filId, pieces)
+  if (!filParId(filId)) return
+  if (nonLus.length === 0) {
+    rafraichirFile(filId)
+    return
+  }
+  changerFile(
+    filId,
+    remettreDevant(
+      fileDe(filId),
+      nonLus.map(({ message }) => message)
+    )
+  )
 }
 
 /** L'agent relance une commande qui échoue : l'interface est prévenue et le fil le dit. Le tour
@@ -201,10 +287,12 @@ function dossiersDePiecesDuTour(tour: TourDeFil): string[] {
   )
 }
 
+/** `redaction` : le message du tour où écrire à cet instant ; il change quand l'agent lit un
+ *  message que l'utilisateur a envoyé maintenant. */
 function actionsDuTour(
   tour: TourDeFil,
   signal: AbortSignal,
-  redaction: RedactionMessage
+  redaction: () => RedactionMessage
 ): ActionsEquipe {
   return {
     confierMission: (demande) => confierMission(tour, demande),
@@ -214,7 +302,7 @@ function actionsDuTour(
     // s'écrit avec lui dans le journal.
     poserQuestionnaire: (questionnaire) => {
       if (!tour.agent.estChef) throw new Error("Seul le chef d'équipe pose un questionnaire.")
-      redaction.joindreQuestionnaire(questionnaire)
+      redaction().joindreQuestionnaire(questionnaire)
     }
   }
 }
@@ -337,6 +425,19 @@ export function interrompreTour(filId: string): void {
   toursEnCours.get(filId)?.abort()
 }
 
+/** Le bouton « Arrêter » d'un fil : son tour, et les missions encore en cours qu'il a confiées,
+ *  qui sinon continueraient de consommer et relanceraient le fil à leur retour. Chacune se
+ *  termine « interrompue » et l'annonce dans le fil, sans le relancer. Les sessions restent :
+ *  le fil, comme le fil de chaque mission, reprend au message suivant. */
+export function arreterLeFil(filId: string): void {
+  interrompreTour(filId)
+  for (const mission of listerMissions()) {
+    if (mission.filOrigineId === filId && mission.etat === 'en_cours') {
+      interrompreTour(mission.filId)
+    }
+  }
+}
+
 /** Le fil est supprimé : son tour s'arrête, ses retours et ses messages en attente sont oubliés. */
 export function oublierFil(filId: string): void {
   interrompreTour(filId)
@@ -355,29 +456,86 @@ export function soumettreMessage(
   fil: Fil,
   texte: string,
   pieces: readonly PieceAEnvoyer[],
-  reponses?: ReponsesQuestionnaire
+  reponses?: ReponsesQuestionnaire,
+  maintenant = false
 ): void {
   const file = fileDe(fil.id)
-  if (!toursEnCours.has(fil.id) && file.messages.length === 0) {
+  // Envoyé maintenant sans tour en cours : il part, devant une file en pause qui le reste.
+  if (!toursEnCours.has(fil.id) && (file.messages.length === 0 || maintenant)) {
     demarrerLeTour(fil, texte, pieces, reponses)
     return
   }
-  changerFile(
-    fil.id,
-    ajouter(file, {
-      id: randomUUID(),
-      texte,
-      pieces: [...pieces],
-      reponses,
-      misEnFileLe: Date.now()
-    })
-  )
+  const message: MessageEnFile = {
+    id: randomUUID(),
+    texte,
+    pieces: [...pieces],
+    reponses,
+    misEnFileLe: Date.now()
+  }
+  // Ce que le tour ne peut pas prendre va en file, où le bouton en dit la raison.
+  if (
+    maintenant &&
+    toursEnCours.has(fil.id) &&
+    pasPendantLeTour(message, tourPourUnMessage(fil.id)) === null &&
+    remettre(fil.id, message)
+  ) {
+    return
+  }
+  changerFile(fil.id, ajouter(file, message))
   if (!toursEnCours.has(fil.id)) reprendreLaFile(fil.id)
 }
 
-/** Vrai si une réponse à ce questionnaire attend déjà son départ dans la file du fil. */
+/** « Envoyer maintenant » un message de la file : remis à l'agent pendant son tour, ou parti
+ *  aussitôt s'il n'y a pas de tour. */
+export function envoyerMaintenant(filId: string, messageId: string): void {
+  const fil = filParId(filId)
+  if (!fil) throw new Error("Ce fil n'existe plus.")
+  const sortie = sortir(fileDe(filId), messageId)
+  if (!sortie) {
+    throw new Error("Ce message n'est plus en file d'attente : il est déjà parti ou a été retiré.")
+  }
+  if (!toursEnCours.has(filId)) {
+    partirDepuisLaFile(fil, sortie.message, sortie.reste)
+    return
+  }
+  const raison = pasPendantLeTour(sortie.message, tourPourUnMessage(filId))
+  if (raison) throw new Error(raison)
+  if (remettre(filId, sortie.message)) changerFile(filId, sortie.reste)
+  // Le tour s'achève à cet instant : le message part le premier à sa fin, comme un message en file.
+  else changerFile(filId, remettreDevant(sortie.reste, [sortie.message]))
+}
+
+/** Remet le message au tour en cours du fil. Ses pièces sont rangées tout de suite : l'agent les
+ *  lit à leur chemin, cité dans le texte remis. Rend faux si le tour ne prend plus rien. */
+function remettre(filId: string, message: MessageEnFile): boolean {
+  const remises = remisesEnCours.get(filId)
+  if (!remises || remises.entree.fermee) return false
+  const pieces = enregistrerPieces(filId, message.pieces)
+  const remiseId = remises.entree.remettre(
+    texteAvecPieces(message.texte, piecesLisibles(filId, pieces))
+  )
+  if (!remiseId) {
+    supprimerPieces(filId, pieces)
+    return false
+  }
+  remises.remis.set(remiseId, { message, pieces })
+  return true
+}
+
+function tourPourUnMessage(filId: string): TourPourUnMessage {
+  return {
+    salon: filParId(filId)?.type === 'salon',
+    piecesLisibles: remisesEnCours.get(filId)?.piecesLisibles ?? false
+  }
+}
+
+/** Vrai si une réponse à ce questionnaire attend déjà son départ dans la file du fil, ou a été
+ *  remise à l'agent sans qu'il l'ait encore lue. */
 export function reponseEnFile(filId: string, questionnaireId: string): boolean {
-  return fileDe(filId).messages.some(
+  const remises = [...(remisesEnCours.get(filId)?.remis.values() ?? [])].map(
+    ({ message }) => message
+  )
+  return [...fileDe(filId).messages, ...remises].some(
     (message) => message.reponses?.questionnaireId === questionnaireId
   )
 }
@@ -429,7 +587,7 @@ export function reprendreLaFile(filId: string): void {
 
 /** Les files non vides, pour l'interface qui s'ouvre ou se recharge. */
 export function filesEnAttente(): Record<string, FileDAttente> {
-  return Object.fromEntries([...files].map(([filId, file]) => [filId, versContrat(file)]))
+  return Object.fromEntries([...files].map(([filId, file]) => [filId, versContrat(filId, file)]))
 }
 
 /** Fin d'un tour sans retour de mission à rapporter : le message suivant part si le tour s'est
@@ -468,12 +626,14 @@ function fileDe(filId: string): FileDuFil {
   return files.get(filId) ?? FILE_VIDE
 }
 
-function versContrat(file: FileDuFil): FileDAttente {
+function versContrat(filId: string, file: FileDuFil): FileDAttente {
+  const tour = tourPourUnMessage(filId)
   return {
     messages: file.messages.map((message) => ({
       id: message.id,
       texte: message.texte,
-      nomsPieces: message.pieces.map((piece) => piece.nom)
+      nomsPieces: message.pieces.map((piece) => piece.nom),
+      pasPendantLeTour: pasPendantLeTour(message, tour)
     })),
     enPause: file.enPause
   }
@@ -482,7 +642,13 @@ function versContrat(file: FileDuFil): FileDAttente {
 function changerFile(filId: string, file: FileDuFil): void {
   if (file.messages.length === 0) files.delete(filId)
   else files.set(filId, file)
-  diffuser({ type: 'file_modifiee', filId, file: versContrat(file) })
+  diffuser({ type: 'file_modifiee', filId, file: versContrat(filId, file) })
+}
+
+/** Annonce de nouveau la file du fil, inchangée : ce que le tour en cours permet a changé. */
+function rafraichirFile(filId: string): void {
+  const file = files.get(filId)
+  if (file) changerFile(filId, file)
 }
 
 function demarrerLeTour(

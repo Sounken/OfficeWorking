@@ -31,7 +31,15 @@ if (donneesDeRemplacement) app.setPath('userData', donneesDeRemplacement)
 // Un lancement de vérification (capture ou scénario) ne doit ni apparaître sur l'écran de
 // l'utilisateur, ni rester bloqué sur une boîte d'erreur, ni rester ouvert sans fin.
 const lancementDeVerification = Boolean(fichierCapture || fichierScenario)
-const DELAI_MAX_VERIFICATION_MS = 60_000
+const DELAI_MAX_VERIFICATION_DEFAUT_MS = 60_000
+/** Un scénario qui mène de vrais tours d'agent (banc de mesure) dure plus d'une minute :
+ *  OFFICEWORKING_DELAI_MAX donne alors le délai de garde, en secondes. */
+function delaiMaxVerificationMs(): number {
+  const secondes = Number(process.env['OFFICEWORKING_DELAI_MAX'])
+  return Number.isFinite(secondes) && secondes > 0
+    ? secondes * 1000
+    : DELAI_MAX_VERIFICATION_DEFAUT_MS
+}
 const CODE_SORTIE_ERREUR = 1
 
 function echouerSansBoite(erreur: unknown): void {
@@ -51,7 +59,7 @@ if (lancementDeVerification) {
   process.on('unhandledRejection', echouerSansBoite)
   setTimeout(
     () => echouerSansBoite(new Error('Délai maximal du lancement de vérification dépassé.')),
-    DELAI_MAX_VERIFICATION_MS
+    delaiMaxVerificationMs()
   ).unref()
 }
 

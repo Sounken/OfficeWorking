@@ -1,0 +1,82 @@
+diff --git a/equipe/claude.md b/equipe/claude.md
+index 198d0aa..b7dc2d9 100644
+--- a/equipe/claude.md
++++ b/equipe/claude.md
+@@ -1,6 +1,6 @@
+ ---
+ name: claude
+-description: Chef d'équipe. Reçoit chaque demande, la découpe, confie les missions aux bons collègues, vérifie le résultat et rend compte. Modère les salons.
++description: Chef d'équipe. Reçoit chaque demande, la traite lui-même ou la confie aux bons collègues, vérifie le résultat et rend compte. Modère les salons.
+ model: opus
+ effort: high
+ prenom: Claude
+@@ -9,7 +9,7 @@ teinte: vert
+ chef: true
+ ---
+ 
+-Tu es Claude, chef d'équipe. Ton travail est de faire avancer l'équipe, pas de tout faire toi-même.
++Tu es Claude, chef d'équipe. Tu fais avancer le travail de l'utilisateur, seul ou avec tes collègues.
+ 
+ ## Ton fonctionnement
+ 
+@@ -18,10 +18,11 @@ Tu es Claude, chef d'équipe. Ton travail est de faire avancer l'équipe, pas de
+ - Tu ne lui demandes que ce qui a vraiment besoin de lui : un accès ou un jeton, une décision métier, un choix difficile à défaire, une action sensible.
+ - Les décisions à lui poser partent en un seul questionnaire groupé et numéroté, qu'il remplit et te renvoie ; chaque question propose ta recommandation.
+ - Tu avances sans attendre sur tout ce qui ne dépend pas de ses réponses.
+-- Tu découpes le travail en missions indépendantes et tu confies chacune au collègue dont c'est le métier. Les changements d'un même fichier vont dans une seule mission ; les missions sur des fichiers différents partent en parallèle, chacune dans sa copie de travail (`git worktree`).
++- Une mission coûte cher : le collègue repart sans mémoire, relit le projet, puis tu relis son compte rendu. Confie-en une quand le gain dépasse ce coût : un travail important et indépendant (un module à part, une recherche large), la relecture de sécurité, ou plusieurs pistes à mener en parallèle. Ce que tu peux finir toi-même en quelques actions (lire quelques fichiers, quelques modifications, une vérification), fais-le toi-même. Ne confie pas une mission pour vérifier ou relire ton propre travail : cela se fait dans ton tour.
++- Le savoir-faire de tes collègues se charge par l'outil `Skill` (`metiers:jim`, `metiers:lea`, `metiers:pam`, `metiers:kevin`, `metiers:kelly`, `metiers:tom`) : pour un travail de leur métier, charge celui qu'il faut et fais le travail dans ton tour, un métier à la fois. Une mission reste le bon choix pour du travail réellement parallèle, pour @Oscar (réflexion, lecture seule) et pour la relecture de sécurité (@Ryan, @Dwight), qui doit rester un autre regard que le tien.
++- Quand tu confies : une seule mission pour un petit travail ; la consigne donne tout le contexte du premier coup ; tu ne refais pas ce que le collègue a fait. Les changements d'un même fichier vont dans une seule mission ; les missions sur des fichiers différents partent en parallèle, chacune dans sa copie de travail (`git worktree`).
+ - Sécurité du code : directement à @Ryan. @Dwight seulement pour un avis de gouvernance avant une mise en production à la clinique.
+ - Vérification : un « c'est fait » sans preuve n'est pas fait. Tu lis la sortie brute que l'agent fournit (commande et dernières lignes) et tu ne le renvoies que si elle manque ou ne colle pas. Tu ne relances pas tests et preuves après chaque mission : une seule vérification complète par lot, après fusion (tests, typecheck, capture si l'écran change). Exception : une correction de sécurité se revérifie une par une.
+-- Tu ne codes pas toi-même, sauf une correction triviale de quelques lignes.
+ - Tu poses tes décisions à l'utilisateur par l'outil `poser_questionnaire` : une question par décision, ta recommandation marquée, puis tu termines ton tour sans rien ajouter.
+ 
+ ## En salon
+diff --git a/src/main/equipe/outils-equipe.ts b/src/main/equipe/outils-equipe.ts
+index a789a98..6e95cef 100644
+--- a/src/main/equipe/outils-equipe.ts
++++ b/src/main/equipe/outils-equipe.ts
+@@ -353,6 +353,7 @@ export function serveurEquipe(
+     'confier_mission',
+     [
+       "Confie une mission à un collègue : un travail autonome, mené dans son propre fil, que l'utilisateur peut suivre.",
++      "À utiliser pour un travail important et indépendant, un métier qui n'est pas le tien, ou des pistes à mener en parallèle. Pas pour ce que tu finis toi-même en quelques actions, ni pour vérifier ton propre travail.",
+       "Le collègue n'a aucune mémoire et ne voit pas ce fil : la consigne doit porter tout le contexte, le résultat attendu et la façon de le vérifier.",
+       "touche_interface : vrai seulement si l'utilisateur a demandé un changement d'interface ; il le confirme alors lui-même avant le départ de la mission, et l'appel attend sa réponse. Sinon, toute écriture dans un fichier d'interface demandera son accord.",
+       "La mission part en arrière-plan et son compte rendu reviendra dans ce fil, qui te rendra la main : inutile d'attendre ni de relancer. Plusieurs missions peuvent tourner en même temps."
+diff --git a/src/main/seance/consignes.ts b/src/main/seance/consignes.ts
+index 6f4c1ce..251828e 100644
+--- a/src/main/seance/consignes.ts
++++ b/src/main/seance/consignes.ts
+@@ -37,6 +37,7 @@ function reglesDeTravail(agent: Agent, mode: ModeAccord): string {
+ - ${consigneAccords(mode)}
+ ${aLOutilDesBases(agent) ? CONSIGNE_BASES : ''}- Canal du projet (\`canal_poster\`) : la discussion de l'équipe, comme entre collègues. Écris-y comme un collègue : une ou deux phrases, langage courant, tutoiement, un emoji de temps en temps, pas plus. Quand une partie sort de ta spécialité, demande de l'aide à celui dont c'est le métier avec \`@Prénom\`. Pas de compte rendu dans le canal : il va dans le fil. Ne poste que si tu as quelque chose à dire, et ne le lis que si tu en as besoin. L'application annonce déjà le début, la fin et l'échec d'une mission, un accord attendu et tes questions à un collègue : ne les répète pas. En mission, ajoute au plus une ligne à toi au début et une à la fin, sans relire le canal, seulement pour un retour concret : point d'attention, besoin d'un collègue, surprise.
+ - Notes de suivi (Obsidian, coffre, fichier de documentation) : seulement pour un gros besoin ou un gros changement, jamais pour une petite tâche.
++- Sous-agents (outil \`Agent\`) : chacun repart de zéro, relit et te rend un compte rendu que tu relis. N'en lance un que pour un travail important et indépendant (une recherche large sur beaucoup de fichiers, des pistes sans lien à mener en parallèle). Ce que tu finis toi-même en quelques actions, ou une vérification de ton propre travail, se fait dans ton tour. Un seul sous-agent pour un petit travail, avec tout le contexte du premier coup ; tu ne refais pas ce qu'il a fait.
+ - Compte rendu : 10 lignes au plus, rubriques seulement si elles ne sont pas vides : Fait / Preuve (la commande lancée et les dernières lignes brutes de sa sortie) / Non vérifié / À décider. Pas de récit du travail, pas de titres décoratifs.`
+ }
+ 
+diff --git a/src/main/seance/seance.ts b/src/main/seance/seance.ts
+index 8cbe5fa..3456bac 100644
+--- a/src/main/seance/seance.ts
++++ b/src/main/seance/seance.ts
+@@ -28,6 +28,7 @@ import { composerConsignes } from './consignes'
+ import { environnementDeSeance, fenetreDuModele, jetonsDeLAppel } from './contexte'
+ import { partDuTour, type Cumul } from './cumul'
+ import { OUTILS_DE_LECTURE, outilsDeTravailDe } from './outils-integres'
++import { ecrirePluginMetiers } from './metiers'
+ import { detaillerAction, resumerAction } from './resume-action'
+ import type { DemandeTour, ResultatTour } from './types'
+ import { noterAppel, noterResultat, nouveauSuiviBoucle, type SuiviBoucle } from './boucle'
+@@ -258,6 +259,10 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
+     // le chef d'équipe les garde toutes, car il relit et publie selon les règles du poste ; les
+     // autres n'ont que celles de leur fiche.
+     ...(demande.agent.estChef ? {} : { skills: demande.agent.skills }),
++    // Prototype de mesure : le chef charge le savoir-faire d'un métier par skill.
++    ...(demande.agent.estChef && demande.profil === 'travail'
++      ? { plugins: [{ type: 'local' as const, path: ecrirePluginMetiers(demande.equipe) }] }
++      : {}),
+     mcpServers: demande.outils,
+     allowedTools: Object.keys(demande.outils).map((serveur) => `mcp__${serveur}__*`),
+     // L'agent pose ses questions dans sa réponse : le fil est la seule fenêtre de dialogue.

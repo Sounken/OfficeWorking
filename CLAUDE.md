@@ -40,6 +40,9 @@ Après `npx electron-vite build`, lancer `npx electron .`. Un scénario qui appe
 scénario, la fenêtre reste cachée et se dessine hors écran (`offscreen`) : environ 40 images/s,
 la simulation du bureau tourne à vitesse normale, `requestAnimationFrame` s'utilise tel quel.
 
+La skill `verify` du projet (`.claude/skills/verify/`, script `lancer.ps1`) enchaîne ces
+étapes : construction, dossier de données d'essai, capture ou scénario, sortie à lire.
+
 ### Mises à jour automatiques
 
 Les versions sont publiées sur GitHub. La version installée interroge l'API GitHub du dépôt
@@ -211,6 +214,10 @@ un outil d'agent.
   elle). Fermer sans choisir garde le chef seul, l'écran revient au démarrage suivant.
 - Salons : le chef modère, coupe ce qui dévie et va droit au but ; les agents s'interpellent
   avec `@Prénom` ; un nombre de tours limité rend la main à Damien.
+- Message pendant le tour d'un agent : il attend la fin du tour dans la file, sauf « Envoyer
+  maintenant » (Ctrl+Entrée), qui le remet à l'agent à sa prochaine étape, sans arrêter son
+  travail (`src/main/seance/entree.ts`, fils directs). Arrêter un fil coupe net son tour et
+  les missions qu'il a confiées ; le fil se reprend ensuite.
 - Bases : SQL Server, identifiant et mot de passe saisis dans l'application.
 
 ## Bureau et interface
@@ -253,6 +260,8 @@ Un changement de consignes est une hypothèse, pas un gain : il se mesure avant 
 Le banc `scripts/banc-equipe/` rejoue des demandes réelles par l'application, sur une copie
 jetable du dépôt, et relève la réussite, le coût, la durée, les missions et les sous-agents
 (`scripts/banc-equipe/LISEZMOI.md`). Critère principal : le coût par tâche réussie. Un
-changement à la fois, comparé à la référence sur les mêmes tâches ; les résultats sont dans
-`docs/banc-equipe/`. Les décisions et leur date vont dans `docs/decisions.md`, pas ici : ce
-fichier ne garde que ce qui est en vigueur.
+changement à la fois, comparé à la référence sur les mêmes tâches et mesurée sur le même poste ;
+un gain plus petit que l'écart entre deux passes de la référence ne prouve rien. Les résultats
+sont dans `docs/banc-equipe/`, les essais à mener dans `docs/banc-equipe/essais.md`. Les
+décisions et leur date vont dans `docs/decisions.md`, pas ici : ce fichier ne garde que ce qui
+est en vigueur.

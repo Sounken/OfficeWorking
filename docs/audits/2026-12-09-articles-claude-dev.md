@@ -230,8 +230,8 @@ Face à OfficeWorking :
 Face à OfficeWorking : l'application connaît la fenêtre de 5 heures (`quotas.ts`) mais ne la
 dit pas aux agents. Les réponses du banc signalent des gênes d'environnement (dossier de travail
 impossible à supprimer, lien `node_modules`) qui ne sont recueillies nulle part. L'envoi forcé
-d'un message en cours de tour et l'arrêt avec reprise, en cours de développement sur la branche
-`dev/message-en-cours-de-tour`, sont la moitié « humaine » de ce sujet.
+d'un message en cours de tour et l'arrêt avec reprise, livrés le 09/12 au soir (« Envoyer
+maintenant », `src/main/seance/entree.ts`), sont la moitié « humaine » de ce sujet.
 
 ### Sécurité à l'échelle (article 3)
 
@@ -255,7 +255,7 @@ du tour après plusieurs refus nets d'affilée. Ce sont des choix de sécurité,
 | A2 | Écrire `snapshot: true` dans le prompt système et corriger le commentaire sur le mode d'accord. | **Fait** (`seance.ts`). Reste à décider si le mode d'accord et l'équipe doivent atteindre un fil en cours ; si oui, les passer dans le message du tour. |
 | A3 | Supprimer les avertissements de fins de ligne, que les agents lisent et commentent. | **Fait** : `endOfLine: auto` dans `.prettierrc.yaml` (55 425 avertissements → 108, tous réels) ; le clone du banc garde les fins de ligne du dépôt (`outils.mjs`). Une passe d'avant ce réglage ne se compare donc pas exactement à une passe d'après. |
 | A4 | Skill `verify` du projet : construire, lancer l'application avec capture ou scénario, lire le résultat (article 2). | **Fait** : `.claude/skills/verify/`, essayée sur une capture du bureau. |
-| A5 | Connaître le bruit avant tout essai (article 5). | **En partie** : le bilan affiche l'écart entre passes complètes (16 % sur la référence). Une troisième passe reste à faire, environ 5 $. |
+| A5 | Connaître le bruit avant tout essai (article 5). | **En partie** : le bilan affiche l'écart entre passes complètes (16 % sur la référence). La référence est à refaire sur le poste de travail, en deux passes (`docs/banc-equipe/essais.md`). |
 | A6 | Ramener `CLAUDE.md` sous 200 lignes (article 7). | Non fait : faible gain, et ce fichier vient d'être réécrit. |
 
 ### B. Hypothèses : ce qui est mesuré, ce qui reste
@@ -299,8 +299,9 @@ essais est dans `docs/banc-equipe/essais.md`.
 ### D. Ce que Damien décide
 
 1. L'ordre et le budget des essais B (environ 5 $ la passe).
-2. Appliquer ou non la délégation au cas par cas, mesurée : même coût, même réussite, plus
-   rapide, mais plus aucune mission sur les demandes courantes.
+2. ~~Appliquer ou non la délégation au cas par cas~~ : appliquée, décision de Damien du 09/12 au
+   soir (`docs/decisions.md`). Même coût, même réussite, plus rapide, mais plus aucune mission
+   sur les demandes courantes.
 3. B1 : accepter qu'une demande de code parte sur un développeur sans passer par le chef, si la
    mesure le confirme. Les personnages du bureau peuvent rester quoi qu'il arrive.
 4. A2 : le mode d'accord et l'équipe doivent-ils changer dans un fil en cours ?

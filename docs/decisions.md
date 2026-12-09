@@ -52,6 +52,23 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - **Boucle unique par skills** : non retenue en l'état (4 tâches sur 5, 5,16 $, skills de
   métier proposées et jamais chargées). L'équipe d'agents et le bureau restent.
 
+### Ajouts du 09/12/2026 (soir), à la demande de Damien
+
+- **Un message peut être remis à l'agent pendant son tour** (« Envoyer maintenant »,
+  Ctrl+Entrée) au lieu d'attendre la fin du tour dans la file ; l'arrêt d'un fil coupe net le
+  tour, et le fil se reprend plus tard. Demande de Damien : pouvoir réorienter ou couper un
+  agent quand il reste peu d'usage. Choix de Claude, à confirmer : arrêter un fil arrête aussi
+  les missions qu'il a confiées. Le hook des garde-fous et l'arbitrage des accords ne changent
+  pas.
+- **Sept articles de claude.dev confrontés à l'application**
+  (`docs/audits/2026-12-09-articles-claude-dev.md`). Ce qui en est appliqué ne change pas le
+  comportement des agents : détail des jetons gardé par tour (entrée, sortie, cache lu et
+  écrit), `snapshot` du prompt système écrit en clair, fins de ligne sorties du lint, skill
+  `verify` du projet. Ce qui le changerait (modèle et effort du chef, demande envoyée droit à
+  un développeur) reste à mesurer : `docs/banc-equipe/essais.md`.
+- **Une référence du banc par poste** : une variante ne se compare qu'à une référence mesurée
+  sur le même poste.
+
 ## Choix de sécurité à confirmer par Damien
 
 Ajoutés le 04/12/2026 après une relecture de sécurité, sans demande de sa part :

@@ -10,38 +10,61 @@ exclue des fichiers d'instructions (`.claude/settings.json`) ; banc de l'équipe
 Damien du 09/12 au soir (délégation au cas par cas appliquée ; plafonds des comptes rendus,
 mode d'accord et prénoms gardés).
 
-Reste, dans l'ordre conseillé (à reprendre le 10/12 sur le poste de travail) :
+Reste, dans l'ordre conseillé (à reprendre le 10/12 sur le poste de travail). Le mode d'emploi
+pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
 
-1. **Prendre la nouvelle fiche du chef.** Après le `git pull`, lancer l'application : si la
-   fiche installée du chef a été modifiée ou vient d'une installation ancienne, la version
-   « délégation au cas par cas » est proposée dans la page Équipe ; l'accepter. Tant que ce
-   n'est pas fait, le chef garde l'ancien mandat sur ce poste.
-2. **Publier**, si la version doit partir : changer la version de `package.json`, puis
-   `npm run publier` (`-- --essai` d'abord). La délégation au cas par cas n'est dans aucune
-   version publiée (dernière : 0.13.0).
-3. **Refaire la référence du banc.** Le dépôt contient maintenant la délégation et les clones
-   se font avec `core.autocrlf=false` : les 25 résultats du 09/12 ne se comparent plus
-   exactement aux nouvelles passes. Depuis PowerShell :
-   `node scripts/banc-equipe/construire.mjs reference`, puis
-   `node scripts/banc-equipe/lancer.mjs --variante reference --passe 3` et `--passe 4`
-   (deux passes, pour connaître la variation). Une passe coûte environ 5 $ au tarif de l'API
-   et 15 à 20 min ; le poste doit avoir Claude Code connecté.
-4. **Mesurer une boucle principale sur Sonnet**, la piste que le banc désigne : mettre
-   `model: sonnet` dans `equipe/claude.md`, `construire.mjs chef-sonnet`,
-   `lancer.mjs --variante chef-sonnet --passe 1`, puis remettre la fiche. À comparer aussi à
-   `lancer.mjs --variante reference --passe 3 --agent lea` (la demande va droit à un
-   développeur sur Sonnet, sans chef). Résultat avec `node scripts/banc-equipe/bilan.mjs`.
-   Rien n'est gardé sans cette mesure.
-5. **Durcir le jeu de tâches** (`scripts/banc-equipe/taches.mjs`) : les cinq tâches actuelles
+1. **Remettre le poste d'aplomb après le `git pull`** : `npm ci`, supprimer `.eslintcache`,
+   types, tests, `verifier-taches.mjs` (`essais.md`, point 1).
+2. **Prendre la nouvelle fiche du chef.** Lancer l'application : si la fiche installée du chef
+   a été modifiée ou vient d'une installation ancienne, la version « délégation au cas par
+   cas » est proposée dans la page Équipe ; l'accepter. Tant que ce n'est pas fait, le chef
+   garde l'ancien mandat sur ce poste.
+3. **Voir en vrai « Envoyer maintenant » et l'arrêt d'un fil** sur les cas non vérifiés
+   (pièce jointe, mission en cours, questionnaire, Ctrl+Entrée ; `essais.md`, point 2).
+4. **Refaire la référence du banc sur ce poste**, sous le nom `ref-travail`, en deux passes
+   (`essais.md`, point 3). Le dépôt contient maintenant la délégation, les clones se font
+   avec `core.autocrlf=false` et le contexte de départ dépend du poste : les 25 résultats du
+   09/12 ne servent plus de référence. Une passe coûte environ 5 $ au tarif de l'API et 15 à
+   20 min ; le poste doit avoir Claude Code connecté.
+5. **Mesurer le prix du modèle**, la piste que le banc désigne, un essai à la fois
+   (`essais.md`, point 4) : la demande envoyée droit à un développeur sur Sonnet
+   (`--agent lea`, variante `direct-lea`), puis le chef sur Sonnet (`chef-sonnet`) ou à effort
+   moyen (`chef-medium`). Rien n'est gardé sans cette mesure.
+6. **Publier**, si la version doit partir : changer la version de `package.json`, puis
+   `npm run publier` (`-- --essai` d'abord). Ni la délégation au cas par cas ni « Envoyer
+   maintenant » ne sont dans une version publiée (dernière : 0.13.0).
+7. **Durcir le jeu de tâches** (`scripts/banc-equipe/taches.mjs`) : les cinq tâches actuelles
    réussissent toutes sur la référence, elles ne départagent pas les variantes sur la
    réussite. Ajouter des demandes que l'équipe a ratées ou payées cher (le 08/12 : 140,56 $,
    dont 72 % en missions), puis une seconde passe par variante.
-6. **Vérifier la délégation sur de vraies journées** : part des missions dans la dépense et
+8. **Vérifier la délégation sur de vraies journées** : part des missions dans la dépense et
    coût par demande, dans le tableau de bord, comparés au 08/12.
-7. **Bureau** : il s'anime surtout par les missions ; avec moins de missions, montrer le chef
+9. **Bureau** : il s'anime surtout par les missions ; avec moins de missions, montrer le chef
    au travail. Idée, à décider par Damien.
 
+À décider par Damien, relevé le 09/12 au soir (`docs/audits/2026-12-09-articles-claude-dev.md`,
+partie D) :
+
+- Arrêter un fil arrête aussi les missions qu'il a confiées : voulu, ou les missions doivent-
+  elles finir ?
+- Le mode d'accord et la liste de l'équipe n'atteignent pas un fil en cours : Claude Code
+  garde le prompt système du premier tour jusqu'au compactage. L'accord lui-même suit le mode
+  réglé (hook et arbitrage) ; seul le texte lu par l'agent retarde. Le passer dans le message
+  du tour le corrigerait.
+- Deux idées de sécurité, avec l'avis de Dwight : un journal des refus nets au tableau de
+  bord, l'arrêt du tour après plusieurs refus nets d'affilée.
+- Dire aux agents la part de la fenêtre de 5 heures déjà consommée, pour qu'ils finissent
+  l'étape en cours et laissent un état reprenable quand il reste peu. À mesurer : un budget
+  affiché trop serré fait s'arrêter les agents trop tôt.
+
 Petites corrections, sans ordre :
+
+- L'arrêt net d'un tour passe par une option du SDK qui n'est pas dans ses types
+  (`interrupt({ cancelQueued: true })`, `seance.ts`), avec un secours au bout de 5 s : à
+  revoir à chaque montée de version du SDK.
+- Le détail des jetons (entrée, sortie, cache lu et écrit) est gardé par tour mais ne
+  s'affiche nulle part dans l'application : seul le banc le lit.
+- `CLAUDE.md` fait un peu plus de 230 lignes ; le repère conseillé est 200.
 
 - `src/main/canal/memoire.test.ts` échoue parfois sur un poste chargé (`ENOTEMPTY` au
   nettoyage de son dossier temporaire).
@@ -417,8 +440,9 @@ locale), la fiche du projet dans le coffre.
 - Vitest échoue depuis Git Bash sur ce poste : lancer `npm test` depuis PowerShell.
 - Les pièces jointes en attente suivent le fil (en mémoire de la fenêtre : un rechargement les
   perd). Un agent lit les images, les PDF et le texte, pas Word, Excel ni l'audio.
-- Le linter signale environ 1 200 avertissements de fins de ligne (fichiers en CRLF sur le
-  disque, Prettier attend LF) : un `.gitattributes` avec `* text=auto eol=lf` les ferait taire.
+- Le linter ne signale plus les fins de ligne (`endOfLine: auto` dans `.prettierrc.yaml`,
+  09/12/2026) ; après un `git pull`, supprimer `.eslintcache` une fois. Restent une centaine
+  d'avertissements de mise en forme, que `npm run lint -- --fix` corrigerait.
 - `OFFICEWORKING_DONNEES` reçoit un sous-dossier `donnees` : les fiches sont dans
   `<dossier>\donnees\equipe`.
 - Un fichier de réglages illisible ne bloque plus le démarrage (corrigé le 08/12/2026) : la

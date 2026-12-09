@@ -244,7 +244,10 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     demande.profil,
     demande.consignesDuTour,
     connaissancesDe(demande.agent),
-    // Lu à chaque tour (pas au démarrage) : un changement de mode vaut dès la séance suivante.
+    // Lu à chaque tour, mais le texte n'atteint que les fils neufs : Claude Code enregistre le
+    // prompt système au premier appel d'une conversation et le renvoie tel quel à chaque
+    // reprise (`snapshot`, plus bas). Dans un fil en cours, l'agent garde l'ancienne consigne
+    // jusqu'au compactage ; l'accord lui-même suit le mode réglé (hook et `arbitrer`).
     lireReglages().modeAccord
   )
   const executable = executableClaudeCode()
@@ -273,10 +276,14 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     disallowedTools: ['AskUserQuestion', ...OUTILS_HORS_APPLICATION],
     ...(demande.sessionClaudeId ? { resume: demande.sessionClaudeId } : {})
   }
+  // `snapshot` est déjà le comportement par défaut du SDK ; écrit ici pour qu'il ne change pas
+  // sans qu'on le voie. Il garde le cache d'un fil repris : un prompt système qui change en
+  // cours de conversation ferait réécrire tout le contexte.
   const consignesClaudeCode = {
     type: 'preset',
     preset: 'claude_code',
-    append: consignes
+    append: consignes,
+    snapshot: true
   } as const
 
   switch (demande.profil) {
@@ -416,7 +423,15 @@ function totalAnnonce(message: Extract<SDKMessage, { type: 'result' }>): Cumul {
             usage.outputTokens +
             usage.cacheReadInputTokens +
             usage.cacheCreationInputTokens,
-          coutUsd: usage.costUSD
+          coutUsd: usage.costUSD,
+          // Gardé à côté de la somme : la part lue en cache et l'écriture de départ sont ce
+          // qui explique le coût d'une séance.
+          detail: {
+            entree: usage.inputTokens,
+            sortie: usage.outputTokens,
+            lectureCache: usage.cacheReadInputTokens,
+            ecritureCache: usage.cacheCreationInputTokens
+          }
         }
       ])
     )

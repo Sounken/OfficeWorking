@@ -38,7 +38,13 @@ export interface ActionsMoteur {
   supprimerFil(filId: string): Promise<void>
   /** Un titre refusé lève une erreur en une phrase. */
   renommerFil(filId: string, titre: string): Promise<Fil>
-  envoyer(filId: string, texte: string, pieces?: PieceAEnvoyer[]): Promise<void>
+  /** `maintenant` : pendant un tour, le message est remis à l'agent au lieu d'aller en file. */
+  envoyer(
+    filId: string,
+    texte: string,
+    pieces?: PieceAEnvoyer[],
+    maintenant?: boolean
+  ): Promise<void>
   /** Répond au questionnaire d'un message du chef ; la suite arrive par les événements du fil.
    *  Un refus de règle lève une erreur en une phrase. */
   repondreQuestionnaire(
@@ -53,6 +59,8 @@ export interface ActionsMoteur {
   retirerDeLaFile(filId: string, messageId: string): Promise<void>
   /** Envoie le premier message d'une file en pause. */
   reprendreLaFile(filId: string): Promise<void>
+  /** Remet un message en file à l'agent pendant son tour, ou le fait partir sans tour en cours. */
+  envoyerMaintenant(filId: string, messageId: string): Promise<void>
   interrompreMission(missionId: string): Promise<void>
   repondreAccord(demandeId: string, reponse: ReponseAccord): Promise<void>
   /** Crée l'agent si son identifiant est inconnu, le modifie sinon. */
@@ -132,7 +140,8 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
       return fil
     },
 
-    envoyer: (filId, texte, pieces) => window.bureau.fils.envoyer(filId, texte, pieces),
+    envoyer: (filId, texte, pieces, maintenant) =>
+      window.bureau.fils.envoyer(filId, texte, pieces, maintenant),
     repondreQuestionnaire: (filId, questionnaireId, reponses) =>
       window.bureau.fils.repondreQuestionnaire(filId, questionnaireId, reponses),
     interrompre: (filId) => window.bureau.fils.interrompre(filId),
@@ -140,6 +149,7 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
     // La file suit par l'événement `file_modifiee`.
     retirerDeLaFile: (filId, messageId) => window.bureau.fils.retirerDeLaFile(filId, messageId),
     reprendreLaFile: (filId) => window.bureau.fils.reprendreLaFile(filId),
+    envoyerMaintenant: (filId, messageId) => window.bureau.fils.envoyerMaintenant(filId, messageId),
 
     // Missions, accords et équipe : l'état suit par les événements du moteur.
     interrompreMission: (missionId) => window.bureau.missions.interrompre(missionId),

@@ -5,8 +5,9 @@ import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
 import { oublierSalon } from '../salons/salons'
 import {
+  arreterLeFil,
+  envoyerMaintenant,
   filesEnAttente,
-  interrompreTour,
   viderContexteDuFil,
   oublierFil,
   reponseEnFile,
@@ -97,14 +98,19 @@ async function creerSalon(
   )
 }
 
-async function envoyer(filId: string, texte: unknown, pieces?: unknown): Promise<void> {
+async function envoyer(
+  filId: string,
+  texte: unknown,
+  pieces?: unknown,
+  maintenant?: unknown
+): Promise<void> {
   const fil = filExistant(filId)
   if (typeof texte !== 'string') throw new Error('Le message est illisible.')
   const message = texte.trim()
   const recues = validerPieces(pieces)
   if (!recues.valide) throw new Error(recues.erreur)
   if (message === '' && recues.pieces.length === 0) throw new Error('Le message est vide.')
-  soumettreMessage(fil, message, recues.pieces)
+  soumettreMessage(fil, message, recues.pieces, undefined, maintenant === true)
 }
 
 /** Le questionnaire est celui d'un message du fil, et personne n'y a encore répondu : ni un
@@ -119,8 +125,9 @@ async function repondreQuestionnaire(
   const questionnaire = messages.find((message) => message.id === questionnaireId)?.questionnaire
   if (!questionnaire) throw new Error("Ce questionnaire n'existe plus dans ce fil.")
   const dejaRepondu =
-    messages.some((message) => message.reponsesQuestionnaire?.questionnaireId === questionnaireId) ||
-    reponseEnFile(fil.id, questionnaireId)
+    messages.some(
+      (message) => message.reponsesQuestionnaire?.questionnaireId === questionnaireId
+    ) || reponseEnFile(fil.id, questionnaireId)
   if (dejaRepondu) throw new Error('Ce questionnaire a déjà reçu ses réponses.')
   const validees = validerReponses(questionnaire, reponses)
   if (!validees.valide) throw new Error(validees.erreur)
@@ -178,9 +185,12 @@ export const serviceFils: Api['fils'] = {
   async reprendreLaFile(filId) {
     reprendreLaFile(filId)
   },
+  async envoyerMaintenant(filId, messageId) {
+    envoyerMaintenant(filExistant(filId).id, messageId)
+  },
   contenuPiece,
   async interrompre(filId) {
-    interrompreTour(filId)
+    arreterLeFil(filId)
   },
   async viderContexte(filId) {
     viderContexteDuFil(filExistant(filId))

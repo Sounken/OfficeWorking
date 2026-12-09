@@ -3,6 +3,7 @@ import {
   type CanUseTool,
   type HookCallback,
   type Options,
+  type Query,
   type SDKAssistantMessageError,
   type SDKMessage
 } from '@anthropic-ai/claude-agent-sdk'
@@ -27,16 +28,24 @@ import { avecSortie, commandeDepuisEntree } from './commande'
 import { composerConsignes } from './consignes'
 import { environnementDeSeance, fenetreDuModele, jetonsDeLAppel } from './contexte'
 import { partDuTour, type Cumul } from './cumul'
+import { identifiantsLus } from './entree'
 import { OUTILS_DE_LECTURE, outilsDeTravailDe } from './outils-integres'
 import { detaillerAction, resumerAction } from './resume-action'
 import type { DemandeTour, ResultatTour } from './types'
 import { noterAppel, noterResultat, nouveauSuiviBoucle, type SuiviBoucle } from './boucle'
 
 // Seul module qui parle au Claude Agent SDK. Un tour = une question posée à un agent dans
-// une session Claude Code, jusqu'à sa réponse finale.
+// une session Claude Code, jusqu'à sa réponse finale. Un tour qui a une entrée (`entree.ts`)
+// reçoit aussi, pendant qu'il dure, les messages que l'utilisateur envoie maintenant.
 
 /** Un modérateur décide en un ou deux appels d'outil : au-delà, il tourne en rond. */
 const ETAPES_MAX_MODERATION = 6
+/** Un résultat qui ne répond pas à tout (message remis alors que le tour concluait, séance
+ *  reprise qui conclut d'abord un tour à elle) : si la suite n'a pas commencé dans ce délai, la
+ *  séance s'achève sur ce résultat et ce qui n'a pas été lu revient en file. */
+const ATTENTE_MAX_SUITE_MS = 60_000
+/** Tour arrêté : délai laissé à Claude Code pour le conclure avant de couper la séance. */
+const DELAI_ARRET_NET_MS = 5_000
 /** Les règles et les garde-fous du poste (CLAUDE.md, hooks) s'appliquent à chaque séance. */
 const REGLAGES_DU_POSTE: Options['settingSources'] = ['user', 'project', 'local']
 const SEPARATEUR_DE_BLOCS = '\n\n'
@@ -445,9 +454,22 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
     projetId: demande.projet.id,
     filId: demande.filId
   })
+  const { entree } = demande
   const arret = new AbortController()
-  const arreter = (): void => arret.abort()
-  if (demande.signal.aborted) arreter()
+  /** La séance lancée ; avec une entrée, l'arrêt passe par elle (`arreterNet`). */
+  let seance: Query | null = null
+  let secours: ReturnType<typeof setTimeout> | null = null
+  const arreter = (): void => {
+    if (!seance || !entree) {
+      arret.abort()
+      return
+    }
+    entree.refuserLaSuite()
+    // Si Claude Code ne conclut pas le tour arrêté, la séance est coupée comme sans entrée.
+    secours = setTimeout(() => arret.abort(), DELAI_ARRET_NET_MS)
+    arreterNet(seance).catch(() => arret.abort())
+  }
+  if (demande.signal.aborted) arret.abort()
   demande.signal.addEventListener('abort', arreter, { once: true })
 
   const occupation = occuper(
@@ -473,26 +495,59 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
     return rendu
   }
 
+  /** Dernier résultat annoncé : avec une entrée, la séance peut en annoncer plusieurs (voir
+   *  `entree.ts`) ; chacun porte le cumul de la séance, le dernier fait foi. */
+  let dernier: MessageResultat | null = null
+  let garde: ReturnType<typeof setTimeout> | null = null
+  const conclure = (message: MessageResultat): ResultatTour => {
+    suivi.sessionClaudeId = message.session_id
+    fenetre = fenetreDuModele(suivi.dernierAppel?.modele ?? null, message.modelUsage)
+    const coutUsd = compterLeTour(demande, suivi, message.session_id, totalAnnonce(message))
+    if (demande.signal.aborted) return rendre({ etat: 'interrompu', erreur: null, coutUsd })
+    if (estReussi(message)) {
+      if (suivi.texte === '') suivi.texte = message.result
+      return rendre({ etat: 'termine', erreur: null, coutUsd })
+    }
+    return rendre({ etat: 'erreur', erreur: phraseDErreur(message, suivi), coutUsd })
+  }
+
   try {
     const reponse = query({
-      prompt: demande.texte,
+      prompt: entree ? entree.flux(demande.texte) : demande.texte,
       options: optionsDuTour(demande, suivi, arret)
     })
+    seance = reponse
     for await (const message of reponse) {
+      const lecturesAvant = entree?.lectures ?? 0
+      const lus = entree?.noterLus(identifiantsLus(message), message.type === 'result') ?? []
+      for (const remiseId of lus) {
+        // Ce qui suit dans la réponse vient après le message lu : un nouveau texte commence.
+        suivi.texte = ''
+        demande.surMessageLu?.(remiseId)
+      }
+      // Le tour attendu a commencé : il n'a plus de délai.
+      if (garde && (entree?.lectures ?? 0) > lecturesAvant) {
+        clearTimeout(garde)
+        garde = null
+      }
       if (message.type !== 'result') {
         suivreLeMessage(message, demande, suivi, occupation)
         continue
       }
-      suivi.sessionClaudeId = message.session_id
-      fenetre = fenetreDuModele(suivi.dernierAppel?.modele ?? null, message.modelUsage)
-      const coutUsd = compterLeTour(demande, suivi, message.session_id, totalAnnonce(message))
-      if (demande.signal.aborted) return rendre({ etat: 'interrompu', erreur: null, coutUsd })
-      if (message.subtype === 'success' && !message.is_error) {
-        if (suivi.texte === '') suivi.texte = message.result
-        return rendre({ etat: 'termine', erreur: null, coutUsd })
+      dernier = message
+      // Ce résultat ne répond pas à tout : la question n'est pas lue (une séance reprise conclut
+      // d'abord, sans rien dire de lu, l'avis d'une tâche de fond que la séance précédente a
+      // laissée), ou un message remis trop tard pour ce tour en ouvre un de plus. On attend la
+      // suite ; si rien ne commence, l'entrée se ferme et la séance s'achève sur ce résultat.
+      if (entree?.enAttente && estReussi(message) && !demande.signal.aborted) {
+        if (garde) clearTimeout(garde)
+        garde = setTimeout(() => entree.fermer(), ATTENTE_MAX_SUITE_MS)
+        continue
       }
-      return rendre({ etat: 'erreur', erreur: phraseDErreur(message, suivi), coutUsd })
+      break
     }
+    entree?.fermer()
+    if (dernier) return conclure(dernier)
     return rendre({
       etat: 'erreur',
       erreur: "Claude Code s'est arrêté sans donner de réponse.",
@@ -501,7 +556,11 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
   } catch (erreur) {
     // Repli réel : l'échec de la séance devient un message lisible dans le fil. Une
     // interruption demandée sort aussi par ici, le SDK la signale par une exception.
-    if (demande.signal.aborted) return rendre({ etat: 'interrompu', erreur: null, coutUsd: 0 })
+    if (demande.signal.aborted) {
+      // Un résultat déjà annoncé (message remis attendu) compte ce qu'il a consommé.
+      if (dernier) return conclure(dernier)
+      return rendre({ etat: 'interrompu', erreur: null, coutUsd: 0 })
+    }
     console.error('Séance en échec', erreur)
     const detail = erreur instanceof Error ? erreur.message : String(erreur)
     return rendre({
@@ -510,6 +569,10 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
       coutUsd: 0
     })
   } finally {
+    if (garde) clearTimeout(garde)
+    if (secours) clearTimeout(secours)
+    // Plus rien n'est remis à un tour fini : la conduite reprend les messages non lus.
+    entree?.fermer()
     // Sans effet quand le total a été annoncé ; sinon (interruption, panne), les jetons déjà
     // consommés restent au journal.
     toursEnCours.terminer(suivi.cleConsommation, null)
@@ -517,6 +580,27 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
     occupation.liberer()
     noterLaDuree(demande, rendu)
   }
+}
+
+/** Arrête le tour net, comme Échap dans Claude Code : la réponse et l'outil en cours s'arrêtent,
+ *  Claude Code conclut le tour par un résultat qui compte ce qu'il a consommé, et la séance
+ *  reste reprenable. `cancelQueued` : un message remis que l'agent n'a pas encore lu n'ouvre
+ *  pas de tour de plus, il revient en file. Le SDK prend cette option (sa demande de contrôle
+ *  `SDKControlInterruptRequest.cancel_queued`) sans la déclarer dans le type de `interrupt`.
+ *  Sans entrée en flux, `interrupt` n'existe pas : l'arrêt coupe la séance (`arret.abort`). */
+function arreterNet(seance: Query): Promise<unknown> {
+  const interrompre = seance.interrupt.bind(seance) as (options?: {
+    cancelQueued?: boolean
+  }) => Promise<unknown>
+  return interrompre({ cancelQueued: true })
+}
+
+type MessageResultat = Extract<SDKMessage, { type: 'result' }>
+
+function estReussi(
+  message: MessageResultat
+): message is Extract<MessageResultat, { subtype: 'success' }> {
+  return message.subtype === 'success' && !message.is_error
 }
 
 /** Le journal des durées garde les tours de travail et de discussion ; une décision de

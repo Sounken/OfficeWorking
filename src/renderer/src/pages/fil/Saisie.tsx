@@ -26,11 +26,7 @@ import {
   versPiecesAEnvoyer,
   type PieceEnAttente
 } from './pieces-en-attente'
-import {
-  ecrirePiecesEnAttente,
-  lirePiecesEnAttente,
-  retirerPiecesEnvoyees
-} from './pieces-par-fil'
+import { ecrirePiecesEnAttente, lirePiecesEnAttente, retirerPiecesEnvoyees } from './pieces-par-fil'
 
 interface ProprietesSaisie {
   filId: string
@@ -38,11 +34,23 @@ interface ProprietesSaisie {
   salon: boolean
   /** Prénom de l'agent, pour l'invitation à écrire. */
   nomAgent: string
-  /** Un tour est en cours : le message envoyé entre dans la file d'attente du fil, et un
-   *  bouton arrête l'agent. */
+  /** Un tour est en cours : le message envoyé entre dans la file d'attente du fil (Ctrl+Entrée
+   *  le remet à l'agent tout de suite), et un bouton arrête l'agent. */
   tourEnCours: boolean
+  /** Missions confiées depuis ce fil et pas finies : le bouton d'arrêt les arrête aussi, et il
+   *  reste là quand elles tournent seules. */
+  missionsEnCours: number
   /** Taille du contexte de l'agent après son dernier tour ; absent avant le premier. */
   contexte?: ContexteFil
+}
+
+/** Ce que fait le bouton d'arrêt, dit sur le bouton. */
+function libelleArret(tourEnCours: boolean, missionsEnCours: number): string {
+  const missions =
+    missionsEnCours === 1 ? 'la mission en cours' : `les ${missionsEnCours} missions en cours`
+  if (!tourEnCours) return `Arrêter ${missions}`
+  if (missionsEnCours === 0) return 'Arrêter'
+  return `Arrêter, avec ${missions}`
 }
 
 /** Zone de saisie d'un fil : texte, et pièces jointes choisies, collées (une capture d'écran
@@ -53,6 +61,7 @@ export function Saisie({
   salon,
   nomAgent,
   tourEnCours,
+  missionsEnCours,
   contexte
 }: ProprietesSaisie): React.JSX.Element {
   const { actions } = useMoteur()
@@ -93,7 +102,9 @@ export function Saisie({
     champ.current?.focus()
   }
 
-  async function envoyer(): Promise<void> {
+  /** `maintenant` : pendant un tour, le message est remis à l'agent, qui le lit à sa prochaine
+   *  étape ; ce que le tour ne peut pas prendre va en file, qui en dit la raison. */
+  async function envoyer(maintenant = false): Promise<void> {
     if (!peutEnvoyer) return
     const envoye = texte
     const jointes = pieces
@@ -107,7 +118,14 @@ export function Saisie({
     setErreur(null)
     try {
       if (commande) await actions.viderContexte(filId)
-      else await actions.envoyer(filId, envoye.trim(), await versPiecesAEnvoyer(jointes))
+      else {
+        await actions.envoyer(
+          filId,
+          envoye.trim(),
+          await versPiecesAEnvoyer(jointes),
+          maintenant && tourEnCours
+        )
+      }
       // Ce qui a été tapé ou joint pendant l'envoi n'est pas effacé.
       setTexte((actuel) => (actuel === envoye ? '' : actuel))
       setPieces((actuelles) => actuelles.filter((piece) => !jointes.includes(piece)))
@@ -138,10 +156,11 @@ export function Saisie({
     void envoyer()
   }
 
+  /** Entrée envoie ; pendant un tour, Ctrl+Entrée envoie maintenant au lieu de mettre en file. */
   function surTouche(evenement: KeyboardEvent<HTMLTextAreaElement>): void {
     if (evenement.key !== 'Enter' || evenement.shiftKey || evenement.nativeEvent.isComposing) return
     evenement.preventDefault()
-    void envoyer()
+    void envoyer(evenement.ctrlKey)
   }
 
   /** Une image collée (capture Win+Maj+S, image copiée) devient une pièce jointe. Quand le
@@ -244,13 +263,22 @@ export function Saisie({
               >
                 <Paperclip aria-hidden="true" className="size-4" strokeWidth={1.75} />
               </button>
-              {tourEnCours && (
-                <BoutonRond libelle="Arrêter" contour disabled={arretEnCours} onClick={arreter}>
+              {(tourEnCours || missionsEnCours > 0) && (
+                <BoutonRond
+                  libelle={libelleArret(tourEnCours, missionsEnCours)}
+                  contour
+                  disabled={arretEnCours}
+                  onClick={arreter}
+                >
                   <Square aria-hidden="true" className="size-3 fill-current" strokeWidth={0} />
                 </BoutonRond>
               )}
               <BoutonRond
-                libelle={tourEnCours ? "Mettre en file d'attente" : 'Envoyer'}
+                libelle={
+                  tourEnCours
+                    ? "Mettre en file d'attente (Ctrl+Entrée : envoyer maintenant, l'agent le lit à sa prochaine étape)"
+                    : 'Envoyer'
+                }
                 type="submit"
                 disabled={!peutEnvoyer}
               >

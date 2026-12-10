@@ -34,6 +34,14 @@ pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
    (`essais.md`, point 4) : la demande envoyée droit à un développeur sur Sonnet
    (`--agent lea`, variante `direct-lea`), puis le chef sur Sonnet (`chef-sonnet`) ou à effort
    moyen (`chef-medium`). Rien n'est gardé sans cette mesure.
+   *Essai 1 fait le 10/12 (une passe, même code que `ref-travail`) : `direct-lea` 5/5, 2,49 $
+   contre 6,94 $ (−64 %), 26,9 min contre 34,7. Le jeu de tâches ne départage pas la qualité
+   (point 7) : à confirmer sur des tâches difficiles avant de choisir le modèle de l'agent
+   principal. Reste : essai 2 (`chef-sonnet`), puis une variante du chef en `xhigh`.*
+   Idées du 10/12 (Damien) : agent principal le meilleur possible si la mesure le confirme ;
+   tâche « dix demandes indépendantes » au banc (goulot d'un seul fil) ; skill de méthode pour
+   Pam (renvoie à `design.md`, ne le recopie pas) ; skill pour Kevin à partir des pistes de
+   Damien (nommage), le propre à la clinique hors de Git.
 6. **Publier**, si la version doit partir : changer la version de `package.json`, puis
    `npm run publier` (`-- --essai` d'abord). Ni la délégation au cas par cas ni « Envoyer
    maintenant » ne sont dans une version publiée (dernière : 0.13.1).

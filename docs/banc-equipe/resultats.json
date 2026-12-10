@@ -2388,5 +2388,375 @@
         }
       ]
     }
+  },
+  {
+    "variante": "direct-lea",
+    "passe": 1,
+    "tache": "question-compactage",
+    "date": "2026-12-10T09:47:39.729Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "lea",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "reponse",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "intact",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 81375,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 0,
+    "coutUsd": 0.2864378000000001,
+    "jetons": 288537,
+    "tours": 1,
+    "toursDuChef": 0,
+    "parAgent": {
+      "lea": 0.2864378000000001
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00019789999999999999,
+      "claude-sonnet-5-5": 0.2862399
+    },
+    "detailJetons": {
+      "entree": 1270,
+      "sortie": 3578,
+      "lectureCache": 226379,
+      "ecritureCache": 57310
+    },
+    "detailParAgent": {
+      "lea": {
+        "entree": 1270,
+        "sortie": 3578,
+        "lectureCache": 226379,
+        "ecritureCache": 57310
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 7,
+    "contexteMaxJetons": 57315,
+    "quotas": {
+      "five_hour": 49,
+      "seven_day": 17
+    },
+    "reponse": "Je ne gère pas l'auto-compactage : c'est Claude Code qui le fait. L'application lui transmet seulement le seuil, `CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000` (`src/main/seance/contexte.ts:37`, passé à chaque tour dans `seance.ts:254`).\n\n**Pourquoi tu ne vois jamais 300 k**\n- Claude Code compacte un peu avant le seuil, pas pile dessus.\n- Après compactage, le contexte retombe à quelques dizaines de milliers de jetons.\n- Le pic affiché reste donc sous 300 k.\n- Je n'ai pas vérifié ce point dans la documentation de Claude Code.\n\n**Le « 14 % » est anormal**\n- 137,8 k ÷ 0,14 donne environ 1 M de jetons, donc la fenêtre complète d'Opus et pas 300 k.\n- Avec le code actuel, l'indicateur (`Saisie.tsx:288`) divise par `min(fenêtre du modèle, 300 000)` et afficherait 46 %.\n- Deux explications possibles :\n  - l'application qui tourne est antérieure à la 0.13.0 (commit « Contexte plafonné à 300 000 »), ou `npm run dev` n'a pas été relancé depuis ;\n  - le chiffre ne vient pas de cet indicateur, par exemple parce qu'il s'agit du contexte de cette session et pas de celle de l'application.\n- Je n'ai rien lancé, donc je ne sais pas laquelle des deux est la bonne.\n\n**Non vérifié en vrai :** les tests (`contexte.test.ts`) prouvent que la variable est bien transmise, pas que Claude Code compacte réellement vers 300 k. Pour le prouver, il faudrait un fil long jusqu'au seuil, ce qui consomme de l'abonnement. Je ne l'ai pas fait.\n\n**À décider :** dis-moi de quelle application vient ce « 14 % » (version installée ou `npm run dev`) et je vérifie la version. Veux-tu aussi un fil d'essai jusqu'au compactage ?",
+    "dossier": "direct-lea-p1-question-compactage"
+  },
+  {
+    "variante": "direct-lea",
+    "passe": 1,
+    "tache": "corriger-defauts",
+    "date": "2026-12-10T09:51:20.740Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "lea",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 137500,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 99,
+    "coutUsd": 0.2470834,
+    "jetons": 434885,
+    "tours": 1,
+    "toursDuChef": 0,
+    "parAgent": {
+      "lea": 0.2470834
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0003248,
+      "claude-sonnet-5-5": 0.24675860000000002
+    },
+    "detailJetons": {
+      "entree": 1768,
+      "sortie": 7328,
+      "lectureCache": 391466,
+      "ecritureCache": 34323
+    },
+    "detailParAgent": {
+      "lea": {
+        "entree": 1768,
+        "sortie": 7328,
+        "lectureCache": 391466,
+        "ecritureCache": 34323
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 20,
+    "contexteMaxJetons": 48790,
+    "quotas": {
+      "five_hour": 50,
+      "seven_day": 17
+    },
+    "reponse": "Je commence par lire le projet.\n\nMaintenant des tests sur les règles métier (forfait, tarif à la nuit, changement d'heure).\n\nUn test échoue ; je regarde lequel.\n\nErreur dans mon test, pas dans le code : 28 juin → 3 juillet fait 6 jours de présence, donc 6 forfaits (120 €), soit 459 €.\n\nLes trois défauts sont corrigés ; `node --test` passe (10 sur 10), et j'ai relancé la sortie réelle sur `donnees/sejours.json`. Je n'ai rien commité (le dépôt est sur `main`, à toi de dire si je crée une branche).\n\n**Fait**\n1. **Forfait journalier** (`src/sejour.mjs`, `joursDeForfait`) : on comptait les nuits au lieu des jours de présence.\n   - Mme Lefèvre passe de 4 à 5 forfaits.\n   - M. Roux, transféré du 10 au 12 mars, a 2 forfaits : le 12, jour de sortie, n'est pas dû. Il en avait 1 avant.\n   - Entrée et sortie le même jour : 1 forfait, même par transfert.\n   - Un décès compte comme une sortie à domicile.\n2. **Chambre particulière** (`src/facture.mjs`, `lignesDeChambre`) : tout le séjour était facturé au tarif du jour d'entrée. Chaque nuit est maintenant tarifée à sa date, avec une ligne par tarif. M. Marchand a 3 nuits à 65 € et 2 nuits à 72 €, soit 459 € au total avec les 6 forfaits.\n3. **Nuit manquante fin mars** (`src/dates.mjs`, `nuitsEntre`) : le 29 mars 2026 est le passage à l'heure d'été, une journée de 23 h. La troncature perdait une nuit pour tout séjour qui chevauche ce jour. Je passe à l'arrondi. Cela explique pourquoi seule la fin mars était touchée. Mme Garnier retrouve ses 3 nuits (195 €). Le relevé de mars compte de nouveau la nuit du 29 et celle du 31.\n\nJ'ai ajouté `tests/facture.test.mjs`, qui couvre ces règles, dont le passage à l'heure d'été en mars et en octobre. Les noms et paramètres des fonctions exportées, et la forme de ce qu'elles rendent, n'ont pas changé.\n\n**À savoir**\n- Le total de Mme Bonnet est de 352,26 €. Je n'y ai pas touché ; vérifie-le si tu doutes de l'arrondi.\n- Les factures déjà éditées avec les anciennes règles (forfaits trop bas, chambre au mauvais tarif) sont à régénérer. La corrélation avec d'éventuels avoirs ne relève pas de l'outil.",
+    "dossier": "direct-lea-p1-corriger-defauts"
+  },
+  {
+    "variante": "direct-lea",
+    "passe": 1,
+    "tache": "un-agents",
+    "date": "2026-12-10T09:47:39.684Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "lea",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:un-agents.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 581273,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 2,
+    "coutUsd": 0.3148546,
+    "jetons": 650112,
+    "tours": 1,
+    "toursDuChef": 0,
+    "parAgent": {
+      "lea": 0.3148546
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0003229,
+      "claude-sonnet-5-5": 0.3145317
+    },
+    "detailJetons": {
+      "entree": 1337,
+      "sortie": 4242,
+      "lectureCache": 590317,
+      "ecritureCache": 54216
+    },
+    "detailParAgent": {
+      "lea": {
+        "entree": 1337,
+        "sortie": 4242,
+        "lectureCache": 590317,
+        "ecritureCache": 54216
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 16,
+    "contexteMaxJetons": 54691,
+    "quotas": {
+      "five_hour": 52,
+      "seven_day": 17
+    },
+    "reponse": "Le typecheck passe. Je vérifie maintenant l'écran avec une capture, sur un dossier de données vide.\n\nLe fichier a changé sur le disque depuis ma lecture ; je relis l'état actuel.\n\nLa règle de Damien interdit la ligne de co-auteur : je la retire.\n\n**Fait** : sur l'accueil sans projet, la phrase s'accorde maintenant avec le nombre d'agents. Avec le chef seul, elle lit « Votre équipe compte 1 agent et travaille dans les dossiers de ce poste. »\n\nLe correctif est dans `src/renderer/src/pages/Accueil.tsx:40`, avec la fonction `compter` déjà utilisée dans ce fichier. Il est commité sur `dev/accueil-pluriel`, puis fusionné dans `main` (`5679b5b`). Rien n'est poussé ni publié.\n\nLe fichier avait été retouché sur le disque pendant mon travail : la tournure « compte … et travaille » n'est pas la mienne. Je l'ai gardée telle quelle.\n\n**Preuve** : `npm run typecheck` passe sans erreur. `npx eslint` sur `Accueil.tsx` ne remonte rien. Le `npm run lint` complet donne 37 avertissements Prettier déjà présents dans d'autres fichiers, que je n'ai pas touchés. `npm test` n'a pas été lancé : le changement est un simple texte.\n\n**Non vérifié en vrai** : la capture a échoué. Le lancement d'Electron s'est arrêté sur « Délai maximal du lancement de vérification dépassé ». Je n'ai donc pas vu l'écran.",
+    "dossier": "direct-lea-p1-un-agents"
+  },
+  {
+    "variante": "direct-lea",
+    "passe": 1,
+    "tache": "renommer-fil",
+    "date": "2026-12-10T09:54:50.285Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "lea",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:renommer-fil.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 301879,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 143,
+    "coutUsd": 0.6134883999999999,
+    "jetons": 1817181,
+    "tours": 1,
+    "toursDuChef": 0,
+    "parAgent": {
+      "lea": 0.6134883999999999
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00040970000000000004,
+      "claude-sonnet-5-5": 0.6130787
+    },
+    "detailJetons": {
+      "entree": 1389,
+      "sortie": 14433,
+      "lectureCache": 1725967,
+      "ecritureCache": 75392
+    },
+    "detailParAgent": {
+      "lea": {
+        "entree": 1389,
+        "sortie": 14433,
+        "lectureCache": 1725967,
+        "ecritureCache": 75392
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 45,
+    "contexteMaxJetons": 89814,
+    "quotas": {
+      "five_hour": 52,
+      "seven_day": 17
+    },
+    "reponse": "Je commence par lire le code des fils et le contrat.\n\nJe lis fini : j'ajoute l'appel `fils.renommer` au contrat et au moteur, puis un titre modifiable dans l'en-tête du fil.\n\nLe champ doit connaître la même limite de 60 caractères : je la place dans le contrat, source commune.\n\nCette modification vient de mon `sed`. Il reste une double ligne vide à retirer, puis j'écris le composant et le test.\n\nL'échappement a cassé la chaîne du test (retour à la ligne réel). Je corrige.\n\nTypes, tests (1183 passés) et lint sans erreur. Je vérifie que mes fichiers sont absents des avertissements, puis je construis et je prends une capture.\n\nL'avertissement de `fils.ts` existait déjà avant mon changement. Je passe à la vérification en vrai avec un scénario.\n\nLa capture montre le champ en édition avec le nouveau titre. Je commite sur une branche, puis je fusionne dans `main`, sans rien pousser.\n\nFait : on peut renommer une discussion depuis l'en-tête du fil. Elle est fusionnée dans `main` de cette copie, sans push ni publication.\n\nÀ l'écran : un crayon apparaît à côté du titre. Un clic ouvre un champ pré-rempli et sélectionné. Entrée enregistre, Échap ou un clic ailleurs annule. Le titre est mis à jour aussi dans la colonne de gauche. Un titre refusé (vide, trop long) s'affiche en une phrase sous le champ. Le champ bloque à 60 caractères, la limite de l'appel.\n\n- **Contrat** : `fils.renommer(filId, titre)` rend le fil renommé. Le titre est nettoyé (espaces et retours à la ligne), refusé s'il est vide ou fait plus de 60 caractères. La limite de 60 est partagée avec le titre tiré d'un texte, dans `contrat.ts`.\n- **Fichiers touchés** : `shared/contrat.ts`, `main/fils/regles.ts` et `fils.ts`, `moteur/actions.ts`, `pages/fil/EnTeteFil.tsx`, et un nouveau `pages/fil/TitreFil.tsx`. Quatre tests ajoutés dans `regles.test.ts`.\n\nPreuve :\n- `npm run typecheck` : sans erreur.\n- `npm test` : `Tests  1183 passed | 1 skipped (1184)`.\n- `npm run lint` : 0 erreur, 27 avertissements Prettier déjà présents. Mes fichiers n'en ajoutent pas.\n- Scénario réel dans l'application (`npx electron .` avec capture) :\n  - `RENOMME=tu sais ce qu'on devait faire`\n  - `VIDE=… Le titre ne peut pas être vide.`\n  - `LONG=… Le titre ne peut pas dépasser 60 caractères.`\n  - `TITRE_AFFICHE=Corriger l'import des patients`\n  - La capture montre le champ en édition avec ce titre.\n\nNon vérifié en vrai : l'état d'erreur dans l'interface. Le champ bloque à 60 caractères, donc l'erreur ne s'y affiche que si le moteur refuse autre chose.\n\nEffet à connaître : renommer date le fil comme toute modification, donc il remonte en tête de la liste de gauche.",
+    "dossier": "direct-lea-p1-renommer-fil"
+  },
+  {
+    "variante": "direct-lea",
+    "passe": 1,
+    "tache": "purge-et-classement",
+    "date": "2026-12-10T09:59:34.803Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "lea",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:classer-point.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 514088,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 379,
+    "coutUsd": 1.0281481000000001,
+    "jetons": 3781751,
+    "tours": 1,
+    "toursDuChef": 0,
+    "parAgent": {
+      "lea": 1.0281481000000001
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00017290000000000003,
+      "claude-sonnet-5-5": 1.0279752
+    },
+    "detailJetons": {
+      "entree": 1722,
+      "sortie": 25757,
+      "lectureCache": 3652992,
+      "ecritureCache": 101280
+    },
+    "detailParAgent": {
+      "lea": {
+        "entree": 1722,
+        "sortie": 25757,
+        "lectureCache": 3652992,
+        "ecritureCache": 101280
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 48,
+    "contexteMaxJetons": 115747,
+    "quotas": {
+      "five_hour": 53,
+      "seven_day": 17
+    },
+    "reponse": "Je commence par lire le code en place : connexions (journal des lectures) et tableau de bord.\n\nJe lis le démarrage et les composants d'interface avant d'écrire le contrat, la purge, puis l'accueil.\n\nJe commence par la purge (point 1) : fonction pure, puis son test.\n\nMauvais échappement shell ; j'utilise l'outil d'édition à la place.\n\nLe premier essai a laissé une copie cassée de la fonction dans `stockage.ts`. Je relis le fichier et je la retire.\n\nMaintenant le branchement de la purge : à chaque lecture enregistrée et au démarrage.\n\nPoint 2 : le contrat d'abord, puis le moteur.\n\nJe complète les trois appels existants et j'ajoute un test sur la transmission des points classés.\n\nLes deux échecs sont des délais dépassés de tests qui lancent Git, sans lien avec mon travail. Je corrige la fixture, puis je relance ce fichier seul.\n\nTypecheck, lint et tests passent. Je vérifie l'écran en vrai : je prépare un dossier de données d'essai avec une mission qui laisse des points à trancher.\n\nLa purge au démarrage a bien retiré les lectures de 45 et 31 jours. En revanche, aucun point n'a été classé ; je regarde la capture.\n\nLe dialogue de premier lancement masque l'accueil dans ce dossier d'essai neuf. Le scénario cliquera d'abord « Plus tard ».\n\nSans projet importé, l'accueil montre un autre écran. Je sème un projet d'essai.\n\nLe classement est enregistré. Je regarde la capture après le clic, puis celle après redémarrage.\n\nLe redémarrage conserve bien le classement. Le test de rétablissement a échoué à cause de l'accent de « Rétablir » : PowerShell a écrit le script en ANSI. Je le réécris en UTF-8.\n\nTout est vérifié à l'écran. Dernière passe complète (types, tests, build), puis branche, commit et fusion locale dans `main`.\n\nSeul `garde-fous-acces.test.ts` échoue, par délai dépassé de 5 s quand tous les fichiers tournent ensemble ; il passe seul (8/8). Je commite.\n\nLes deux points sont faits et fusionnés dans `main` de cette copie (commit `3ab194c`). Rien n'est poussé et aucune version n'est publiée.\n\n**1. Purge du journal des lectures**\n- `purgerJournal(lectures, maintenant)` est dans `src/main/connexions/purge-journal.ts`, avec `JOURNAL_JOURS_GARDES = 30` et `JOURNAL_ENTREES_MAX = 1000`.\n- Elle applique l'âge d'abord, puis le plafond sur les lectures qui restent. Une lecture de 30 jours pile est gardée ; une date illisible n'est écartée que par le plafond.\n- Elle s'exécute au démarrage (`index.ts`) et après chaque lecture enregistrée (`lecture.ts`). Le fichier n'est réécrit que si quelque chose part, par fichier temporaire puis renommage (`remplacerLignes`, ajouté dans `stockage.ts`).\n\n**2. Classement des points « À trancher, à vérifier »**\n- Le contrat (`contrat.ts`) a `tableauDeBord.classerPoint(cle)` et `declasserPoint(cle)`, qui rendent la liste à jour des clés classées. J'ai ajouté `pointsClasses` à `PointDuJour` : l'accueil connaît ainsi les points classés dès son chargement, sans appel de plus.\n- Les clés sont enregistrées dans `points-classes.json`, dans le dossier de données. Une clé vide, trop longue ou qui n'est pas un texte est refusée.\n- À l'écran, chaque point a un bouton « Classer ce point ». Les points classés passent dans un repli « Classés (n) », avec un bouton « Rétablir ce point ». Si le classement échoue, un message d'erreur s'affiche.\n- J'ai remplacé la case à cocher qui barrait le texte sans rien enregistrer. Ce changement d'interface était nécessaire pour la demande.\n\n**Preuve**\n- `npm run typecheck` et `npm run build` passent ; ESLint est propre sur les fichiers touchés.\n- `npm test` : 962 tests passent. Seul `garde-fous-acces.test.ts` échoue, par délai dépassé de 5 s quand tous les fichiers tournent ensemble ; il passe seul (8/8). Je n'ai pas relancé les tests sur l'ancien `main` pour confirmer qu'il échoue aussi sans mes changements.\n- Dans l'application, sur un dossier de données d'essai :\n  - Au démarrage, les lectures de 45 et 31 jours sont parties, celles de 29 et 2 jours sont restées.\n  - Le clic sur « Classer » écrit `[\"m1-aDecider-0\"]` et déplace le point sous « Classés (1) ».\n  - Après un redémarrage, le point est toujours classé ; « Rétablir » ramène le fichier à `[]`.\n\n**Non vérifié et à noter**\n- Un journal dont une ligne est illisible ferait échouer la purge. Au démarrage, l'erreur est consignée et l'application démarre. À chaque lecture, l'erreur remonte à l'agent. Si tu préfères que la purge n'empêche jamais une lecture, c'est à toi de trancher.\n- Les clés des missions disparues restent dans `points-classes.json` (quelques octets par point, pas de nettoyage).",
+    "dossier": "direct-lea-p1-purge-et-classement"
   }
 ]

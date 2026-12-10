@@ -13,15 +13,19 @@ mode d'accord et prénoms gardés).
 Reste, dans l'ordre conseillé (à reprendre le 10/12 sur le poste de travail). Le mode d'emploi
 pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
 
-1. **Remettre le poste d'aplomb après le `git pull`** : `npm ci`, supprimer `.eslintcache`,
-   types, tests, `verifier-taches.mjs` (`essais.md`, point 1).
+1. ~~**Remettre le poste d'aplomb après le `git pull`**~~ : fait le 10/12 sur le poste de
+   travail (types, lint sans erreur, 1 014 tests, juges sains). Le test Git des garde-fous
+   dépassait 5 s quand toute la suite tourne : délai porté à 30 s.
 2. **Prendre la nouvelle fiche du chef.** Lancer l'application : si la fiche installée du chef
    a été modifiée ou vient d'une installation ancienne, la version « délégation au cas par
    cas » est proposée dans la page Équipe ; l'accepter. Tant que ce n'est pas fait, le chef
    garde l'ancien mandat sur ce poste.
 3. **Voir en vrai « Envoyer maintenant » et l'arrêt d'un fil** sur les cas non vérifiés
    (pièce jointe, mission en cours, questionnaire, Ctrl+Entrée ; `essais.md`, point 2).
-4. **Refaire la référence du banc sur ce poste**, sous le nom `ref-travail`, en deux passes
+4. *Fait le 10/12 : `ref-travail`, deux passes, 6,94 $ par passe, bruit 7 %. Les 3 échecs
+   comptés viennent du même test Git trop lent dans les clones d'avant la correction, pas de
+   l'équipe : le juge « verts » doit lancer Vitest avec un délai plus large, puis
+   `rejuger.mjs` sur ces trois tâches.* **Refaire la référence du banc sur ce poste**, sous le nom `ref-travail`, en deux passes
    (`essais.md`, point 3). Le dépôt contient maintenant la délégation, les clones se font
    avec `core.autocrlf=false` et le contexte de départ dépend du poste : les 25 résultats du
    09/12 ne servent plus de référence. Une passe coûte environ 5 $ au tarif de l'API et 15 à
@@ -41,6 +45,10 @@ pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
    coût par demande, dans le tableau de bord, comparés au 08/12.
 9. **Bureau** : il s'anime surtout par les missions ; avec moins de missions, montrer le chef
    au travail. Idée, à décider par Damien.
+
+Audits du 10/12 (`docs/audits/2026-12-10-harness-audit.md`, `2026-12-10-prompt-audit.md`) :
+diffs proposés, rien d'appliqué. N-1 (notes entre deux outils absentes du fil) ne se produit
+pas : au banc du 10/12, le chef sur Opus 5.5 les écrit en texte et le fil les montre.
 
 À décider par Damien, relevé le 09/12 au soir (`docs/audits/2026-12-09-articles-claude-dev.md`,
 partie D) :

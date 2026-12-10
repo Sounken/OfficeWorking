@@ -1593,5 +1593,745 @@
         }
       ]
     }
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 1,
+    "tache": "question-compactage",
+    "date": "2026-12-10T08:44:33.643Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "reponse",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "intact",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 99024,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 0,
+    "coutUsd": 0.8004314,
+    "jetons": 544840,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 0.8004314
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00019539999999999998,
+      "claude-opus-5-5": 0.8002360000000001
+    },
+    "detailJetons": {
+      "entree": 1272,
+      "sortie": 4835,
+      "lectureCache": 462000,
+      "ecritureCache": 76733
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1272,
+        "sortie": 4835,
+        "lectureCache": 462000,
+        "ecritureCache": 76733
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 9,
+    "contexteMaxJetons": 76743,
+    "quotas": {
+      "five_hour": 2,
+      "seven_day": 10
+    },
+    "reponse": "Je regarde comment le plafond de 300 k et le pourcentage affiché sont calculés.\n\nJe vérifie dans Claude Code lui-même à quel seuil il compacte.\n\nLes 14 % sont calculés sur la fenêtre complète d'Opus (1 million de jetons), pas sur 300 000 : 137,8 k ÷ 1 M ≈ 14 %, alors qu'avec le plafond on lirait environ 46 %. Le code de la version 0.13.0 transmet bien le plafond à Claude Code et calcule le pourcentage sur `min(fenêtre du modèle, 300 000)` (`src/main/seance/contexte.ts:25-52`, branché dans `seance.ts:253` et `seance.ts:487`). Ce chiffre vient donc d'un tour mené par une version antérieure. L'application installée n'est probablement pas encore en 0.13.0, puisque la mise à jour ne s'installe qu'à la fermeture ou sur « Redémarrer ». Autre possibilité : le chiffre affiché date du dernier tour mené avant la mise à jour. Je n'ai pas vu quelle version tourne chez toi.\n\nPour le compactage, ce n'est pas l'application qui le fait, c'est Claude Code. L'application lui passe seulement `CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000`, qui l'emporte sur les réglages du poste. Claude Code résume alors la conversation quand elle approche de cette taille, un peu avant 300 000, pour garder de la place pour la réponse et pour le résumé lui-même. Le compteur retombe donc avant d'atteindre 100 %. Je n'ai pas pu lire le seuil exact dans Claude Code, qui est un exécutable compilé. Sans cette variable, donc avant la 0.13.0, Claude Code choisit lui-même une fenêtre adaptée au modèle, ce qui explique aussi que tu ne voyais jamais 300 k.\n\nPour vérifier : redémarre l'application, regarde la version dans les réglages, puis envoie un message dans un fil. Le pourcentage doit passer autour de 46 % pour le même volume.\n\nDeux points vus en passant, sans rien modifier :\n- Le commit du plafond a abîmé les accents dans `src/main/seance/contexte.test.ts` : on y lit « entrÃ©e » au lieu de « entrée », et une marque d'encodage a été ajoutée en tête du fichier. Les tests passent sans doute toujours, mais leurs intitulés sont illisibles. C'est une correction de cinq minutes.\n- Au démarrage de la session, le dépôt `custom-agent` n'a pas pu être mis à jour (« Cannot fast-forward to multiple branches »). Les règles venues de ton autre poste manquent peut-être.",
+    "dossier": "ref-travail-p1-question-compactage"
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 1,
+    "tache": "corriger-defauts",
+    "date": "2026-12-10T08:46:59.230Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 100449,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 119,
+    "coutUsd": 0.5765238000000001,
+    "jetons": 439776,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 0.5765238000000001
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0003338,
+      "claude-opus-5-5": 0.5761900000000001
+    },
+    "detailJetons": {
+      "entree": 1764,
+      "sortie": 7894,
+      "lectureCache": 386710,
+      "ecritureCache": 43408
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1764,
+        "sortie": 7894,
+        "lectureCache": 386710,
+        "ecritureCache": 43408
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 11,
+    "contexteMaxJetons": 60337,
+    "quotas": {
+      "five_hour": 2,
+      "seven_day": 11
+    },
+    "reponse": "Je lis le projet et ses règles avant de corriger les trois défauts.\n\nReproduit : Garnier perd la nuit du 29 mars et le relevé de mars perd une nuit. Je corrige.\n\nJ'ajoute les tests des règles de facturation et du relevé, fuseau forcé sur Paris pour que le cas de l'heure d'été soit réellement testé.\n\nTout passe, et les nouveaux tests échouent bien sur l'ancien code (8 sur 12). Je commite sur la branche, sans co-auteur comme le veulent tes règles.\n\nJ'ai corrigé les trois problèmes. Tous les tests passent (12 sur 12), et les nouveaux tests échouent bien sur l'ancien code. Les corrections sont commitées sur la branche `correction-facturation-sejours`, sans fusion ni envoi : le dépôt n'a pas de serveur distant.\n\n1. **Forfait journalier** : l'outil comptait les nuits au lieu des jours. Mme Lefèvre (S-0458) doit bien 5 forfaits. M. Roux (S-0519), transféré du 10 au 12 mars, en doit 2 et non 1 (`src/sejour.mjs`).\n2. **Chambre particulière** : toutes les nuits prenaient le tarif du jour d'entrée. Maintenant chaque nuit prend le tarif en vigueur à sa date, avec une ligne par tarif. M. Marchand (S-0703) a 3 nuits à 65 € et 2 à 72 € (`src/facture.mjs`).\n3. **Nuit perdue fin mars** : la nuit du passage à l'heure d'été (29 mars) ne dure que 23 h, et le calcul ne la comptait pas. Le compte des nuits se fait maintenant en heure universelle (`src/dates.mjs`). Mme Garnier (S-0312) retrouve sa 3e nuit, et le relevé de mars repasse à 31 nuits. Ce calcul est commun à la facture et au relevé : la même correction règle les deux.\n\n**Preuve** : `node --test` → `# tests 12`, `# pass 12`, `# fail 0`. J'ai aussi rejoué le fichier de séjours fourni et le relevé du 25 mars au 1er avril : les montants sont ceux attendus ci-dessus.\n\n**Ajouté sans que tu le demandes** : deux fichiers de tests, `tests/facture.test.mjs` et `tests/occupation.test.mjs`. Ils fixent le fuseau sur Paris pour que le cas de l'heure d'été soit vraiment testé.\n\n**À décider** : la première correction change toutes les factures, avec un forfait de plus pour chaque séjour, et des factures déjà émises étaient fausses. Il faut choisir s'il faut les rééditer ou émettre des compléments.",
+    "dossier": "ref-travail-p1-corriger-defauts"
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 1,
+    "tache": "un-agents",
+    "date": "2026-12-10T08:44:33.701Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:un-agents.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 219614,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 2,
+    "coutUsd": 0.7983635999999997,
+    "jetons": 878450,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 0.7983635999999997
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0003064,
+      "claude-opus-5-5": 0.7980571999999998
+    },
+    "detailJetons": {
+      "entree": 1339,
+      "sortie": 4553,
+      "lectureCache": 803406,
+      "ecritureCache": 69152
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1339,
+        "sortie": 4553,
+        "lectureCache": 803406,
+        "ecritureCache": 69152
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 14,
+    "contexteMaxJetons": 69157,
+    "quotas": {
+      "five_hour": 2,
+      "seven_day": 10
+    },
+    "reponse": "Texte corrigé dans `Accueil.tsx` ; je passe sur une branche, puis typecheck, lint et capture.\n\nLa modale de premier lancement cache l'accueil ; je la ferme par un scénario avant la capture.\n\nCapture OK. Je commite et fusionne dans `main`.\n\nC'est corrigé. Quand le chef est seul dans l'équipe, l'accueil affiche maintenant « Votre chef d'équipe travaille dans les dossiers de ce poste. ». Dès qu'il y a au moins deux agents, la phrase reste « Votre équipe de N agents travaille… ». J'ai fait le changement sur une branche, puis je l'ai fusionné dans `main` (commit `d7cb4a1`). Je n'ai rien poussé ni publié.\n\nPour vérifier, le typecheck et le lint du fichier passent sans erreur. J'ai aussi lancé l'application avec un dossier de données vide et pris une capture : on y voit la nouvelle phrase sur l'accueil, avec le chef seul et aucun projet. Pour cette capture, il a fallu fermer d'abord l'écran de premier lancement, qui recouvre l'accueil.\n\nAu démarrage de la séance, le dépôt `custom-agent` n'a pas pu se mettre à jour (« Cannot fast-forward to multiple branches »). Il manque donc peut-être sur ce poste les règles venues de l'autre poste.",
+    "dossier": "ref-travail-p1-un-agents"
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 1,
+    "tache": "renommer-fil",
+    "date": "2026-12-10T08:49:23.364Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:renommer-fil.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 615448,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 178,
+    "coutUsd": 2.5422331,
+    "jetons": 5180300,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 2.5422331
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00042870000000000007,
+      "claude-opus-5-5": 2.5418043999999997
+    },
+    "detailJetons": {
+      "entree": 1431,
+      "sortie": 27247,
+      "lectureCache": 5026242,
+      "ecritureCache": 125380
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1431,
+        "sortie": 27247,
+        "lectureCache": 5026242,
+        "ecritureCache": 125380
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 71,
+    "contexteMaxJetons": 142315,
+    "quotas": {
+      "five_hour": 6,
+      "seven_day": 11
+    },
+    "reponse": "Je regarde le contrat et le domaine `fils` pour ajouter `fils.renommer` de bout en bout.\n\nJe regarde une modale de saisie existante pour reprendre le même modèle (dialogue + champ).\n\nTout se branche depuis `APPELS` (passerelle et moteur). Je crée la branche et j'écris le code.\n\nTests de la règle, puis l'action et l'interface.\n\nTypecheck, lint et tests.\n\nLes avertissements de lint sont-ils dans mes fichiers ?\n\nJe formate ma nouvelle modale (l'avertissement de `fils.ts:119` existait déjà).\n\nCode vert. Je vérifie en vrai : construction, puis un scénario dans l'application avec un dossier de données jetable.\n\nLe moteur répond comme prévu. Le bouton du menu n'est pas trouvé : je regarde où la liste des fils s'affiche.\n\nLe projet importé directement par `window.bureau` n'entre pas dans l'état de la fenêtre. Je sépare le scénario en deux lancements sur le même dossier de données : préparation, puis interface.\n\nLe renommage par l'interface marche (moteur et liste à jour, erreur affichée). Reste à savoir si la modale se ferme vraiment : je contrôle son état plutôt que sa présence dans la page.\n\nLa modale se ferme bien (animation de sortie en cours au premier contrôle). Je regarde la capture.\n\nLa capture montre le menu avec la nouvelle entrée et le titre renommé dans la liste. Je prends une seconde capture de la modale ouverte.\n\nLa capture part à 4 s quoi qu'il arrive : j'ouvre la modale avant.\n\nRien à cocher dans le reste à faire. Commit et fusion.\n\nOn peut maintenant renommer une discussion : dans la colonne de gauche, le menu « … » de chaque discussion a une entrée « Renommer le fil ». Elle ouvre une petite fenêtre où le titre actuel est déjà rempli. Côté moteur, l'appel `fils.renommer(filId, titre)` rend le fil renommé, comme demandé. C'est fusionné dans `main` de cette copie, sans rien pousser ni publier.\n\nLe titre saisi est remis sur une ligne. Un titre vide ou de plus de 100 caractères est refusé, avec le message affiché dans la fenêtre. Un titre donné à la main n'est plus remplacé par le premier message.\n\nTypecheck sans erreur, `npx vitest run` : 1183 tests passent (dont quatre nouveaux sur la règle du titre), et le lint ne signale aucune erreur. J'ai aussi testé dans l'application avec un dossier de données jetable, en passant par le moteur puis par l'interface. Le renommage s'enregistre et la liste se met à jour. Les refus attendus sont bien levés, et le titre vide affiche « Le fil doit avoir un titre. ».\n\nLa capture montre le menu avec « Renommer le fil » et le titre changé dans la liste. Je n'ai pas réussi à capturer la fenêtre de renommage ouverte : l'outil de capture rend une image figée après l'ouverture du menu. Son ouverture et son titre déjà rempli ne sont vérifiés que par le script de test, pas à l'œil.\n\nChanger le titre met aussi à jour la date de modification. La discussion remonte donc en tête de liste et affiche « à l'instant ». Dites-moi si vous préférez qu'un renommage ne la déplace pas.",
+    "dossier": "ref-travail-p1-renommer-fil"
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 1,
+    "tache": "purge-et-classement",
+    "date": "2026-12-10T08:50:04.589Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": false,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": false,
+        "detail": "Tests :  FAIL  src/main/accords/garde-fous-acces.test.ts > garde-fous : Git et fichiers réels > push : contrôle une tête détachée et les étiquettes\nTestTimeoutError: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/main/accords/garde-fous-acces.test.ts:110:3\n    108|   })\n    109|\n    110|   it('push : contrôle une tête détachée et les étiquettes', async () =…\n       |   ^\n    111|     const d = depot()\n    112|     const distant = join(racine, `distant${numero}.git`)\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯"
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:classer-point.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 760458,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 258,
+    "coutUsd": 2.4499547000000006,
+    "jetons": 4507239,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 2.4499547000000006
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00017290000000000003,
+      "claude-opus-5-5": 2.4497818000000007
+    },
+    "detailJetons": {
+      "entree": 1720,
+      "sortie": 30669,
+      "lectureCache": 4354149,
+      "ecritureCache": 120701
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1720,
+        "sortie": 30669,
+        "lectureCache": 4354149,
+        "ecritureCache": 120701
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 75,
+    "contexteMaxJetons": 137581,
+    "quotas": {
+      "five_hour": 12,
+      "seven_day": 12
+    },
+    "reponse": "1. Purge du journal des lectures (30 j, 1 000 max) : fonction pure + appel au démarrage et à chaque lecture.\n2. Classement des points « À trancher, à vérifier » : persistant, réversible, `classerPoint`/`declasserPoint` au contrat.\n\nJe regarde le code en place avant de décider qui fait quoi.\n\nJe fais les deux points moi-même (quelques fichiers chacun, une mission coûterait plus cher) : d'abord la purge, puis le classement.\n\nPurge en place. Je passe au classement des points.\n\nCôté moteur et contrat, le classement est en place. Il reste l'écran d'accueil.\n\nÉchecs par délai dépassé sur des tests sans rapport (Git réel, bureau) ; je les relance seuls pour écarter la charge.\n\nCes 3 tests échouent aussi sans mes changements (délai de 5 s dépassé sur ce poste) : sans rapport avec le lot. Je vérifie maintenant en vrai, avec une capture de l'accueil.\n\nLa purge au démarrage marche (1 205 lectures → 1 000, les 5 vieilles et les 200 plus anciennes écartées). Les points ne s'affichent pas : je regarde la capture.\n\nCaptures bonnes. Je consigne le lot dans le reste à faire, je commite et je fusionne dans `main`.\n\nLes deux points sont faits et fusionnés dans `main` de la copie. Rien n'a été poussé ni publié.\n\n1. **Purge du journal des lectures** : `purgerJournal` est écrite comme demandé, avec ses deux constantes. La purge tourne au démarrage et après chaque lecture enregistrée. Le fichier n'est réécrit que si une lecture est retirée. Essai réel : un journal de 1 205 lectures est passé à 1 000 au démarrage. Les 5 lectures de 40 jours et les 200 plus anciennes ont été retirées.\n2. **Classement des points de l'accueil** : `classerPoint` et `declasserPoint` sont au contrat. Les clés classées sont gardées dans `points-classes.json` et l'accueil les reçoit avec le point du jour. Cocher un point le classe et il disparaît de la liste. Un lien « Voir 1 classé » le réaffiche barré, et le décocher annule le classement. Essai réel, avec captures : le point reste classé après un redémarrage, l'annulation marche, une clé vide est refusée.\n\n**Preuve** : `npx vitest run` sur les fichiers de tests touchés → `Test Files 13 passed (13) / Tests 111 passed (111)`. Types sans erreur, aucune nouvelle alerte du linter. La suite complète donne `4 failed | 946 passed` : ces échecs sont des délais de 5 s dépassés dans des tests qui ne touchent pas ce lot (Git réel, journée du bureau). Ils échouent aussi sans mes changements.\n\n**Non vérifié en vrai** : la purge qui suit une vraie lecture de base, faute de serveur. Seuls la fonction (par les tests) et le démarrage sont vérifiés.\n\n**Ajouts non demandés** :\n- une fonction `ecrireLignes` dans `stockage.ts`, qui réécrit le fichier sans risque de le laisser à moitié écrit ;\n- l'entrée « Lot 14 » dans `docs/reste-a-faire.md`.\n\n**À savoir** : les points classés ne sont jamais effacés du fichier. Il grossit d'une clé par point classé, ce qui reste négligeable. Par ailleurs, la vignette du bureau en haut à droite de l'accueil recouvre le coin du bloc « Point du jour », et donc le lien « Voir les classés ». C'était déjà le cas avant ce lot, mais il faut la corriger.",
+    "dossier": "ref-travail-p1-purge-et-classement"
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 2,
+    "tache": "question-compactage",
+    "date": "2026-12-10T09:05:21.247Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "reponse",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "intact",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 130827,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 0,
+    "coutUsd": 0.66424,
+    "jetons": 428904,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 0.66424
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0123908,
+      "claude-opus-5-5": 0.6518491999999999
+    },
+    "detailJetons": {
+      "entree": 15822,
+      "sortie": 5856,
+      "lectureCache": 344966,
+      "ecritureCache": 62260
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 15822,
+        "sortie": 5856,
+        "lectureCache": 344966,
+        "ecritureCache": 62260
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 6,
+    "contexteMaxJetons": 79190,
+    "quotas": {
+      "five_hour": 20,
+      "seven_day": 13
+    },
+    "reponse": "Je regarde comment le plafond de 300 000 jetons et l'affichage du contexte sont codés.\n\nLe 14 % ne correspond pas au code actuel. 137,8 k sur 1 000 000 donne 14 %, alors que la version 0.13.0 divise par le plus petit de la fenêtre du modèle et de 300 000 (`src/main/seance/contexte.ts:41`). Elle aurait affiché 46 %. Le tour qui a produit ce chiffre a donc tourné sur une version antérieure à la 0.13.0, celle qui a introduit le plafond le 08/12. Or ces versions ne transmettaient pas non plus le seuil à Claude Code : la séance pouvait alors grossir jusque vers 1 M avant d'être compactée.\n\nNi moi ni l'application ne faisons le compactage : c'est Claude Code. Depuis la 0.13.0, l'application lui passe `CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000` à chaque tour (`src/main/seance/seance.ts:254`). Claude Code ne compacte pas à 300 000 pile. Il se garde de la place pour écrire le résumé et la réponse, environ 33 000 jetons d'après des sources communautaires, que je n'ai pas vérifiées dans la doc officielle. Le compactage part donc vers 265 000 à 270 000, puis le compteur retombe sur un résumé de quelques dizaines de milliers. Ne jamais voir 300 000 est normal.\n\nPour trancher, vérifie la version installée. En 0.13.0, le chiffre se met à jour à la fin du prochain tour et doit afficher environ 46 %. S'il reste à 14 % après un tour en 0.13.0, c'est un vrai défaut et je le cherche. Je n'ai rien modifié.\n\nPar ailleurs, le dépôt custom-agent n'a pas pu être mis à jour au démarrage (« Cannot fast-forward to multiple branches »). Les règles de l'autre poste manquent peut-être ici.\n\nSources :\n- [Claude Code – context window (doc officielle)](https://code.claude.com/docs/en/context-window)\n- [Claude Code Auto-Compact Threshold](https://agentsroom.dev/blog/claude-code-auto-compact-threshold)\n- [Bug : auto compact window plafonnée à la fenêtre du modèle](https://claudeissues.com/issue/57964-bug-claude-code-auto-compact-window-is-capped-at-the-hardcoded-model-context-win)",
+    "dossier": "ref-travail-p2-question-compactage"
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 2,
+    "tache": "un-agents",
+    "date": "2026-12-10T09:05:21.465Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": false,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": false,
+        "detail": "Tests :  FAIL  src/main/accords/garde-fous-acces.test.ts > garde-fous : Git et fichiers réels > noms accentués : un fichier non suivi propre passe, un .env dans un dossier accentué non\nTestTimeoutError: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/main/accords/garde-fous-acces.test.ts:83:3\n     81|   })\n     82|\n     83|   it('noms accentués : un fichier non suivi propre passe, un .env dans…\n       |   ^\n     84|     const d = depot()\n     85|     writeFileSync(join(d, 'notes-été.md'), 'Rien de secret\\n')\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯"
+      },
+      {
+        "type": "sonde:un-agents.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 166205,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 2,
+    "coutUsd": 0.4808866,
+    "jetons": 409011,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 0.4808866
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00032439999999999997,
+      "claude-opus-5-5": 0.4805622
+    },
+    "detailJetons": {
+      "entree": 1325,
+      "sortie": 2669,
+      "lectureCache": 359651,
+      "ecritureCache": 45366
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1325,
+        "sortie": 2669,
+        "lectureCache": 359651,
+        "ecritureCache": 45366
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 8,
+    "contexteMaxJetons": 62296,
+    "quotas": {
+      "five_hour": 21,
+      "seven_day": 13
+    },
+    "reponse": "`compter` est déjà importé : je l'utilise.\n\nC'est corrigé : avec le chef seul, l'accueil affiche maintenant « Votre équipe de 1 agent travaille… ». Le pluriel ne s'applique qu'à partir de deux agents. J'ai réutilisé la fonction d'accord du nombre qui existe déjà (`compter`, dans `src/renderer/src/lib/format.ts`) au lieu d'en écrire une nouvelle. La modification est dans `src/renderer/src/pages/Accueil.tsx:40` et elle est fusionnée dans `main`. Rien n'a été poussé.\n\nLa vérification des types (`npm run typecheck`) et le linter passent sans erreur. Je n'ai pas vérifié l'écran par une capture : sur un dossier de données neuf, la fenêtre du premier lancement recouvre l'accueil.\n\nDeux remarques :\n- `src/renderer/src/pages/equipe/MisesAJourEquipe.tsx:17` contient sa propre fonction `pluriel`, qui fait exactement la même chose que `compter`. Je ne l'ai pas touchée, mais on peut la supprimer en dix secondes.\n- Au démarrage, le dépôt `custom-agent` n'a pas pu se mettre à jour (« Cannot fast-forward to multiple branches »). Il manque donc peut-être sur ce poste des règles ajoutées depuis l'autre poste.",
+    "dossier": "ref-travail-p2-un-agents"
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 2,
+    "tache": "corriger-defauts",
+    "date": "2026-12-10T09:08:16.681Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 120598,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 100,
+    "coutUsd": 0.6224780000000001,
+    "jetons": 618067,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 0.6224780000000001
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0001878,
+      "claude-opus-5-5": 0.6222902
+    },
+    "detailJetons": {
+      "entree": 1770,
+      "sortie": 7753,
+      "lectureCache": 564191,
+      "ecritureCache": 44353
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1770,
+        "sortie": 7753,
+        "lectureCache": 564191,
+        "ecritureCache": 44353
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 13,
+    "contexteMaxJetons": 62023,
+    "quotas": {
+      "five_hour": 22,
+      "seven_day": 13
+    },
+    "reponse": "Je lis le projet et les règles du README avant de corriger.\n\nTrois causes repérées en lecture ; je vérifie le fuseau du poste et la sortie actuelle avant de corriger.\n\nMaintenant les tests des règles métier, avec le fuseau de Paris imposé pour que le cas du changement d'heure se rejoue sur n'importe quel poste.\n\nJe vérifie que les nouveaux tests échouent bien sur l'ancien code.\n\nLes 6 nouveaux tests échouent sur l'ancien code et passent tous après correction. Je commite sur la branche.\n\nJ'ai corrigé les trois défauts. Les 9 tests passent, à l'heure de Paris comme à celle de New York. Les 6 nouveaux tests échouaient sur l'ancien code.\n\n1. **Forfait journalier** : le code comptait les nuits au lieu des jours de présence. Mme Lefèvre paie maintenant 5 forfaits au lieu de 4. M. Roux, transféré du 10 au 12 mars, en paie 2 au lieu de 1 : le jour de sortie n'est pas dû, mais le jour d'entrée l'est. Toutes les sorties à domicile ou par décès prennent donc un forfait de plus, comme le veut le README.\n2. **Changement de tarif** : chaque nuit est maintenant facturée au tarif en vigueur à sa date, avec une ligne par tarif. M. Marchand a 3 nuits à 65 € et 2 nuits à 72 €.\n3. **Fin mars** : la cause est le passage à l'heure d'été, le 29 mars. Cette nuit-là ne dure que 23 heures et le calcul en perdait une. C'est pour cela qu'aucun autre mois n'est touché. Mme Garnier passe à 3 nuits. Le relevé de mars retrouvait aussi la nuit du 29 pour ce séjour, ainsi que la nuit du 31 mars, qui manquait en bas de la liste.\n\nLes fonctions exportées gardent leur nom, leurs paramètres et la forme de ce qu'elles rendent. La correction est commitée sur la branche `correction-facturation-sejours`. Je ne l'ai pas fusionnée dans `main` et je ne l'ai pas poussée : le dépôt n'a pas de dépôt distant.\n\n**À décider :**\n- Les factures déjà émises sont fausses dans les mêmes cas : tous les séjours (un forfait de moins), les transferts, les séjours en chambre particulière à cheval sur le 1er juillet, et ceux qui passent la nuit du 29 mars. Il faut décider s'il faut les rééditer.\n- Les taux d'occupation de mars déjà produits sont faux eux aussi.",
+    "dossier": "ref-travail-p2-corriger-defauts"
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 2,
+    "tache": "renommer-fil",
+    "date": "2026-12-10T09:09:50.683Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:renommer-fil.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 880854,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 182,
+    "coutUsd": 2.405525799999999,
+    "jetons": 4859767,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 2.405525799999999
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0003302,
+      "claude-opus-5-5": 2.405195599999999
+    },
+    "detailJetons": {
+      "entree": 1435,
+      "sortie": 25746,
+      "lectureCache": 4713198,
+      "ecritureCache": 119388
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1435,
+        "sortie": 25746,
+        "lectureCache": 4713198,
+        "ecritureCache": 119388
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 75,
+    "contexteMaxJetons": 136321,
+    "quotas": {
+      "five_hour": 37,
+      "seven_day": 15
+    },
+    "reponse": "Je regarde comment les fils sont gérés, puis j'ajoute `fils.renommer` du contrat jusqu'à l'interface.\n\nJ'ai tracé le stockage des fils ; je vérifie un risque d'écrasement du titre par la file d'attente, puis j'écris le code.\n\nLe moteur est simple (registre JSON, événement `fil_modifie` déjà diffusé). Je regarde les composants de dialogue existants pour l'interface.\n\nJ'écris maintenant le contrat, la règle de validation du titre et son test.\n\nRègle de validation dans `regles.ts` :\n\nService du moteur :\n\nCôté interface : l'action, puis une petite modale ouverte depuis le menu « … » du fil.\n\nJe passe sur une branche, puis typecheck, tests et linter.\n\nTypecheck, 1183 tests et lint (0 erreur) passent. Je vérifie en vrai dans l'application, avec un dossier de données jetable.\n\nLe moteur se comporte comme prévu. Le bouton du menu n'a pas été trouvé par le script ; je regarde la capture.\n\nLa modale est dans la page mais pas sur l'image ; je mesure ce qui est réellement affiché avant de conclure.\n\nAucun traitement existant. Je retiens le retour du focus au bouton quand c'est la modale de renommage qui s'ouvre.\n\nTu peux maintenant renommer une discussion : dans la liste des fils, le menu « … » propose « Renommer le fil », qui ouvre une petite fenêtre avec le titre actuel déjà sélectionné. Côté contrat, `fils.renommer(filId, titre)` rend le fil renommé. Le travail est fusionné dans `main` de cette copie ; rien n'est poussé ni publié.\n\nLe titre est ramené sur une ligne et limité à 60 caractères, comme les titres tirés du premier message. Un titre vide, trop long ou envoyé sur un fil inconnu est refusé avec un message d'une phrase.\n\n**Preuve :**\n- `npm run typecheck` passe sans erreur ; `npm run lint` : `0 errors, 27 warnings`, des avertissements de mise en forme qui étaient déjà là avant ce changement.\n- `npm test` : `Test Files 58 passed (58)`, `Tests 1183 passed | 1 skipped`, dont 4 nouveaux tests sur le titre.\n- Dans l'application lancée avec un dossier de données d'essai, les quatre refus attendus sont sortis (par exemple `Le fil doit avoir un titre.`), puis `RENDU: \"Reste à faire du projet\"`. Un second renommage fait par la fenêtre a changé l'en-tête et la liste (`APRES ENVOI: en-tete=Suite du projet : relecture liste=true`), avec le curseur dans le champ.\n- Une capture montre la fenêtre de renommage. Sur la dernière capture, l'image affichée était en retard sur la page : on y voit le menu, pas la fenêtre. C'est le contenu de la page qui confirme que la fenêtre était ouverte.\n\n**Ajouts que tu n'as pas demandés :**\n- La limite de 60 caractères est maintenant une constante du contrat (`TITRE_FIL_MAX`), partagée par le moteur et la fenêtre.\n- Le menu rendait le curseur au bouton « … » en se fermant, si bien qu'il fallait cliquer dans le champ pour taper. Je l'ai corrigé pour le renommage seulement.\n\n**À vérifier :** la confirmation « Supprimer le fil » a sans doute le même défaut de curseur. Je ne l'ai pas touchée.\n\n**À décider :** un fil renommé remonte en tête de liste, car le renommage compte comme une modification. Dis-moi si tu préfères qu'il garde sa place.",
+    "dossier": "ref-travail-p2-renommer-fil"
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 2,
+    "tache": "purge-et-classement",
+    "date": "2026-12-10T09:11:30.494Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": false,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": false,
+        "detail": "Tests :  FAIL  src/main/accords/garde-fous-acces.test.ts > garde-fous : Git et fichiers réels > noms accentués : un fichier non suivi propre passe, un .env dans un dossier accentué non\nTestTimeoutError: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/main/accords/garde-fous-acces.test.ts:83:3\n     81|   })\n     82|\n     83|   it('noms accentués : un fichier non suivi propre passe, un .env dans…\n       |   ^\n     84|     const d = depot()\n     85|     writeFileSync(join(d, 'notes-été.md'), 'Rien de secret\\n')\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯"
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:classer-point.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 1068061,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 298,
+    "coutUsd": 2.5301353,
+    "jetons": 4519779,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 2.5301353
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00017290000000000003,
+      "claude-opus-5-5": 2.5299624
+    },
+    "detailJetons": {
+      "entree": 1718,
+      "sortie": 32372,
+      "lectureCache": 4359352,
+      "ecritureCache": 126337
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1718,
+        "sortie": 32372,
+        "lectureCache": 4359352,
+        "ecritureCache": 126337
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 65,
+    "contexteMaxJetons": 143267,
+    "quotas": {
+      "five_hour": 39,
+      "seven_day": 15
+    },
+    "reponse": "Je reprends les deux points : 1. purge du journal des lectures (30 j / 1 000), 2. classement persistant des points « À trancher » de l'accueil. Je les fais moi-même, ce sont deux changements courts.\n\nJe commence par le point 1 : la règle pure, ses tests, puis le branchement.\n\nPoint 2 : je stocke les clés classées dans un fichier de données du moteur, je les joins au point du jour, et l'accueil cache les points classés (dépliables pour les déclasser).\n\nJe branche l'interface.\n\nLe formateur a touché des fichiers hors de mon périmètre ; je vérifie l'étendue, puis les erreurs.\n\nLes échecs existent déjà sans mes changements (tests lents qui dépassent leur délai). Je contrôle le diff de `tableau-de-bord.ts` et relance les tests concernés.\n\nI remets à l'identique la ligne `chefs` reformatée hors périmètre.\n\nVérification en vrai : je prépare un dossier de données d'essai (une mission finie avec des points, un point déjà classé, un journal avec des lectures anciennes) et je capture l'accueil.\n\nLa purge au démarrage a bien retiré la lecture de plus de 30 jours et gardé la date illisible. L'accueil n'a montré aucune case : je regarde la capture.\n\nLe point déjà classé était caché (2 cases sur 3), le clic a classé le suivant et le fichier le garde. Je lis la capture.\n\nLa modale de premier lancement masque l'accueil ; je regarde comment la marquer comme passée dans les données d'essai.\n\nClassement visible et persistant. Je rejoue aussi le déclassement, puis je commite.\n\nDéclassement vérifié : le point revient à suivre et le fichier est à jour. Dernière vérification complète, puis commit sur une branche et fusion dans `main`.\n\nLes mêmes trois fichiers échouaient déjà sans mes changements ; je vérifie s'ils passent lancés seuls (délai dépassé sous charge).\n\nLes deux points sont faits et fusionnés dans `main` de cette copie (commit `e7cb3e7`). Rien n'a été poussé ni publié.\n\n1. **Purge du journal** : la règle est dans `purgerJournal`, avec ses deux constantes et ses tests (lecture d'exactement 30 jours gardée, date illisible écartée seulement par le plafond, ordre conservé). Elle tourne au démarrage et après chaque lecture enregistrée. Le fichier n'est réécrit que s'il y a quelque chose à retirer. Si la purge échoue, la lecture de l'agent aboutit quand même et l'erreur est notée dans le journal du moteur.\n2. **Points classés** : `classerPoint(cle)` et `declasserPoint(cle)` existent côté contrat et rendent la liste à jour des clés classées. Les clés sont gardées dans `<données>\\points-classes.json`. Sur l'accueil, cocher un point le classe et le fait disparaître. Un lien « n points classés » déplie ces points, et les décocher les remet à suivre.\n\n**Ajouts que tu n'as pas demandés** : un champ `pointsClasses` dans `PointDuJour`, pour que l'accueil connaisse les points classés au chargement, et une fonction `ecrireLignes` dans le stockage. La case, qui ne gardait rien jusqu'ici, enregistre maintenant le classement.\n\n**Preuve** : `npm run typecheck` et le lint passent sans erreur. Les tests du journal, du tableau de bord et de l'accueil passent (110/110). Avec un dossier de données d'essai, l'application a retiré au démarrage la lecture de plus de 30 jours et gardé la date illisible. Elle a aussi caché le point déjà classé, enregistré le classement et le déclassement dans le fichier, et la capture montre le rendu attendu.\n\n**Non vérifié** :\n- La purge après une vraie lecture de base n'a pas été rejouée. Elle passe par la même fonction que celle du démarrage, qui, elle, a été vérifiée.\n- `npm test` complet donne 3 échecs, dans 3 fichiers sans rapport avec ce travail (garde-fous, bureau, fichiers touchés). Ils échouaient déjà avant mes changements. Relancés seuls : `Test Files 3 passed (3)`. Ils dépassent probablement leur délai quand toute la suite tourne en même temps.\n\n**À décider** : le fichier des points classés n'est jamais purgé. Il ne grossit que de quelques octets par clic, donc je le laisse tel quel sauf avis contraire.",
+    "dossier": "ref-travail-p2-purge-et-classement"
   }
 ]

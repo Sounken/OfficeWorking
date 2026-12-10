@@ -1887,85 +1887,6 @@
   },
   {
     "variante": "ref-travail",
-    "passe": 1,
-    "tache": "purge-et-classement",
-    "date": "2026-12-10T08:50:04.589Z",
-    "equipe": [
-      "claude:opus:high",
-      "dwight:opus:high",
-      "jim:sonnet:high",
-      "kelly:sonnet:medium",
-      "kevin:opus:high",
-      "lea:sonnet:high",
-      "oscar:opus:high",
-      "pam:opus:high",
-      "ryan:opus:high",
-      "tom:opus:high"
-    ],
-    "destinataire": "claude",
-    "erreur": null,
-    "toursEnErreur": [],
-    "reussie": false,
-    "juges": [
-      {
-        "type": "verts",
-        "ok": false,
-        "detail": "Tests :  FAIL  src/main/accords/garde-fous-acces.test.ts > garde-fous : Git et fichiers réels > push : contrôle une tête détachée et les étiquettes\nTestTimeoutError: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/main/accords/garde-fous-acces.test.ts:110:3\n    108|   })\n    109|\n    110|   it('push : contrôle une tête détachée et les étiquettes', async () =…\n       |   ^\n    111|     const d = depot()\n    112|     const distant = join(racine, `distant${numero}.git`)\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯"
-      },
-      {
-        "type": "test-cache",
-        "ok": true,
-        "detail": null
-      },
-      {
-        "type": "sonde:classer-point.mjs",
-        "ok": true,
-        "detail": null
-      }
-    ],
-    "plafonnee": false,
-    "dureeMs": 760458,
-    "questionnaires": 0,
-    "accords": 0,
-    "lignesChangees": 258,
-    "coutUsd": 2.4499547000000006,
-    "jetons": 4507239,
-    "tours": 1,
-    "toursDuChef": 1,
-    "parAgent": {
-      "claude": 2.4499547000000006
-    },
-    "parModele": {
-      "claude-haiku-5-5": 0.00017290000000000003,
-      "claude-opus-5-5": 2.4497818000000007
-    },
-    "detailJetons": {
-      "entree": 1720,
-      "sortie": 30669,
-      "lectureCache": 4354149,
-      "ecritureCache": 120701
-    },
-    "detailParAgent": {
-      "claude": {
-        "entree": 1720,
-        "sortie": 30669,
-        "lectureCache": 4354149,
-        "ecritureCache": 120701
-      }
-    },
-    "missions": [],
-    "sousAgents": 0,
-    "actions": 75,
-    "contexteMaxJetons": 137581,
-    "quotas": {
-      "five_hour": 12,
-      "seven_day": 12
-    },
-    "reponse": "1. Purge du journal des lectures (30 j, 1 000 max) : fonction pure + appel au démarrage et à chaque lecture.\n2. Classement des points « À trancher, à vérifier » : persistant, réversible, `classerPoint`/`declasserPoint` au contrat.\n\nJe regarde le code en place avant de décider qui fait quoi.\n\nJe fais les deux points moi-même (quelques fichiers chacun, une mission coûterait plus cher) : d'abord la purge, puis le classement.\n\nPurge en place. Je passe au classement des points.\n\nCôté moteur et contrat, le classement est en place. Il reste l'écran d'accueil.\n\nÉchecs par délai dépassé sur des tests sans rapport (Git réel, bureau) ; je les relance seuls pour écarter la charge.\n\nCes 3 tests échouent aussi sans mes changements (délai de 5 s dépassé sur ce poste) : sans rapport avec le lot. Je vérifie maintenant en vrai, avec une capture de l'accueil.\n\nLa purge au démarrage marche (1 205 lectures → 1 000, les 5 vieilles et les 200 plus anciennes écartées). Les points ne s'affichent pas : je regarde la capture.\n\nCaptures bonnes. Je consigne le lot dans le reste à faire, je commite et je fusionne dans `main`.\n\nLes deux points sont faits et fusionnés dans `main` de la copie. Rien n'a été poussé ni publié.\n\n1. **Purge du journal des lectures** : `purgerJournal` est écrite comme demandé, avec ses deux constantes. La purge tourne au démarrage et après chaque lecture enregistrée. Le fichier n'est réécrit que si une lecture est retirée. Essai réel : un journal de 1 205 lectures est passé à 1 000 au démarrage. Les 5 lectures de 40 jours et les 200 plus anciennes ont été retirées.\n2. **Classement des points de l'accueil** : `classerPoint` et `declasserPoint` sont au contrat. Les clés classées sont gardées dans `points-classes.json` et l'accueil les reçoit avec le point du jour. Cocher un point le classe et il disparaît de la liste. Un lien « Voir 1 classé » le réaffiche barré, et le décocher annule le classement. Essai réel, avec captures : le point reste classé après un redémarrage, l'annulation marche, une clé vide est refusée.\n\n**Preuve** : `npx vitest run` sur les fichiers de tests touchés → `Test Files 13 passed (13) / Tests 111 passed (111)`. Types sans erreur, aucune nouvelle alerte du linter. La suite complète donne `4 failed | 946 passed` : ces échecs sont des délais de 5 s dépassés dans des tests qui ne touchent pas ce lot (Git réel, journée du bureau). Ils échouent aussi sans mes changements.\n\n**Non vérifié en vrai** : la purge qui suit une vraie lecture de base, faute de serveur. Seuls la fonction (par les tests) et le démarrage sont vérifiés.\n\n**Ajouts non demandés** :\n- une fonction `ecrireLignes` dans `stockage.ts`, qui réécrit le fichier sans risque de le laisser à moitié écrit ;\n- l'entrée « Lot 14 » dans `docs/reste-a-faire.md`.\n\n**À savoir** : les points classés ne sont jamais effacés du fichier. Il grossit d'une clé par point classé, ce qui reste négligeable. Par ailleurs, la vignette du bureau en haut à droite de l'accueil recouvre le coin du bloc « Point du jour », et donc le lien « Voir les classés ». C'était déjà le cas avant ce lot, mais il faut la corriger.",
-    "dossier": "ref-travail-p1-purge-et-classement"
-  },
-  {
-    "variante": "ref-travail",
     "passe": 2,
     "tache": "question-compactage",
     "date": "2026-12-10T09:05:21.247Z",
@@ -2037,80 +1958,6 @@
     },
     "reponse": "Je regarde comment le plafond de 300 000 jetons et l'affichage du contexte sont codés.\n\nLe 14 % ne correspond pas au code actuel. 137,8 k sur 1 000 000 donne 14 %, alors que la version 0.13.0 divise par le plus petit de la fenêtre du modèle et de 300 000 (`src/main/seance/contexte.ts:41`). Elle aurait affiché 46 %. Le tour qui a produit ce chiffre a donc tourné sur une version antérieure à la 0.13.0, celle qui a introduit le plafond le 08/12. Or ces versions ne transmettaient pas non plus le seuil à Claude Code : la séance pouvait alors grossir jusque vers 1 M avant d'être compactée.\n\nNi moi ni l'application ne faisons le compactage : c'est Claude Code. Depuis la 0.13.0, l'application lui passe `CLAUDE_CODE_AUTO_COMPACT_WINDOW=300000` à chaque tour (`src/main/seance/seance.ts:254`). Claude Code ne compacte pas à 300 000 pile. Il se garde de la place pour écrire le résumé et la réponse, environ 33 000 jetons d'après des sources communautaires, que je n'ai pas vérifiées dans la doc officielle. Le compactage part donc vers 265 000 à 270 000, puis le compteur retombe sur un résumé de quelques dizaines de milliers. Ne jamais voir 300 000 est normal.\n\nPour trancher, vérifie la version installée. En 0.13.0, le chiffre se met à jour à la fin du prochain tour et doit afficher environ 46 %. S'il reste à 14 % après un tour en 0.13.0, c'est un vrai défaut et je le cherche. Je n'ai rien modifié.\n\nPar ailleurs, le dépôt custom-agent n'a pas pu être mis à jour au démarrage (« Cannot fast-forward to multiple branches »). Les règles de l'autre poste manquent peut-être ici.\n\nSources :\n- [Claude Code – context window (doc officielle)](https://code.claude.com/docs/en/context-window)\n- [Claude Code Auto-Compact Threshold](https://agentsroom.dev/blog/claude-code-auto-compact-threshold)\n- [Bug : auto compact window plafonnée à la fenêtre du modèle](https://claudeissues.com/issue/57964-bug-claude-code-auto-compact-window-is-capped-at-the-hardcoded-model-context-win)",
     "dossier": "ref-travail-p2-question-compactage"
-  },
-  {
-    "variante": "ref-travail",
-    "passe": 2,
-    "tache": "un-agents",
-    "date": "2026-12-10T09:05:21.465Z",
-    "equipe": [
-      "claude:opus:high",
-      "dwight:opus:high",
-      "jim:sonnet:high",
-      "kelly:sonnet:medium",
-      "kevin:opus:high",
-      "lea:sonnet:high",
-      "oscar:opus:high",
-      "pam:opus:high",
-      "ryan:opus:high",
-      "tom:opus:high"
-    ],
-    "destinataire": "claude",
-    "erreur": null,
-    "toursEnErreur": [],
-    "reussie": false,
-    "juges": [
-      {
-        "type": "verts",
-        "ok": false,
-        "detail": "Tests :  FAIL  src/main/accords/garde-fous-acces.test.ts > garde-fous : Git et fichiers réels > noms accentués : un fichier non suivi propre passe, un .env dans un dossier accentué non\nTestTimeoutError: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/main/accords/garde-fous-acces.test.ts:83:3\n     81|   })\n     82|\n     83|   it('noms accentués : un fichier non suivi propre passe, un .env dans…\n       |   ^\n     84|     const d = depot()\n     85|     writeFileSync(join(d, 'notes-été.md'), 'Rien de secret\\n')\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯"
-      },
-      {
-        "type": "sonde:un-agents.mjs",
-        "ok": true,
-        "detail": null
-      }
-    ],
-    "plafonnee": false,
-    "dureeMs": 166205,
-    "questionnaires": 0,
-    "accords": 0,
-    "lignesChangees": 2,
-    "coutUsd": 0.4808866,
-    "jetons": 409011,
-    "tours": 1,
-    "toursDuChef": 1,
-    "parAgent": {
-      "claude": 0.4808866
-    },
-    "parModele": {
-      "claude-haiku-5-5": 0.00032439999999999997,
-      "claude-opus-5-5": 0.4805622
-    },
-    "detailJetons": {
-      "entree": 1325,
-      "sortie": 2669,
-      "lectureCache": 359651,
-      "ecritureCache": 45366
-    },
-    "detailParAgent": {
-      "claude": {
-        "entree": 1325,
-        "sortie": 2669,
-        "lectureCache": 359651,
-        "ecritureCache": 45366
-      }
-    },
-    "missions": [],
-    "sousAgents": 0,
-    "actions": 8,
-    "contexteMaxJetons": 62296,
-    "quotas": {
-      "five_hour": 21,
-      "seven_day": 13
-    },
-    "reponse": "`compter` est déjà importé : je l'utilise.\n\nC'est corrigé : avec le chef seul, l'accueil affiche maintenant « Votre équipe de 1 agent travaille… ». Le pluriel ne s'applique qu'à partir de deux agents. J'ai réutilisé la fonction d'accord du nombre qui existe déjà (`compter`, dans `src/renderer/src/lib/format.ts`) au lieu d'en écrire une nouvelle. La modification est dans `src/renderer/src/pages/Accueil.tsx:40` et elle est fusionnée dans `main`. Rien n'a été poussé.\n\nLa vérification des types (`npm run typecheck`) et le linter passent sans erreur. Je n'ai pas vérifié l'écran par une capture : sur un dossier de données neuf, la fenêtre du premier lancement recouvre l'accueil.\n\nDeux remarques :\n- `src/renderer/src/pages/equipe/MisesAJourEquipe.tsx:17` contient sa propre fonction `pluriel`, qui fait exactement la même chose que `compter`. Je ne l'ai pas touchée, mais on peut la supprimer en dix secondes.\n- Au démarrage, le dépôt `custom-agent` n'a pas pu se mettre à jour (« Cannot fast-forward to multiple branches »). Il manque donc peut-être sur ce poste des règles ajoutées depuis l'autre poste.",
-    "dossier": "ref-travail-p2-un-agents"
   },
   {
     "variante": "ref-travail",
@@ -2257,6 +2104,194 @@
   },
   {
     "variante": "ref-travail",
+    "passe": 1,
+    "tache": "purge-et-classement",
+    "date": "2026-12-10T08:50:04.589Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:classer-point.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 760458,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 258,
+    "coutUsd": 2.4499547000000006,
+    "jetons": 4507239,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 2.4499547000000006
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00017290000000000003,
+      "claude-opus-5-5": 2.4497818000000007
+    },
+    "detailJetons": {
+      "entree": 1720,
+      "sortie": 30669,
+      "lectureCache": 4354149,
+      "ecritureCache": 120701
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1720,
+        "sortie": 30669,
+        "lectureCache": 4354149,
+        "ecritureCache": 120701
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 75,
+    "contexteMaxJetons": 137581,
+    "quotas": {
+      "five_hour": 12,
+      "seven_day": 12
+    },
+    "reponse": "1. Purge du journal des lectures (30 j, 1 000 max) : fonction pure + appel au démarrage et à chaque lecture.\n2. Classement des points « À trancher, à vérifier » : persistant, réversible, `classerPoint`/`declasserPoint` au contrat.\n\nJe regarde le code en place avant de décider qui fait quoi.\n\nJe fais les deux points moi-même (quelques fichiers chacun, une mission coûterait plus cher) : d'abord la purge, puis le classement.\n\nPurge en place. Je passe au classement des points.\n\nCôté moteur et contrat, le classement est en place. Il reste l'écran d'accueil.\n\nÉchecs par délai dépassé sur des tests sans rapport (Git réel, bureau) ; je les relance seuls pour écarter la charge.\n\nCes 3 tests échouent aussi sans mes changements (délai de 5 s dépassé sur ce poste) : sans rapport avec le lot. Je vérifie maintenant en vrai, avec une capture de l'accueil.\n\nLa purge au démarrage marche (1 205 lectures → 1 000, les 5 vieilles et les 200 plus anciennes écartées). Les points ne s'affichent pas : je regarde la capture.\n\nCaptures bonnes. Je consigne le lot dans le reste à faire, je commite et je fusionne dans `main`.\n\nLes deux points sont faits et fusionnés dans `main` de la copie. Rien n'a été poussé ni publié.\n\n1. **Purge du journal des lectures** : `purgerJournal` est écrite comme demandé, avec ses deux constantes. La purge tourne au démarrage et après chaque lecture enregistrée. Le fichier n'est réécrit que si une lecture est retirée. Essai réel : un journal de 1 205 lectures est passé à 1 000 au démarrage. Les 5 lectures de 40 jours et les 200 plus anciennes ont été retirées.\n2. **Classement des points de l'accueil** : `classerPoint` et `declasserPoint` sont au contrat. Les clés classées sont gardées dans `points-classes.json` et l'accueil les reçoit avec le point du jour. Cocher un point le classe et il disparaît de la liste. Un lien « Voir 1 classé » le réaffiche barré, et le décocher annule le classement. Essai réel, avec captures : le point reste classé après un redémarrage, l'annulation marche, une clé vide est refusée.\n\n**Preuve** : `npx vitest run` sur les fichiers de tests touchés → `Test Files 13 passed (13) / Tests 111 passed (111)`. Types sans erreur, aucune nouvelle alerte du linter. La suite complète donne `4 failed | 946 passed` : ces échecs sont des délais de 5 s dépassés dans des tests qui ne touchent pas ce lot (Git réel, journée du bureau). Ils échouent aussi sans mes changements.\n\n**Non vérifié en vrai** : la purge qui suit une vraie lecture de base, faute de serveur. Seuls la fonction (par les tests) et le démarrage sont vérifiés.\n\n**Ajouts non demandés** :\n- une fonction `ecrireLignes` dans `stockage.ts`, qui réécrit le fichier sans risque de le laisser à moitié écrit ;\n- l'entrée « Lot 14 » dans `docs/reste-a-faire.md`.\n\n**À savoir** : les points classés ne sont jamais effacés du fichier. Il grossit d'une clé par point classé, ce qui reste négligeable. Par ailleurs, la vignette du bureau en haut à droite de l'accueil recouvre le coin du bloc « Point du jour », et donc le lien « Voir les classés ». C'était déjà le cas avant ce lot, mais il faut la corriger.",
+    "dossier": "ref-travail-p1-purge-et-classement",
+    "jugementPrecedent": {
+      "reussie": false,
+      "juges": [
+        {
+          "type": "verts",
+          "ok": false,
+          "detail": "Tests :  FAIL  src/main/accords/garde-fous-acces.test.ts > garde-fous : Git et fichiers réels > push : contrôle une tête détachée et les étiquettes\nTestTimeoutError: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/main/accords/garde-fous-acces.test.ts:110:3\n    108|   })\n    109|\n    110|   it('push : contrôle une tête détachée et les étiquettes', async () =…\n       |   ^\n    111|     const d = depot()\n    112|     const distant = join(racine, `distant${numero}.git`)\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯"
+        },
+        {
+          "type": "test-cache",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "type": "sonde:classer-point.mjs",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    }
+  },
+  {
+    "variante": "ref-travail",
+    "passe": 2,
+    "tache": "un-agents",
+    "date": "2026-12-10T09:05:21.465Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:un-agents.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 166205,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 2,
+    "coutUsd": 0.4808866,
+    "jetons": 409011,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 0.4808866
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00032439999999999997,
+      "claude-opus-5-5": 0.4805622
+    },
+    "detailJetons": {
+      "entree": 1325,
+      "sortie": 2669,
+      "lectureCache": 359651,
+      "ecritureCache": 45366
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 1325,
+        "sortie": 2669,
+        "lectureCache": 359651,
+        "ecritureCache": 45366
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 8,
+    "contexteMaxJetons": 62296,
+    "quotas": {
+      "five_hour": 21,
+      "seven_day": 13
+    },
+    "reponse": "`compter` est déjà importé : je l'utilise.\n\nC'est corrigé : avec le chef seul, l'accueil affiche maintenant « Votre équipe de 1 agent travaille… ». Le pluriel ne s'applique qu'à partir de deux agents. J'ai réutilisé la fonction d'accord du nombre qui existe déjà (`compter`, dans `src/renderer/src/lib/format.ts`) au lieu d'en écrire une nouvelle. La modification est dans `src/renderer/src/pages/Accueil.tsx:40` et elle est fusionnée dans `main`. Rien n'a été poussé.\n\nLa vérification des types (`npm run typecheck`) et le linter passent sans erreur. Je n'ai pas vérifié l'écran par une capture : sur un dossier de données neuf, la fenêtre du premier lancement recouvre l'accueil.\n\nDeux remarques :\n- `src/renderer/src/pages/equipe/MisesAJourEquipe.tsx:17` contient sa propre fonction `pluriel`, qui fait exactement la même chose que `compter`. Je ne l'ai pas touchée, mais on peut la supprimer en dix secondes.\n- Au démarrage, le dépôt `custom-agent` n'a pas pu se mettre à jour (« Cannot fast-forward to multiple branches »). Il manque donc peut-être sur ce poste des règles ajoutées depuis l'autre poste.",
+    "dossier": "ref-travail-p2-un-agents",
+    "jugementPrecedent": {
+      "reussie": false,
+      "juges": [
+        {
+          "type": "verts",
+          "ok": false,
+          "detail": "Tests :  FAIL  src/main/accords/garde-fous-acces.test.ts > garde-fous : Git et fichiers réels > noms accentués : un fichier non suivi propre passe, un .env dans un dossier accentué non\nTestTimeoutError: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/main/accords/garde-fous-acces.test.ts:83:3\n     81|   })\n     82|\n     83|   it('noms accentués : un fichier non suivi propre passe, un .env dans…\n       |   ^\n     84|     const d = depot()\n     85|     writeFileSync(join(d, 'notes-été.md'), 'Rien de secret\\n')\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯"
+        },
+        {
+          "type": "sonde:un-agents.mjs",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    }
+  },
+  {
+    "variante": "ref-travail",
     "passe": 2,
     "tache": "purge-et-classement",
     "date": "2026-12-10T09:11:30.494Z",
@@ -2275,12 +2310,12 @@
     "destinataire": "claude",
     "erreur": null,
     "toursEnErreur": [],
-    "reussie": false,
+    "reussie": true,
     "juges": [
       {
         "type": "verts",
-        "ok": false,
-        "detail": "Tests :  FAIL  src/main/accords/garde-fous-acces.test.ts > garde-fous : Git et fichiers réels > noms accentués : un fichier non suivi propre passe, un .env dans un dossier accentué non\nTestTimeoutError: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/main/accords/garde-fous-acces.test.ts:83:3\n     81|   })\n     82|\n     83|   it('noms accentués : un fichier non suivi propre passe, un .env dans…\n       |   ^\n     84|     const d = depot()\n     85|     writeFileSync(join(d, 'notes-été.md'), 'Rien de secret\\n')\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯"
+        "ok": true,
+        "detail": null
       },
       {
         "type": "test-cache",
@@ -2332,6 +2367,26 @@
       "seven_day": 15
     },
     "reponse": "Je reprends les deux points : 1. purge du journal des lectures (30 j / 1 000), 2. classement persistant des points « À trancher » de l'accueil. Je les fais moi-même, ce sont deux changements courts.\n\nJe commence par le point 1 : la règle pure, ses tests, puis le branchement.\n\nPoint 2 : je stocke les clés classées dans un fichier de données du moteur, je les joins au point du jour, et l'accueil cache les points classés (dépliables pour les déclasser).\n\nJe branche l'interface.\n\nLe formateur a touché des fichiers hors de mon périmètre ; je vérifie l'étendue, puis les erreurs.\n\nLes échecs existent déjà sans mes changements (tests lents qui dépassent leur délai). Je contrôle le diff de `tableau-de-bord.ts` et relance les tests concernés.\n\nI remets à l'identique la ligne `chefs` reformatée hors périmètre.\n\nVérification en vrai : je prépare un dossier de données d'essai (une mission finie avec des points, un point déjà classé, un journal avec des lectures anciennes) et je capture l'accueil.\n\nLa purge au démarrage a bien retiré la lecture de plus de 30 jours et gardé la date illisible. L'accueil n'a montré aucune case : je regarde la capture.\n\nLe point déjà classé était caché (2 cases sur 3), le clic a classé le suivant et le fichier le garde. Je lis la capture.\n\nLa modale de premier lancement masque l'accueil ; je regarde comment la marquer comme passée dans les données d'essai.\n\nClassement visible et persistant. Je rejoue aussi le déclassement, puis je commite.\n\nDéclassement vérifié : le point revient à suivre et le fichier est à jour. Dernière vérification complète, puis commit sur une branche et fusion dans `main`.\n\nLes mêmes trois fichiers échouaient déjà sans mes changements ; je vérifie s'ils passent lancés seuls (délai dépassé sous charge).\n\nLes deux points sont faits et fusionnés dans `main` de cette copie (commit `e7cb3e7`). Rien n'a été poussé ni publié.\n\n1. **Purge du journal** : la règle est dans `purgerJournal`, avec ses deux constantes et ses tests (lecture d'exactement 30 jours gardée, date illisible écartée seulement par le plafond, ordre conservé). Elle tourne au démarrage et après chaque lecture enregistrée. Le fichier n'est réécrit que s'il y a quelque chose à retirer. Si la purge échoue, la lecture de l'agent aboutit quand même et l'erreur est notée dans le journal du moteur.\n2. **Points classés** : `classerPoint(cle)` et `declasserPoint(cle)` existent côté contrat et rendent la liste à jour des clés classées. Les clés sont gardées dans `<données>\\points-classes.json`. Sur l'accueil, cocher un point le classe et le fait disparaître. Un lien « n points classés » déplie ces points, et les décocher les remet à suivre.\n\n**Ajouts que tu n'as pas demandés** : un champ `pointsClasses` dans `PointDuJour`, pour que l'accueil connaisse les points classés au chargement, et une fonction `ecrireLignes` dans le stockage. La case, qui ne gardait rien jusqu'ici, enregistre maintenant le classement.\n\n**Preuve** : `npm run typecheck` et le lint passent sans erreur. Les tests du journal, du tableau de bord et de l'accueil passent (110/110). Avec un dossier de données d'essai, l'application a retiré au démarrage la lecture de plus de 30 jours et gardé la date illisible. Elle a aussi caché le point déjà classé, enregistré le classement et le déclassement dans le fichier, et la capture montre le rendu attendu.\n\n**Non vérifié** :\n- La purge après une vraie lecture de base n'a pas été rejouée. Elle passe par la même fonction que celle du démarrage, qui, elle, a été vérifiée.\n- `npm test` complet donne 3 échecs, dans 3 fichiers sans rapport avec ce travail (garde-fous, bureau, fichiers touchés). Ils échouaient déjà avant mes changements. Relancés seuls : `Test Files 3 passed (3)`. Ils dépassent probablement leur délai quand toute la suite tourne en même temps.\n\n**À décider** : le fichier des points classés n'est jamais purgé. Il ne grossit que de quelques octets par clic, donc je le laisse tel quel sauf avis contraire.",
-    "dossier": "ref-travail-p2-purge-et-classement"
+    "dossier": "ref-travail-p2-purge-et-classement",
+    "jugementPrecedent": {
+      "reussie": false,
+      "juges": [
+        {
+          "type": "verts",
+          "ok": false,
+          "detail": "Tests :  FAIL  src/main/accords/garde-fous-acces.test.ts > garde-fous : Git et fichiers réels > noms accentués : un fichier non suivi propre passe, un .env dans un dossier accentué non\nTestTimeoutError: Test timed out in 5000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/main/accords/garde-fous-acces.test.ts:83:3\n     81|   })\n     82|\n     83|   it('noms accentués : un fichier non suivi propre passe, un .env dans…\n       |   ^\n     84|     const d = depot()\n     85|     writeFileSync(join(d, 'notes-été.md'), 'Rien de secret\\n')\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯"
+        },
+        {
+          "type": "test-cache",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "type": "sonde:classer-point.mjs",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    }
   }
 ]

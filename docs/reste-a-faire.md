@@ -22,10 +22,10 @@ pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
    garde l'ancien mandat sur ce poste.
 3. **Voir en vrai « Envoyer maintenant » et l'arrêt d'un fil** sur les cas non vérifiés
    (pièce jointe, mission en cours, questionnaire, Ctrl+Entrée ; `essais.md`, point 2).
-4. *Fait le 10/12 : `ref-travail`, deux passes, 6,94 $ par passe, bruit 7 %. Les 3 échecs
+4. *Fait le 10/12 : `ref-travail`, deux passes, 6,94 $ par passe, bruit 7 %, 5/5 et 5/5. Les 3 échecs
    comptés viennent du même test Git trop lent dans les clones d'avant la correction, pas de
-   l'équipe : le juge « verts » doit lancer Vitest avec un délai plus large, puis
-   `rejuger.mjs` sur ces trois tâches.* **Refaire la référence du banc sur ce poste**, sous le nom `ref-travail`, en deux passes
+   l'équipe : le juge lance maintenant Vitest avec 30 s par test, et
+   les trois tâches rejugées sont réussies.* **Refaire la référence du banc sur ce poste**, sous le nom `ref-travail`, en deux passes
    (`essais.md`, point 3). Le dépôt contient maintenant la délégation, les clones se font
    avec `core.autocrlf=false` et le contexte de départ dépend du poste : les 25 résultats du
    09/12 ne servent plus de référence. Une passe coûte environ 5 $ au tarif de l'API et 15 à

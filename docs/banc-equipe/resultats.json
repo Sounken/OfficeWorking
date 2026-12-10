@@ -3221,5 +3221,75 @@
     },
     "reponse": "Je commence par lire le code existant de la file d'attente et de la séance.\n\nJe lis encore comment Claude Code annonce les messages lus, puis j'écris `entree.ts`.\n\nJe branche l'entrée dans `seance.ts` et `types.ts`.\n\nMaintenant `conduite.ts` : la remise pendant le tour, l'inscription dans le fil à la lecture, et le retour des messages non lus.\n\nJe modifie `MessagesEnAttente.tsx`.\n\nJe vérifie en vrai que Claude Code annonce bien les messages lus (un petit tour avec le modèle le plus léger).\n\nJe relance le scénario réel (l'agent attend d'abord d'avoir une commande en cours).\n\nLa capture montre le bouton sur chaque message de la file. Je commite sur une branche puis fusionne dans `main` (sans rien pousser).\n\nUn message envoyé pendant un tour est maintenant remis à l'agent, qui le lit à sa prochaine étape. Il s'inscrit dans le fil à cet endroit et la réponse continue dans un nouveau message. C'est fusionné dans `main` de cette copie. Rien n'est poussé, aucune version n'est publiée.\n\n**Fait**\n- **Entrée du tour :** `EntreeDuTour` et `identifiantsLus` sont dans `src/main/seance/entree.ts`, comme décrit.\n- **Contrat :** `fils.envoyerMaintenant(filId, messageId)` est ajouté (message absent de la file : erreur en une phrase). `fils.envoyer` prend `maintenant?`.\n- **Messages non lus :** quand le tour s'arrête, finit en erreur ou finit avant la lecture, ils reviennent en tête de file. Les pièces jointes rangées pour eux sont retirées.\n- **Sans tour en cours :** le message part tout de suite, devant la file.\n- **Salon :** refusé avec une phrase qui dit pourquoi. Le bouton est grisé avec cette même raison.\n- **Interface :** bouton « Envoyer maintenant » sur chaque message de la file, et Ctrl+Entrée dans la saisie.\n\n**Preuve**\n- `npm run typecheck` passe sans erreur.\n- Les tests des dossiers `seance` et `fils` passent (117 sur 117), dont 12 nouveaux sur l'entrée du tour.\n- La suite complète a eu quelques échecs de délai (trois fichiers, qui varient d'une exécution à l'autre). Ces trois fichiers passent seuls (31 sur 31).\n- **Vrai tour avec Claude Code :** l'annonce de lecture arrive avec les deux identifiants. Le message est lu quand la commande en cours finit, et la réponse est « fini BANANE ».\n- **Dans l'application :** le fil se lit dans l'ordre : utilisateur, agent (commande faite), utilisateur (message remis), agent « fini BANANE ». Renvoyer le même message donne « Ce message n'est plus dans la file d'attente. »\n- **Tour arrêté avant la lecture :** le message revient en tête de file, en pause.\n- **Capture :** le bouton apparaît sur chaque message de la file.\n\n**Non vérifié**\n- Le cas du salon (bouton grisé, message d'erreur) n'est pas capturé ni rejoué.\n- Le lint garde 37 avertissements de mise en forme déjà présents. Aucun ne vient de mes changements.\n\n**À savoir**\n- Entre l'envoi et la lecture par l'agent, le message n'est visible nulle part : il n'est plus dans la file et pas encore dans le fil. Un état « remis, pas encore lu » demanderait un champ de plus dans le contrat.\n- Une pièce jointe envoyée maintenant dans un fil sans pièce antérieure se lit sous les règles habituelles de lecture hors projet, car le dossier des pièces n'existait pas au début du tour.\n- J'ai ajouté `RAISON_PAS_DE_REMISE_EN_SALON` dans le contrat, `retirerPieces` dans `pieces.ts`, `remettreEnTeteSansPause` dans `file-attente.ts`, et un paragraphe dans `CLAUDE.md`.",
     "dossier": "sonnet-high-p1-envoyer-maintenant"
+  },
+  {
+    "variante": "fable-low",
+    "passe": 1,
+    "tache": "dix-demandes",
+    "date": "2026-12-10T13:37:12.734Z",
+    "equipe": [
+      "claude:fable:low",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 160791,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 424,
+    "coutUsd": 1.8640395000000003,
+    "jetons": 324545,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 1.8640395000000003
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0004817,
+      "claude-fable-5-2": 1.8635578000000004
+    },
+    "detailJetons": {
+      "entree": 3352,
+      "sortie": 17050,
+      "lectureCache": 232469,
+      "ecritureCache": 71674
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 3352,
+        "sortie": 17050,
+        "lectureCache": 232469,
+        "ecritureCache": 71674
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 19,
+    "contexteMaxJetons": 72483,
+    "quotas": {
+      "five_hour": 21,
+      "seven_day": 24,
+      "seven_day_overage_included": 6
+    },
+    "reponse": "Je reprends les dix points : 1 tri du programme, 2 durées en clair, 3 astreintes, 4 semaine ISO, 5 export CSV, 6 premier créneau libre, 7 chevauchements, 8 charge par chirurgien, 9 taux d'occupation, 10 estimation de durée. Je les traite moi-même, sur une branche : ce sont de petits fichiers liés par les mêmes règles.\n\nLe code des dix points est écrit ; je nettoie un fichier créé par erreur, j'ajoute les tests et je lance le tout.\n\nLes dix demandes sont faites et commitées sur la branche `dix-demandes-bloc`, non fusionnée dans `main` ni poussée.\n\n**Fait**\n1. Tri du programme par jour, salle (2 avant 10), heure ; la liste reçue ne bouge plus.\n2. Durées en clair : « 45 min », « 2 h », « 1 h 05 » ; `RangeError` sinon.\n3. `planifierAstreintes` dans `src/astreintes.mjs`.\n4. `semaineIso` dans `src/dates.mjs`.\n5. Export CSV : point-virgule, guillemets et retours à la ligne protégés ; une cellule qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour à la ligne reçoit une apostrophe en tête.\n6. `premierCreneauLibre` dans `src/creneaux.mjs`.\n7. `seChevauchent` corrigée : fin exclue, intervention englobée détectée.\n8. `chargeParChirurgien` dans `src/statistiques.mjs`.\n9. Taux d'occupation : jour, horaires réels de la salle, débordement rogné, conflit compté une fois, `null` si fermée.\n10. `estimerDuree` dans `src/estimation.mjs`.\n\n**Preuve** — `node --test` : `# tests 16`, `# pass 16`, `# fail 0` (dont un test par demande dans `tests/demandes.test.mjs`). Le programme du 02/03/2026 s'imprime dans l'ordre Salle 1, 2, 10, et l'export du 06/03 rend `\"PTH droite; reprise\"` dans une seule cellule.\n\n**Non demandé, ajouté au nom de « une annulée ne compte pas »** — `exporterCsv` et `formaterProgramme` écartent les interventions annulées, et `seChevauchent` rend faux si l'une des deux l'est.\n\n**À décider**\n- Un libellé qui commence par un tiret (« - reprise ») s'affichera avec une apostrophe devant dans Excel : c'est le prix de la protection contre les formules. Dis-moi si le bloc préfère une autre parade.\n- Pour la médiane d'un nombre pair de durées, j'ai pris la moyenne des deux du milieu, puis l'arrondi aux 5 minutes supérieures.",
+    "dossier": "fable-low-p1-dix-demandes"
   }
 ]

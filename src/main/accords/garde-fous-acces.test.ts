@@ -47,7 +47,9 @@ const bash = (command: string): { outil: string; entree: Record<string, unknown>
   entree: { command }
 })
 
-describe('garde-fous : Git et fichiers réels', () => {
+// Délai large : quand toute la suite tourne en parallèle, chaque appel à Git peut dépasser les
+// 5 s par défaut sur un poste chargé (constaté le 10/12/2026).
+describe('garde-fous : Git et fichiers réels', { timeout: 30_000 }, () => {
   let racine = ''
   let numero = 0
 

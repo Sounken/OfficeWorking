@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs'
-import { basename, dirname, join, relative } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
@@ -19,54 +19,54 @@ function sources(dossier: string): Source[] {
   return readdirSync(join(SRC, dossier), { recursive: true, encoding: 'utf8' })
     .filter((nom) => /\.tsx?$/.test(nom) && !/\.test\.tsx?$/.test(nom) && !nom.endsWith('.d.ts'))
     .map((nom) => join(SRC, dossier, nom))
-    .map((chemin) => ({ chemin, texte: readFileSync(chemin, 'utf8') }))
+    .map((chemin) => ({ chemin, texte: sansCommentaires(readFileSync(chemin, 'utf8')) }))
 }
 
-const nomCourt = (source: Source): string => relative(SRC, source.chemin).replaceAll('\\', '/')
+/** Un appel cité dans un commentaire ne compte pas. */
+function sansCommentaires(texte: string): string {
+  return texte.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+}
+
+/** Les appels cherchés peuvent être répartis entre plusieurs fichiers : la demande ne dit pas où. */
+function appelePartout(fichiers: Source[], motifs: RegExp[]): string[] {
+  return motifs.filter((motif) => !fichiers.some(({ texte }) => motif.test(texte))).map(String)
+}
+
 
 /** Le fichier d'entrée lui-même ne compte pas : c'est son appel ailleurs qui est cherché. */
 const horsEntree = (source: Source): boolean => !/^entree/.test(basename(source.chemin))
 
 describe("branchement de l'entrée du tour", () => {
-  it("la séance donne l'entrée au SDK et note les messages lus", () => {
-    const seance = sources('main/seance').filter(horsEntree)
-    const branchee = seance.find(
-      ({ texte }) =>
-        /from\s+['"]\.\/entree(\.js|\.ts)?['"]/.test(texte) &&
-        /\.\s*flux\s*\(/.test(texte) &&
-        /\bidentifiantsLus\s*\(/.test(texte) &&
-        /\.\s*noterLus\s*\(/.test(texte)
-    )
+  it("le moteur donne l'entrée au SDK et note les messages lus", () => {
+    const moteur = sources('main').filter(horsEntree)
     expect(
-      branchee ? nomCourt(branchee) : null,
-      "aucun fichier de src/main/seance (hors entree*.ts) n'importe './entree' en appelant .flux(, identifiantsLus( et .noterLus("
-    ).not.toBeNull()
+      appelePartout(moteur, [/\.\s*flux\s*\(/, /\bidentifiantsLus\s*\(/, /\.\s*noterLus\s*\(/]),
+      'appels absents de src/main (hors entree*.ts)'
+    ).toEqual([])
   })
 
   it('le moteur remet les messages pendant le tour et ferme l’entrée', () => {
     const moteur = sources('main').filter(horsEntree)
-    const branche = moteur.find(
-      ({ texte }) => /\.\s*remettre\s*\(/.test(texte) && /\.\s*fermer\s*\(/.test(texte)
-    )
     expect(
-      branche ? nomCourt(branche) : null,
-      "aucun fichier de src/main (hors entree*.ts) n'appelle à la fois .remettre( et .fermer("
-    ).not.toBeNull()
+      appelePartout(moteur, [/\.\s*remettre\s*\(/, /\.\s*fermer\s*\(/]),
+      'appels absents de src/main (hors entree*.ts)'
+    ).toEqual([])
   })
 
   it('le contrat prend `maintenant` en quatrième paramètre de fils.envoyer', () => {
-    const contrat = readFileSync(join(SRC, 'shared', 'contrat.ts'), 'utf8')
+    const contrat = sansCommentaires(readFileSync(join(SRC, 'shared', 'contrat.ts'), 'utf8'))
     const signatures = [...contrat.matchAll(/\benvoyer\s*\(([^)]*)\)/g)].map((trouve) =>
       trouve[1]
         .split(',')
         .map((parametre) => parametre.trim())
         .filter((parametre) => parametre !== '')
     )
-    const duFil = signatures.find((parametres) => /^filId\b/.test(parametres[0] ?? ''))
-    expect(duFil, 'la signature `envoyer(filId, …)` est introuvable dans le contrat').toBeDefined()
-    expect(duFil?.[3] ?? '', 'quatrième paramètre de `envoyer(filId, …)`').toMatch(
-      /^maintenant\b/
-    )
+    const duFil = signatures.filter((parametres) => /^filId\b/.test(parametres[0] ?? ''))
+    expect(duFil.length, 'la signature `envoyer(filId, …)` est introuvable dans le contrat').toBeGreaterThan(0)
+    expect(
+      duFil.some((parametres) => /^maintenant\b/.test(parametres[3] ?? '')),
+      'aucune signature `envoyer(filId, …)` n’a `maintenant` en quatrième paramètre'
+    ).toBe(true)
   })
 
   it("l'interface propose « Envoyer maintenant » et Ctrl+Entrée", () => {

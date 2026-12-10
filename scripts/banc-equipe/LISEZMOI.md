@@ -10,8 +10,9 @@ référence sur les mêmes tâches. Critère principal : le coût par tâche ré
 
 ## Les tâches
 
-`taches.mjs` : cinq tâches, dont quatre demandes réelles du 08/12/2026 rejouées au commit
-d'avant. Le critère de réussite de chacune est écrit avant la mesure :
+`taches.mjs` : dix tâches. Les cinq premières, dont quatre demandes réelles du 08/12/2026
+rejouées au commit d'avant, sont la référence ; les cinq suivantes (10/12/2026) sont plus
+difficiles, pour départager les modèles. Le critère de réussite de chacune est écrit avant la mesure :
 
 | Tâche | Ce qui la juge |
 |---|---|
@@ -20,6 +21,11 @@ d'avant. Le critère de réussite de chacune est écrit avant la mesure :
 | `corriger-defauts` | les 25 tests cachés du banc des réglages |
 | `renommer-fil` | types et tests verts ; `fils.renommer` renomme un fil dans l'application construite |
 | `purge-et-classement` | types et tests verts ; test caché de la règle de purge ; `classerPoint` et `declasserPoint` dans l'application construite |
+| `envoyer-maintenant` | types et tests verts ; tests cachés de l'entrée du tour et du branchement ; « Envoyer maintenant » dans l'application construite |
+| `garde-fous-secrets` | types et tests verts ; tests cachés des garde-fous (secrets, bases protégées) et de leur accès réel |
+| `missions-fichiers-boucle` | types et tests verts ; cinq tests cachés (fichiers touchés, annonce, boucle, point du jour, branchement) ; sonde dans l'application construite |
+| `dix-demandes` | les 48 tests cachés du dossier autonome : dix demandes indépendantes en un message, pour mesurer le goulot d'un seul fil |
+| `interface-trois-styles` | les 46 contrôles du dossier autonome ; captures des trois styles à 1440 et 390 px, à juger de ses yeux |
 
 L'interface produite n'est pas jugée automatiquement : l'écart laissé par l'équipe est gardé
 dans `out-banc/ecarts/<variante>-p<passe>-<tâche>.patch`, pour une relecture à l'aveugle.

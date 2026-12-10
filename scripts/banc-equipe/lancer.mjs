@@ -1,6 +1,6 @@
 // Le banc de l'équipe : rejoue chaque tâche par l'application (chef d'équipe, missions,
 // sous-agents), sur une copie jetable du projet et des données d'essai, puis juge le résultat.
-//   node scripts/banc-equipe/lancer.mjs --variante reference --passe 1 [--taches a,b] [--paralleles 2] [--minutes-max 35] [--agent lea] [--quota-max 85]
+//   node scripts/banc-equipe/lancer.mjs --variante reference --passe 1 [--taches a,b] [--paralleles 2] [--minutes-max 35] [--agent lea] [--quota-max 85] [--limite 2026-12-11T04:30]
 // `--agent` envoie la demande à cet agent au lieu du chef d'équipe : la variante « un seul agent ».
 // Chaque tâche lance de vrais tours d'agents : elle consomme l'abonnement.
 
@@ -26,6 +26,18 @@ const variante = option('variante')
 const passe = Number(option('passe', '1'))
 const paralleles = Number(option('paralleles', '2'))
 const minutesMax = Number(option('minutes-max', '35'))
+/**
+ * Heure après laquelle plus rien ne doit appeler Claude (pour rendre une fenêtre de 5 heures
+ * neuve à une heure donnée) : aucune tâche ne part si elle n'a plus le temps utile, et chacune
+ * est plafonnée pour finir avant. Sortie en code 3 quand elle est atteinte.
+ */
+const limite = option('limite', null) === null ? null : Date.parse(option('limite'))
+if (limite !== null && Number.isNaN(limite)) throw new Error('--limite : date illisible.')
+/** Une tâche ne part pas avec moins de temps que cela avant la limite. */
+const TEMPS_UTILE_MIN_MS = 40 * 60 * 1000
+/** Ce qui reste à faire après le plafond (arrêt du fil, jugement) n'appelle pas Claude, sauf l'arrêt. */
+const MARGE_AVANT_LIMITE_MS = 3 * 60 * 1000
+const plafondMs = () => Math.min(minutesMax * 60 * 1000, limite === null ? Infinity : limite - Date.now() - MARGE_AVANT_LIMITE_MS)
 /** Agent qui reçoit la demande ; absent : le chef d'équipe. */
 const destinataire = option('agent', null)
 const taches = option('taches') ? option('taches').split(',').map(tacheParId) : TACHES
@@ -167,7 +179,7 @@ async function menerTache(tache) {
   console.log(`[${nom}] préparation`)
   await preparerProjet(tache, projet)
   const scenario = join(base, 'scenario.js')
-  const parametres = { projet, demande: tache.demande, agent: destinataire, maxMs: minutesMax * 60 * 1000, calmeMs: 20 * 1000 }
+  const parametres = { projet, demande: tache.demande, agent: destinataire, maxMs: plafondMs(), calmeMs: 20 * 1000 }
   writeFileSync(
     scenario,
     `globalThis.__PARAMETRES__ = ${JSON.stringify(parametres)}\n${readFileSync(join(ICI, 'scenario-tache.mjs'), 'utf8')}`
@@ -179,7 +191,7 @@ async function menerTache(tache) {
     application,
     donnees,
     scenario,
-    delaiS: minutesMax * 60 + 180
+    delaiS: Math.ceil(parametres.maxMs / 1000) + 180
   })
   writeFileSync(join(base, 'sortie.log'), lignes.join('\n'))
   const restes = await arreterLesRestes(nom)
@@ -221,8 +233,14 @@ async function menerTache(tache) {
 const dejaFaites = new Set(lireResultats().filter((r) => r.variante === variante && r.passe === passe && !r.erreur && r.toursEnErreur.length === 0).map((r) => r.tache))
 const file = taches.filter((tache) => !dejaFaites.has(tache.id))
 let arret = null
+let limiteAtteinte = false
 async function ouvrier() {
   while (file.length > 0 && !arret) {
+    if (limite !== null && limite - Date.now() < TEMPS_UTILE_MIN_MS) {
+      limiteAtteinte = true
+      arret = `heure limite ${new Date(limite).toLocaleTimeString('fr-FR')}`
+      break
+    }
     const tache = file.shift()
     try {
       const resultat = await menerTache(tache)
@@ -236,7 +254,7 @@ async function ouvrier() {
 await Promise.all(Array.from({ length: Math.max(1, paralleles) }, ouvrier))
 if (arret) {
   console.log(`Banc arrêté : ${arret}. Tâches non lancées : ${file.map((tache) => tache.id).join(', ') || 'aucune'}.`)
-  process.exitCode = 2
+  process.exitCode = limiteAtteinte ? 3 : 2
 }
 // Sortie franche : un processus laissé par un agent peut garder ouverte la sortie d'une
 // application déjà fermée, et retiendrait le banc sans fin.

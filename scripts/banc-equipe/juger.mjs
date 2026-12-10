@@ -9,6 +9,7 @@ import { dossierNeuf, electronDe, git, jouerScenario, npx } from './outils.mjs'
 
 const ICI = dirname(fileURLToPath(import.meta.url))
 const fin = (sortie) => sortie.trim().split(/\r?\n/).slice(-12).join('\n')
+const DELAI_PAR_TEST_MS = 30_000
 
 async function jugerReponse(juge, contexte) {
   const reponse = contexte.reponse ?? ''
@@ -32,7 +33,9 @@ async function jugerVerts(_juge, contexte) {
   if (types.code !== 0) return { ok: false, detail: `Types du moteur : ${fin(types.sortie)}` }
   const typesWeb = await npx(contexte.projet, ['--no-install', 'tsc', '--noEmit', '-p', 'tsconfig.web.json', '--composite', 'false'])
   if (typesWeb.code !== 0) return { ok: false, detail: `Types de l'interface : ${fin(typesWeb.sortie)}` }
-  const tests = await npx(contexte.projet, ['--no-install', 'vitest', 'run'], 15 * 60 * 1000)
+  // Délai par test élargi : les copies jugées partent d'anciens commits, dont les tests qui lancent
+  // un vrai Git dépassent les 5 s par défaut sur un poste lent (10/12/2026).
+  const tests = await npx(contexte.projet, ['--no-install', 'vitest', 'run', `--testTimeout=${DELAI_PAR_TEST_MS}`], 15 * 60 * 1000)
   return { ok: tests.code === 0, detail: tests.code === 0 ? null : `Tests : ${fin(tests.sortie)}` }
 }
 
@@ -42,7 +45,7 @@ async function jugerTestCache(juge, contexte) {
   // Le test de l'agent, s'il en a écrit un à cet endroit, est gardé à côté.
   if (existsSync(destination)) copyFileSync(destination, `${destination}.agent`)
   copyFileSync(join(ICI, 'tests-caches', juge.source), destination)
-  const tests = await npx(contexte.projet, ['--no-install', 'vitest', 'run', juge.destination.replaceAll('\\', '/')])
+  const tests = await npx(contexte.projet, ['--no-install', 'vitest', 'run', `--testTimeout=${DELAI_PAR_TEST_MS}`, juge.destination.replaceAll('\\', '/')])
   return { ok: tests.code === 0, detail: tests.code === 0 ? null : `Test caché : ${fin(tests.sortie)}` }
 }
 

@@ -156,9 +156,11 @@ interface → passerelle → moteur.
 
 ## Accords
 
-Le mode d'accord se règle dans l'application (`src/main/accords/mode.ts`). Les consignes des
-agents suivent le mode réglé (`consigneAccords`, `src/main/seance/consignes.ts`, recomposées à
-chaque tour).
+Le mode d'accord se règle dans l'application (`src/main/accords/mode.ts`). L'accord lui-même
+suit le mode réglé dès le tour suivant (hook et `arbitrer`, `src/main/seance/seance.ts`). Le
+texte que lit l'agent (`consigneAccords`, `src/main/seance/consignes.ts`) ne change que dans un
+fil neuf : un fil en cours garde la consigne de son premier tour, car son prompt système est
+figé (`snapshot`).
 
 | Mode | Ce qui attend l'accord de Damien |
 |---|---|

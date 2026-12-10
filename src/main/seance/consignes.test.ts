@@ -69,7 +69,7 @@ describe('règles de travail composées', () => {
     expect(travail('tout_sauf_sensible')).toContain(consigneAccords('tout_sauf_sensible'))
   })
 
-  it('un autre mode à l’appel suivant change le texte (rien n’est figé)', () => {
+  it('un autre mode change le texte composé (il n’atteint qu’un fil neuf : le prompt d’un fil en cours est figé)', () => {
     const avant = travail('automatique')
     const apres = travail('demander')
     expect(avant).not.toBe(apres)

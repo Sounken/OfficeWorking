@@ -1,6 +1,6 @@
 // Le banc de l'équipe : rejoue chaque tâche par l'application (chef d'équipe, missions,
 // sous-agents), sur une copie jetable du projet et des données d'essai, puis juge le résultat.
-//   node scripts/banc-equipe/lancer.mjs --variante reference --passe 1 [--taches a,b] [--paralleles 2] [--minutes-max 35] [--agent lea]
+//   node scripts/banc-equipe/lancer.mjs --variante reference --passe 1 [--taches a,b] [--paralleles 2] [--minutes-max 35] [--agent lea] [--quota-max 85]
 // `--agent` envoie la demande à cet agent au lieu du chef d'équipe : la variante « un seul agent ».
 // Chaque tâche lance de vrais tours d'agents : elle consomme l'abonnement.
 
@@ -14,14 +14,14 @@ import { ajouterResultat, lireResultats } from './resultats.mjs'
 
 const ICI = dirname(fileURLToPath(import.meta.url))
 const DOSSIER_DES_ECARTS = join(DOSSIER_DES_APPLICATIONS, 'ecarts')
-/** Au-delà, le banc ne lance plus rien : la fenêtre de 5 heures doit rester utilisable. */
-const QUOTA_5H_MAX = 85
 
 function option(nom, defaut) {
   const rang = process.argv.indexOf(`--${nom}`)
   return rang === -1 ? defaut : process.argv[rang + 1]
 }
 
+/** Au-delà, le banc ne lance plus rien : la fenêtre de 5 heures doit rester utilisable (`--quota-max 100` : tout l'usage). */
+const QUOTA_5H_MAX = Number(option('quota-max', '85'))
 const variante = option('variante')
 const passe = Number(option('passe', '1'))
 const paralleles = Number(option('paralleles', '2'))

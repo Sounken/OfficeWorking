@@ -2,7 +2,8 @@ import type { EffortAgent, ModeleAgent, TeinteAgent } from '@shared/contrat'
 
 export const LIBELLES_MODELE: Record<ModeleAgent, string> = {
   opus: 'Opus',
-  sonnet: 'Sonnet'
+  sonnet: 'Sonnet',
+  fable: 'Fable'
 }
 
 export const LIBELLES_EFFORT: Record<EffortAgent, string> = {

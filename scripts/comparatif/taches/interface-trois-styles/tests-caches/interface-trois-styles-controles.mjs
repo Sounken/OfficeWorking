@@ -728,7 +728,9 @@ async function controlerAuBureau(chemin, demandes) {
   })
 
   let parDessus = false
+  // Page rechargée : un constat précédent en échec (état vide) laisserait ses filtres posés.
   constats.detail = await constat(async () => {
+    await recharger()
     await appel('focaliser', attendu.missionDetail)
     await appuyer(contenu, 'Enter')
     ;({ parDessus } = await appel('constaterDetailAuClavier', attendu.missionDetail))

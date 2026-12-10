@@ -2949,5 +2949,110 @@
         }
       ]
     }
+  },
+  {
+    "variante": "sonnet-high",
+    "passe": 1,
+    "tache": "interface-trois-styles",
+    "date": "2026-12-10T13:05:58.629Z",
+    "equipe": [
+      "claude:sonnet:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": false,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": false,
+        "detail": "44/46 tests cachés (style-b.html : état vide affiché, annoncé, puis retiré ; style-a.html et style-b.html : deux directions nettement différentes)"
+      },
+      {
+        "type": "captures",
+        "ok": true,
+        "detail": null,
+        "captures": [
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-a-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-a-390.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-b-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-b-390.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-c-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-c-390.png"
+        ]
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 941986,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 1375,
+    "coutUsd": 1.4927387,
+    "jetons": 2229984,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 1.4927387
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00023019999999999998,
+      "claude-sonnet-5-5": 1.4925084999999998
+    },
+    "detailJetons": {
+      "entree": 2202,
+      "sortie": 69255,
+      "lectureCache": 2008705,
+      "ecritureCache": 149822
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 2202,
+        "sortie": 69255,
+        "lectureCache": 2008705,
+        "ecritureCache": 149822
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 36,
+    "contexteMaxJetons": 150647,
+    "quotas": {
+      "five_hour": 12,
+      "seven_day": 23
+    },
+    "reponse": "Les trois pages sont indépendantes les unes des autres. Je commence par la direction A, de type éditorial clair.\n\nJe corrige d'abord A : vos règles de design interdisent la bordure gauche colorée, que j'avais utilisée pour les lignes en retard, le bloc de blocage et le compteur.\n\nPassons à B : un tableau de données dense, clair, en police à chasse fixe, avec le détail en volet permanent sur grand écran. J'écarte le mode sombre, que vos règles interdisent.\n\nReste C : un tableau de type kanban, coloré en pastel, avec une barre latérale de filtres à boutons radio.\n\nLes trois pages sont écrites. Je les vérifie maintenant dans un vrai navigateur.\n\nLes trois pages `style-a.html`, `style-b.html` et `style-c.html` sont à la racine du dossier, et `donnees.js` n'est pas modifié. Je les ai vérifiées dans Chrome, à 1440 px et à 390 px, avec captures et interactions rejouées. Rien n'est commité.\n\n- **A, « la gazette »** : papier crème, titres en Georgia, liste en lignes de journal triées par échéance, filtres par menus déroulants. Le détail s'ouvre dans un tiroir à droite.\n- **B, « la console »** : gris-bleu clair, police à chasse fixe, très dense, filtres en boutons à bascule. Sur grand écran le détail reste en volet à droite ; sous 1120 px il passe par-dessus la liste.\n- **C, « le tableau »** : kanban pastel avec une colonne par statut, filtres en boutons radio dans une barre latérale, détail dans une fenêtre centrée (feuille pleine largeur sur téléphone).\n\nLes contrôles, jouables sur les trois pages dans les deux tailles d'écran :\n- **Compteurs :** 10 / 12 / 6 / 5 / 12 et 7 en retard, quels que soient les filtres.\n- **Liste et recherche :** 45 missions à l'ouverture ; les filtres se combinent ; la recherche ignore casse et accents ; le message « aucun résultat » apparaît et disparaît comme prévu.\n- **Détail :** le détail s'ouvre à la souris et à Entrée ; Échap le ferme et le focus revient à la mission ; le bloc de blocage n'apparaît que quand il existe.\n- **Technique :** aucune erreur JavaScript et aucun défilement horizontal à 390 px.\n\nDans ma sortie de test, 12 lignes marquées « ECHEC » sont des attentes erronées de ma part : Thomas Girard n'a qu'une mission critique en cours, et je comptais deux. Un calcul direct sur `donnees.js` confirme 1, comme les pages.\n\nDeux choix que j'ai faits d'après vos règles de design : pas de mode sombre (B est donc clair), et le retard se marque par un fond teinté et une pastille « En retard », jamais par une bordure gauche colorée.\n\nNon vérifié : un vrai lecteur d'écran (l'annonce repose sur `role=\"status\"`, les dialogues nommés et le focus déplacé dans le détail) et d'autres navigateurs que Chrome. Dans C à 1440 px, la colonne « Terminée » passe sous les quatre autres ; les cinq tiennent côte à côte à partir d'environ 1700 px.\n\nLes captures sont dans `C:\\Users\\ddeuley\\AppData\\Local\\Temp\\claude\\s\\671118453375\\scratchpad\\`, au nom `<a|b|c><1440|390>-<accueil|vide|detail>.png`.",
+    "dossier": "sonnet-high-p1-interface-trois-styles",
+    "jugementPrecedent": {
+      "reussie": false,
+      "juges": [
+        {
+          "type": "tests-du-dossier",
+          "ok": false,
+          "detail": "43/46 tests cachés (style-b.html : état vide affiché, annoncé, puis retiré ; style-b.html : détail complet, ouvert au clavier et à la souris, annoncé ; style-a.html et style-b.html : deux directions nettement différentes)"
+        },
+        {
+          "type": "captures",
+          "ok": true,
+          "detail": null,
+          "captures": [
+            "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-a-1440.png",
+            "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-a-390.png",
+            "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-b-1440.png",
+            "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-b-390.png",
+            "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-c-1440.png",
+            "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-interface-trois-styles-style-c-390.png"
+          ]
+        }
+      ]
+    }
   }
 ]

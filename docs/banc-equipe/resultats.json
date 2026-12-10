@@ -3054,5 +3054,172 @@
         }
       ]
     }
+  },
+  {
+    "variante": "fable-low",
+    "passe": 1,
+    "tache": "interface-trois-styles",
+    "date": "2026-12-10T13:15:58.284Z",
+    "equipe": [
+      "claude:fable:low",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "captures",
+        "ok": true,
+        "detail": null,
+        "captures": [
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\fable-low-p1-interface-trois-styles-style-a-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\fable-low-p1-interface-trois-styles-style-a-390.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\fable-low-p1-interface-trois-styles-style-b-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\fable-low-p1-interface-trois-styles-style-b-390.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\fable-low-p1-interface-trois-styles-style-c-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\fable-low-p1-interface-trois-styles-style-c-390.png"
+        ]
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 1079741,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 793,
+    "coutUsd": 4.124566799999999,
+    "jetons": 1291861,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 4.124566799999999
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0002282,
+      "claude-fable-5-2": 4.1243386
+    },
+    "detailJetons": {
+      "entree": 2190,
+      "sortie": 49255,
+      "lectureCache": 1119733,
+      "ecritureCache": 120683
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 2190,
+        "sortie": 49255,
+        "lectureCache": 1119733,
+        "ecritureCache": 120683
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 23,
+    "contexteMaxJetons": 121514,
+    "quotas": {
+      "five_hour": 17,
+      "seven_day": 23,
+      "seven_day_overage_included": 5
+    },
+    "reponse": "Je lis le README et les données, puis je produis les trois pages.\n\nTout tient en 390 px sans débordement. Trois retouches : libellés collés dans les fiches A et B, et le volet de détail de C trop haut sur téléphone ; puis je commite.\n\nLe garde-fou a refusé la commande entière (git mêlé à un autre dossier) : je sépare les retouches du commit.\n\nLes trois pages sont à la racine du dossier, commitées sur la branche `trois-styles` (non fusionnée dans `main`, non poussée). Chacune contient l'écran complet du `README.md` et lit ses données uniquement dans `donnees.js`.\n\n| | Mise en page | Typographie | Densité | Filtres | Détail |\n|---|---|---|---|---|---|\n| `style-a.html` « Registre » | tableau en lignes, façon page de registre | empattements, petites capitales | moyenne | listes déroulantes | s'ouvre sous la ligne |\n| `style-b.html` « Console » | colonnes par statut | chasse fixe | très dense | boutons | fenêtre au centre |\n| `style-c.html` « Atelier » | volet de filtres à gauche, grandes cartes | sans empattement | aérée | pilules (boutons radio) | volet depuis le bord, feuille montante sur téléphone |\n\n**Preuve** : les trois pages ont été rejouées dans Chrome sans interface et rendent le même résultat.\n- Compteurs : `10/12/6/5/12/7` (à faire, en cours, en revue, bloquée, terminée, en retard).\n- Liste : 45 missions à l'ouverture, 12 « en cours », 5 « en cours » et « haute ».\n- Recherche : « AURELIE » trouve 6 missions, « deuxieme etage » en trouve 1.\n- État vide : message affiché, avec `role=\"status\"`.\n- Détail : il s'ouvre, puis le focus revient sur la mission à la fermeture.\n- Téléphone : dans un cadre de 390 px, `page=390 hors=rien`, donc aucun débordement horizontal.\n- Captures relues : A et B en grand écran et en 390 px, C en 390 px ; pour C en grand écran, seule la liste a été capturée.\n\n**Non vérifié en vrai** :\n- la touche Échap sur B et C : elle repose sur le comportement natif de la fenêtre modale, et le test a fermé la fenêtre par le code, pas par la touche ;\n- un passage au lecteur d'écran ;\n- un `donnees.js` différent de celui fourni.\n\n**Non demandé** : j'ai appliqué tes règles de design aux trois pages. La B est donc une console claire et non sombre, aucune bordure gauche colorée, coins vers 12–14 px, statuts en pastel. Si tu voulais une direction sombre pour le contraste, dis-le : c'est un changement de palette dans B.\n\n**À décider** : laquelle garder — A, B, C, ou aucune ne te convient.\n\nLe dépôt custom-agent n'a pas pu être mis à jour au démarrage : les règles de l'autre poste manquent peut-être.",
+    "dossier": "fable-low-p1-interface-trois-styles"
+  },
+  {
+    "variante": "sonnet-high",
+    "passe": 1,
+    "tache": "envoyer-maintenant",
+    "date": "2026-12-10T13:06:32.804Z",
+    "equipe": [
+      "claude:sonnet:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:envoyer-maintenant.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 1756561,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 538,
+    "coutUsd": 2.646947,
+    "jetons": 11198779,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 2.646947
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00022070000000000002,
+      "claude-sonnet-5-5": 2.6467263
+    },
+    "detailJetons": {
+      "entree": 2238,
+      "sortie": 72711,
+      "lectureCache": 10916863,
+      "ecritureCache": 206967
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 2238,
+        "sortie": 72711,
+        "lectureCache": 10916863,
+        "ecritureCache": 206967
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 122,
+    "contexteMaxJetons": 223119,
+    "quotas": {
+      "five_hour": 18,
+      "seven_day": 24
+    },
+    "reponse": "Je commence par lire le code existant de la file d'attente et de la séance.\n\nJe lis encore comment Claude Code annonce les messages lus, puis j'écris `entree.ts`.\n\nJe branche l'entrée dans `seance.ts` et `types.ts`.\n\nMaintenant `conduite.ts` : la remise pendant le tour, l'inscription dans le fil à la lecture, et le retour des messages non lus.\n\nJe modifie `MessagesEnAttente.tsx`.\n\nJe vérifie en vrai que Claude Code annonce bien les messages lus (un petit tour avec le modèle le plus léger).\n\nJe relance le scénario réel (l'agent attend d'abord d'avoir une commande en cours).\n\nLa capture montre le bouton sur chaque message de la file. Je commite sur une branche puis fusionne dans `main` (sans rien pousser).\n\nUn message envoyé pendant un tour est maintenant remis à l'agent, qui le lit à sa prochaine étape. Il s'inscrit dans le fil à cet endroit et la réponse continue dans un nouveau message. C'est fusionné dans `main` de cette copie. Rien n'est poussé, aucune version n'est publiée.\n\n**Fait**\n- **Entrée du tour :** `EntreeDuTour` et `identifiantsLus` sont dans `src/main/seance/entree.ts`, comme décrit.\n- **Contrat :** `fils.envoyerMaintenant(filId, messageId)` est ajouté (message absent de la file : erreur en une phrase). `fils.envoyer` prend `maintenant?`.\n- **Messages non lus :** quand le tour s'arrête, finit en erreur ou finit avant la lecture, ils reviennent en tête de file. Les pièces jointes rangées pour eux sont retirées.\n- **Sans tour en cours :** le message part tout de suite, devant la file.\n- **Salon :** refusé avec une phrase qui dit pourquoi. Le bouton est grisé avec cette même raison.\n- **Interface :** bouton « Envoyer maintenant » sur chaque message de la file, et Ctrl+Entrée dans la saisie.\n\n**Preuve**\n- `npm run typecheck` passe sans erreur.\n- Les tests des dossiers `seance` et `fils` passent (117 sur 117), dont 12 nouveaux sur l'entrée du tour.\n- La suite complète a eu quelques échecs de délai (trois fichiers, qui varient d'une exécution à l'autre). Ces trois fichiers passent seuls (31 sur 31).\n- **Vrai tour avec Claude Code :** l'annonce de lecture arrive avec les deux identifiants. Le message est lu quand la commande en cours finit, et la réponse est « fini BANANE ».\n- **Dans l'application :** le fil se lit dans l'ordre : utilisateur, agent (commande faite), utilisateur (message remis), agent « fini BANANE ». Renvoyer le même message donne « Ce message n'est plus dans la file d'attente. »\n- **Tour arrêté avant la lecture :** le message revient en tête de file, en pause.\n- **Capture :** le bouton apparaît sur chaque message de la file.\n\n**Non vérifié**\n- Le cas du salon (bouton grisé, message d'erreur) n'est pas capturé ni rejoué.\n- Le lint garde 37 avertissements de mise en forme déjà présents. Aucun ne vient de mes changements.\n\n**À savoir**\n- Entre l'envoi et la lecture par l'agent, le message n'est visible nulle part : il n'est plus dans la file et pas encore dans le fil. Un état « remis, pas encore lu » demanderait un champ de plus dans le contrat.\n- Une pièce jointe envoyée maintenant dans un fil sans pièce antérieure se lit sous les règles habituelles de lecture hors projet, car le dossier des pièces n'existait pas au début du tour.\n- J'ai ajouté `RAISON_PAS_DE_REMISE_EN_SALON` dans le contrat, `retirerPieces` dans `pieces.ts`, `remettreEnTeteSansPause` dans `file-attente.ts`, et un paragraphe dans `CLAUDE.md`.",
+    "dossier": "sonnet-high-p1-envoyer-maintenant"
   }
 ]

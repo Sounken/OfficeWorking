@@ -19,18 +19,23 @@ const passe = rang === -1 ? 1 : Number(process.argv[rang + 1])
 const SORTIE = join(DOSSIER_DES_APPLICATIONS, 'interfaces')
 
 const echapper = (texte) =>
-  String(texte).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  String(texte).replace(
+    /[&<>"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+  )
 const versLien = (chemin) => relative(SORTIE, chemin).replaceAll('\\', '/')
 
 // Le dernier résultat de chaque variante ; l'ordre d'affichage suit une empreinte du nom, pas
 // l'ordre des passes, qui trahirait le modèle.
 const parVariante = new Map()
-for (const r of lireResultats()) if (r.tache === TACHE && r.passe === passe && !r.erreur) parVariante.set(r.variante, r)
+for (const r of lireResultats())
+  if (r.tache === TACHE && r.passe === passe && !r.erreur) parVariante.set(r.variante, r)
 const resultats = [...parVariante.values()].sort((a, b) => {
   const empreinte = (r) => createHash('sha256').update(`interfaces:${r.variante}`).digest('hex')
   return empreinte(a).localeCompare(empreinte(b))
 })
-if (resultats.length === 0) throw new Error(`Aucun résultat de la tâche ${TACHE} pour la passe ${passe}.`)
+if (resultats.length === 0)
+  throw new Error(`Aucun résultat de la tâche ${TACHE} pour la passe ${passe}.`)
 
 rmSync(SORTIE, { recursive: true, force: true })
 const blocs = []
@@ -41,22 +46,33 @@ resultats.forEach((resultat, i) => {
   mkdirSync(dossier, { recursive: true })
   const projet = join(DOSSIER_DU_BANC, resultat.dossier, 'projet')
   for (const fichier of [...STYLES.map((s) => `${s}.html`), 'donnees.js']) {
-    if (existsSync(join(projet, fichier))) copyFileSync(join(projet, fichier), join(dossier, fichier))
+    if (existsSync(join(projet, fichier)))
+      copyFileSync(join(projet, fichier), join(dossier, fichier))
   }
   const controles = resultat.juges.find((j) => j.type === 'tests-du-dossier')
   const colonnes = STYLES.map((style) => {
     const captures = LARGEURS.map((largeur) => {
-      const image = join(DOSSIER_DES_APPLICATIONS, 'captures', `${resultat.dossier}-${style}-${largeur}.png`)
+      const image = join(
+        DOSSIER_DES_APPLICATIONS,
+        'captures',
+        `${resultat.dossier}-${style}-${largeur}.png`
+      )
       return existsSync(image)
         ? `<a href="${versLien(image)}" class="capture l${largeur}"><img src="${versLien(image)}" alt="${nom}, ${style}, ${largeur} px" loading="lazy"></a>`
         : `<p class="manque">Pas de capture à ${largeur} px</p>`
     }).join('')
     const page = join(dossier, `${style}.html`)
-    const lien = existsSync(page) ? `<a href="${versLien(page)}">Ouvrir la page</a>` : 'Page absente'
+    const lien = existsSync(page)
+      ? `<a href="${versLien(page)}">Ouvrir la page</a>`
+      : 'Page absente'
     return `<figure><figcaption>${style.replace('style-', 'Style ').toUpperCase().replace('STYLE', 'Style')} · ${lien}</figcaption><div class="paire">${captures}</div></figure>`
   }).join('')
-  blocs.push(`<section><h2>${nom}</h2><p class="controles">Contrôles automatiques : ${echapper(controles?.ok ? 'tous réussis' : controles?.detail ?? 'non jugés')}</p><div class="styles">${colonnes}</div></section>`)
-  cles.push(`<tr><td>${nom}</td><td>${echapper(resultat.variante)}</td><td>${resultat.coutUsd?.toFixed(2) ?? '?'} $</td></tr>`)
+  blocs.push(
+    `<section><h2>${nom}</h2><p class="controles">Contrôles automatiques : ${echapper(controles?.ok ? 'tous réussis' : (controles?.detail ?? 'non jugés'))}</p><div class="styles">${colonnes}</div></section>`
+  )
+  cles.push(
+    `<tr><td>${nom}</td><td>${echapper(resultat.variante)}</td><td>${resultat.coutUsd?.toFixed(2) ?? '?'} $</td></tr>`
+  )
 })
 
 const html = `<!DOCTYPE html>

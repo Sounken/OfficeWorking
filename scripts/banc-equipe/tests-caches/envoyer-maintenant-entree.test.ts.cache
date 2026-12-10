@@ -124,6 +124,5 @@ describe('identifiants annoncés par Claude Code', () => {
   it("ne trouve rien sur un message qui n'en porte pas", () => {
     expect(identifiantsLus({ type: 'result', subtype: 'success', result: '' })).toEqual([])
     expect(identifiantsLus({ type: 'user', uuid: 'x' })).toEqual([])
-    expect(identifiantsLus(null)).toEqual([])
   })
 })

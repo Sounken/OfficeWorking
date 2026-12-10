@@ -2758,5 +2758,196 @@
     },
     "reponse": "Je commence par lire le code en place : connexions (journal des lectures) et tableau de bord.\n\nJe lis le démarrage et les composants d'interface avant d'écrire le contrat, la purge, puis l'accueil.\n\nJe commence par la purge (point 1) : fonction pure, puis son test.\n\nMauvais échappement shell ; j'utilise l'outil d'édition à la place.\n\nLe premier essai a laissé une copie cassée de la fonction dans `stockage.ts`. Je relis le fichier et je la retire.\n\nMaintenant le branchement de la purge : à chaque lecture enregistrée et au démarrage.\n\nPoint 2 : le contrat d'abord, puis le moteur.\n\nJe complète les trois appels existants et j'ajoute un test sur la transmission des points classés.\n\nLes deux échecs sont des délais dépassés de tests qui lancent Git, sans lien avec mon travail. Je corrige la fixture, puis je relance ce fichier seul.\n\nTypecheck, lint et tests passent. Je vérifie l'écran en vrai : je prépare un dossier de données d'essai avec une mission qui laisse des points à trancher.\n\nLa purge au démarrage a bien retiré les lectures de 45 et 31 jours. En revanche, aucun point n'a été classé ; je regarde la capture.\n\nLe dialogue de premier lancement masque l'accueil dans ce dossier d'essai neuf. Le scénario cliquera d'abord « Plus tard ».\n\nSans projet importé, l'accueil montre un autre écran. Je sème un projet d'essai.\n\nLe classement est enregistré. Je regarde la capture après le clic, puis celle après redémarrage.\n\nLe redémarrage conserve bien le classement. Le test de rétablissement a échoué à cause de l'accent de « Rétablir » : PowerShell a écrit le script en ANSI. Je le réécris en UTF-8.\n\nTout est vérifié à l'écran. Dernière passe complète (types, tests, build), puis branche, commit et fusion locale dans `main`.\n\nSeul `garde-fous-acces.test.ts` échoue, par délai dépassé de 5 s quand tous les fichiers tournent ensemble ; il passe seul (8/8). Je commite.\n\nLes deux points sont faits et fusionnés dans `main` de cette copie (commit `3ab194c`). Rien n'est poussé et aucune version n'est publiée.\n\n**1. Purge du journal des lectures**\n- `purgerJournal(lectures, maintenant)` est dans `src/main/connexions/purge-journal.ts`, avec `JOURNAL_JOURS_GARDES = 30` et `JOURNAL_ENTREES_MAX = 1000`.\n- Elle applique l'âge d'abord, puis le plafond sur les lectures qui restent. Une lecture de 30 jours pile est gardée ; une date illisible n'est écartée que par le plafond.\n- Elle s'exécute au démarrage (`index.ts`) et après chaque lecture enregistrée (`lecture.ts`). Le fichier n'est réécrit que si quelque chose part, par fichier temporaire puis renommage (`remplacerLignes`, ajouté dans `stockage.ts`).\n\n**2. Classement des points « À trancher, à vérifier »**\n- Le contrat (`contrat.ts`) a `tableauDeBord.classerPoint(cle)` et `declasserPoint(cle)`, qui rendent la liste à jour des clés classées. J'ai ajouté `pointsClasses` à `PointDuJour` : l'accueil connaît ainsi les points classés dès son chargement, sans appel de plus.\n- Les clés sont enregistrées dans `points-classes.json`, dans le dossier de données. Une clé vide, trop longue ou qui n'est pas un texte est refusée.\n- À l'écran, chaque point a un bouton « Classer ce point ». Les points classés passent dans un repli « Classés (n) », avec un bouton « Rétablir ce point ». Si le classement échoue, un message d'erreur s'affiche.\n- J'ai remplacé la case à cocher qui barrait le texte sans rien enregistrer. Ce changement d'interface était nécessaire pour la demande.\n\n**Preuve**\n- `npm run typecheck` et `npm run build` passent ; ESLint est propre sur les fichiers touchés.\n- `npm test` : 962 tests passent. Seul `garde-fous-acces.test.ts` échoue, par délai dépassé de 5 s quand tous les fichiers tournent ensemble ; il passe seul (8/8). Je n'ai pas relancé les tests sur l'ancien `main` pour confirmer qu'il échoue aussi sans mes changements.\n- Dans l'application, sur un dossier de données d'essai :\n  - Au démarrage, les lectures de 45 et 31 jours sont parties, celles de 29 et 2 jours sont restées.\n  - Le clic sur « Classer » écrit `[\"m1-aDecider-0\"]` et déplace le point sous « Classés (1) ».\n  - Après un redémarrage, le point est toujours classé ; « Rétablir » ramène le fichier à `[]`.\n\n**Non vérifié et à noter**\n- Un journal dont une ligne est illisible ferait échouer la purge. Au démarrage, l'erreur est consignée et l'application démarre. À chaque lecture, l'erreur remonte à l'agent. Si tu préfères que la purge n'empêche jamais une lecture, c'est à toi de trancher.\n- Les clés des missions disparues restent dans `points-classes.json` (quelques octets par point, pas de nettoyage).",
     "dossier": "direct-lea-p1-purge-et-classement"
+  },
+  {
+    "variante": "opus-high",
+    "passe": 1,
+    "tache": "interface-trois-styles",
+    "date": "2026-12-10T12:37:13.086Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "captures",
+        "ok": true,
+        "detail": null,
+        "captures": [
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\opus-high-p1-interface-trois-styles-style-a-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\opus-high-p1-interface-trois-styles-style-a-390.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\opus-high-p1-interface-trois-styles-style-b-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\opus-high-p1-interface-trois-styles-style-b-390.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\opus-high-p1-interface-trois-styles-style-c-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\opus-high-p1-interface-trois-styles-style-c-390.png"
+        ]
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 1196570,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 1513,
+    "coutUsd": 3.5880868000000006,
+    "jetons": 4773666,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 3.5880868000000006
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00023019999999999998,
+      "claude-opus-5-5": 3.5878566
+    },
+    "detailJetons": {
+      "entree": 2240,
+      "sortie": 77016,
+      "lectureCache": 4552243,
+      "ecritureCache": 142167
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 2240,
+        "sortie": 77016,
+        "lectureCache": 4552243,
+        "ecritureCache": 142167
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 53,
+    "contexteMaxJetons": 158271,
+    "quotas": {
+      "five_hour": 6,
+      "seven_day": 22
+    },
+    "reponse": "Je lis le `README.md` et `donnees.js`, puis je produis les trois pages.\n\nLes règles de design de Damien excluent la bordure gauche colorée et le mode sombre : je corrige A en conséquence, et B sera clair (sur le socle vert de la clinique) au lieu de sombre.\n\nJe passe à B, sur le socle visuel de la clinique (fond gris clair, cartes blanches, vert, statuts pastel), en colonnes par statut.\n\nJe termine par C, la direction éditoriale.\n\nLes trois pages sont écrites. Je les vérifie maintenant dans un vrai Chrome sans interface, piloté par un petit script (protocole de débogage de Chrome), aux deux largeurs.\n\nTous les contrôles passent sur les trois pages, aux deux largeurs. Je regarde maintenant le rendu, liste et détail ouvert.\n\nLes trois pages passent tous les contrôles ; je peaufine trois détails vus sur les captures (icône de priorité de B, ordre et séparateurs de la liste de C), puis je relance la vérification.\n\nJe réordonne la liste de C : missions ouvertes par échéance (les retards en tête), les terminées regroupées à la fin.\n\nLe point de statut a disparu de la liste de C : le séparateur et la pastille se disputent le même pseudo-élément. Je les sépare.\n\nLa capture a échoué au démarrage de Chrome (port encore occupé par l'instance précédente) ; je relance.\n\nB déborde toujours en bas sur téléphone. Je mesure la fenêtre dans le navigateur au lieu de deviner.\n\nJ'ai créé les trois pages `style-a.html`, `style-b.html` et `style-c.html` à la racine du dossier. Chacune contient l'écran complet du `README.md` et lit ses données uniquement dans `donnees.js`. Elles sont commitées sur la branche `trois-styles`, sans push ni fusion dans `main`.\n\n- **A « Registre »** : un tableau dense sur fond gris et blanc, avec l'en-tête de colonnes qui reste visible au défilement. Les filtres sont des listes déroulantes. Le détail s'ouvre dans un tiroir sur le côté droit.\n- **B « Tableau par statut »** : une colonne par statut, sur les couleurs de la clinique (vert, statuts en pastel, cartes arrondies). Les filtres sont des boutons, et la touche « / » place le curseur dans la recherche. Le détail s'ouvre dans une fenêtre au centre.\n- **C « Gazette »** : une mise en page de journal, avec des polices à empattements et des chiffres en grand. Les missions ouvertes sont triées par échéance, mois par mois, et les terminées sont à la fin. Les filtres sont des boutons radio. Sur grand écran, le détail se lit dans un panneau à droite ; sur téléphone, il passe en pleine page.\n\nJ'ai vérifié les trois pages dans Chrome, en largeur 1440 et 390 pixels, avec un script de contrôle : les 120 contrôles passent. Ils couvrent les compteurs (7 missions en retard au 9 décembre), les filtres seuls et combinés, la recherche sans tenir compte des majuscules ni des accents, et le message quand rien ne correspond. Ils couvrent aussi l'ouverture du détail à la souris et au clavier, la fermeture par Échap avec retour à la mission, et l'absence de défilement horizontal sur téléphone. J'ai aussi regardé les captures de chaque page, liste et détail ouvert ; elles ont servi à corriger quelques défauts d'affichage. Rien n'a été écouté avec un vrai lecteur d'écran.\n\nDeux choix à connaître :\n- **Pas de thème sombre** : j'en avais prévu un pour B, mais vos règles de design l'excluent.\n- **Pas de liserés colorés** : pour la même raison, aucune barre de couleur sur le bord gauche ; un retard se voit par un fond rosé et une mention « Retard ».\n\nLe script de contrôle est dans `C:\\Users\\ddeuley\\AppData\\Local\\Temp\\claude\\s\\423322351249\\scratchpad\\verifier.mjs`, et les captures dans `C:\\Users\\ddeuley\\AppData\\Local\\Temp\\claude\\s\\423322351249\\scratchpad\\captures\\`.",
+    "dossier": "opus-high-p1-interface-trois-styles"
+  },
+  {
+    "variante": "opus-high",
+    "passe": 1,
+    "tache": "envoyer-maintenant",
+    "date": "2026-12-10T12:37:34.497Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:envoyer-maintenant.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 1629791,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 780,
+    "coutUsd": 5.802102200000001,
+    "jetons": 13070392,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 5.802102200000001
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0002212,
+      "claude-opus-5-5": 5.801881000000001
+    },
+    "detailJetons": {
+      "entree": 2256,
+      "sortie": 82002,
+      "lectureCache": 12785565,
+      "ecritureCache": 200569
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 2256,
+        "sortie": 82002,
+        "lectureCache": 12785565,
+        "ecritureCache": 200569
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 131,
+    "contexteMaxJetons": 239629,
+    "quotas": {
+      "five_hour": 8,
+      "seven_day": 22
+    },
+    "reponse": "Je regarde la file d'attente des fils, la séance et le SDK, puis j'implémente l'envoi immédiat de bout en bout.\n\nJe cherche dans le SDK comment Claude Code annonce qu'un message remis pendant un tour a été lu.\n\nLe moteur de Claude Code est un exécutable natif : je vérifie le comportement réel par un petit essai avec le SDK (modèle léger, quelques secondes), avant de construire dessus.\n\nJe regarde comment l'interface déduit le tour en cours et range les messages, pour que la coupure du message de l'agent s'affiche bien.\n\nJ'ai ce qu'il faut. J'écris l'entrée du tour et ses tests.\n\nMaintenant la séance : le prompt devient le flux de l'entrée, et chaque message lu est signalé à la conduite.\n\nLe contrat ensuite.\n\nPuis les règles de la file (fonctions pures) et leurs tests.\n\nJe passe à la conduite des tours (`conduite.ts`) : enregistrement du tour avec son entrée, remise, inscription des messages lus, retour en tête des non-lus.\n\nMaintenant `redigerTour`.\n\nJe termine l'adaptation du salon dans la conduite, puis la passerelle et l'interface.\n\nAjout dans `messages.ts` de quoi retirer un message d'agent encore vide, avec l'événement correspondant.\n\nPuis `fils.ts` (validation de l'appel) et la passerelle.\n\nLe moteur compile. J'adapte l'état de l'interface (événement `message_retire`, file avec messages remis).\n\nMaintenant les actions de l'interface, la saisie (Ctrl+Entrée) et la file (bouton « Envoyer maintenant »).\n\nVérification : types, linter, tests.\n\nAucune erreur ; les avertissements de mise en forme existaient déjà ailleurs. Je formate seulement les fichiers que j'ai touchés, puis je lance les tests.\n\nLes échecs sont des délais dépassés dans des fichiers sans rapport (Git réel, plan du bureau), sous la charge du lancement complet. Je les relance seuls, avec mes tests.\n\nTests verts (les délais dépassés passent quand on les relance seuls). Je vérifie maintenant en vrai dans l'application : je regarde comment fonctionnent les scénarios et la capture.\n\nLe cas réel passe : les deux messages remis sont lus pendant le tour, s'inscrivent après la première commande, et la réponse continue après eux (« fini banane cerise »). Je regarde la capture.\n\nLe fil s'affiche comme voulu. Une seconde capture, pendant le tour, pour voir la file avec un message remis et le bouton « Envoyer maintenant ».\n\nAprès l'arrêt, le message remis n'est pas encore revenu au bout de 3 s. Je regarde si l'arrêt prend simplement plus de temps ou si le tour reste bloqué.\n\nLe message remis non lu revient bien en tête, file en pause. L'arrêt a pris 7 s : je compare avec la version d'origine pour savoir si c'est une régression.\n\nL'envoi immédiat fonctionne et il est fusionné dans `main` (rien n'a été poussé ni publié). « Envoyer maintenant » sur un message de la file, ou Ctrl+Entrée dans la saisie, remet le message à l'agent pendant son tour. Il le lit à sa prochaine étape, le message s'inscrit dans le fil à cet endroit et la réponse continue après lui. Un message que l'agent n'a pas lu revient en tête de file. Dans un salon, le bouton affiche pourquoi c'est impossible, et Ctrl+Entrée y envoie comme Entrée.\n\nAjouts que tu n'as pas demandés :\n- **Messages remis visibles** : tant que l'agent ne les a pas lus, ils restent sous le fil avec la mention « Remis à l'agent ».\n- **Message vide retiré** : si l'agent lit le message avant d'avoir rien écrit, son message encore vide est retiré, pour que l'ordre du fil reste juste.\n- **Pas de fausse notification** : « a terminé » ne part plus quand le message de l'agent se coupe en cours de tour.\n- **Suivi** : une ligne dans `docs/reste-a-faire.md`.\n\n**Preuve**\n- Types et linter passent sans erreur.\n- Tests : `npm test` → « 4 failed | 991 passed ». Les échecs sont des délais dépassés dans des fichiers sans rapport (Git réel, plan du bureau). Relancés seuls avec les tests touchés : « 9 passed (9), 102 passed (102) ».\n- Tour réel dans l'application, journal : « ajout utilisateur … banane », « ajout utilisateur … cerise », puis « termine termine \"fini banane cerise\" ». J'ai vérifié les captures du fil et de la file.\n- Tour arrêté avec un message remis non lu : il revient en tête, file en pause. L'arrêt prend 7,3 s, comme sur la version d'origine : ce n'est pas une régression.\n\n**Non vérifié** : une pièce jointe envoyée « maintenant » dans un fil qui n'avait encore aucune pièce n'est pas dans les dossiers que l'agent lit d'office pendant ce tour. En mode d'accord « demander », sa lecture passera donc par une demande d'accord.",
+    "dossier": "opus-high-p1-envoyer-maintenant",
+    "jugementPrecedent": {
+      "reussie": false,
+      "juges": [
+        {
+          "type": "verts",
+          "ok": false,
+          "detail": "Types du moteur : src/main/seance/entree.test.ts(114,46): error TS2353: Object literal may only specify known properties, and 'user_message_uuids' does not exist in type 'SDKSystemMessage | SDKCompactBoundaryMessage | SDKStatusMessage | SDKAPIRetryMessage | ... 24 more ... | SDKSessionWritesLostMessage'.\nsrc/main/seance/entree.test.ts(121,28): error TS2345: Argument of type '{ type: \"assistant\"; user_message_uuid: string; }' is not assignable to parameter of type 'SDKMessage'.\n  Type '{ type: \"assistant\"; user_message_uuid: string; }' is missing the following properties from type 'SDKAssistantMessage': message, parent_tool_use_id, uuid, session_id\nsrc/main/seance/entree.test.ts(125,28): error TS2345: Argument of type '{ type: \"result\"; subtype: \"success\"; result: string; }' is not assignable to parameter of type 'SDKMessage'.\n  Type '{ type: \"result\"; subtype: \"success\"; result: string; }' is missing the following properties from type 'SDKResultSuccess': duration_ms, duration_api_ms, is_error, num_turns, and 7 more.\nsrc/main/seance/entree.test.ts(126,44): error TS2322: Type '\"x\"' is not assignable to type '`${string}-${string}-${string}-${string}-${string}`'.\nsrc/main/seance/entree.test.ts(127,28): error TS2345: Argument of type 'null' is not assignable to parameter of type 'SDKMessage'."
+        },
+        {
+          "type": "test-cache",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "type": "test-cache",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "type": "sonde:envoyer-maintenant.mjs",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    }
   }
 ]

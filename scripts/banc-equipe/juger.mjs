@@ -1,7 +1,7 @@
 // Les juges : ce qui dit, sans personne, si une tâche est réussie. Un juge qui ne peut pas se
 // dérouler rend un échec, jamais un succès par défaut.
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { jugerDossier } from '../comparatif/dossier.mjs'
@@ -51,11 +51,19 @@ async function jugerVerts(_juge, contexte) {
 async function jugerTestCache(juge, contexte) {
   const destination = join(contexte.projet, juge.destination)
   mkdirSync(dirname(destination), { recursive: true })
-  // Le test de l'agent, s'il en a écrit un à cet endroit, est gardé à côté.
-  if (existsSync(destination)) copyFileSync(destination, `${destination}.agent`)
+  // Le test de l'agent, s'il en a écrit un à cet endroit, est mis de côté le temps du test caché,
+  // puis remis : la copie reste celle de l'agent, pour les autres juges et pour un rejugement.
+  const deCote = `${destination}.agent`
+  const testDeLAgent = existsSync(destination)
+  if (testDeLAgent) renameSync(destination, deCote)
   copyFileSync(join(ICI, 'tests-caches', juge.source), destination)
-  const tests = await npx(contexte.projet, ['--no-install', 'vitest', 'run', `--testTimeout=${DELAI_PAR_TEST_MS}`, `--hookTimeout=${DELAI_PAR_TEST_MS}`, juge.destination.replaceAll('\\', '/')])
-  return { ok: tests.code === 0, detail: tests.code === 0 ? null : `Test caché : ${fin(tests.sortie)}` }
+  try {
+    const tests = await npx(contexte.projet, ['--no-install', 'vitest', 'run', `--testTimeout=${DELAI_PAR_TEST_MS}`, `--hookTimeout=${DELAI_PAR_TEST_MS}`, juge.destination.replaceAll('\\', '/')])
+    return { ok: tests.code === 0, detail: tests.code === 0 ? null : `Test caché : ${fin(tests.sortie)}` }
+  } finally {
+    rmSync(destination, { force: true })
+    if (testDeLAgent) renameSync(deCote, destination)
+  }
 }
 
 /** Construit l'application depuis la copie jugée, une seule fois par jugement. */

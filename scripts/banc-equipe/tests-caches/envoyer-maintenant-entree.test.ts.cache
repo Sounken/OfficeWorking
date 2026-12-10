@@ -1,0 +1,129 @@
+import { describe, expect, it } from 'vitest'
+import { EntreeDuTour, identifiantsLus } from './entree'
+
+// Test caché du banc (tâche « envoyer-maintenant »), tiré des tests du commit qui a livré la
+// demande. Il ne s'appuie que sur l'interface fixée dans la demande.
+
+interface Envoye {
+  type: string
+  uuid: string
+  message: { content: unknown }
+  priority?: string
+}
+
+/** Le texte d'un message envoyé au SDK, qu'il soit une chaîne ou des blocs de texte. */
+function texteDe(envoye: Envoye): string {
+  const contenu = envoye.message.content
+  if (typeof contenu === 'string') return contenu
+  if (Array.isArray(contenu)) {
+    return contenu
+      .map((bloc) => (bloc && typeof bloc === 'object' && 'text' in bloc ? String(bloc.text) : ''))
+      .join('')
+  }
+  return ''
+}
+
+/** Ouvre l'entrée et lit la question qu'elle envoie en premier. */
+async function ouvrir(): Promise<{
+  entree: EntreeDuTour
+  premier: Envoye
+  question: string
+  suite: () => Promise<Envoye>
+}> {
+  const entree = new EntreeDuTour()
+  const flux = entree.flux('Question')[Symbol.asyncIterator]()
+  const premier = (await flux.next()).value as Envoye
+  return {
+    entree,
+    premier,
+    question: premier.uuid,
+    suite: async () => (await flux.next()).value as Envoye
+  }
+}
+
+describe('entrée du tour', () => {
+  it('envoie d’abord la question, comme message de l’utilisateur', async () => {
+    const { premier } = await ouvrir()
+    expect(premier.type).toBe('user')
+    expect(texteDe(premier)).toBe('Question')
+    expect(typeof premier.uuid).toBe('string')
+  })
+
+  it("envoie chaque message remis, à lire à l'étape suivante sans arrêter le tour", async () => {
+    const { entree, suite } = await ouvrir()
+    const id = entree.remettre('Encore ceci')
+    const remis = await suite()
+    expect(remis.type).toBe('user')
+    expect(texteDe(remis)).toBe('Encore ceci')
+    expect(remis.priority).toBe('next')
+    expect(remis.uuid).toBe(id)
+  })
+
+  it("reconnaît les messages lus parmi ce qu'annonce Claude Code, dans l'ordre de remise", async () => {
+    const { entree, question } = await ouvrir()
+    const a = entree.remettre('a') ?? ''
+    const b = entree.remettre('b') ?? ''
+    expect(entree.noterLus([question, b, a])).toEqual([a, b])
+    expect(entree.enAttente).toBe(false)
+    // Annoncés de nouveau sur les messages suivants : déjà comptés.
+    expect(entree.noterLus([question, a, b])).toEqual([])
+  })
+
+  it("attend tant qu'un message remis n'est pas lu", async () => {
+    const { entree, question } = await ouvrir()
+    const a = entree.remettre('a') ?? ''
+    entree.remettre('b')
+    expect(entree.noterLus([question, a])).toEqual([a])
+    expect(entree.enAttente).toBe(true)
+  })
+
+  it("attend tant que la question n'est pas lue", async () => {
+    const { entree, question } = await ouvrir()
+    expect(entree.enAttente).toBe(true)
+    expect(entree.noterLus(['autre-chose'])).toEqual([])
+    expect(entree.enAttente).toBe(true)
+    entree.noterLus([question])
+    expect(entree.enAttente).toBe(false)
+  })
+
+  it("une fois fermée, ne prend plus rien et rend, dans l'ordre, les messages que l'agent n'a pas lus", async () => {
+    const { entree, question } = await ouvrir()
+    const a = entree.remettre('a') ?? ''
+    const b = entree.remettre('b') ?? ''
+    const c = entree.remettre('c') ?? ''
+    entree.noterLus([question, a])
+    expect(entree.fermer()).toEqual([b, c])
+    expect(entree.remettre('d')).toBeNull()
+  })
+
+  it('arrête le flux à la fermeture', async () => {
+    const entree = new EntreeDuTour()
+    const messages: unknown[] = []
+    const lecture = (async () => {
+      for await (const message of entree.flux('Question')) messages.push(message)
+    })()
+    await new Promise((fin) => setTimeout(fin, 20))
+    entree.fermer()
+    await lecture
+    expect(messages).toHaveLength(1)
+  })
+})
+
+describe('identifiants annoncés par Claude Code', () => {
+  it('lit la liste des messages consommés', () => {
+    expect(identifiantsLus({ type: 'system', user_message_uuids: ['a', 'b', 3] })).toEqual([
+      'a',
+      'b'
+    ])
+  })
+
+  it('se replie sur le seul identifiant quand la liste manque', () => {
+    expect(identifiantsLus({ type: 'assistant', user_message_uuid: 'a' })).toEqual(['a'])
+  })
+
+  it("ne trouve rien sur un message qui n'en porte pas", () => {
+    expect(identifiantsLus({ type: 'result', subtype: 'success', result: '' })).toEqual([])
+    expect(identifiantsLus({ type: 'user', uuid: 'x' })).toEqual([])
+    expect(identifiantsLus(null)).toEqual([])
+  })
+})

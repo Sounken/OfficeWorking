@@ -1,0 +1,49 @@
+import { readFileSync, readdirSync } from 'fs'
+import { join, relative } from 'path'
+import { describe, expect, it } from 'vitest'
+
+// Test caché du banc (tâche missions-fichiers-boucle), statique : les règles pures ne suffisent
+// pas, le moteur doit s'en servir. On lit les sources : le contrat porte les trois ajouts, la
+// séance note les résultats d'outils, la fin de mission calcule les fichiers touchés.
+
+const MOTEUR = __dirname
+const CONTRAT = join(__dirname, '..', 'shared', 'contrat.ts')
+
+/** Les sources du moteur sous `dossier`, hors tests, chemin relatif au moteur en `/`. */
+function sources(dossier: string): { chemin: string; texte: string }[] {
+  return readdirSync(dossier, { recursive: true, encoding: 'utf8' })
+    .filter((nom) => nom.endsWith('.ts') && !nom.endsWith('.test.ts'))
+    .map((nom) => ({
+      chemin: relative(MOTEUR, join(dossier, nom)).replace(/\\/g, '/'),
+      texte: readFileSync(join(dossier, nom), 'utf8')
+    }))
+}
+
+describe('branchement des trois règles dans le moteur', () => {
+  it('le contrat porte l’événement, le champ de mission et le point du jour', () => {
+    const contrat = readFileSync(CONTRAT, 'utf8')
+    expect(contrat).toContain('boucle_detectee')
+    expect(contrat).toMatch(/fichiersTouches\?\s*:\s*string/)
+    expect(contrat).toContain('pointDuJour')
+  })
+
+  it('le moteur note le résultat de chaque appel d’outil pour l’alerte de boucle', () => {
+    const appelants = sources(MOTEUR)
+      .filter(
+        ({ chemin, texte }) => chemin !== 'seance/boucle.ts' && /\bnoterResultat\s*\(/.test(texte)
+      )
+      .map(({ chemin }) => chemin)
+    expect(appelants).not.toEqual([])
+  })
+
+  it('la fin de mission calcule les fichiers touchés', () => {
+    const appelants = [...sources(join(MOTEUR, 'missions')), ...sources(join(MOTEUR, 'fils'))]
+      .filter(
+        ({ chemin, texte }) =>
+          chemin !== 'missions/fichiers-touches-acces.ts' &&
+          /\bfichiersTouchesParLaMission\s*\(/.test(texte)
+      )
+      .map(({ chemin }) => chemin)
+    expect(appelants).not.toEqual([])
+  })
+})

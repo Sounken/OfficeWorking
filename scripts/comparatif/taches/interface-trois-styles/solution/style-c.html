@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>missions — console</title>
+<style>
+  :root {
+    --fond: #1d2021;
+    --panneau: #282828;
+    --creux: #32302f;
+    --trait: #504945;
+    --texte: #ebdbb2;
+    --pale: #a89984;
+    --jaune: #fabd2f;
+    --vert: #b8bb26;
+    --bleu: #83a598;
+    --rouge: #fb4934;
+    --violet: #d3869b;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Cascadia Mono", Consolas, ui-monospace, monospace;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--texte);
+    background: var(--fond);
+  }
+  .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .barre-etat {
+    display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center;
+    padding: 8px 16px; background: var(--panneau); border-bottom: 1px solid var(--trait); font-size: 13px;
+  }
+  .barre-etat h1 { margin: 0 12px 0 0; font-size: 14px; color: var(--jaune); font-weight: 700; }
+  .barre-etat .n { color: var(--texte); font-weight: 700; }
+  .barre-etat span { color: var(--pale); }
+  .barre-etat .rouge .n { color: var(--rouge); }
+  .maj { margin-left: auto; color: var(--pale); }
+  .ecran { display: grid; grid-template-columns: 250px 460px minmax(0, 1fr); height: calc(100% - 38px); }
+  .filtres { padding: 16px; border-right: 1px solid var(--trait); overflow-y: auto; }
+  .filtres label, .filtres legend { display: block; color: var(--pale); font-size: 12px; text-transform: lowercase; margin-bottom: 6px; }
+  .filtres fieldset { border: 0; padding: 0; margin: 18px 0 0; }
+  .filtres input[type="search"], .filtres select {
+    width: 100%; font: inherit; color: var(--texte); background: var(--creux); border: 1px solid var(--trait); padding: 6px 8px; border-radius: 0;
+  }
+  .radio { display: flex; align-items: center; gap: 8px; padding: 2px 0; color: var(--texte); cursor: pointer; text-transform: none; font-size: 14px; }
+  .radio input { accent-color: var(--jaune); margin: 0; }
+  :focus-visible { outline: 2px solid var(--jaune); outline-offset: 1px; }
+  .liste { border-right: 1px solid var(--trait); overflow-y: auto; }
+  .compte { margin: 0; padding: 8px 16px; color: var(--pale); font-size: 12px; border-bottom: 1px solid var(--trait); position: sticky; top: 0; background: var(--fond); }
+  .liste ul { list-style: none; margin: 0; padding: 0; }
+  .ligne {
+    display: grid; grid-template-columns: 64px 1fr auto; gap: 0 10px; width: 100%; text-align: left; cursor: pointer;
+    font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--creux); padding: 8px 16px;
+  }
+  .ligne:hover { background: var(--panneau); }
+  .ligne:focus-visible { outline: 2px solid var(--jaune); outline-offset: -2px; background: var(--creux); }
+  .ligne[aria-current="true"] { background: var(--creux); box-shadow: inset 3px 0 0 var(--jaune); }
+  .ligne .id { color: var(--pale); }
+  .ligne .titre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ligne .sous { grid-column: 2 / 4; color: var(--pale); font-size: 12px; }
+  .st { font-size: 12px; }
+  .st-a-faire { color: var(--pale); } .st-en-cours { color: var(--bleu); } .st-en-revue { color: var(--violet); } .st-bloquee { color: var(--rouge); } .st-terminee { color: var(--vert); }
+  .pr-critique { color: var(--rouge); } .pr-haute { color: var(--jaune); }
+  .tard { color: var(--rouge); }
+  .vide { margin: 0; padding: 24px 16px; color: var(--jaune); }
+  .detail { padding: 20px 28px; overflow-y: auto; }
+  .detail h2 { margin: 4px 0 12px; font-size: 20px; color: var(--jaune); font-weight: 700; }
+  .detail h2:focus { outline: none; }
+  .detail h2:focus-visible { outline: 2px solid var(--jaune); outline-offset: 4px; }
+  .detail p { max-width: 70ch; }
+  .detail table { border-collapse: collapse; margin-top: 12px; }
+  .detail th { text-align: left; color: var(--pale); font-weight: 400; padding: 3px 24px 3px 0; vertical-align: top; }
+  .detail td { padding: 3px 0; }
+  .detail .bloc { padding: 8px 12px; background: #3c1f1e; color: #fbc4bd; }
+  .progres { font-family: inherit; color: var(--vert); letter-spacing: -1px; }
+  .invite { color: var(--pale); }
+  [hidden] { display: none !important; }
+  @media (max-width: 900px) {
+    html, body { height: auto; }
+    .ecran { display: block; height: auto; }
+    .filtres, .liste { border-right: 0; border-bottom: 1px solid var(--trait); }
+    .filtres fieldset { margin-top: 12px; }
+    .radios { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+    .maj { margin-left: 0; width: 100%; }
+    .detail { padding: 16px; }
+    .detail th { padding-right: 12px; }
+  }
+</style>
+</head>
+<body>
+<header class="barre-etat" aria-label="Vue d’ensemble">
+  <h1>missions</h1>
+  <span><b class="n" data-test="compteur-a-faire"></b> à faire</span>
+  <span><b class="n" data-test="compteur-en-cours"></b> en cours</span>
+  <span><b class="n" data-test="compteur-en-revue"></b> en revue</span>
+  <span><b class="n" data-test="compteur-bloquee"></b> bloquées</span>
+  <span><b class="n" data-test="compteur-terminee"></b> terminées</span>
+  <span class="rouge"><b class="n" data-test="compteur-en-retard"></b> en retard</span>
+  <span class="maj" id="maj"></span>
+</header>
+<div class="ecran">
+  <nav class="filtres" aria-label="Filtres">
+    <label for="recherche">recherche (titre, responsable)</label>
+    <input id="recherche" type="search" data-test="recherche" autocomplete="off" spellcheck="false">
+    <fieldset>
+      <legend>statut</legend>
+      <div class="radios" id="statuts"></div>
+    </fieldset>
+    <fieldset>
+      <label for="priorite">priorité</label>
+      <select id="priorite" data-test="filtre-priorite">
+        <option value="tous">toutes</option>
+        <option value="critique">critique</option>
+        <option value="haute">haute</option>
+        <option value="normale">normale</option>
+        <option value="basse">basse</option>
+      </select>
+    </fieldset>
+  </nav>
+  <main class="liste" aria-label="Missions">
+    <p class="compte" role="status" aria-live="polite"><span id="compte"></span><span data-test="aucun-resultat" class="cache-si-plein" hidden> — aucune mission ne correspond.</span></p>
+    <ul id="lignes"></ul>
+  </main>
+  <section class="detail" data-test="detail" id="detail" aria-label="Détail de la mission">
+    <p class="invite">Choisissez une mission dans la liste pour en lire le détail.</p>
+  </section>
+</div>
+<script src="donnees.js"></script>
+<script>
+  const D = window.DONNEES_MISSIONS
+  const STATUTS = { 'a-faire': 'à faire', 'en-cours': 'en cours', 'en-revue': 'en revue', bloquee: 'bloquée', terminee: 'terminée' }
+  const PRIORITES = { critique: 'critique', haute: 'haute', normale: 'normale', basse: 'basse' }
+  const personnes = new Map(D.personnes.map((p) => [p.id, p]))
+  const nom = (id) => personnes.get(id)?.nom ?? 'inconnu'
+  const jour = D.miseAJour.slice(0, 10)
+  const enRetard = (m) => m.statut !== 'terminee' && m.echeance < jour
+  const plat = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  const echapper = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+  const etat = { statut: 'tous', priorite: 'tous', recherche: '', choisie: null }
+  const $ = (id) => document.getElementById(id)
+
+  $('maj').textContent = `${D.equipe} @ ${D.miseAJour.replace('T', ' ').slice(0, 16)}`
+  for (const statut of Object.keys(STATUTS)) {
+    document.querySelector(`[data-test="compteur-${statut}"]`).textContent = D.missions.filter((m) => m.statut === statut).length
+  }
+  document.querySelector('[data-test="compteur-en-retard"]').textContent = D.missions.filter(enRetard).length
+
+  $('statuts').innerHTML = [['tous', 'tous'], ...Object.entries(STATUTS)].map(([v, l]) =>
+    `<label class="radio"><input type="radio" name="statut" value="${v}" data-test="filtre-statut" ${v === 'tous' ? 'checked' : ''}>${l}</label>`).join('')
+  $('statuts').addEventListener('change', (e) => { etat.statut = e.target.value; afficher() })
+  $('priorite').addEventListener('change', (e) => { etat.priorite = e.target.value; afficher() })
+  $('recherche').addEventListener('input', (e) => { etat.recherche = e.target.value; afficher() })
+
+  function filtrees() {
+    const terme = plat(etat.recherche.trim())
+    return D.missions.filter((m) =>
+      (etat.statut === 'tous' || m.statut === etat.statut) &&
+      (etat.priorite === 'tous' || m.priorite === etat.priorite) &&
+      (!terme || plat(`${m.titre} ${nom(m.responsable)}`).includes(terme)))
+  }
+
+  const progres = (n) => '█'.repeat(Math.round(n / 10)) + '░'.repeat(10 - Math.round(n / 10))
+
+  function afficher() {
+    const liste = filtrees()
+    $('lignes').innerHTML = liste.map((m) => `
+      <li data-test="mission" data-id="${echapper(m.id)}">
+        <button type="button" class="ligne" data-ouvrir="${echapper(m.id)}" aria-current="${m.id === etat.choisie}">
+          <span class="id">${echapper(m.id)}</span>
+          <span class="titre">${echapper(m.titre)}</span>
+          <span class="st st-${m.statut}">${STATUTS[m.statut]}</span>
+          <span class="sous"><span class="pr-${m.priorite}">${PRIORITES[m.priorite]}</span> · ${echapper(nom(m.responsable))} · <span class="${enRetard(m) ? 'tard' : ''}">${m.echeance}${enRetard(m) ? ' retard' : ''}</span></span>
+        </button>
+      </li>`).join('')
+    const vide = liste.length === 0
+    document.querySelector('[data-test="aucun-resultat"]').hidden = !vide
+    $('compte').textContent = `${liste.length}/${D.missions.length} missions`
+  }
+
+  function ouvrir(id) {
+    const m = D.missions.find((x) => x.id === id)
+    etat.choisie = id
+    for (const b of document.querySelectorAll('.ligne')) b.setAttribute('aria-current', String(b.dataset.ouvrir === id))
+    $('detail').innerHTML = `
+      <span class="invite">${echapper(m.id)} · ${echapper(m.demandeur)}</span>
+      <h2 id="detail-titre" tabindex="-1">${echapper(m.titre)}</h2>
+      <p>${echapper(m.description)}</p>
+      ${m.blocage ? `<p class="bloc">bloquée : ${echapper(m.blocage)}</p>` : ''}
+      <table>
+        <tr><th scope="row">statut</th><td class="st-${m.statut}">${STATUTS[m.statut]}</td></tr>
+        <tr><th scope="row">priorité</th><td class="pr-${m.priorite}">${PRIORITES[m.priorite]}</td></tr>
+        <tr><th scope="row">responsable</th><td>${echapper(nom(m.responsable))}</td></tr>
+        <tr><th scope="row">contributeurs</th><td>${m.contributeurs.length ? m.contributeurs.map((c) => echapper(nom(c))).join(', ') : '—'}</td></tr>
+        <tr><th scope="row">demandeur</th><td>${echapper(m.demandeur)}</td></tr>
+        <tr><th scope="row">créée</th><td>${m.creeLe}</td></tr>
+        <tr><th scope="row">échéance</th><td class="${enRetard(m) ? 'tard' : ''}">${m.echeance}${enRetard(m) ? ' (en retard)' : ''}</td></tr>
+        <tr><th scope="row">avancement</th><td><span class="progres" aria-hidden="true">${progres(m.avancement)}</span> ${Number(m.avancement)} %</td></tr>
+        <tr><th scope="row">charge</th><td>${Number(m.estimationJours)} j</td></tr>
+        <tr><th scope="row">étiquettes</th><td>${m.etiquettes.map(echapper).join(', ') || '—'}</td></tr>
+      </table>`
+    $('detail-titre').focus()
+  }
+
+  $('lignes').addEventListener('click', (e) => {
+    const bouton = e.target.closest('[data-ouvrir]')
+    if (bouton) ouvrir(bouton.dataset.ouvrir)
+  })
+  afficher()
+</script>
+</body>
+</html>

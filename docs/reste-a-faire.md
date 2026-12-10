@@ -49,6 +49,16 @@ pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
    réussissent toutes sur la référence, elles ne départagent pas les variantes sur la
    réussite. Ajouter des demandes que l'équipe a ratées ou payées cher (le 08/12 : 140,56 $,
    dont 72 % en missions), puis une seconde passe par variante.
+   *Fait le 10/12 : cinq tâches difficiles (`envoyer-maintenant`, `garde-fous-secrets`,
+   `missions-fichiers-boucle`, `dix-demandes`, `interface-trois-styles`), chacune vérifiée
+   (échoue au départ, passe à la référence). Après-midi : `opus-high` 5/5 (25,36 $), relecture à
+   l'aveugle d'`envoyer-maintenant` (Opus 7/10, Sonnet 6/10, `docs/banc-equipe/`). Nuit du 10 au
+   11/12 : passe 1 de `opus-xhigh`, `sonnet-high`, `sonnet-xhigh`, `fable-low`, `fable-medium`,
+   passe 2 de `opus-high` et `sonnet-high`, relectures à l'aveugle par tâche (copies dans le
+   dossier temporaire de la session, `relecture-nuit/`), bilan et page des interfaces
+   (`out-banc/interfaces/index.html`). Plus aucun appel à Claude après la limite calculée
+   (4 h 30) : fenêtre de 5 h neuve à 8 h. Reste : lire, rejuger les échecs douteux, conclure
+   dans `docs/decisions.md`.*
 8. **Vérifier la délégation sur de vraies journées** : part des missions dans la dépense et
    coût par demande, dans le tableau de bord, comparés au 08/12.
 9. **Bureau** : il s'anime surtout par les missions ; avec moins de missions, montrer le chef

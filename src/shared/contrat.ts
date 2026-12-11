@@ -4,7 +4,7 @@
 // ---------- Équipe ----------
 
 /** Alias de modèle compris par Claude Code. Jamais Haiku : il n'écrit pas de code fiable. */
-export const MODELES_AGENT = ['opus', 'sonnet'] as const
+export const MODELES_AGENT = ['opus', 'sonnet', 'fable'] as const
 export type ModeleAgent = (typeof MODELES_AGENT)[number]
 
 /** Niveau de réflexion d'un agent, du plus léger au plus poussé, tel que Claude Code le
@@ -25,7 +25,8 @@ export const TEINTES_AGENT = [
   'rose',
   'ardoise',
   'brun',
-  'indigo'
+  'indigo',
+  'bordeaux'
 ] as const
 export type TeinteAgent = (typeof TEINTES_AGENT)[number]
 
@@ -709,6 +710,8 @@ export type Evenement =
   | { type: 'message_ajoute'; message: Message }
   | { type: 'message_texte'; filId: string; messageId: string; ajout: string }
   | { type: 'message_action'; filId: string; messageId: string; action: Action }
+  /** Message ouvert puis abandonné vide : le tour continue après un message lu de l'utilisateur. */
+  | { type: 'message_retire'; filId: string; messageId: string }
   /** Le chef d'équipe pose un questionnaire dans son message en cours. */
   | {
       type: 'message_questionnaire'

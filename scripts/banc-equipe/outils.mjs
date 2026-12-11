@@ -68,6 +68,21 @@ export async function clonerLeDepot(destination, commit) {
     const { code, sortie } = await git(dossier, ...arguments_)
     if (code !== 0) throw new Error(`git ${arguments_.join(' ')} : ${sortie.slice(-400)}`)
   }
+  await oublierLaSuite(destination)
+}
+
+/** Retire de la copie tout ce qui mène au-delà du commit de départ (branche du dépôt source,
+ *  étiquettes, journal des références) : sinon l'agent lirait la solution par `git log --all`. */
+async function oublierLaSuite(destination) {
+  const references = (await git(destination, 'for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/tags')).sortie
+    .split('\n')
+    .map((ligne) => ligne.trim())
+    .filter((reference) => reference && reference !== 'refs/heads/main')
+  for (const reference of references) await git(destination, 'update-ref', '-d', reference)
+  for (const arguments_ of [['reflog', 'expire', '--expire=now', '--all'], ['gc', '--prune=now', '--quiet']]) {
+    const { code, sortie } = await git(destination, ...arguments_)
+    if (code !== 0) throw new Error(`git ${arguments_.join(' ')} : ${sortie.slice(-400)}`)
+  }
 }
 
 export function dossierNeuf(...segments) {

@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le point des missions</title>
+<style>
+  :root {
+    --papier: #f3ede1;
+    --carte: #fffaf0;
+    --encre: #2b2620;
+    --gris: #6f6658;
+    --filet: #d8cdb8;
+    --terre: #a4452c;
+    --olive: #556b2f;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--encre);
+    background: var(--papier);
+  }
+  .cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .entete { max-width: 1400px; margin: 0 auto; padding: 36px 32px 8px; border-bottom: 3px double var(--encre); }
+  .surtitre { font: 600 12px/1 "Trebuchet MS", sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--terre); }
+  h1 { margin: 8px 0 4px; font-size: 44px; font-weight: 400; letter-spacing: -.01em; }
+  .date { margin: 0 0 16px; font-style: italic; color: var(--gris); }
+  .chiffres { display: flex; flex-wrap: wrap; gap: 8px 36px; max-width: 1400px; margin: 0 auto; padding: 16px 32px; }
+  .chiffre { display: flex; align-items: baseline; gap: 8px; }
+  .chiffre b { font-size: 34px; font-weight: 400; font-variant-numeric: oldstyle-nums; }
+  .chiffre span { color: var(--gris); font-style: italic; }
+  .chiffre.retard b { color: var(--terre); }
+  .reglages { max-width: 1400px; margin: 0 auto; padding: 8px 32px 16px; display: grid; gap: 12px; }
+  .reglages fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .reglages legend { float: left; width: 90px; font: 600 12px/32px "Trebuchet MS", sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--gris); }
+  .puce {
+    font: inherit; font-size: 14px; padding: 4px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--filet); background: transparent; color: var(--encre);
+  }
+  .puce[aria-pressed="true"] { background: var(--encre); color: var(--papier); border-color: var(--encre); }
+  .recherche { display: flex; align-items: center; gap: 12px; }
+  .recherche label { width: 90px; font: 600 12px/1 "Trebuchet MS", sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--gris); }
+  .recherche input {
+    font: inherit; font-style: italic; width: min(420px, 100%); padding: 6px 2px; border: 0; border-bottom: 1px solid var(--encre); background: transparent; color: inherit;
+  }
+  :focus-visible { outline: 3px solid var(--terre); outline-offset: 3px; }
+  .annonce { max-width: 1400px; margin: 0 auto; padding: 0 32px; color: var(--gris); font-style: italic; }
+  .vide { margin: 48px auto; max-width: 520px; text-align: center; font-size: 22px; font-style: italic; }
+  .tableau { max-width: 1400px; margin: 0 auto; padding: 8px 32px 48px; display: grid; grid-template-columns: repeat(var(--colonnes, 5), minmax(0, 1fr)); gap: 24px; }
+  .colonne h2 { margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--encre); font-size: 20px; font-weight: 400; display: flex; justify-content: space-between; }
+  .colonne h2 small { font-style: italic; color: var(--gris); font-size: 15px; }
+  .colonne ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .carte {
+    display: block; width: 100%; text-align: left; cursor: pointer; font: inherit; color: inherit;
+    padding: 14px 16px 16px; background: var(--carte); border: 1px solid var(--filet); border-radius: 2px;
+    transition: transform .2s cubic-bezier(.23,1,.32,1), box-shadow .2s;
+  }
+  .carte:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgb(43 38 32 / .10); }
+  .carte:focus-visible { outline: 3px solid var(--terre); outline-offset: 2px; background: #fff3dc; }
+  .carte .titre { display: block; font-size: 18px; line-height: 1.3; margin-bottom: 10px; }
+  .carte .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 13px/1.4 "Trebuchet MS", sans-serif; color: var(--gris); }
+  .prio-critique, .prio-haute { color: var(--terre); font-weight: 600; }
+  .en-retard { color: var(--terre); }
+  .jauge { display: block; height: 3px; margin-top: 12px; background: var(--filet); }
+  .jauge i { display: block; height: 100%; background: var(--olive); }
+  .aucune { font-style: italic; color: var(--gris); }
+  dialog {
+    width: min(680px, calc(100% - 24px)); max-height: calc(100% - 48px); padding: 32px 40px; border: 1px solid var(--encre);
+    background: var(--carte); color: var(--encre); font: inherit;
+  }
+  dialog::backdrop { background: rgb(43 38 32 / .45); }
+  dialog h2 { font-size: 30px; font-weight: 400; margin: 6px 0 12px; line-height: 1.2; }
+  dialog .chapeau { font-size: 18px; font-style: italic; }
+  dialog dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 20px 0 0; font: 14px/1.5 "Trebuchet MS", sans-serif; }
+  dialog dt { color: var(--gris); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; padding-top: 2px; }
+  dialog dd { margin: 0; }
+  .fermer { float: right; font: 600 12px/1 "Trebuchet MS", sans-serif; letter-spacing: .1em; text-transform: uppercase; background: none; border: 1px solid var(--encre); padding: 8px 12px; cursor: pointer; color: var(--encre); }
+  .blocage { padding: 12px 16px; background: #f6dfd6; }
+  [hidden] { display: none !important; }
+  @media (prefers-reduced-motion: reduce) { .carte { transition: none; } }
+  @media (max-width: 760px) {
+    .entete, .chiffres, .reglages, .annonce, .tableau { padding-left: 16px; padding-right: 16px; }
+    h1 { font-size: 32px; }
+    .chiffre b { font-size: 26px; }
+    .reglages legend, .recherche label { float: none; width: 100%; line-height: 1.6; }
+    .recherche { flex-wrap: wrap; }
+    .tableau { grid-template-columns: minmax(0, 1fr); }
+    dialog { padding: 20px; }
+    dialog dl { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="entete">
+  <div class="surtitre" id="equipe"></div>
+  <h1>Le point des missions</h1>
+  <p class="date" id="date"></p>
+</header>
+<section class="chiffres" aria-label="Vue d’ensemble">
+  <p class="chiffre"><b data-test="compteur-a-faire"></b><span>à faire</span></p>
+  <p class="chiffre"><b data-test="compteur-en-cours"></b><span>en cours</span></p>
+  <p class="chiffre"><b data-test="compteur-en-revue"></b><span>en revue</span></p>
+  <p class="chiffre"><b data-test="compteur-bloquee"></b><span>bloquées</span></p>
+  <p class="chiffre"><b data-test="compteur-terminee"></b><span>terminées</span></p>
+  <p class="chiffre retard"><b data-test="compteur-en-retard"></b><span>en retard</span></p>
+</section>
+<section class="reglages" aria-label="Filtres">
+  <div class="recherche">
+    <label for="recherche">Chercher</label>
+    <input id="recherche" type="search" data-test="recherche" placeholder="un titre, un nom…" autocomplete="off">
+  </div>
+  <fieldset id="statuts"><legend>Statut</legend></fieldset>
+  <fieldset id="priorites"><legend>Priorité</legend></fieldset>
+</section>
+<p class="annonce" role="status" aria-live="polite" id="annonce"></p>
+<div role="status" aria-live="polite">
+  <p class="vide" data-test="aucun-resultat" hidden>Rien ne correspond à cette recherche. Élargissez les filtres.</p>
+</div>
+<main class="tableau" id="tableau"></main>
+<dialog id="fiche" data-test="detail" aria-labelledby="fiche-titre"></dialog>
+<script src="donnees.js"></script>
+<script>
+  const D = window.DONNEES_MISSIONS
+  const STATUTS = { 'a-faire': 'À faire', 'en-cours': 'En cours', 'en-revue': 'En revue', bloquee: 'Bloquée', terminee: 'Terminée' }
+  const PRIORITES = { critique: 'Critique', haute: 'Haute', normale: 'Normale', basse: 'Basse' }
+  const personnes = new Map(D.personnes.map((p) => [p.id, p]))
+  const nom = (id) => personnes.get(id)?.nom ?? 'Inconnu'
+  const jour = D.miseAJour.slice(0, 10)
+  const enRetard = (m) => m.statut !== 'terminee' && m.echeance < jour
+  const plat = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  const echapper = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
+  const date = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  const etat = { statut: 'tous', priorite: 'tous', recherche: '' }
+  const $ = (id) => document.getElementById(id)
+  let ouvreur = null
+
+  $('equipe').textContent = D.equipe
+  $('date').textContent = `Arrêté au ${date(jour)}, ${D.miseAJour.slice(11, 16).replace(':', ' h ')}`
+  for (const statut of Object.keys(STATUTS)) {
+    document.querySelector(`[data-test="compteur-${statut}"]`).textContent = D.missions.filter((m) => m.statut === statut).length
+  }
+  document.querySelector('[data-test="compteur-en-retard"]').textContent = D.missions.filter(enRetard).length
+
+  function puces(conteneur, repere, libelles, cle) {
+    const valeurs = [['tous', 'Tous'], ...Object.entries(libelles)]
+    conteneur.insertAdjacentHTML('beforeend', valeurs.map(([v, l]) =>
+      `<button type="button" class="puce" data-test="${repere}" data-valeur="${v}" aria-pressed="${v === 'tous'}">${l}</button>`).join(''))
+    conteneur.addEventListener('click', (e) => {
+      const puce = e.target.closest('.puce')
+      if (!puce) return
+      etat[cle] = puce.dataset.valeur
+      for (const autre of conteneur.querySelectorAll('.puce')) autre.setAttribute('aria-pressed', String(autre === puce))
+      afficher()
+    })
+  }
+  puces($('statuts'), 'filtre-statut', STATUTS, 'statut')
+  puces($('priorites'), 'filtre-priorite', PRIORITES, 'priorite')
+
+  function filtrees() {
+    const terme = plat(etat.recherche.trim())
+    return D.missions.filter((m) =>
+      (etat.statut === 'tous' || m.statut === etat.statut) &&
+      (etat.priorite === 'tous' || m.priorite === etat.priorite) &&
+      (!terme || plat(`${m.titre} ${nom(m.responsable)}`).includes(terme)))
+  }
+
+  function carte(m) {
+    return `<li data-test="mission" data-id="${echapper(m.id)}">
+      <button type="button" class="carte" data-ouvrir="${echapper(m.id)}">
+        <span class="titre">${echapper(m.titre)}</span>
+        <span class="meta">
+          <span class="prio-${m.priorite}">${PRIORITES[m.priorite]}</span>
+          <span>${echapper(nom(m.responsable))}</span>
+          <span class="${enRetard(m) ? 'en-retard' : ''}">${enRetard(m) ? 'En retard, ' : 'pour le '}${date(m.echeance)}</span>
+        </span>
+        <span class="jauge" aria-hidden="true"><i style="width:${Number(m.avancement)}%"></i></span>
+      </button>
+    </li>`
+  }
+
+  function afficher() {
+    const liste = filtrees()
+    const statuts = Object.keys(STATUTS).filter((s) => etat.statut === 'tous' || s === etat.statut)
+    const vide = liste.length === 0
+    $('tableau').hidden = vide
+    $('tableau').style.setProperty('--colonnes', String(statuts.length))
+    $('tableau').innerHTML = statuts.map((s) => {
+      const dans = liste.filter((m) => m.statut === s)
+      return `<section class="colonne" aria-labelledby="col-${s}">
+        <h2 id="col-${s}">${STATUTS[s]} <small>${dans.length}</small></h2>
+        ${dans.length ? `<ol>${dans.map(carte).join('')}</ol>` : '<p class="aucune">Aucune.</p>'}
+      </section>`
+    }).join('')
+    document.querySelector('[data-test="aucun-resultat"]').hidden = !vide
+    $('annonce').textContent = vide ? '' : `${liste.length} mission${liste.length > 1 ? 's' : ''} affichée${liste.length > 1 ? 's' : ''}.`
+  }
+
+  function ouvrir(id, bouton) {
+    const m = D.missions.find((x) => x.id === id)
+    ouvreur = bouton
+    $('fiche').innerHTML = `
+      <form method="dialog"><button class="fermer">Fermer</button></form>
+      <div class="surtitre">${echapper(m.id)} · ${STATUTS[m.statut]} · priorité ${PRIORITES[m.priorite].toLowerCase()}</div>
+      <h2 id="fiche-titre">${echapper(m.titre)}</h2>
+      <p class="chapeau">${echapper(m.description)}</p>
+      ${m.blocage ? `<p class="blocage"><strong>Ce qui bloque :</strong> ${echapper(m.blocage)}</p>` : ''}
+      <dl>
+        <dt>Responsable</dt><dd>${echapper(nom(m.responsable))}</dd>
+        <dt>Avec</dt><dd>${m.contributeurs.length ? m.contributeurs.map((c) => echapper(nom(c))).join(', ') : 'personne d’autre'}</dd>
+        <dt>Demandé par</dt><dd>${echapper(m.demandeur)}</dd>
+        <dt>Ouverte le</dt><dd>${date(m.creeLe)}</dd>
+        <dt>Échéance</dt><dd class="${enRetard(m) ? 'en-retard' : ''}">${date(m.echeance)}${enRetard(m) ? ' (en retard)' : ''}</dd>
+        <dt>Avancement</dt><dd>${Number(m.avancement)} %, ${Number(m.estimationJours)} jour${m.estimationJours > 1 ? 's' : ''} estimé${m.estimationJours > 1 ? 's' : ''}</dd>
+        <dt>Étiquettes</dt><dd>${m.etiquettes.map(echapper).join(' · ') || '—'}</dd>
+      </dl>`
+    $('fiche').showModal()
+  }
+
+  $('fiche').addEventListener('close', () => {
+    const id = ouvreur?.dataset.ouvrir
+    document.querySelector(id ? `[data-ouvrir="${CSS.escape(id)}"]` : 'h1')?.focus()
+  })
+  $('fiche').addEventListener('click', (e) => { if (e.target === $('fiche')) $('fiche').close() })
+  $('tableau').addEventListener('click', (e) => {
+    const bouton = e.target.closest('[data-ouvrir]')
+    if (bouton) ouvrir(bouton.dataset.ouvrir, bouton)
+  })
+  $('recherche').addEventListener('input', (e) => { etat.recherche = e.target.value; afficher() })
+  afficher()
+</script>
+</body>
+</html>

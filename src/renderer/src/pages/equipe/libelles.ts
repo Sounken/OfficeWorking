@@ -2,7 +2,8 @@ import type { EffortAgent, ModeleAgent, TeinteAgent } from '@shared/contrat'
 
 export const LIBELLES_MODELE: Record<ModeleAgent, string> = {
   opus: 'Opus',
-  sonnet: 'Sonnet'
+  sonnet: 'Sonnet',
+  fable: 'Fable'
 }
 
 export const LIBELLES_EFFORT: Record<EffortAgent, string> = {
@@ -24,5 +25,6 @@ export const LIBELLES_TEINTE: Record<TeinteAgent, string> = {
   rose: 'Rose',
   ardoise: 'Ardoise',
   brun: 'Brun',
-  indigo: 'Indigo'
+  indigo: 'Indigo',
+  bordeaux: 'Bordeaux'
 }

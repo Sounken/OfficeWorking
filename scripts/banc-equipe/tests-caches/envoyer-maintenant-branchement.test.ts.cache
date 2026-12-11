@@ -1,0 +1,89 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { basename, dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vitest'
+
+// Test caché du banc (tâche « envoyer-maintenant ») : sans lancer de tour, il lit les sources et
+// vérifie que l'entrée du tour est branchée, à partir des seuls noms que la demande fixe. Une
+// entrée juste mais que rien n'appelle ne rend pas le message lisible par l'agent.
+
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..')
+
+interface Source {
+  chemin: string
+  texte: string
+}
+
+/** Les fichiers de code du dossier, sans les tests. */
+function sources(dossier: string): Source[] {
+  return readdirSync(join(SRC, dossier), { recursive: true, encoding: 'utf8' })
+    .filter((nom) => /\.tsx?$/.test(nom) && !/\.test\.tsx?$/.test(nom) && !nom.endsWith('.d.ts'))
+    .map((nom) => join(SRC, dossier, nom))
+    .map((chemin) => ({ chemin, texte: sansCommentaires(readFileSync(chemin, 'utf8')) }))
+}
+
+/** Un appel cité dans un commentaire ne compte pas. */
+function sansCommentaires(texte: string): string {
+  return texte.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+}
+
+/** Les appels cherchés peuvent être répartis entre plusieurs fichiers : la demande ne dit pas où. */
+function appelePartout(fichiers: Source[], motifs: RegExp[]): string[] {
+  return motifs.filter((motif) => !fichiers.some(({ texte }) => motif.test(texte))).map(String)
+}
+
+
+/** Le fichier d'entrée lui-même ne compte pas : c'est son appel ailleurs qui est cherché. */
+const horsEntree = (source: Source): boolean => !/^entree/.test(basename(source.chemin))
+
+describe("branchement de l'entrée du tour", () => {
+  it("le moteur donne l'entrée au SDK et note les messages lus", () => {
+    const moteur = sources('main').filter(horsEntree)
+    expect(
+      appelePartout(moteur, [/\.\s*flux\s*\(/, /\bidentifiantsLus\s*\(/, /\.\s*noterLus\s*\(/]),
+      'appels absents de src/main (hors entree*.ts)'
+    ).toEqual([])
+  })
+
+  it('le moteur remet les messages pendant le tour et ferme l’entrée', () => {
+    const moteur = sources('main').filter(horsEntree)
+    expect(
+      appelePartout(moteur, [/\.\s*remettre\s*\(/, /\.\s*fermer\s*\(/]),
+      'appels absents de src/main (hors entree*.ts)'
+    ).toEqual([])
+  })
+
+  it('le contrat prend `maintenant` en quatrième paramètre de fils.envoyer', () => {
+    const contrat = sansCommentaires(readFileSync(join(SRC, 'shared', 'contrat.ts'), 'utf8'))
+    const signatures = [...contrat.matchAll(/\benvoyer\s*\(([^)]*)\)/g)].map((trouve) =>
+      trouve[1]
+        .split(',')
+        .map((parametre) => parametre.trim())
+        .filter((parametre) => parametre !== '')
+    )
+    const duFil = signatures.filter((parametres) => /^filId\b/.test(parametres[0] ?? ''))
+    expect(duFil.length, 'la signature `envoyer(filId, …)` est introuvable dans le contrat').toBeGreaterThan(0)
+    expect(
+      duFil.some((parametres) => /^maintenant\b/.test(parametres[3] ?? '')),
+      'aucune signature `envoyer(filId, …)` n’a `maintenant` en quatrième paramètre'
+    ).toBe(true)
+  })
+
+  it("l'interface propose « Envoyer maintenant » et Ctrl+Entrée", () => {
+    const interfaceFenetre = sources('renderer')
+    expect(
+      interfaceFenetre.some(({ texte }) => texte.includes('Envoyer maintenant')),
+      "le texte « Envoyer maintenant » n'apparaît pas dans src/renderer"
+    ).toBe(true)
+    expect(
+      interfaceFenetre.some(({ texte }) => /\.\s*envoyerMaintenant\s*\(/.test(texte)),
+      "src/renderer n'appelle pas envoyerMaintenant("
+    ).toBe(true)
+    expect(
+      interfaceFenetre.some(
+        ({ texte }) => texte.includes('Enter') && /ctrlKey|getModifierState\s*\(/.test(texte)
+      ),
+      "aucun fichier de src/renderer ne lit Ctrl (ctrlKey ou getModifierState) avec la touche Entrée"
+    ).toBe(true)
+  })
+})

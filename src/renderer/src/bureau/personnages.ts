@@ -246,6 +246,22 @@ const APPARENCES_FIGURES: Record<Figure, Apparence> = {
     silhouette: 'normale',
     robe: false
   },
+  // Coiffé avec soin, cheveux châtain clair à la raie, pull bordeaux à col en V sur une
+  // chemise rose pâle, cravate rayée sombre : le style étudiant sage.
+  andy: {
+    cle: 'figure-andy',
+    coiffure: 'raie',
+    peau: 0,
+    cheveux: '#8a6a45',
+    vetement: '#8e2f45',
+    pantalon: '#c9b892',
+    lunettes: false,
+    barbe: false,
+    cravate: '#2f3a55',
+    chemise: '#f2d4d8',
+    silhouette: 'normale',
+    robe: false
+  },
   // Dessiné pour l'application, style décontracté : peau foncée, crâne rasé, barbe courte,
   // sweat à capuche bleu canard sur un tee-shirt clair, jean. Ni cravate ni chemise.
   darryl: {

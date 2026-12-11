@@ -85,7 +85,8 @@ export interface RedactionMessage {
   ): void
   /** Le tour continue dans un autre message (un message de l'utilisateur vient d'être lu) :
    *  celui-ci se clôt tel quel, sans coût ni durée, qui iront au dernier message du tour. Rend
-   *  les actions encore en cours, retirées de celui-ci pour suivre dans le suivant. */
+   *  les actions encore en cours, retirées de celui-ci pour suivre dans le suivant. Un message
+   *  resté vide est retiré du fil au lieu d'y rester sans contenu. */
   passerLaMain(): Action[]
 }
 
@@ -160,10 +161,12 @@ export function ouvrirMessage(
       const enCours = message.actions.filter((action) => action.etat === 'en_cours')
       if (filSupprime()) return enCours
       enRedaction.delete(message.id)
-      Object.assign(message, {
-        etat: 'termine',
-        actions: message.actions.filter((action) => action.etat !== 'en_cours')
-      })
+      const faites = message.actions.filter((action) => action.etat !== 'en_cours')
+      if (!message.texte && faites.length === 0 && !message.questionnaire) {
+        diffuser({ type: 'message_retire', filId, messageId: message.id })
+        return enCours
+      }
+      Object.assign(message, { etat: 'termine', actions: faites })
       ajouterLigne(journalDuFil(filId), message)
       // Annoncé en entier, pas par `message_termine` : la fenêtre reprend aussi les actions
       // passées au message suivant, et la fin d'un morceau de tour ne notifie pas l'utilisateur.

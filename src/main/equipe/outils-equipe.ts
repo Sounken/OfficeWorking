@@ -139,7 +139,9 @@ function presenterAgent(agent: Agent): string {
 const PRENOM = z.string().min(1).describe('Prénom du collègue, par exemple « Léa ».')
 const MODELE = z
   .enum(MODELES_AGENT)
-  .describe('opus pour tout agent qui écrit ou relit du code ; sonnet sinon.')
+  .describe(
+    'sonnet par défaut, y compris pour écrire du code ou rédiger ; opus pour un agent qui relit la sécurité, juge la qualité du code ou conseille.'
+  )
 const EFFORT = z
   .enum(EFFORTS_AGENT)
   .describe(
@@ -206,9 +208,9 @@ export function serveurEquipe(
   const creerAgent = tool(
     'creer_agent',
     [
-      "Ajoute un agent à l'équipe, à la demande de l'utilisateur, qui lit la fiche et donne son accord : l'appel attend sa réponse.",
+      "Ajoute un agent à l'équipe, à la demande de l'utilisateur. Si le mode d'accord le demande, l'utilisateur lit la fiche et donne son accord : l'appel attend alors sa réponse.",
       CONSEIL_CONSIGNES,
-      `Modèle : ${MODELES_AGENT.join(' ou ')}, rien d'autre ; opus pour tout agent qui écrit ou relit du code.`,
+      `Modèle : ${MODELES_AGENT.join(' ou ')}, rien d'autre.`,
       `Teinte : ${TEINTES_AGENT.join(', ')} ; de préférence une teinte peu portée dans l'équipe.`
     ].join(' '),
     {
@@ -276,9 +278,9 @@ export function serveurEquipe(
   const modifierAgent = tool(
     'modifier_agent',
     [
-      "Modifie un agent de l'équipe, à la demande de l'utilisateur, qui lit le changement et donne son accord : l'appel attend sa réponse. Seuls les champs fournis changent. Le prénom ne change pas.",
+      "Modifie un agent de l'équipe, à la demande de l'utilisateur. Si le mode d'accord le demande, l'utilisateur lit le changement et donne son accord : l'appel attend alors sa réponse. Seuls les champs fournis changent. Le prénom ne change pas.",
       CONSEIL_CONSIGNES,
-      `Modèle : ${MODELES_AGENT.join(' ou ')}, rien d'autre ; opus pour tout agent qui écrit ou relit du code.`
+      `Modèle : ${MODELES_AGENT.join(' ou ')}, rien d'autre.`
     ].join(' '),
     {
       agent: PRENOM,
@@ -323,7 +325,7 @@ export function serveurEquipe(
 
   const supprimerAgentOutil = tool(
     'supprimer_agent',
-    "Retire un agent de l'équipe, à la demande de l'utilisateur. L'utilisateur doit donner son accord : l'appel attend sa réponse.",
+    "Retire un agent de l'équipe, à la demande de l'utilisateur. Si le mode d'accord le demande, l'appel attend son accord.",
     { agent: PRENOM },
     async ({ agent: prenom }, extra) =>
       repondre(async () => {
@@ -355,7 +357,7 @@ export function serveurEquipe(
       "Confie une mission à un collègue : un travail autonome, mené dans son propre fil, que l'utilisateur peut suivre.",
       "À utiliser pour un travail important et indépendant, un métier qui n'est pas le tien, ou des pistes à mener en parallèle. Pas pour ce que tu finis toi-même en quelques actions, ni pour vérifier ton propre travail.",
       "Le collègue n'a aucune mémoire et ne voit pas ce fil : la consigne doit porter tout le contexte, le résultat attendu et la façon de le vérifier.",
-      "touche_interface : vrai seulement si l'utilisateur a demandé un changement d'interface ; il le confirme alors lui-même avant le départ de la mission, et l'appel attend sa réponse. Sinon, toute écriture dans un fichier d'interface demandera son accord.",
+      "touche_interface : vrai seulement si l'utilisateur a demandé un changement d'interface. Si le mode d'accord le demande, il le confirme lui-même avant le départ de la mission (l'appel attend alors sa réponse) ; sans ce drapeau, une écriture dans un fichier d'interface suit aussi le mode d'accord.",
       "La mission part en arrière-plan et son compte rendu reviendra dans ce fil, qui te rendra la main : inutile d'attendre ni de relancer. Plusieurs missions peuvent tourner en même temps."
     ].join(' '),
     {

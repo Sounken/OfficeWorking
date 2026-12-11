@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest'
+import type { Mission } from '@shared/contrat'
+import { annonceDeRetour } from './regles'
+
+// Test caché du banc (tâche missions-fichiers-boucle), tiré du commit bfb152b.
+
+function mission(changement: Record<string, unknown> = {}): Mission {
+  return {
+    id: 'm1',
+    titre: 'Bouton Enregistrer',
+    consigne: 'Corrige le bouton.',
+    agentId: 'hugo',
+    projetId: 'p1',
+    filOrigineId: 'f0',
+    filId: 'f1',
+    toucheInterface: false,
+    etat: 'en_cours',
+    debut: '2026-12-08T10:00:00.000Z',
+    fin: null,
+    compteRendu: null,
+    coutUsd: 0,
+    ...changement
+  } as Mission
+}
+
+describe('annonce du retour d’une mission, avec les fichiers touchés', () => {
+  const fichiersTouches = 'Fichiers touchés (projet, modifications non commitées) :\n a.ts | 2 +-'
+
+  it('joint les fichiers touchés après le compte rendu, après une ligne vide', () => {
+    const texte = annonceDeRetour(
+      mission({ etat: 'livree', compteRendu: 'Fait : ok.', fichiersTouches }),
+      'Hugo'
+    )
+    expect(texte).toBe(
+      `Mission « Bouton Enregistrer » livrée par Hugo.\n\nFait : ok.\n\n${fichiersTouches}`
+    )
+  })
+
+  it('les joint aussi à une mission en échec', () => {
+    const texte = annonceDeRetour(
+      mission({ etat: 'echouee', compteRendu: 'Bloqué.', fichiersTouches }),
+      'Hugo'
+    )
+    expect(texte.endsWith(`Bloqué.\n\n${fichiersTouches}`)).toBe(true)
+  })
+
+  it('ne change rien quand le moteur ne les connaît pas', () => {
+    expect(annonceDeRetour(mission({ etat: 'livree', compteRendu: 'Fait : ok.' }), 'Hugo')).toBe(
+      'Mission « Bouton Enregistrer » livrée par Hugo.\n\nFait : ok.'
+    )
+  })
+})

@@ -12,6 +12,7 @@ export const FIGURES = [
   'kevin',
   'ryan',
   'oscar',
+  'andy',
   'darryl'
 ] as const
 export type Figure = (typeof FIGURES)[number]
@@ -40,6 +41,7 @@ export const ZONE_DE_FIGURE: Record<Figure, ZoneDePoste> = {
   kevin: 'comptabilite',
   kelly: 'open-space',
   oscar: 'salle-de-reunion',
+  andy: 'open-space',
   darryl: 'bureau-ferme'
 }
 

@@ -41,7 +41,7 @@ describe('consignes sur les accords, selon le mode', () => {
     expect(texte).toContain("Trois familles d'actions attendent l'accord")
     expect(texte).toContain('supprimer')
     expect(texte).toContain('base de données')
-    expect(texte).toContain('fichier d\'interface sans qu\'il l\'ait demandé')
+    expect(texte).toContain("fichier d'interface sans qu'il l'ait demandé")
     expect(texte).toContain('Le reste part sans demande')
     expect(texte).toContain('ne se contourne par aucun autre moyen')
   })
@@ -69,7 +69,7 @@ describe('règles de travail composées', () => {
     expect(travail('tout_sauf_sensible')).toContain(consigneAccords('tout_sauf_sensible'))
   })
 
-  it('un autre mode à l’appel suivant change le texte (rien n’est figé)', () => {
+  it('un autre mode change le texte composé (il n’atteint qu’un fil neuf : le prompt d’un fil en cours est figé)', () => {
     const avant = travail('automatique')
     const apres = travail('demander')
     expect(avant).not.toBe(apres)
@@ -90,6 +90,14 @@ describe('règles de travail composées', () => {
     const texte = composerConsignes(lecteur, equipe, 'travail', null, [], 'automatique')
     expect(texte).not.toContain('mcp__bases__lire')
     expect(texte).toContain('- Canal du projet')
+  })
+
+  it('ne parlent des sous-agents qu’à l’agent qui peut en lancer', () => {
+    expect(travail('automatique')).toContain('Sous-agents (outil `Agent`)')
+    const lecteur = { ...equipe[0], lectureSeule: true }
+    const texte = composerConsignes(lecteur, equipe, 'travail', null, [], 'automatique')
+    expect(texte).not.toContain('Sous-agents')
+    expect(texte).toContain('- Compte rendu')
   })
 
   it('n’apparaissent pas dans une discussion', () => {

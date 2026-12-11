@@ -145,10 +145,10 @@ describe('équipe de départ', () => {
     .filter((fichier) => fichier.endsWith('.md'))
     .map((fichier) => lireFiche(fichier, readFileSync(join(dossier, fichier), 'utf8')))
 
-  // Dix agents pour dix teintes : toutes servent, et deux agents qui en partageraient une n'auraient
+  // Onze agents pour onze teintes : toutes servent, et deux agents qui en partageraient une n'auraient
   // pas la même initiale, pour qu'aucune pastille ne se confonde.
   it('se lit sans erreur, avec un seul chef, des prénoms distincts et des pastilles distinctes', () => {
-    expect(equipe).toHaveLength(10)
+    expect(equipe).toHaveLength(11)
     expect(equipe.filter((agent) => agent.estChef).map((agent) => agent.id)).toEqual(['claude'])
     expect(new Set(equipe.map((agent) => agent.nom)).size).toBe(equipe.length)
     expect(new Set(equipe.map((agent) => agent.teinte))).toEqual(new Set(TEINTES_AGENT))

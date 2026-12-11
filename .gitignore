@@ -29,3 +29,6 @@ out-*/
 
 # Réglages de Claude Code propres au poste (droits accordés, chemins locaux)
 .claude/settings.local.json
+
+# Sorties des outils de test
+.vitest/

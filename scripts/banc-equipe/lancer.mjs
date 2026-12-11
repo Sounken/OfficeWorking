@@ -1,6 +1,6 @@
 // Le banc de l'équipe : rejoue chaque tâche par l'application (chef d'équipe, missions,
 // sous-agents), sur une copie jetable du projet et des données d'essai, puis juge le résultat.
-//   node scripts/banc-equipe/lancer.mjs --variante reference --passe 1 [--taches a,b] [--paralleles 2] [--minutes-max 35] [--agent lea]
+//   node scripts/banc-equipe/lancer.mjs --variante reference --passe 1 [--taches a,b] [--paralleles 2] [--minutes-max 35] [--agent lea] [--quota-max 85] [--limite 2026-12-11T04:30]
 // `--agent` envoie la demande à cet agent au lieu du chef d'équipe : la variante « un seul agent ».
 // Chaque tâche lance de vrais tours d'agents : elle consomme l'abonnement.
 
@@ -14,18 +14,30 @@ import { ajouterResultat, lireResultats } from './resultats.mjs'
 
 const ICI = dirname(fileURLToPath(import.meta.url))
 const DOSSIER_DES_ECARTS = join(DOSSIER_DES_APPLICATIONS, 'ecarts')
-/** Au-delà, le banc ne lance plus rien : la fenêtre de 5 heures doit rester utilisable. */
-const QUOTA_5H_MAX = 85
 
 function option(nom, defaut) {
   const rang = process.argv.indexOf(`--${nom}`)
   return rang === -1 ? defaut : process.argv[rang + 1]
 }
 
+/** Au-delà, le banc ne lance plus rien : la fenêtre de 5 heures doit rester utilisable (`--quota-max 100` : tout l'usage). */
+const QUOTA_5H_MAX = Number(option('quota-max', '85'))
 const variante = option('variante')
 const passe = Number(option('passe', '1'))
 const paralleles = Number(option('paralleles', '2'))
 const minutesMax = Number(option('minutes-max', '35'))
+/**
+ * Heure après laquelle plus rien ne doit appeler Claude (pour rendre une fenêtre de 5 heures
+ * neuve à une heure donnée) : aucune tâche ne part si elle n'a plus le temps utile, et chacune
+ * est plafonnée pour finir avant. Sortie en code 3 quand elle est atteinte.
+ */
+const limite = option('limite', null) === null ? null : Date.parse(option('limite'))
+if (limite !== null && Number.isNaN(limite)) throw new Error('--limite : date illisible.')
+/** Une tâche ne part pas avec moins de temps que cela avant la limite. */
+const TEMPS_UTILE_MIN_MS = 40 * 60 * 1000
+/** Ce qui reste à faire après le plafond (arrêt du fil, jugement) n'appelle pas Claude, sauf l'arrêt. */
+const MARGE_AVANT_LIMITE_MS = 3 * 60 * 1000
+const plafondMs = () => Math.min(minutesMax * 60 * 1000, limite === null ? Infinity : limite - Date.now() - MARGE_AVANT_LIMITE_MS)
 /** Agent qui reçoit la demande ; absent : le chef d'équipe. */
 const destinataire = option('agent', null)
 const taches = option('taches') ? option('taches').split(',').map(tacheParId) : TACHES
@@ -39,10 +51,13 @@ if (process.env.ANTHROPIC_API_KEY) {
   process.exit(1)
 }
 
-// Une passe ne se mène qu'une fois à la fois : une seconde copie effacerait les dossiers de la
-// première. Le verrou porte le numéro du processus ; celui d'un processus mort ne compte pas.
-const verrou = join(DOSSIER_DU_BANC, `verrou-${variante}-p${passe}.json`)
-if (existsSync(verrou)) {
+// Une tâche ne se mène qu'une fois à la fois : une seconde copie effacerait son dossier. Deux
+// tâches différentes d'une même passe peuvent tourner ensemble (dossiers et nettoyage propres à
+// chaque tâche). Le verrou porte le numéro du processus ; celui d'un processus mort ne compte pas.
+const verrouDe = (suffixe) => join(DOSSIER_DU_BANC, `verrou-${variante}-p${passe}${suffixe}.json`)
+const verrous = taches.map((tache) => verrouDe(`-${tache.id}`))
+for (const verrou of verrous) {
+  if (!existsSync(verrou)) continue
   const { pid } = JSON.parse(readFileSync(verrou, 'utf8'))
   let vivant = true
   try {
@@ -51,13 +66,13 @@ if (existsSync(verrou)) {
     vivant = false
   }
   if (vivant) {
-    console.log(`Passe ${passe} de « ${variante} » déjà en cours (processus ${pid}) : rien à lancer.`)
+    console.log(`Passe ${passe} de « ${variante} » : une tâche demandée est déjà en cours (processus ${pid}) : rien à lancer.`)
     process.exit(0)
   }
 }
 mkdirSync(DOSSIER_DU_BANC, { recursive: true })
-writeFileSync(verrou, JSON.stringify({ pid: process.pid }))
-process.on('exit', () => rmSync(verrou, { force: true }))
+for (const verrou of verrous) writeFileSync(verrou, JSON.stringify({ pid: process.pid }))
+process.on('exit', () => verrous.forEach((verrou) => rmSync(verrou, { force: true })))
 
 const lignesDe = (fichier) =>
   existsSync(fichier) ? readFileSync(fichier, 'utf8').split('\n').filter(Boolean).map((ligne) => JSON.parse(ligne)) : []
@@ -167,7 +182,7 @@ async function menerTache(tache) {
   console.log(`[${nom}] préparation`)
   await preparerProjet(tache, projet)
   const scenario = join(base, 'scenario.js')
-  const parametres = { projet, demande: tache.demande, agent: destinataire, maxMs: minutesMax * 60 * 1000, calmeMs: 20 * 1000 }
+  const parametres = { projet, demande: tache.demande, agent: destinataire, maxMs: plafondMs(), calmeMs: 20 * 1000 }
   writeFileSync(
     scenario,
     `globalThis.__PARAMETRES__ = ${JSON.stringify(parametres)}\n${readFileSync(join(ICI, 'scenario-tache.mjs'), 'utf8')}`
@@ -179,7 +194,7 @@ async function menerTache(tache) {
     application,
     donnees,
     scenario,
-    delaiS: minutesMax * 60 + 180
+    delaiS: Math.ceil(parametres.maxMs / 1000) + 180
   })
   writeFileSync(join(base, 'sortie.log'), lignes.join('\n'))
   const restes = await arreterLesRestes(nom)
@@ -221,8 +236,14 @@ async function menerTache(tache) {
 const dejaFaites = new Set(lireResultats().filter((r) => r.variante === variante && r.passe === passe && !r.erreur && r.toursEnErreur.length === 0).map((r) => r.tache))
 const file = taches.filter((tache) => !dejaFaites.has(tache.id))
 let arret = null
+let limiteAtteinte = false
 async function ouvrier() {
   while (file.length > 0 && !arret) {
+    if (limite !== null && limite - Date.now() < TEMPS_UTILE_MIN_MS) {
+      limiteAtteinte = true
+      arret = `heure limite ${new Date(limite).toLocaleTimeString('fr-FR')}`
+      break
+    }
     const tache = file.shift()
     try {
       const resultat = await menerTache(tache)
@@ -236,7 +257,7 @@ async function ouvrier() {
 await Promise.all(Array.from({ length: Math.max(1, paralleles) }, ouvrier))
 if (arret) {
   console.log(`Banc arrêté : ${arret}. Tâches non lancées : ${file.map((tache) => tache.id).join(', ') || 'aucune'}.`)
-  process.exitCode = 2
+  process.exitCode = limiteAtteinte ? 3 : 2
 }
 // Sortie franche : un processus laissé par un agent peut garder ouverte la sortie d'une
 // application déjà fermée, et retiendrait le banc sans fin.

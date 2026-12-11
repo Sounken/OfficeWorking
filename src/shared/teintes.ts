@@ -69,5 +69,12 @@ export const COULEURS_TEINTE: Record<TeinteAgent, CouleursTeinte> = {
     fond: 'light-dark(#e6e9fa, #363747)',
     point: '#6570d4',
     texte: 'light-dark(#2a40a8, #9ea4e0)'
+  },
+  // Un rouge vin, plus sombre et plus froid que le corail et le rose. Texte : 7,9:1 en clair,
+  // 5,8:1 en sombre. Point : 3,0:1 sur la surface sombre, comme l'indigo.
+  bordeaux: {
+    fond: 'light-dark(#f7e6ea, #4a2f37)',
+    point: '#bd5573',
+    texte: 'light-dark(#7d2440, #eb9fae)'
   }
 }

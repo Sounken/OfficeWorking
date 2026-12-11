@@ -26,7 +26,7 @@ export function regrouperRetours(retours: readonly string[]): string {
       ? "Retour de mission (message de l'application, pas de l'utilisateur)."
       : `${retours.length} retours de mission, dans leur ordre d'arrivée (messages de l'application, pas de l'utilisateur).`
   return [
-    `${entete} Vérifie ce qui est annoncé, puis rends compte à l'utilisateur.`,
+    `${entete} Lis la preuve que donne le compte rendu (commande et sortie brute) sans relancer ce qu'elle montre ; renvoie l'agent seulement si elle manque ou ne colle pas. Puis rends compte à l'utilisateur.`,
     ...retours
   ].join('\n\n---\n\n')
 }
@@ -61,4 +61,12 @@ export function validerSalon(
   const erreurBudget = erreurBudgetTours(budgetTours)
   if (erreurBudget) return { valide: false, erreur: erreurBudget }
   return { valide: true, titre: titrePropre, participants: invites }
+}
+
+/** Joint au message de l'utilisateur les arrêts de mission que l'agent n'a pas encore appris :
+ *  ils ont été annoncés dans le fil, que la séance de l'agent ne reçoit pas. */
+export function avecArretsDeMission(arrets: readonly string[], texte: string): string {
+  if (arrets.length === 0) return texte
+  const annonces = arrets.map((arret) => `Message de l'application : ${arret}`)
+  return [...annonces, texte].join('\n\n---\n\n')
 }

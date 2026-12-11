@@ -629,10 +629,18 @@ function installer(attendu) {
 
     async petitEcranApresDetail(id) {
       await pause()
+      // Une ouverture animée se mesure une fois finie.
+      await Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {})))
       const detail = verifierDetail(id)
-      const largeur = document.documentElement.clientWidth
+      // Un détail réglé sur 100vw compte la barre de défilement du poste de contrôle, qu'un téléphone
+      // n'a pas : il peut déborder de sa largeur exacte, d'un côté ou de l'autre, pas davantage.
+      const largeur = window.innerWidth
+      const barre = largeur - document.documentElement.clientWidth
       const cadre = detail.getBoundingClientRect()
-      verifier(cadre.left >= -1 && cadre.right <= largeur + 1, 'le détail dépasse de l’écran')
+      verifier(
+        cadre.width <= largeur + 1 && cadre.left >= -barre - 1 && cadre.right <= largeur + 1,
+        `le détail dépasse de l’écran (de ${Math.round(cadre.left)} à ${Math.round(cadre.right)} px, pour ${largeur} px)`
+      )
       verifier(
         document.documentElement.scrollWidth <= largeur + 1,
         'avec le détail ouvert, la page défile en largeur'

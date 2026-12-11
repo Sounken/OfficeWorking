@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { DOSSIER_DES_TACHES } from './tests-du-dossier.mjs'
 
 const ICI = dirname(fileURLToPath(import.meta.url))
 export const RACINE = join(ICI, '..', '..')
@@ -55,13 +56,10 @@ export const TACHES = [
     titre: 'Trois défauts à corriger (dossier autonome)',
     origine: 'Tâche du banc des réglages (0,52 $ et 60 s en une séance Opus, effort élevé)',
     depart: {
-      dossier: join(RACINE, 'scripts', 'comparatif', 'taches', 'corriger-defauts', 'depart')
+      dossier: join(DOSSIER_DES_TACHES, 'corriger-defauts', 'depart')
     },
     reference: null,
-    demande: readFileSync(
-      join(RACINE, 'scripts', 'comparatif', 'taches', 'corriger-defauts', 'consigne.md'),
-      'utf8'
-    ),
+    demande: readFileSync(join(DOSSIER_DES_TACHES, 'corriger-defauts', 'consigne.md'), 'utf8'),
     juges: [{ type: 'tests-du-dossier', tache: 'corriger-defauts' }]
   },
   {
@@ -212,12 +210,9 @@ export const TACHES = [
     id: 'dix-demandes',
     titre: 'Dix demandes indépendantes en un message (dossier autonome)',
     origine: 'Tâche écrite pour le banc le 10/12/2026 : mesure le goulot d’un seul fil',
-    depart: { dossier: join(RACINE, 'scripts', 'comparatif', 'taches', 'dix-demandes', 'depart') },
+    depart: { dossier: join(DOSSIER_DES_TACHES, 'dix-demandes', 'depart') },
     reference: null,
-    demande: readFileSync(
-      join(RACINE, 'scripts', 'comparatif', 'taches', 'dix-demandes', 'consigne.md'),
-      'utf8'
-    ),
+    demande: readFileSync(join(DOSSIER_DES_TACHES, 'dix-demandes', 'consigne.md'), 'utf8'),
     juges: [{ type: 'tests-du-dossier', tache: 'dix-demandes' }]
   },
   {
@@ -226,11 +221,11 @@ export const TACHES = [
     origine:
       'Tâche créée le 10/12/2026 : une consigne d’interface simple (un tableau) ne départageait pas les modèles',
     depart: {
-      dossier: join(RACINE, 'scripts', 'comparatif', 'taches', 'interface-trois-styles', 'depart')
+      dossier: join(DOSSIER_DES_TACHES, 'interface-trois-styles', 'depart')
     },
     reference: null,
     demande: readFileSync(
-      join(RACINE, 'scripts', 'comparatif', 'taches', 'interface-trois-styles', 'consigne.md'),
+      join(DOSSIER_DES_TACHES, 'interface-trois-styles', 'consigne.md'),
       'utf8'
     ),
     juges: [
@@ -244,13 +239,10 @@ export const TACHES = [
     origine:
       'Tâche créée le 11/12/2026 : une interface bien plus riche, avec une bibliothèque de mouvement imposée (Liquid Glass UI)',
     depart: {
-      dossier: join(RACINE, 'scripts', 'comparatif', 'taches', 'accueil-patient', 'depart')
+      dossier: join(DOSSIER_DES_TACHES, 'accueil-patient', 'depart')
     },
     reference: null,
-    demande: readFileSync(
-      join(RACINE, 'scripts', 'comparatif', 'taches', 'accueil-patient', 'consigne.md'),
-      'utf8'
-    ),
+    demande: readFileSync(join(DOSSIER_DES_TACHES, 'accueil-patient', 'consigne.md'), 'utf8'),
     juges: [
       { type: 'tests-du-dossier', tache: 'accueil-patient', delaiParTestMs: 600_000 },
       { type: 'captures', fichiers: ['dist/index.html'] }

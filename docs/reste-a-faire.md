@@ -6,7 +6,7 @@ Tenu à jour à chaque étape terminée. Dernière mise à jour : 09/12/2026.
 
 Fait : `CLAUDE.md` remis en règles en vigueur, journal dans `docs/decisions.md` ; fiche du chef
 exclue des fichiers d'instructions (`.claude/settings.json`) ; banc de l'équipe
-(`scripts/banc-equipe/`) ; mesures dans `docs/audits/2026-12-09-mesures.md` ; décisions de
+(`scripts/banc-equipe/`) ; mesures résumées dans `docs/decisions.md` ; décisions de
 Damien du 09/12 au soir (délégation au cas par cas appliquée ; plafonds des comptes rendus,
 mode d'accord et prénoms gardés).
 
@@ -66,13 +66,25 @@ pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
 9. **Bureau** : il s'anime surtout par les missions ; avec moins de missions, montrer le chef
    au travail. Idée, à décider par Damien.
 
-Audits du 10/12 (`docs/audits/2026-12-10-harness-audit.md`, `2026-12-10-prompt-audit.md`) :
-corrections appliquées le 11/12 (`docs/decisions.md`) ; restent les signalements N-1, N-5 à N-9,
-F2 et F4. N-1 (notes entre deux outils absentes du fil) ne se produit
-pas : au banc du 10/12, le chef sur Opus 5.5 les écrit en texte et le fil les montre.
+Audits du 10/12 : corrections appliquées le 11/12 (`docs/decisions.md`). Restent des
+signalements, sans correction :
 
-À décider par Damien, relevé le 09/12 au soir (`docs/audits/2026-12-09-articles-claude-dev.md`,
-partie D) :
+- Effort du modérateur de salon égal à celui du chef (`seance.ts`, profil `moderation`) : à
+  mesurer au banc, sur des salons, en `low` puis `medium` contre `high`.
+- Message envoyé pendant le tour (Ctrl+Entrée) : Claude Code le place après un résultat d'outil,
+  où il peut être pris pour une injection. Vérifier que l'agent ne s'en méfie pas.
+- Fil en cours : le mode d'accord et la liste de l'équipe restent ceux du premier tour
+  (`snapshot`) ; le contrôle, lui, suit le mode réglé. Piste : une ligne jointe au message quand
+  le mode a changé.
+- Refus des classifieurs de sécurité (`stop_reason: "refusal"`) : le fil afficherait une erreur
+  générique de Claude Code. Vérifier ce que rend le SDK, puis donner une phrase propre au refus.
+- Tour réussi sans texte dans un fil direct : message vide « terminé » (`seance.ts`).
+- Compte rendu du chef : « deux ou trois phrases » dans sa fiche contre « 10 lignes, rubriques »
+  dans les règles. À décider : les rubriques valent-elles pour le chef qui rend compte à Damien ?
+- Skill de Dwight (`anthropic-skills:dossier-documentaire-dev-csth`) : nom à vérifier sur le
+  poste, sinon il travaille sans elle.
+
+À décider par Damien, relevé le 09/12 au soir :
 
 - Arrêter un fil arrête aussi les missions qu'il a confiées : voulu, ou les missions doivent-
   elles finir ?
@@ -240,7 +252,7 @@ Reste :
 | 5 | Personnage de Damien : homme brun, coupe dégradée très courte | fait, vérifié par capture |
 | 6 | Logo de l'application, barre de titre transparente | fait ; boutons Windows, déplacement de la fenêtre et icône de la barre des tâches à voir en vrai |
 | 7 | Mode sombre (palette Gruvbox dark soft) | fait, vérifié par capture ; le changement de thème au clic est à voir en vrai |
-| 8 | Comparatif de quatre réglages d'agent | fait : `docs/comparatif-agents.html`, 12 séances réelles sur trois tâches, dont une interface HTML relue à l'aveugle ; banc dans `scripts/comparatif/` |
+| 8 | Comparatif de quatre réglages d'agent | fait : 12 séances réelles sur trois tâches, dont une interface HTML relue à l'aveugle ; remplacé depuis par le banc de l'équipe |
 
 Reste de ce lot :
 
@@ -403,8 +415,6 @@ Interface
   l'écran reste à faire pour les deux autres modes.
 - Le rendu Markdown d'un message se recalcule à chaque morceau reçu.
 - `pieces-en-attente.ts` n'a pas de test. L'horodatage d'un vieux message n'a pas l'année.
-- Banc du comparatif (`scripts/comparatif/`) : lecture possible hors du dossier de la tâche,
-  environnement complet passé aux tests cachés, dossiers temporaires non supprimés.
 
 Divers
 

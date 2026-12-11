@@ -16,8 +16,8 @@ export default defineConfig(
       '**/out',
       '**/out-*',
       '.claude',
-      'scripts/comparatif/taches/*/depart',
-      'scripts/comparatif/taches/*/solution'
+      'scripts/banc-equipe/taches/*/depart',
+      'scripts/banc-equipe/taches/*/solution'
     ]
   },
   tseslint.configs.recommended,

@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DOSSIER_DES_APPLICATIONS, DOSSIER_DU_BANC } from './outils.mjs'
 import { lireResultats } from './resultats.mjs'
-import { RACINE } from './taches.mjs'
+import { DOSSIER_DES_TACHES } from './tests-du-dossier.mjs'
 
 const TACHE = 'interface-trois-styles'
 const PAGES = ['style-a.html', 'style-b.html', 'style-c.html']
@@ -36,7 +36,7 @@ const neutre = createHash('sha256').update(`${variante}:${passe}`).digest('hex')
 const dossier = join(tmpdir(), `relecture-interface-${neutre}`)
 rmSync(dossier, { recursive: true, force: true })
 mkdirSync(dossier, { recursive: true })
-const tacheSource = join(RACINE, 'scripts', 'comparatif', 'taches', TACHE)
+const tacheSource = join(DOSSIER_DES_TACHES, TACHE)
 copyFileSync(join(tacheSource, 'consigne.md'), join(dossier, 'consigne.md'))
 copyFileSync(join(tacheSource, 'depart', 'README.md'), join(dossier, 'README.md'))
 copyFileSync(join(tacheSource, 'depart', 'donnees.js'), join(dossier, 'donnees.js'))

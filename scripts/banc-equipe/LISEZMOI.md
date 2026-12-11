@@ -2,8 +2,9 @@
 
 Mesure le fonctionnement de l'équipe d'agents, pas un réglage isolé : chaque tâche est une
 demande envoyée au chef d'équipe par l'application elle-même (missions, sous-agents, canal
-compris), sur une copie jetable du projet et un dossier de données d'essai. Le banc des réglages
-(`scripts/comparatif/`) compare, lui, des séances seules.
+compris), sur une copie jetable du projet et un dossier de données d'essai. Les tâches qui
+partent d'un petit projet à elles (départ, solution, consigne, tests cachés) ont leur matériel
+dans `taches/` ; `tests-du-dossier.mjs` y lance les tests cachés.
 
 À quoi il sert : avant de garder un changement de consignes ou de mécanique, le comparer à la
 référence sur les mêmes tâches. Critère principal : le coût par tâche réussie.

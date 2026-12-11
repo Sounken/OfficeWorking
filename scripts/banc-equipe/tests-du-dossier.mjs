@@ -1,24 +1,18 @@
-// Le dossier jetable d'une séance, et le jugement de ce que l'agent y a laissé.
+// Le jugement de ce qu'un agent a laissé dans le dossier d'une tâche : ses tests cachés.
 
 import { execFile, execFileSync } from 'node:child_process'
-import { cpSync, mkdtempSync, readdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { dossierDeTache } from './banc.mjs'
+import { readdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+/** Le matériel des tâches à dossier : départ, solution, consigne et tests cachés. */
+export const DOSSIER_DES_TACHES = join(dirname(fileURLToPath(import.meta.url)), 'taches')
 
 /** Au-delà, le code jugé tourne en rond : un test bloqué n'est pas un test réussi. */
 const DELAI_DES_TESTS_MS = 2 * 60 * 1000
 const DELAI_PAR_TEST_MS = 10 * 1000
 /** Ce que l'ensemble des tests a de plus que le délai d'un seul fichier. */
 const MARGE_DES_TESTS_MS = 60 * 1000
-
-/** Copie l'état de départ de la tâche dans un dossier temporaire neuf, suivi par Git. */
-export function preparerDossier(tacheId) {
-  const dossier = mkdtempSync(join(tmpdir(), `comparatif-${tacheId}-`))
-  cpSync(dossierDeTache(tacheId, 'depart'), dossier, { recursive: true })
-  execFileSync('git', ['init', '--quiet'], { cwd: dossier })
-  return dossier
-}
 
 function lireCompteur(sortie, nom) {
   const trouve = sortie.match(new RegExp(`^# ${nom} (\\d+)$`, 'm'))
@@ -54,7 +48,7 @@ function arreterLesTests(enfant) {
  * besoin.
  */
 export function jugerDossier(tacheId, dossier, { delaiParTestMs = DELAI_PAR_TEST_MS } = {}) {
-  const dossierDesTests = dossierDeTache(tacheId, 'tests-caches')
+  const dossierDesTests = join(DOSSIER_DES_TACHES, tacheId, 'tests-caches')
   const fichiers = readdirSync(dossierDesTests)
     .filter((nom) => nom.endsWith('.test.mjs'))
     .map((nom) => join(dossierDesTests, nom))

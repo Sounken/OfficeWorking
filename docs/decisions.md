@@ -13,7 +13,8 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
   et pour les prénoms de sept agents, repris de la série.
 - « Effort toujours élevé » (07/12) : remplacé le 08/12 (Kelly en effort moyen).
 - Les anciens prénoms (Karim, Hugo, Inès, Jeanne, Sarah) et les numéros de lots ne désignent
-  plus rien dans le code ; Andy et Darryl ont quitté l'équipe de départ le 08/12.
+  plus rien dans le code ; Andy et Darryl ont quitté l'équipe de départ le 08/12, Andy y est
+  revenu le 11/12 comme relecteur de code.
 - Jim n'est plus « .NET » ni Dwight « sécurité » : Jim et Léa sont développeurs généralistes,
   Dwight est RSSI, Ryan fait la sécurité technique.
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
@@ -41,6 +42,16 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
   Ryan sans le trait « trop sûr de toi » et avec « corriger une faille que la demande ne t'a
   pas confiée : tu la signales » (F5, F3). C3 et F1 l'étaient déjà. Restent des signalements
   sans correction : N-1, N-5 à N-9, F2, F4.
+- **Andy revient dans l'équipe de départ, comme relecteur de code** (décision de Damien) :
+  propreté et maintenabilité avant une mise en production, Opus high, teinte bordeaux, personnage
+  redessiné. Juge choisi au banc : sur la même relecture, Fable 5.2 low donne le verdict d'Opus
+  high, Fable medium l'inverse sur un écart mince, et tous trouvent les mêmes bugs ; Opus high,
+  déjà éprouvé, coûte moins.
+- **Rangement du dépôt** (demande de Damien) : retirés les audits du 09 et du 10/12, la page et
+  le banc du comparatif du 07/12, les relectures, avis et variantes du banc, la page « à
+  tester ». Ils restent dans l'historique Git ; les références à ces fichiers plus bas dans ce
+  journal y renvoient. Les tâches encore servies par le banc sont dans
+  `scripts/banc-equipe/taches/`.
 
 ## 09/12/2026 — audits des consignes et de la mécanique des agents
 

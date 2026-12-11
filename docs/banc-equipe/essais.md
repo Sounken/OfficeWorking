@@ -1,8 +1,7 @@
 # Essais à mener au banc
 
 Écrit le 09/12/2026 pour la reprise du 10/12 sur le poste de travail. À lire avec
-`scripts/banc-equipe/LISEZMOI.md` (le banc) et `docs/audits/2026-12-09-articles-claude-dev.md`
-(pourquoi ces essais). Tout se lance depuis PowerShell, à la racine du dépôt.
+`scripts/banc-equipe/LISEZMOI.md` (le banc) et `docs/decisions.md` (pourquoi ces essais). Tout se lance depuis PowerShell, à la racine du dépôt.
 
 ## 1. Après le `git pull`
 

@@ -178,20 +178,21 @@ un outil d'agent.
 
 - Application de bureau, ce poste seulement. L'équipe est globale et s'affecte aux projets. Les
   agents n'ont pas de mémoire : un rôle et une manière de réagir fixes.
-- Dix agents de départ, un par teinte : Claude (chef d'équipe), Jim et Léa (développeurs
+- Onze agents de départ, un par teinte : Claude (chef d'équipe), Jim et Léa (développeurs
   généralistes), Pam (designer d'interface), Kelly (rédactrice), Kevin (SQL Server), Tom
   (testeur), Dwight (RSSI : gouvernance, risque, conformité), Ryan (sécurité technique : failles
   et CVE vérifiées dans les sources à jour, jamais de mémoire), Oscar (partenaire de réflexion,
-  en lecture seule). Dwight et Ryan reçoivent `equipe/connaissances/clinique.md`.
+  en lecture seule), Andy (relecteur de code : propreté et maintenabilité). Dwight et Ryan reçoivent `equipe/connaissances/clinique.md`.
 - La sécurité du code se relit avec Ryan ; Dwight donne un avis de gouvernance avant une mise
   en production à la clinique. C'est un contrôle de sécurité : il reste, quel que soit le
-  fonctionnement de l'équipe.
+  fonctionnement de l'équipe. Andy relit la propreté et la maintenabilité du code avant une mise
+  en production (Opus high : juge du code du banc du 11/12 ; Fable 5.2 n'a rien trouvé de plus).
 - Chaque agent a son modèle et son effort, réglés par Damien dans la page Équipe ; les valeurs
   de départ sont dans les fiches (`equipe/*.md`) : Sonnet pour Claude (le chef), Jim, Léa et
   Kelly, Opus pour les autres ; effort élevé, sauf Kelly en effort moyen. Le chef sur Sonnet
   vient du banc du 11/12 (`docs/decisions.md`) : au moins aussi bon qu'Opus en qualité de code
-  et en rendu d'interface, pour moins de la moitié du coût. Les autres valeurs viennent de
-  `docs/comparatif-agents.html`, qui compare des séances seules. Elles valent pour les agents de
+  et en rendu d'interface, pour moins de la moitié du coût. Les autres valeurs viennent d'un
+  comparatif de séances seules du 07/12 (`docs/decisions.md`). Elles valent pour les agents de
   l'application, pas pour les sous-agents qui développent OfficeWorking.
 - On parle au chef d'équipe par défaut : ouvrir un projet ou un nouveau fil ne demande pas avec
   quel agent. Parler directement à un autre agent reste possible, en second choix.
@@ -236,10 +237,10 @@ un outil d'agent.
   de trois bureaux et un comptoir d'accueil en quart de cercle. Ni le nom ni le logo de la série
   ou de son entreprise dans l'application ; les plans montrés par Damien, qui ont des auteurs,
   ne vont pas dans le dépôt.
-- Sept agents portent un prénom de la série (Dwight, Jim, Pam, Kelly, Kevin, Ryan, Oscar), avec
+- Huit agents portent un prénom de la série (Dwight, Jim, Pam, Kelly, Kevin, Ryan, Oscar, Andy), avec
   le personnage en pixel qui va avec et sa place dans le bureau
-  (`src/renderer/src/bureau/figures.ts`) ; Claude, Léa et Tom gardent le leur. Les personnages
-  d'Andy et de Darryl restent dans le bureau, bien qu'ils aient quitté l'équipe. Le personnage
+  (`src/renderer/src/bureau/figures.ts`) ; Claude, Léa et Tom gardent le leur. Le personnage
+  de Darryl reste dans le bureau, bien qu'il ait quitté l'équipe. Le personnage
   de Damien lui ressemble : homme brun, coupe dégradée très courte.
 - Les personnages sont dessinés par le code ; le mobilier vient d'un pack d'images libre, en
   licence CC0 puisque les fichiers sont dans le dépôt.

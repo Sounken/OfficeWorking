@@ -4,7 +4,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { jugerDossier } from '../comparatif/dossier.mjs'
+import { jugerDossier } from './tests-du-dossier.mjs'
 import {
   DOSSIER_DES_APPLICATIONS,
   dossierNeuf,

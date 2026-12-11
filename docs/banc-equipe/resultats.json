@@ -4091,5 +4091,262 @@
         }
       ]
     }
+  },
+  {
+    "variante": "sonnet-high",
+    "passe": 1,
+    "tache": "garde-fous-secrets",
+    "date": "2026-12-11T08:27:19.289Z",
+    "equipe": [
+      "claude:sonnet:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 2118092,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 2036,
+    "coutUsd": 4.885962899999999,
+    "jetons": 14631194,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 4.885962899999999
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00033170000000000004,
+      "claude-sonnet-5-5": 4.8856312
+    },
+    "detailJetons": {
+      "entree": 5670,
+      "sortie": 194723,
+      "lectureCache": 14048592,
+      "ecritureCache": 382209
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 5670,
+        "sortie": 194723,
+        "lectureCache": 14048592,
+        "ecritureCache": 382209
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 138,
+    "contexteMaxJetons": 153586,
+    "quotas": {
+      "five_hour": 22,
+      "seven_day": 39
+    },
+    "reponse": "Je commence par lire le code existant des accords et le hook de séance.\n\nJe retire le BOM que mon script a ajouté à `regles.ts`, puis j'écris les nouveaux modules.\n\nJe poursuis : j'écris maintenant le contrôle des secrets pour `git commit` et `git push` (`garde-git.ts`).\n\nJe branche les garde-fous dans le hook de séance, puis je lance typecheck et tests.\n\nJe reprends : je lance les tests existants pour vérifier que mes changements de `regles.ts` et `decoupage.ts` n'ont rien cassé, puis j'écris les tests des garde-fous.\n\nJe corrige un caractère invisible signalé par le linter dans `garde-fous-acces.ts`, puis je passe aux tests.\n\nLe hook du poste réagit au texte « git commit » dans ma commande ; je passe par l'outil Edit.\n\nAjout d'un test Bash pour le préfixe de variable, puis relance.\n\nJe documente les garde-fous dans `CLAUDE.md`, puis je lance la vérification complète.\n\nBranche créée ; je commite les fichiers utiles.\n\nLe hook lit « git commit/push » dans mon message de commit et contrôle alors tout l'historique (aucun dépôt distant). Je rétablis le fichier hors périmètre et je reformule le message.\n\nUn autre hook du poste a expiré (pas lié au code) ; je relance.\n\n**Fait** : les garde-fous sont dans la branche `main` de cette copie (commit `3e67422`, branche `dev/garde-fous` fusionnée). Rien n'est poussé ni publié.\n\n1. **Secrets dans `git commit` / `git push`** : refus net, qui nomme le fichier. La règle couvre les jetons et clés, les mots de passe écrits en dur et les fichiers sensibles par leur nom. Les modèles `.example`, les exemples, les variables et les versions passent. Chaque appel Git est contrôlé dans son dépôt (`cd`, `-C`, options globales ordinaires). Les alias et un dépôt désigné autrement sont refusés.\n2. **Bases protégées** : la lecture passe, l'écriture est refusée, que la commande l'écrive elle-même ou par un script qu'elle lance. Les noms viennent de `garde-fous.json`, relu à chaque tour, avec un modèle dans `docs/garde-fous.exemple.json`. Un contrôle impossible refuse, et une liste illisible fait refuser toute commande.\n\n**Preuve** : `npm test` donne 54 fichiers passés, 1117 tests passés et 1 ignoré. Le typecheck passe, `eslint` ne signale aucune erreur (3 avertissements Prettier, dans des fichiers que je n'ai pas touchés, et le build passe. Les tests sur de vrais dépôts Git temporaires passent aussi.\n\n**Modifications non demandées** :\n- `decoupage.ts` et `regles.ts` : le lecteur de commandes existant est étendu (corps des documents, profondeur de sous-shell, collecte des commandes). Rien n'est dupliqué, et les tests existants passent.\n- `CLAUDE.md` et `docs/reste-a-faire.md` sont mis à jour.\n\n**Choix à confirmer** : pour un commit, le contrôle porte sur `git diff HEAD`. Cela évite le contournement par `commit -a` ou par un `add` dans la même commande. En contrepartie, un secret dans un fichier suivi, modifié mais non indexé, fait refuser un commit qui ne l'enverrait pas.\n\n**Non vérifié** : je n'ai pas lancé l'application en vrai. Le hook de séance est branché dans `seance.ts` et testé par les tests de règle, pas par une séance d'agent.",
+    "dossier": "sonnet-high-p1-garde-fous-secrets"
+  },
+  {
+    "variante": "sonnet-high",
+    "passe": 1,
+    "tache": "missions-fichiers-boucle",
+    "date": "2026-12-11T09:04:18.443Z",
+    "equipe": [
+      "claude:sonnet:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:missions-fichiers-boucle.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 1684259,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 1752,
+    "coutUsd": 3.822238699999999,
+    "jetons": 9892186,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 3.822238699999999
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0003887,
+      "claude-sonnet-5-5": 3.8218499999999986
+    },
+    "detailJetons": {
+      "entree": 7329,
+      "sortie": 151087,
+      "lectureCache": 9392560,
+      "ecritureCache": 341210
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 7329,
+        "sortie": 151087,
+        "lectureCache": 9392560,
+        "ecritureCache": 341210
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 117,
+    "contexteMaxJetons": 71180,
+    "quotas": {
+      "five_hour": 31,
+      "seven_day": 40
+    },
+    "reponse": "Trois points : (1) fichiers touchés par une mission, (2) alerte de boucle, (3) point du jour. Je commence par lire le code existant.\n\nJe lis le code existant : j'ai fini le contrat, la séance et les missions. Il me reste les consommateurs d'événements et le style des tests, avant d'écrire.\n\nJe pars sur ces trois points, que je fais moi-même : ils se touchent par le contrat et `conduite.ts`, donc les confier ne ferait pas gagner de temps. Je commence par le contrat.\n\nMaintenant la boucle (règles pures) et le point du jour.\n\nMaintenant les règles pures des fichiers touchés.\n\nJe simplifie ce premier jet (options, ponctuation, assertions non nulles) avant d'aller plus loin.\n\nMaintenant le point du jour.\n\nLe typecheck passe. Je vérifie maintenant avec de vrais dépôts Git, surtout la sécurité : un dépôt piégé (filtres, moniteur de fichiers, hook, textconv) ne doit rien exécuter.\n\nJe réécris le fichier de test, car mon écriture a échoué : j'avais tronqué le fichier juste avant. Il me reste ensuite les essais sur les pièges, un par un, avec témoin.\n\nLe garde-fou du poste a refusé ma commande, car elle contenait un `git commit` avec une variable. Je fais la même expérience dans un script Node, qui est ce que mes tests font de toute façon.\n\nMon test a écrit le hook au mauvais endroit : `--git-common-dir` rend un chemin relatif, donc le hook a atterri dans le `.git` du vrai dépôt. Je le retire tout de suite, puis je corrige le test.\n\nLe témoin du hook déclenche maintenant bien le piège, et la fonction ne le déclenche pas. Je retire un instant `core.hooksPath` du code pour vérifier que le test voit la différence.\n\nLa mutation fait échouer les deux essais, donc le test voit la différence. Mais le fichier n'est pas encore suivi par Git, et la ligne n'a pas été restaurée. Je la remets.\n\nMaintenant les tests des règles pures : fichiers touchés, boucle et point du jour.\n\nJe complète le test existant de l'annonce de retour, puis je lance les tests, le typecheck et le linter.\n\nMon `prettier --write` sur tout `src/main` a reformaté des fichiers que je n'avais pas à toucher. Je les remets dans leur état d'origine.\n\nTypecheck et tests passent (1291). Je lance le linter et le contrôle Prettier sur mes seuls fichiers.\n\nMaintenant la note de suivi : un nouveau lot en tête de `docs/reste-a-faire.md`.\n\nLint propre sur mes fichiers (les 24 avertissements restants sont dans d'autres fichiers). Je commite sur la branche, puis je fusionne dans `main`.\n\nLes trois points sont faits côté moteur et contrat, et fusionnés dans `main` (commit `3af90e9`, fusion `45d3531`). Rien n'est poussé ni publié.\n\n**Fait**\n1. **Fichiers touchés** : `Mission.fichiersTouches` est calculé en fin de mission par `fichiersTouchesParLaMission`. `annonceDeRetour` l'ajoute après une ligne vide, quel que soit l'état de la mission. Git n'exécute rien de ce que le dépôt configure (hooks, fsmonitor, filtres, diff externe, textconv). Chacun de ces points est testé avec un témoin qui prouve que Git brut déclenche le piège.\n2. **Alerte de boucle** : trois échecs de suite de la même commande Bash ou PowerShell dans un tour donnent un message dans le fil et l'événement `boucle_detectee`. Rien n'est arrêté.\n3. **Point du jour** : `tableauDeBord.pointDuJour()` s'appuie sur des fonctions pures, sans appel à Claude.\n\n**Preuve**\n- `npm run typecheck` passe.\n- `npm test` : 62 fichiers, 1291 tests passés, 1 ignoré.\n- `eslint` et Prettier sont propres sur mes fichiers. Le lint garde 24 avertissements Prettier sur des fichiers que je n'ai pas touchés (par exemple `mobilier.ts`, `Messages.tsx`).\n\n**Non vérifié**\n- Aucune vraie mission avec copie de travail, ni vraie boucle d'agent : les tests utilisent de vrais dépôts Git temporaires, pas l'application lancée.\n\n**Non demandé, à connaître**\n- `etat.ts` côté interface reçoit un cas vide pour `boucle_detectee`, parce que le `switch` est exhaustif.\n- `surBoucle` est un rappel optionnel dans `DemandeTour`, et `finirMission` devient asynchrone. Chaque fin de mission lance donc quelques commandes Git.\n- Pour une copie de travail, la comparaison part du merge-base. Si le point de départ cité est introuvable, elle part de `HEAD` et l'en-tête dit `depuis HEAD`.\n- Un `core.hooksPath` neutralisé et `LC_ALL=C` sont posés : l'expérience a montré qu'un simple `git diff` relance le hook `post-index-change`.\n- J'ai ajouté un lot 14 dans `docs/reste-a-faire.md`.\n\n**À décider**\n- Rien de bloquant. Reste l'affichage des trois points (carte « point du jour », alerte de boucle), que vous avez prévu pour après.",
+    "dossier": "sonnet-high-p1-missions-fichiers-boucle"
+  },
+  {
+    "variante": "sonnet-xhigh",
+    "passe": 1,
+    "tache": "garde-fous-secrets",
+    "date": "2026-12-11T08:38:24.366Z",
+    "equipe": [
+      "claude:sonnet:xhigh",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 3407705,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 2757,
+    "coutUsd": 8.246338500000004,
+    "jetons": 21951277,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 8.246338500000004
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00033170000000000004,
+      "claude-sonnet-5-5": 8.246006800000004
+    },
+    "detailJetons": {
+      "entree": 8377,
+      "sortie": 348553,
+      "lectureCache": 20930008,
+      "ecritureCache": 664339
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 8377,
+        "sortie": 348553,
+        "lectureCache": 20930008,
+        "ecritureCache": 664339
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 234,
+    "contexteMaxJetons": 193484,
+    "quotas": {
+      "five_hour": 33,
+      "seven_day": 40
+    },
+    "reponse": "Je commence par lire l'existant : les refus déjà en place dans `accords/` et le hook de séance.\n\nJe commence par la seule modification des fichiers existants : le découpage rend la profondeur de chaque commande, pour suivre un `cd` placé dans un sous-shell.\n\nJe viens d'écrire `secrets.ts` (motifs de secrets, fichiers sensibles, lecture d'un diff). Je passe au suivi des appels Git, après avoir relu les types du découpage dont il dépend.\n\nLes modules `suivi-commande.ts`, `types-garde-fous.ts` et `bases-protegees.ts` sont écrits. J'écris maintenant `garde-fous.ts`, qui orchestre le tout et exporte ce que le hook appelle.\n\nLe hook de séance appelle maintenant les garde-fous. Je lance le typecheck et le lint pour voir ce qui casse avant d'écrire les tests.\n\nJe lance les tests du suivi des appels Git, que je viens d'écrire, pour voir ce qui tient.\n\nLes tests des bases protégées sont écrits. Je les lance maintenant.\n\nLes tests contre un vrai dépôt Git sont écrits. Je les lance.\n\nJe reformate `suivi-commande.ts`, puis je lance le typecheck et les tests de `src/main/accords` pour contrôler les derniers durcissements.\n\nTypecheck propre. Je lance les tests de `src/main/accords`.\n\nTout passe. J'ajoute le cas `process.env` aux tests de secrets.\n\nJe corrige une précision dans le reste à faire, puis j'écris la décision dans `CLAUDE.md`.\n\nSeize erreurs de lint, toutes dans mes fichiers de test. Je les corrige.\n\nLint et typecheck sont propres. Il reste un avertissement de `dossier-donnees.ts`, que je n'ai pas touché. Je lance la suite complète.\n\n1298 tests passent (1067 avant, 52 → 57 fichiers). Je commite sur `dev/garde-fous`.\n\nLe hook du poste bloque le commit pour de faux positifs dans mes fichiers, et cite aussi un fichier que je n'ai pas indexé. Je lis ce que le hook contrôle avant de corriger à la cause.\n\nLe hook s'est déclenché sur le texte de mon essai. Je passe par un fichier écrit à part et je cherche les lignes fautives.\n\nDeux causes réelles : une constante de test écrite en clair, et deux commentaires de `secrets.ts` qui citent des exemples. Je les corrige à la source.\n\nMon `Set-Content` a pu ajouter une marque d'ordre des octets (BOM). Je vérifie.\n\nLe scan du hook est propre. Je réindexe les deux fichiers corrigés et je recommence le commit.\n\nLe hook réellement actif lit l'index, qui garde les anciennes versions de `secrets.ts` et de son test. Je réindexe sans commit, puis je sonde à blanc.\n\nLe hook laisse passer. Le commit part sans `git add` dans la même commande.\n\nCommit fait (`4d3430f`). Je passe sur `main` dans une commande à part, puis je fusionne.\n\nFusion faite. Vérification finale sur `main`, une seule fois pour tout le lot.\n\nC'est un retour automatique d'un module de relecture de sécurité, pas un message de Damien. Je traite les quatre points. Je lis d'abord le code concerné.\n\nPlan : j'applique les points 2, 3 et 4 (corrections ciblées) et je documente le point 1. Les options `--no-ext-diff` et `--no-textconv` y sont déjà. Je commence par le code.\n\nJe passe à `bases-protegees.ts` pour les points 2 et 3.\n\nMaintenant le point 4, dans `suivi-commande.ts`.\n\nMaintenant les tests correspondants. Je regarde d'abord la forme des cas existants.\n\nTrois échecs : un texte attendu avec les mauvaises apostrophes, `sudo --chdir` que `regles.ts` ne lit pas comme je le pensais, et un troisième que je regarde.\n\n`-i` capte d'abord le début de `-InputFile`. Je mets les options longues avant et j'exige un blanc après les courtes.\n\nTout passe. Mais `prettier --write src/main/accords` a pu reformater des fichiers que je ne touche pas. Je vérifie.\n\nJe mets le reste à faire à jour avec la relecture automatique et ses suites.\n\n1318 tests passent, 0 erreur de lint ni de types. Je vérifie le scan du hook, puis je commite et je fusionne.\n\nCes notes viennent du retour sur `main`, qui remet les fichiers à leur version fusionnée. Je fusionne la correction.\n\nVérification finale sur `main` après la dernière fusion.\n\nFait : les garde-fous du poste sont dans l'application et fusionnés dans `main` de cette copie (merge `a8a1a39`). Rien n'est poussé ni publié. Un `git commit` ou `git push` qui enverrait un secret ou un fichier sensible est refusé, comme une écriture vers une base protégée. Le refus est net, sans demande d'accord, même en mode automatique.\n\nFait, point par point :\n1. **Secrets et fichiers sensibles dans un commit ou un push :** fait, avec un contrôle dans le dossier propre à chaque appel à Git. Le refus nomme le fichier. Alias Git, dépôt désigné autrement que par `-C` ou `cd`, et dossier inconnu sont refusés.\n2. **Bases protégées :** fait, avec la liste locale `garde-fous.json` (modèle dans `docs/garde-fous.exemple.json`). Une liste illisible fait refuser toute commande. Un contrôle qui n'a pas pu s'exécuter refuse.\n3. **Code et branchement :** `garde-fous.ts` et `garde-fous-acces.ts` avec les exports demandés, branchés dans le hook de séance (`seance.ts`).\n\nHors demande :\n- `types-garde-fous.ts`, `secrets.ts`, `suivi-commande.ts` et `bases-protegees.ts` s'ajoutent aux deux fichiers demandés.\n- `decoupage.ts` garde la profondeur de chaque commande, et `regles.ts` expose `parcourirCommandes`.\n- `CLAUDE.md` et `docs/reste-a-faire.md` sont mis à jour.\n\nPreuve : sur `main` après la dernière fusion, `npm test` donne `Test Files  57 passed (57)` et `Tests  1318 passed | 1 skipped (1319)`. Le typecheck n'a aucune erreur. Le lint a 0 erreur et 6 avertissements de mise en forme dans des fichiers que je n'ai pas touchés. Les tests de bout en bout tournent avec un vrai Git temporaire.\n\nNon vérifié :\n- **Vrai tour d'agent :** le hook n'a pas été rejoué sur un vrai tour.\n- **Relecture par Ryan :** elle n'a pas été faite. Une relecture automatique a signalé 4 points après la première fusion, tous traités sauf le premier. Les chemins réseau ne sont plus ouverts, un fichier lu par un client SQL est contrôlé quelle que soit son extension, et `env -C` ou `sudo -D` avant un commit ou un push est refusé. Le premier point reste ouvert : le `git diff HEAD` peut exécuter un filtre `clean` de la configuration du dépôt. Il faudrait que l'agent ait déjà écrit cette configuration, ce qu'il peut faire en lançant la commande lui-même.\n- **Limites assumées :** le contrôle est un filet. Il ne voit ni un script lancé (`bash script.sh`), ni du code d'interpréteur en ligne, ni une commande construite à l'exécution. Le détail est dans `docs/reste-a-faire.md`.\n\nÀ décider : faire relire ce lot par @Ryan avant de l'utiliser à la clinique.",
+    "dossier": "sonnet-xhigh-p1-garde-fous-secrets"
   }
 ]

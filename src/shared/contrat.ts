@@ -709,6 +709,8 @@ export type Evenement =
   | { type: 'message_ajoute'; message: Message }
   | { type: 'message_texte'; filId: string; messageId: string; ajout: string }
   | { type: 'message_action'; filId: string; messageId: string; action: Action }
+  /** Message ouvert puis abandonné vide : le tour continue après un message lu de l'utilisateur. */
+  | { type: 'message_retire'; filId: string; messageId: string }
   /** Le chef d'équipe pose un questionnaire dans son message en cours. */
   | {
       type: 'message_questionnaire'

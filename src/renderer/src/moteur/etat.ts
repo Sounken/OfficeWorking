@@ -186,6 +186,10 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
         ...message,
         actions: remplacerOuAjouter<Action>(message.actions, evenement.action)
       }))
+    case 'message_retire':
+      return modifierMessages(etat, evenement.filId, (messages) =>
+        messages.filter((message) => message.id !== evenement.messageId)
+      )
     case 'message_questionnaire':
       return modifierMessage(etat, evenement.filId, evenement.messageId, (message) => ({
         ...message,

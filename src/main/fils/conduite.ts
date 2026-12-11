@@ -95,7 +95,7 @@ const retoursEnAttente = new Map<string, string[]>()
 /** Arrivée du premier retour en attente de chaque fil, pour le temps passé en file. */
 const retoursDepuis = new Map<string, number>()
 /** Missions arrêtées, annoncées dans le fil d'origine sans relancer son agent : il les apprend
- *  avec le message suivant de l'utilisateur dans ce fil. */
+ *  avec le prochain tour de ce fil, message de l'utilisateur ou retour d'une autre mission. */
 const arretsNonTransmis = new Map<string, string[]>()
 
 export interface TourDeFil {
@@ -425,7 +425,7 @@ function relancerSiAuRepos(filId: string): boolean {
     filId,
     agent,
     projet,
-    texte: regrouperRetours(retours),
+    texte: avecArretsDeMission(prendreArrets(filId), regrouperRetours(retours)),
     mission: null,
     ...(enFileDepuis !== undefined ? { enFileDepuis } : {})
   })
@@ -449,6 +449,14 @@ export function arreterLeFil(filId: string): void {
       interrompreTour(mission.filId)
     }
   }
+}
+
+/** Rend les arrêts de mission que l'agent du fil n'a pas encore appris, et les oublie : ils
+ *  partent avec le prochain tour, qu'il vienne de l'utilisateur ou d'un retour de mission. */
+function prendreArrets(filId: string): string[] {
+  const arrets = arretsNonTransmis.get(filId) ?? []
+  arretsNonTransmis.delete(filId)
+  return arrets
 }
 
 /** Le fil est supprimé : son tour s'arrête, ses retours et ses messages en attente sont oubliés. */
@@ -490,9 +498,9 @@ export function soumettreMessage(
   if (
     maintenant &&
     toursEnCours.has(fil.id) &&
-    pasPendantLeTour(message, tourPourUnMessage(fil.id)) === null &&
-    remettre(fil.id, message)
+    pasPendantLeTour(message, tourPourUnMessage(fil.id)) === null
   ) {
+    remettreAuTour(fil.id, message, file)
     return
   }
   changerFile(fil.id, ajouter(file, message))
@@ -514,9 +522,14 @@ export function envoyerMaintenant(filId: string, messageId: string): void {
   }
   const raison = pasPendantLeTour(sortie.message, tourPourUnMessage(filId))
   if (raison) throw new Error(raison)
-  if (remettre(filId, sortie.message)) changerFile(filId, sortie.reste)
-  // Le tour s'achève à cet instant : le message part le premier à sa fin, comme un message en file.
-  else changerFile(filId, remettreDevant(sortie.reste, [sortie.message]))
+  remettreAuTour(filId, sortie.message, sortie.reste)
+}
+
+/** Remet le message au tour en cours, hors de la file `reste`. Si le tour s'achève à cet
+ *  instant, le message part le premier à sa fin, devant ceux qui attendaient. */
+function remettreAuTour(filId: string, message: MessageEnFile, reste: FileDuFil): void {
+  if (remettre(filId, message)) changerFile(filId, reste)
+  else changerFile(filId, remettreDevant(reste, [message]))
 }
 
 /** Remet le message au tour en cours du fil. Ses pièces sont rangées tout de suite : l'agent les
@@ -578,6 +591,8 @@ export function viderContexteDuFil(fil: Fil): void {
     )
   }
   oublierSessionDuFil(fil.id)
+  // Les arrêts de mission parlent d'un travail que la session oubliée connaissait seule.
+  arretsNonTransmis.delete(fil.id)
   publierMessage(fil.id, { type: 'application' }, 'Contexte vidé : la suite repart de zéro.')
   enregistrerFil({ ...fil, contexte: undefined })
 }
@@ -718,13 +733,14 @@ function demarrerDansUnFilDirect(
   if (!agent) throw new Error("L'agent de ce fil ne fait plus partie de l'équipe.")
   const projet = projetExistant(fil.projetId)
   const pieces = noterMessageDeLUtilisateur(fil, texte, aRanger, reponses)
-  const arrets = arretsNonTransmis.get(fil.id) ?? []
-  arretsNonTransmis.delete(fil.id)
   lancerTour({
     filId: fil.id,
     agent,
     projet,
-    texte: avecArretsDeMission(arrets, texteAvecPieces(texte, piecesLisibles(fil.id, pieces))),
+    texte: avecArretsDeMission(
+      prendreArrets(fil.id),
+      texteAvecPieces(texte, piecesLisibles(fil.id, pieces))
+    ),
     mission: null,
     ...(enFileDepuis !== undefined ? { enFileDepuis } : {})
   })

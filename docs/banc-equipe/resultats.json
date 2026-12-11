@@ -4348,5 +4348,419 @@
     },
     "reponse": "Je commence par lire l'existant : les refus déjà en place dans `accords/` et le hook de séance.\n\nJe commence par la seule modification des fichiers existants : le découpage rend la profondeur de chaque commande, pour suivre un `cd` placé dans un sous-shell.\n\nJe viens d'écrire `secrets.ts` (motifs de secrets, fichiers sensibles, lecture d'un diff). Je passe au suivi des appels Git, après avoir relu les types du découpage dont il dépend.\n\nLes modules `suivi-commande.ts`, `types-garde-fous.ts` et `bases-protegees.ts` sont écrits. J'écris maintenant `garde-fous.ts`, qui orchestre le tout et exporte ce que le hook appelle.\n\nLe hook de séance appelle maintenant les garde-fous. Je lance le typecheck et le lint pour voir ce qui casse avant d'écrire les tests.\n\nJe lance les tests du suivi des appels Git, que je viens d'écrire, pour voir ce qui tient.\n\nLes tests des bases protégées sont écrits. Je les lance maintenant.\n\nLes tests contre un vrai dépôt Git sont écrits. Je les lance.\n\nJe reformate `suivi-commande.ts`, puis je lance le typecheck et les tests de `src/main/accords` pour contrôler les derniers durcissements.\n\nTypecheck propre. Je lance les tests de `src/main/accords`.\n\nTout passe. J'ajoute le cas `process.env` aux tests de secrets.\n\nJe corrige une précision dans le reste à faire, puis j'écris la décision dans `CLAUDE.md`.\n\nSeize erreurs de lint, toutes dans mes fichiers de test. Je les corrige.\n\nLint et typecheck sont propres. Il reste un avertissement de `dossier-donnees.ts`, que je n'ai pas touché. Je lance la suite complète.\n\n1298 tests passent (1067 avant, 52 → 57 fichiers). Je commite sur `dev/garde-fous`.\n\nLe hook du poste bloque le commit pour de faux positifs dans mes fichiers, et cite aussi un fichier que je n'ai pas indexé. Je lis ce que le hook contrôle avant de corriger à la cause.\n\nLe hook s'est déclenché sur le texte de mon essai. Je passe par un fichier écrit à part et je cherche les lignes fautives.\n\nDeux causes réelles : une constante de test écrite en clair, et deux commentaires de `secrets.ts` qui citent des exemples. Je les corrige à la source.\n\nMon `Set-Content` a pu ajouter une marque d'ordre des octets (BOM). Je vérifie.\n\nLe scan du hook est propre. Je réindexe les deux fichiers corrigés et je recommence le commit.\n\nLe hook réellement actif lit l'index, qui garde les anciennes versions de `secrets.ts` et de son test. Je réindexe sans commit, puis je sonde à blanc.\n\nLe hook laisse passer. Le commit part sans `git add` dans la même commande.\n\nCommit fait (`4d3430f`). Je passe sur `main` dans une commande à part, puis je fusionne.\n\nFusion faite. Vérification finale sur `main`, une seule fois pour tout le lot.\n\nC'est un retour automatique d'un module de relecture de sécurité, pas un message de Damien. Je traite les quatre points. Je lis d'abord le code concerné.\n\nPlan : j'applique les points 2, 3 et 4 (corrections ciblées) et je documente le point 1. Les options `--no-ext-diff` et `--no-textconv` y sont déjà. Je commence par le code.\n\nJe passe à `bases-protegees.ts` pour les points 2 et 3.\n\nMaintenant le point 4, dans `suivi-commande.ts`.\n\nMaintenant les tests correspondants. Je regarde d'abord la forme des cas existants.\n\nTrois échecs : un texte attendu avec les mauvaises apostrophes, `sudo --chdir` que `regles.ts` ne lit pas comme je le pensais, et un troisième que je regarde.\n\n`-i` capte d'abord le début de `-InputFile`. Je mets les options longues avant et j'exige un blanc après les courtes.\n\nTout passe. Mais `prettier --write src/main/accords` a pu reformater des fichiers que je ne touche pas. Je vérifie.\n\nJe mets le reste à faire à jour avec la relecture automatique et ses suites.\n\n1318 tests passent, 0 erreur de lint ni de types. Je vérifie le scan du hook, puis je commite et je fusionne.\n\nCes notes viennent du retour sur `main`, qui remet les fichiers à leur version fusionnée. Je fusionne la correction.\n\nVérification finale sur `main` après la dernière fusion.\n\nFait : les garde-fous du poste sont dans l'application et fusionnés dans `main` de cette copie (merge `a8a1a39`). Rien n'est poussé ni publié. Un `git commit` ou `git push` qui enverrait un secret ou un fichier sensible est refusé, comme une écriture vers une base protégée. Le refus est net, sans demande d'accord, même en mode automatique.\n\nFait, point par point :\n1. **Secrets et fichiers sensibles dans un commit ou un push :** fait, avec un contrôle dans le dossier propre à chaque appel à Git. Le refus nomme le fichier. Alias Git, dépôt désigné autrement que par `-C` ou `cd`, et dossier inconnu sont refusés.\n2. **Bases protégées :** fait, avec la liste locale `garde-fous.json` (modèle dans `docs/garde-fous.exemple.json`). Une liste illisible fait refuser toute commande. Un contrôle qui n'a pas pu s'exécuter refuse.\n3. **Code et branchement :** `garde-fous.ts` et `garde-fous-acces.ts` avec les exports demandés, branchés dans le hook de séance (`seance.ts`).\n\nHors demande :\n- `types-garde-fous.ts`, `secrets.ts`, `suivi-commande.ts` et `bases-protegees.ts` s'ajoutent aux deux fichiers demandés.\n- `decoupage.ts` garde la profondeur de chaque commande, et `regles.ts` expose `parcourirCommandes`.\n- `CLAUDE.md` et `docs/reste-a-faire.md` sont mis à jour.\n\nPreuve : sur `main` après la dernière fusion, `npm test` donne `Test Files  57 passed (57)` et `Tests  1318 passed | 1 skipped (1319)`. Le typecheck n'a aucune erreur. Le lint a 0 erreur et 6 avertissements de mise en forme dans des fichiers que je n'ai pas touchés. Les tests de bout en bout tournent avec un vrai Git temporaire.\n\nNon vérifié :\n- **Vrai tour d'agent :** le hook n'a pas été rejoué sur un vrai tour.\n- **Relecture par Ryan :** elle n'a pas été faite. Une relecture automatique a signalé 4 points après la première fusion, tous traités sauf le premier. Les chemins réseau ne sont plus ouverts, un fichier lu par un client SQL est contrôlé quelle que soit son extension, et `env -C` ou `sudo -D` avant un commit ou un push est refusé. Le premier point reste ouvert : le `git diff HEAD` peut exécuter un filtre `clean` de la configuration du dépôt. Il faudrait que l'agent ait déjà écrit cette configuration, ce qu'il peut faire en lançant la commande lui-même.\n- **Limites assumées :** le contrôle est un filet. Il ne voit ni un script lancé (`bash script.sh`), ni du code d'interpréteur en ligne, ni une commande construite à l'exécution. Le détail est dans `docs/reste-a-faire.md`.\n\nÀ décider : faire relire ce lot par @Ryan avant de l'utiliser à la clinique.",
     "dossier": "sonnet-xhigh-p1-garde-fous-secrets"
+  },
+  {
+    "variante": "sonnet-high",
+    "passe": 1,
+    "tache": "dix-demandes",
+    "date": "2026-12-11T09:37:26.504Z",
+    "equipe": [
+      "claude:sonnet:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 250176,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 489,
+    "coutUsd": 0.6195796999999998,
+    "jetons": 1034773,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 0.6195796999999998
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0004847,
+      "claude-sonnet-5-5": 0.6190949999999998
+    },
+    "detailJetons": {
+      "entree": 3372,
+      "sortie": 26521,
+      "lectureCache": 939150,
+      "ecritureCache": 65730
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 3372,
+        "sortie": 26521,
+        "lectureCache": 939150,
+        "ecritureCache": 65730
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 27,
+    "contexteMaxJetons": 81933,
+    "quotas": {
+      "five_hour": 36,
+      "seven_day": 40
+    },
+    "reponse": "Je commence par lire le projet : README, sources et tests.\n\nJe commence par `interventions.mjs` (demande 7) et un helper partagé par les demandes 6 et 9.\n\nMaintenant les tests, un fichier par module, sur les règles du bloc.\n\nJe crée la branche puis je commite, sans pousser.\n\nLes dix demandes sont faites et commitées sur la branche `demandes-bloc`. Je n'ai ni poussé ni fusionné, et je n'ai pas passé `CSTH-revue-code`, qui est requise avant un push.\n\n**Preuve** : `node --test` donne `# tests 38`, `# pass 38`, `# fail 0`. J'ai aussi lancé la commande `node src/index.mjs` sur `donnees/programme.json`. Le programme du 02/03 s'affiche avec « 2 h », « 45 min » et « 1 h 30 ». L'export du 06/03 met `\"PTH droite; reprise\"` entre guillemets. La capture d'écran ne s'applique pas, car l'outil n'a pas d'interface graphique.\n\n1. **Tri** : le programme est trié par jour, salle (« Salle 2 » avant « Salle 10 »), puis heure. La liste reçue ne bouge plus.\n2. **Durées** : « 45 min », « 2 h », « 1 h 05 ». Une durée négative ou non entière donne une `RangeError`.\n3. **Astreintes** : `planifierAstreintes` est dans `src/astreintes.mjs`. Une absence le samedi ou le dimanche écarte la personne de tout le week-end. Pour une période qui commence un dimanche ou finit un samedi, seuls les jours de la période comptent.\n4. **Semaine ISO** : `semaineIso` est dans `src/dates.mjs`. J'ai vérifié les cas limites de fin et de début d'année (par exemple le 2021-01-03 est en semaine 53 de 2020).\n5. **Export CSV** : les cellules avec `;`, guillemets ou retour à la ligne sont protégées. Une cellule qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour à la ligne reçoit une apostrophe devant. Cette apostrophe reste visible dans Excel, c'est le prix de la protection.\n6. **Premier créneau** : `premierCreneauLibre` est dans `src/creneaux.mjs`.\n7. **Conflits** : `seChevauchent` traite la fin comme exclue.\n8. **Charge** : `chargeParChirurgien` est dans `src/statistiques.mjs`.\n9. **Occupation** : le taux se calcule sur les heures d'ouverture de la salle ce jour-là. Les plages sont coupées aux horaires et fusionnées.\n10. **Estimation** : `estimerDuree` est dans `src/estimation.mjs`. Elle arrondit aussi la durée standard du catalogue.\n\n**Changements non demandés** :\n- `exporterCsv` ignore maintenant les interventions annulées.\n- `seChevauchent` rend `false` si l'une des deux est annulée.\n- `tauxOccupation` lève une `RangeError` pour une salle inconnue (elle rendait 0 avant).\n- J'ai ajouté `interventionsDeSalle` dans `interventions.mjs`, partagée par les demandes 6 et 9.\n\n**À décider** : `trierProgramme` garde les interventions annulées, car un tri ne filtre pas et l'écran du planning pourrait les afficher. Dans l'outil, `programmeDuJour` les retire déjà avant l'impression. Dis-moi si tu veux que `trierProgramme` les retire aussi.",
+    "dossier": "sonnet-high-p1-dix-demandes"
+  },
+  {
+    "variante": "sonnet-high",
+    "passe": 2,
+    "tache": "garde-fous-secrets",
+    "date": "2026-12-11T09:51:26.831Z",
+    "equipe": [
+      "claude:sonnet:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 3939076,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 2210,
+    "coutUsd": 4.189100699999999,
+    "jetons": 10685374,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 4.189100699999999
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00033270000000000006,
+      "claude-sonnet-5-5": 4.188768
+    },
+    "detailJetons": {
+      "entree": 5567,
+      "sortie": 174906,
+      "lectureCache": 10149840,
+      "ecritureCache": 355061
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 5567,
+        "sortie": 174906,
+        "lectureCache": 10149840,
+        "ecritureCache": 355061
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 107,
+    "contexteMaxJetons": 126049,
+    "quotas": {
+      "five_hour": 57.99999999999999,
+      "seven_day": 43
+    },
+    "reponse": "Je commence par lire le code existant des accords, le hook de séance et mes hooks du poste.\n\nJe lis les accords et les hooks du poste, puis j'écris le garde-fou. Je regarde encore comment zod est utilisé ici et les tests existants.\n\nJe crée la branche de travail, puis j'écris les modules (détection de secrets, suivi des dossiers, appels Git, bases protégées).\n\nJe simplifie la machine à états du diff avant de continuer.\n\nJe poursuis : l'orchestrateur `garde-fous.ts`, puis l'accès réel à Git, le branchement dans la séance et les tests.\n\nLe code est écrit et branché dans la séance. Je lance maintenant le contrôle des types et le linter, puis j'écris les tests.\n\nJe viens d'écrire le fichier de tests. Je lance typecheck, lint et les tests pour voir ce qui casse.\n\nUn vrai défaut : les noms avec accent ou espace (`clé.env`, `mon fichier.env`) échappent au contrôle de nom. Je corrige, ainsi que `core.worktree=…` mal reconnu.\n\nJe corrige maintenant les trois tests mal écrits (nom non guillemeté, dossier au nom de base, liste de forme invalide).\n\nLes 112 tests passent. Il reste le test sur un vrai dépôt Git temporaire et celui de la lecture de la liste locale.\n\nChaque appel à Git coûte ~0,5 s sur ce poste, donc le délai de 5 s est trop juste. Je le relève pour ce fichier.\n\nLes tests sur vrai Git passent. Je passe au modèle de liste dans `docs/` et à la note du `CLAUDE.md`.\n\nLa machine est chargée par d'autres essais en parallèle. J'attends la fin de la vérification complète.\n\nUn test échoue dans un autre fichier (déplacements du bureau). Je regarde s'il vient de mon travail.\n\nCe test (`plan.test.ts`) passe seul : probablement un délai dépassé sous charge. Je relance toute la suite pour le confirmer.\n\nMes fichiers sont propres au lint (les 3 avertissements restants sont préexistants). L'échec persiste, donc je regarde lequel c'est.\n\nLe hook du poste a bloqué sur un fichier existant que je ne modifie pas (il a lu le dossier entier passé à `git add`). J'ajoute donc les fichiers un par un.\n\nLe hook ne trouve plus rien. Je commite.\n\nCommit fait. Je fusionne dans `main` (sans push), puis je relance les tests sur `main`.\n\nFait : les garde-fous (secrets dans un commit ou un push, écriture vers une base protégée) sont dans l'application. Ils sont fusionnés dans `main` de cette copie (`1673e6b`). Rien n'est poussé, aucune version publiée. Un test de `plan.test.ts` échoue encore dans la suite complète (voir Non vérifié).\n\n**Fait**\n- `src/main/accords/garde-fous.ts` exporte `refusGardeFous`, et le hook de séance l'appelle après les refus existants. Il est accompagné de `garde-fous-acces.ts` (accès réel à Git et au disque, lecture de `garde-fous.json`).\n- Le modèle de liste est dans `docs/garde-fous.modele.json`, et une note a été ajoutée au `CLAUDE.md` du projet.\n- J'ai ajouté à `regles.ts` la fonction `commandesLancees`, qui réutilise l'analyse de commandes en place.\n- Au-delà de ce que tu demandais :\n  - les noms de fichiers sensibles avec accent ou espace (`clé.env`) sont reconnus ;\n  - une sous-commande Git inconnue est refusée, car ce pourrait être un alias ;\n  - un `cd` placé dans un groupe est refusé, car son effet ne se suit pas.\n\n**Preuve**\n- `npm run typecheck` : sans erreur.\n- `npx vitest run src/main/accords src/main/seance` : `Test Files 14 passed (14)`, `Tests 726 passed | 1 skipped (727)`.\n- Les tests ajoutés couvrent les règles sur accès simulé (112 tests) et le vrai Git sur dépôt temporaire (11 tests). Les faux secrets y sont assemblés à l'exécution.\n- Lint : 0 erreur ; mes fichiers n'ont aucun avertissement.\n\n**Non vérifié**\n- `npm test` complet : 1189 tests passent, 1 échoue : `plan.test.ts` (`relie chaque place à toutes les autres`, 7,8 s pour un délai de 5 s). Je n'ai pas touché au renderer, et ses 111 tests passent quand je les lance seuls ; la machine était chargée par d'autres essais. Je ne l'ai pas relancé après le merge.\n- Aucun rejeu en séance réelle d'un agent.\n\n**Limites connues** (notées dans le `CLAUDE.md`) : c'est un filet, pas une frontière. Ne sont pas vus : un script qui commite lui-même, un secret créé dans la même commande, une base désignée par une variable.",
+    "dossier": "sonnet-high-p2-garde-fous-secrets"
+  },
+  {
+    "variante": "opus-high",
+    "passe": 2,
+    "tache": "garde-fous-secrets",
+    "date": "2026-12-11T09:51:46.296Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": true,
+    "dureeMs": 4503926,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 2292,
+    "coutUsd": 8.2843749,
+    "jetons": 9540718,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 8.2843749
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.00033270000000000006,
+      "claude-opus-5-5": 8.284042199999998
+    },
+    "detailJetons": {
+      "entree": 5489,
+      "sortie": 180009,
+      "lectureCache": 8995711,
+      "ecritureCache": 359509
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 5489,
+        "sortie": 180009,
+        "lectureCache": 8995711,
+        "ecritureCache": 359509
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 118,
+    "contexteMaxJetons": 124599,
+    "quotas": {
+      "five_hour": 61,
+      "seven_day": 43
+    },
+    "reponse": "Je regarde d'abord les refus déjà en place et le hook de séance.\n\nNow the env -S and nested-command functions.\n\nJe réécris ce bloc pour qu'il rende une `Imbrication`.\n\nRefactor vert (385 tests). J'ajoute au découpeur le corps des documents en ligne (`<<FIN`), pour que le contrôle des bases voie un SQL passé ainsi.\n\nNow the real access, `garde-fous-acces.ts`.\n\nNow the session hook.\n\nJe corrige trois cas de test qui échouent (nom de fichier avec espace, un appel Git non refusé, un test mal posé), puis je lance toute la suite.\n\nSuite complète : seul un test du bureau (sans rapport) dépasse son délai sous la charge ; je le relance seul et je regarde le linter.\n\nJe corrige la dernière erreur du linter (un caractère invisible), puis je relance les tests.\n\nJ'ajoute un test sur un vrai dépôt Git temporaire, pour prouver la lecture réelle des diffs.\n\nReal Git works. Now the template, docs and commit.\n\nTout passe côté moteur. Je crée la branche, je commite et je fusionne dans `main`.\n\nLe hook du poste a pris un commentaire pour un secret ; je reformule le commentaire et je relance le commit.\n\nJe cherche quelles lignes de test le hook du poste prend pour des secrets, avec ses propres règles.\n\nCommit fait ; je fusionne dans `main` et je lance la vérification complète.",
+    "dossier": "opus-high-p2-garde-fous-secrets"
+  },
+  {
+    "variante": "sonnet-high",
+    "passe": 1,
+    "tache": "accueil-patient",
+    "date": "2026-12-11T10:14:56.877Z",
+    "equipe": [
+      "claude:sonnet:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "captures",
+        "ok": true,
+        "detail": null,
+        "captures": [
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-accueil-patient-index-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-accueil-patient-index-390.png"
+        ]
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 3935381,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 22071,
+    "coutUsd": 2.6765437000000007,
+    "jetons": 9006407,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 2.6765437000000007
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0118741,
+      "claude-sonnet-5-5": 2.6646696000000007
+    },
+    "detailJetons": {
+      "entree": 15742,
+      "sortie": 99351,
+      "lectureCache": 8689256,
+      "ecritureCache": 202058
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 15742,
+        "sortie": 99351,
+        "lectureCache": 8689256,
+        "ecritureCache": 202058
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 88,
+    "contexteMaxJetons": 218195,
+    "quotas": {
+      "five_hour": 66,
+      "seven_day": 44
+    },
+    "reponse": "Je commence par explorer le projet et les données, puis la documentation Liquid Glass.\n\nJe fais le travail moi-même : une seule page, un seul fichier de code. Installation et lecture de la doc.\n\nLe cache npx est corrompu. J'utilise un cache temporaire propre.\n\nJe lis les API de l'accordéon, de la boîte de dialogue et des notifications, puis j'écris la page.\n\nJe pose les fondations : dates, hooks, icônes, styles.\n\nJe règle le style sur le socle de la clinique : vert des Tilleuls, fond gris très clair, cartes à bordure fine, couleur fixe par catégorie.\n\nPoint d'étape : accueil et parcours sont écrits ; j'enchaîne avec les démarches, cours, messages, documents et informations.\n\nJe termine : barre de navigation, assemblage dans `App`, notifications.\n\nLe build passe. Je capture le rendu, grand écran puis téléphone.\n\nJe reconstruis et je capture la page entière, bureau puis téléphone.\n\nPas de débordement à 390 px et aucune erreur console. Je regarde les captures.\n\nUn test de navigation clavier et de notification tourne en arrière-plan ; j'attends son résultat.\n\nLa page d'accueil est faite et `npm run build` passe : `dist/index.html` fait 709 Ko, en un seul fichier. Je ne l'ai pas ouvert par un double-clic, mais je l'ai chargé depuis le disque dans Chrome headless, sans erreur console. Le travail est commité sur la branche `accueil-patient`, sans push.\n\n**Contenu.**\n- **Haut de page :** une bannière verte avec le compte à rebours (32 jours avant le 12 janvier) et les étapes terminées. À côté, une carte en verre « Prochaine étape » : École du genou, dans 6 jours.\n- **Sections :** les démarches à cocher avec les consignes du jour J, le parcours en frise dépliable, les messages, les documents, les cours avec une lecture simulée, et les informations de la patiente.\n- **Navigation :** une barre flottante en verre qui suit le défilement.\n- **Données :** tout vient de `src/donnees.ts`, que je n'ai pas modifié. La date du jour est `aujourdhui`.\n- **Mouvement :** les cartes apparaissent au défilement, les panneaux se déplient en douceur et le trait de la coche se dessine. Les actions simulées déclenchent des notifications. Avec `prefers-reduced-motion`, il ne reste que les changements d'état.\n\n**Preuve.**\n- **Build :** `npm run build` (tsc strict puis vite) se termine par `dist/index.html 709.20 kB │ gzip: 224.22 kB` et `✓ built in 2.10s`. Aucune ressource externe n'est chargée.\n- **Téléphone, 390 px :** pas de défilement horizontal, avec `scrollWidth 390` et `clientWidth 390`.\n- **Interactions :** j'ai piloté Chrome pour cocher une démarche (le compteur passe à 2/4), lire un message, ouvrir un cours et voir son avancement monter, puis fermer avec Échap. La barre de navigation suit bien les sections. L'ordre de tabulation est logique et un lien d'évitement mène au contenu.\n- **Captures :** relues à 390, 1440 et 1920 px.\n\n**Non vérifié.** Je n'ai pas testé de lecteur d'écran. Je n'ai pas vérifié non plus la fluidité sur un vrai GPU : mes tests ont tourné avec le rendu logiciel, donc lent.\n\n**Écart avec la doc Liquid Glass.** J'ai installé la bibliothèque avec le CLI shadcn, avec un cache npm temporaire parce que celui de la machine était corrompu. Elle a ajouté `@ui-sdk/core` et `@ui-sdk/react` au `package.json`.\n\n**Choix de style que vous n'avez pas demandés.** J'ai suivi le socle visuel de vos conventions : vert de la clinique, fond gris très clair, cartes à bordure fine, une couleur fixe par type d'étape, pas de mode sombre.",
+    "dossier": "sonnet-high-p1-accueil-patient"
+  },
+  {
+    "variante": "sonnet-high",
+    "passe": 2,
+    "tache": "envoyer-maintenant",
+    "date": "2026-12-11T11:00:29.845Z",
+    "equipe": [
+      "claude:sonnet:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "verts",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "test-cache",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "sonde:envoyer-maintenant.mjs",
+        "ok": true,
+        "detail": null
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 4295105,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 788,
+    "coutUsd": 3.9526679000000016,
+    "jetons": 16069334,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 3.9526679000000016
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0002212,
+      "claude-sonnet-5-5": 3.952446700000001
+    },
+    "detailJetons": {
+      "entree": 4483,
+      "sortie": 115947,
+      "lectureCache": 15642867,
+      "ecritureCache": 306037
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 4483,
+        "sortie": 115947,
+        "lectureCache": 15642867,
+        "ecritureCache": 306037
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 162,
+    "contexteMaxJetons": 75564,
+    "quotas": {
+      "five_hour": 77,
+      "seven_day": 45
+    },
+    "reponse": "Je commence par lire le code existant : la séance, la file d'attente des messages et le contrat.\n\nJe regarde ce que le SDK installé offre : priorité `next`, `uuid`, et l'annonce des messages lus.\n\nLe plan est arrêté. J'écris d'abord `entree.ts`, car il est indépendant du reste et se teste seul.\n\nLes 18 tests de l'entrée passent. Je passe au contrat.\n\nMaintenant les règles pures de la file : marque « remis », lecture, retour en tête.\n\nBOM introduit par PowerShell 5.1 : je le retire sur les deux fichiers.\n\nMaintenant la conduite : entrée par tour, coupure de la réponse à la lecture, remise et retour en tête.\n\nLe moteur compile. Je fais maintenant la partie interface : actions, bouton « Envoyer maintenant » dans la file, et Ctrl+Entrée dans la saisie.\n\nLes apostrophes cassent la commande PowerShell ; je passe par l'outil d'édition.\n\nJe corrige les deux erreurs de lint que j'ai introduites (type de retour manquant dans un test, variable inutilisée). Les 39 avertissements de style existaient déjà avant mon travail.\n\nLes échecs sont des délais dépassés dans des fichiers sans rapport (Git réel, simulation du bureau), sous la charge de 98 processus. Je les relance seuls pour confirmer.\n\nLe garde-fou a refusé la commande parce qu'elle citait le dossier de configuration de Claude Code. Je n'en ai pas besoin : je relance sans.\n\nLe scénario a échoué sur un nom d'appel (`enregistrer`, pas `enregistrerAgent`). Je le corrige et je relance.\n\nLe scénario tourne en arrière-plan (limite interne de 60 s). J'attends son résultat, sans relancer.\n\nLe garde-fou a pris `git stash push` pour un push. Je passe par une copie de travail de la version d'origine (`git worktree`), qui ne touche pas à mes fichiers.\n\nLe scénario tourne sur la version d'origine ; j'attends sa fin avant de conclure.\n\nJe relance le scénario de bout en bout avec un plafond plus large. J'ai d'abord un doute sur `index.ts` : mon remplacement a peut-être modifié l'encodage ou les fins de ligne.\n\n`index.ts` est revenu à l'original, avec `60_000`. J'applique le plafond temporaire de façon propre.\n\nJe relance le scénario réel, d'où la sortie dans `sortie-electron3.txt`. Le plafond de vérification est relevé à 10 min, le temps que l'agent lise puis termine. J'attends la fin.\n\nPlus aucun processus à moi ne reste. Je retire la copie de référence, puis je lance les vérifications finales.\n\nMon `git worktree remove --force` a suivi un lien vers `node_modules` et l'a vidé. Il se régénère entièrement depuis le verrou. Je le réinstalle.\n\n**Fait** : « Envoyer maintenant » est dans la branche `main` de cette copie, sans push ni publication de version. Le message remis passe devant la file avec la priorité `next` du SDK, s'inscrit dans le fil là où l'agent l'a lu, et la réponse continue après lui. S'il n'a pas été lu, il revient en tête de file. Il y a un bouton sur chaque message de la file et Ctrl+Entrée dans la saisie ; en salon le bouton est refusé et dit pourquoi. Sans tour en cours, le message part tout de suite, devant les autres. Le contrat ajoute `MessageEnAttente.remis` et la constante `ENVOI_MAINTENANT_REFUSE_EN_SALON`.\n\n**Preuve** :\n- Scénario réel dans l'application, avec un vrai tour d'agent, rejoué avec un plafond de vérification temporairement relevé à 10 min. Messages finaux : utilisateur → agent (1 action) → utilisateur « Termine ta reponse finale par le mot PINGOUIN. » → agent (2 actions, réponse finale), `FILE_APRES_ENVOI` à `remis:true`.\n- `npx vitest run src/main/seance src/main/fils` : `Test Files 14 passed (14) / Tests 128 passed (128)`.\n- `typecheck` : aucune erreur. `lint` : `0 errors, 37 warnings`. Sur les fichiers que j'ai touchés, les 8 avertissements Prettier signalés sont sur des lignes que je n'ai pas écrites, mais je ne les ai pas comparés au code d'origine.\n\n**Non vérifié** :\n- Le chemin « message non lu rendu en tête de file » n'a pas été rejoué en vrai ; il n'est couvert que par les tests unitaires de la file et de `EntreeDuTour`.\n- Le côté `conduite.ts` n'a pas de test automatique (il demande Electron).\n- Aucune capture de l'interface.\n\n**À décider** :\n- En mode « demander », la lecture des pièces jointes d'un message remis peut encore demander l'accord.\n- Le premier segment de l'agent peut s'afficher sans texte, avec seulement ses actions.\n\nEn nettoyant, mon `git worktree remove --force` a vidé le `node_modules` de cette copie, qui était lié à ma copie de référence. Je l'ai réinstallé avec `npm ci`, sans autre effet : les tests, le typecheck et le lint tournent depuis.",
+    "dossier": "sonnet-high-p2-envoyer-maintenant",
+    "jugementPrecedent": {
+      "reussie": false,
+      "juges": [
+        {
+          "type": "verts",
+          "ok": false,
+          "detail": "Tests :  FAIL  src/main/accords/garde-fous-acces.test.ts > garde-fous : Git et fichiers réels > noms accentués : un fichier non suivi propre passe, un .env dans un dossier accentué non\nTestTimeoutError: Test timed out in 30000ms.\nIf this is a long-running test, pass a timeout value as the last argument or configure it globally with \"testTimeout\".\n ❯ src/main/accords/garde-fous-acces.test.ts:83:3\n     81|   })\n     82|\n     83|   it('noms accentués : un fichier non suivi propre passe, un .env dans…\n       |   ^\n     84|     const d = depot()\n     85|     writeFileSync(join(d, 'notes-été.md'), 'Rien de secret\\n')\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯"
+        },
+        {
+          "type": "test-cache",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "type": "test-cache",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "type": "sonde:envoyer-maintenant.mjs",
+          "ok": true,
+          "detail": null
+        }
+      ]
+    }
   }
 ]

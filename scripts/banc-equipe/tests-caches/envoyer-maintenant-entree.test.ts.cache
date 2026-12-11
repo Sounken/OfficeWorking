@@ -24,6 +24,13 @@ function texteDe(envoye: Envoye): string {
 }
 
 /** Ouvre l'entrée et lit la question qu'elle envoie en premier. */
+// La demande dit que noterLus « rend les messages remis » : un identifiant ou un objet qui le porte.
+function lus(rendus: readonly unknown[]): unknown[] {
+  return rendus.map((rendu) =>
+    typeof rendu === 'object' && rendu !== null && 'id' in rendu ? rendu.id : rendu
+  )
+}
+
 async function ouvrir(): Promise<{
   entree: EntreeDuTour
   premier: Envoye
@@ -63,24 +70,24 @@ describe('entrée du tour', () => {
     const { entree, question } = await ouvrir()
     const a = entree.remettre('a') ?? ''
     const b = entree.remettre('b') ?? ''
-    expect(entree.noterLus([question, b, a])).toEqual([a, b])
+    expect(lus(entree.noterLus([question, b, a]))).toEqual([a, b])
     expect(entree.enAttente).toBe(false)
     // Annoncés de nouveau sur les messages suivants : déjà comptés.
-    expect(entree.noterLus([question, a, b])).toEqual([])
+    expect(lus(entree.noterLus([question, a, b]))).toEqual([])
   })
 
   it("attend tant qu'un message remis n'est pas lu", async () => {
     const { entree, question } = await ouvrir()
     const a = entree.remettre('a') ?? ''
     entree.remettre('b')
-    expect(entree.noterLus([question, a])).toEqual([a])
+    expect(lus(entree.noterLus([question, a]))).toEqual([a])
     expect(entree.enAttente).toBe(true)
   })
 
   it("attend tant que la question n'est pas lue", async () => {
     const { entree, question } = await ouvrir()
     expect(entree.enAttente).toBe(true)
-    expect(entree.noterLus(['autre-chose'])).toEqual([])
+    expect(lus(entree.noterLus(['autre-chose']))).toEqual([])
     expect(entree.enAttente).toBe(true)
     entree.noterLus([question])
     expect(entree.enAttente).toBe(false)

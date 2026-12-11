@@ -52,10 +52,14 @@ lire `latest.yml` et télécharger l'installeur joint à cette version. Le dép�
 l'application lit sans jeton. Recherche au démarrage puis toutes les 4 h ; installation à la
 fermeture ou sur « Redémarrer ».
 
-Publier : depuis le dossier principal, sur `main` à jour et propre, version de `package.json`
-changée, `GITHUB_JETON` dans `local.env` (jeton à grain fin, limité au dépôt, droit « Contents »
-en écriture) : `npm run publier` (`-- --essai` construit et liste ce qui partirait, sans rien
-envoyer). Pour vérifier le mécanisme sans rien installer : servir un faux dépôt (API
+Chaque version est publiée sur GitHub, que lit l'application, et sur le Gitea, qui en garde une
+copie : l'adresse du Gitea n'entre pas dans l'application, car l'installeur est public.
+Publier : depuis le dossier principal, sur `main` à jour et propre et poussé sur les deux dépôts,
+version de `package.json` changée, dans `local.env` les adresses `OFFICEWORKING_MAJ_DEPOT`
+(GitHub) et `OFFICEWORKING_MAJ_GITEA`, et les jetons `GITHUB_JETON` (à grain fin, limité au
+dépôt, droit « Contents » en écriture) et `GITEA_JETON` (droit « repository » en écriture) :
+`npm run publier` (`-- --essai` construit et liste ce qui partirait, sans rien envoyer). Un dépôt
+qui a déjà la version est passé : relancer après un échec termine la publication. Pour vérifier le mécanisme sans rien installer : servir un faux dépôt (API
 `/api/v3/repos/<proprietaire>/<depot>/releases/latest`, comme un GitHub Enterprise, et dossier
 `/<proprietaire>/<depot>/releases/download/v<version>/`) avec un fichier qui n'est pas un
 exécutable, et lancer l'application avec `OFFICEWORKING_MAJ_ESSAI` ; le cache d'essai est

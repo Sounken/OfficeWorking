@@ -3,10 +3,11 @@
 // révélées qu'en bas de page, sur demande.
 //   node scripts/banc-equipe/page-interfaces.mjs [--passe 1]
 // Écrit out-banc/interfaces/index.html (local : les captures ne sont pas suivies par Git), avec
-// une copie de chaque page, ouvrable d'un double-clic.
+// une copie de chaque page, ouvrable d'un double-clic, et l'avis de relecture du code
+// (out-banc/interfaces-avis/<variante>.md, écrit par relire-interface.mjs) quand il existe.
 
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { DOSSIER_DES_APPLICATIONS, DOSSIER_DU_BANC } from './outils.mjs'
 import { lireResultats } from './resultats.mjs'
@@ -24,12 +25,41 @@ const echapper = (texte) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
   )
 const versLien = (chemin) => relative(SORTIE, chemin).replaceAll('\\', '/')
+const AVIS = join(DOSSIER_DES_APPLICATIONS, 'interfaces-avis')
+
+/** Le Markdown simple des avis : titres ###, puces, **gras**, `code`, paragraphes. */
+function avisEnHtml(markdown) {
+  const enLigne = (texte) =>
+    echapper(texte)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+  const blocs = []
+  let liste = []
+  const fermerLaListe = () => {
+    if (liste.length) blocs.push(`<ul>${liste.join('')}</ul>`)
+    liste = []
+  }
+  for (const ligne of markdown.split(/\r?\n/)) {
+    const puce = ligne.match(/^\s*[-*] (.*)/)
+    if (puce) {
+      liste.push(`<li>${enLigne(puce[1])}</li>`)
+      continue
+    }
+    fermerLaListe()
+    const titre = ligne.match(/^#{1,4} (.*)/)
+    if (titre) blocs.push(`<h3>${enLigne(titre[1])}</h3>`)
+    else if (ligne.trim()) blocs.push(`<p>${enLigne(ligne)}</p>`)
+  }
+  fermerLaListe()
+  return blocs.join('')
+}
 
 // Le dernier résultat de chaque variante ; l'ordre d'affichage suit une empreinte du nom, pas
 // l'ordre des passes, qui trahirait le modèle.
 const parVariante = new Map()
 for (const r of lireResultats())
-  if (r.tache === TACHE && r.passe === passe && !r.erreur) parVariante.set(r.variante, r)
+  if (r.tache === TACHE && r.passe === passe && !r.erreur && !r.plafonnee)
+    parVariante.set(r.variante, r)
 const resultats = [...parVariante.values()].sort((a, b) => {
   const empreinte = (r) => createHash('sha256').update(`interfaces:${r.variante}`).digest('hex')
   return empreinte(a).localeCompare(empreinte(b))
@@ -40,6 +70,12 @@ if (resultats.length === 0)
 rmSync(SORTIE, { recursive: true, force: true })
 const blocs = []
 const cles = []
+function avis(resultat) {
+  const fichier = join(AVIS, `${resultat.variante}.md`)
+  if (!existsSync(fichier)) return '<p class="manque">Relecture du code : pas encore faite.</p>'
+  return `<details class="avis" open><summary>Relecture du code, à l'aveugle</summary>${avisEnHtml(readFileSync(fichier, 'utf8'))}</details>`
+}
+
 resultats.forEach((resultat, i) => {
   const nom = `Modèle ${String.fromCharCode(65 + i)}`
   const dossier = join(SORTIE, `modele-${String.fromCharCode(97 + i)}`)
@@ -68,7 +104,7 @@ resultats.forEach((resultat, i) => {
     return `<figure><figcaption>${style.replace('style-', 'Style ').toUpperCase().replace('STYLE', 'Style')} · ${lien}</figcaption><div class="paire">${captures}</div></figure>`
   }).join('')
   blocs.push(
-    `<section><h2>${nom}</h2><p class="controles">Contrôles automatiques : ${echapper(controles?.ok ? 'tous réussis' : (controles?.detail ?? 'non jugés'))}</p><div class="styles">${colonnes}</div></section>`
+    `<section><h2>${nom}</h2><p class="controles">Contrôles automatiques : ${echapper(controles?.ok ? 'tous réussis' : (controles?.detail ?? 'non jugés'))}</p><div class="styles">${colonnes}</div>${avis(resultat)}</section>`
   )
   cles.push(
     `<tr><td>${nom}</td><td>${echapper(resultat.variante)}</td><td>${resultat.coutUsd?.toFixed(2) ?? '?'} $</td></tr>`
@@ -99,6 +135,11 @@ const html = `<!DOCTYPE html>
   .capture img { width: 100%; display: block; border: 1px solid var(--trait); border-radius: 4px; }
   .manque { color: var(--doux); font-size: 13px; }
   details { margin-top: 8px; }
+  .avis { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--trait); max-width: 110ch; }
+  .avis summary { font-weight: 600; cursor: pointer; }
+  .avis h3 { font-size: 15px; margin: 12px 0 4px; }
+  .avis p, .avis ul { margin: 4px 0; }
+  code { font-size: 13px; }
   table { border-collapse: collapse; margin-top: 8px; }
   td { padding: 4px 16px 4px 0; border-bottom: 1px solid var(--trait); }
   @media (max-width: 900px) { .styles { grid-template-columns: 1fr; } }

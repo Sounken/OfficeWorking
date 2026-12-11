@@ -187,11 +187,12 @@ un outil d'agent.
   en production à la clinique. C'est un contrôle de sécurité : il reste, quel que soit le
   fonctionnement de l'équipe.
 - Chaque agent a son modèle et son effort, réglés par Damien dans la page Équipe ; les valeurs
-  de départ sont dans les fiches (`equipe/*.md`) : Sonnet pour Jim, Léa et Kelly, Opus pour les
-  autres ; effort élevé, sauf Kelly en effort moyen. Ces valeurs sont à l'essai : elles viennent
-  de `docs/comparatif-agents.html`, qui compare des séances seules, pas des missions réelles.
-  Elles valent pour les agents de l'application, pas pour les sous-agents qui développent
-  OfficeWorking.
+  de départ sont dans les fiches (`equipe/*.md`) : Sonnet pour Claude (le chef), Jim, Léa et
+  Kelly, Opus pour les autres ; effort élevé, sauf Kelly en effort moyen. Le chef sur Sonnet
+  vient du banc du 11/12 (`docs/decisions.md`) : au moins aussi bon qu'Opus en qualité de code
+  et en rendu d'interface, pour moins de la moitié du coût. Les autres valeurs viennent de
+  `docs/comparatif-agents.html`, qui compare des séances seules. Elles valent pour les agents de
+  l'application, pas pour les sous-agents qui développent OfficeWorking.
 - On parle au chef d'équipe par défaut : ouvrir un projet ou un nouveau fil ne demande pas avec
   quel agent. Parler directement à un autre agent reste possible, en second choix.
 - Délégation au cas par cas : le chef fait lui-même le travail courant. Une mission coûte cher

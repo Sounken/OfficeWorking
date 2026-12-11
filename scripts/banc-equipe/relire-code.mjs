@@ -22,15 +22,26 @@ import { DOSSIER_DES_APPLICATIONS, lancer } from './outils.mjs'
 import { lireResultats } from './resultats.mjs'
 import { RACINE, tacheParId } from './taches.mjs'
 
+// Options : --passe <n> (1 par défaut), --relecteur <modèle>:<effort> (opus:high par défaut).
 const options = process.argv.slice(2)
-const rang = options.indexOf('--passe')
-const passe = rang === -1 ? 1 : Number(options[rang + 1])
-const [idTache, ...variantes] =
-  rang === -1 ? options : options.filter((_, i) => i < rang || i > rang + 1)
-if (!idTache || variantes.length < 2)
+const option = (nom, parDefaut) => {
+  const rang = options.indexOf(nom)
+  return rang === -1 ? parDefaut : options[rang + 1]
+}
+const passe = Number(option('--passe', '1'))
+const [modeleRelecteur, effortRelecteur] = option('--relecteur', 'opus:high').split(':')
+const [idTache, ...variantes] = options.filter(
+  (valeur, i) => !valeur.startsWith('--') && !options[i - 1]?.startsWith('--')
+)
+if (!idTache || variantes.length < 2 || !effortRelecteur)
   throw new Error(
-    'Usage : node scripts/banc-equipe/relire-code.mjs <tâche> <variante> <variante> [...] [--passe 1]'
+    'Usage : node scripts/banc-equipe/relire-code.mjs <tâche> <variante> <variante> [...] [--passe 1] [--relecteur opus:high]'
   )
+// La relecture par défaut garde son nom ; une autre porte celui de son relecteur.
+const suffixe =
+  modeleRelecteur === 'opus' && effortRelecteur === 'high'
+    ? ''
+    : `-${modeleRelecteur}-${effortRelecteur}`
 const tache = tacheParId(idTache)
 
 // Un résultat coupé au plafond de minutes se relit s'il passe les juges : son code est ce que
@@ -110,7 +121,15 @@ par version, chaque bug avec son scénario ; « aucun » s'il n'y en a pas.`
 const texte = await new Promise((resoudre, rejeter) => {
   const enfant = spawn(
     'claude',
-    ['-p', '--model', 'opus', '--effort', 'high', '--allowedTools', 'Read,Grep,Glob'],
+    [
+      '-p',
+      '--model',
+      modeleRelecteur,
+      '--effort',
+      effortRelecteur,
+      '--allowedTools',
+      'Read,Grep,Glob'
+    ],
     {
       cwd: dossier,
       shell: true
@@ -130,9 +149,9 @@ const texte = await new Promise((resoudre, rejeter) => {
 
 const sortie = join(DOSSIER_DES_APPLICATIONS, 'relectures-code')
 mkdirSync(sortie, { recursive: true })
-writeFileSync(join(sortie, `${idTache}-p${passe}.md`), `${texte}\n`)
+writeFileSync(join(sortie, `${idTache}-p${passe}${suffixe}.md`), `${texte}\n`)
 writeFileSync(
-  join(sortie, `${idTache}-p${passe}.correspondance.md`),
+  join(sortie, `${idTache}-p${passe}${suffixe}.correspondance.md`),
   ordre
     .map((variante, i) => {
       const { coutUsd, dureeMs, plafonnee } = retenus.get(variante)
@@ -142,4 +161,4 @@ writeFileSync(
     .join('\n') + '\n'
 )
 rmSync(dossier, { recursive: true, force: true })
-console.log(join(sortie, `${idTache}-p${passe}.md`))
+console.log(join(sortie, `${idTache}-p${passe}${suffixe}.md`))

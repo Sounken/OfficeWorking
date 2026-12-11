@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Agent } from '@shared/contrat'
-import { regrouperRetours, titreDepuisTexte, validerSalon } from './regles'
+import { avecArretsDeMission, regrouperRetours, titreDepuisTexte, validerSalon } from './regles'
 
 describe('retours de mission regroupés pour relancer un fil', () => {
   it('garde l’ordre d’arrivée, après une consigne pour l’agent', () => {
@@ -17,6 +17,18 @@ describe('retours de mission regroupés pour relancer un fil', () => {
 
   it('refuse une file vide', () => {
     expect(() => regrouperRetours([])).toThrow()
+  })
+})
+
+describe('arrêts de mission joints au message suivant', () => {
+  it('laisse le message tel quel sans arrêt', () => {
+    expect(avecArretsDeMission([], 'reprends')).toBe('reprends')
+  })
+
+  it('annonce les arrêts dans leur ordre, avant le message', () => {
+    expect(avecArretsDeMission(['Mission A arrêtée.', 'Mission B arrêtée.'], 'reprends')).toBe(
+      "Message de l'application : Mission A arrêtée.\n\n---\n\nMessage de l'application : Mission B arrêtée.\n\n---\n\nreprends"
+    )
   })
 })
 

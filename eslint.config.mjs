@@ -7,7 +7,19 @@ import eslintPluginReactRefresh from 'eslint-plugin-react-refresh'
 
 export default defineConfig(
   // `.claude` : les copies de travail des sous-agents, hors du dépôt.
-  { ignores: ['**/node_modules', '**/dist', '**/out', '**/out-*', '.claude'] },
+  {
+    // Les projets de départ et les solutions des tâches du banc sont des données d'essai, avec
+    // des défauts voulus : l'agent les reprend, le linter du dépôt ne les juge pas.
+    ignores: [
+      '**/node_modules',
+      '**/dist',
+      '**/out',
+      '**/out-*',
+      '.claude',
+      'scripts/comparatif/taches/*/depart',
+      'scripts/comparatif/taches/*/solution'
+    ]
+  },
   tseslint.configs.recommended,
   eslintPluginReact.configs.flat.recommended,
   eslintPluginReact.configs.flat['jsx-runtime'],

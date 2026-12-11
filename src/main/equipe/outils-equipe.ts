@@ -140,7 +140,7 @@ const PRENOM = z.string().min(1).describe('Prénom du collègue, par exemple « 
 const MODELE = z
   .enum(MODELES_AGENT)
   .describe(
-    'sonnet pour un agent qui écrit sur une mission cadrée (code, rédaction) ; opus pour un agent qui cadre, vérifie ou conseille.'
+    'sonnet par défaut, y compris pour écrire du code ou rédiger ; opus pour un agent qui relit la sécurité, juge la qualité du code ou conseille.'
   )
 const EFFORT = z
   .enum(EFFORTS_AGENT)

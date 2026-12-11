@@ -28,6 +28,11 @@ export function aLOutilDesBases(agent: Agent): boolean {
   return !agent.lectureSeule
 }
 
+/** Qui peut lancer des sous-agents : la consigne qui en parle suit la même règle. */
+export function aLesSousAgents(agent: Agent): boolean {
+  return outilsDeTravailDe(agent).includes('Agent')
+}
+
 /** Les outils d'un agent au travail. `Skill` s'ajoute pour le chef et pour qui a des skills : sans
  *  lui, l'option `skills` n'offrirait rien. */
 export function outilsDeTravailDe(agent: Agent): string[] {

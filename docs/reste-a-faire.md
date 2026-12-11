@@ -57,15 +57,18 @@ pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
    passe 2 de `opus-high` et `sonnet-high`, relectures à l'aveugle par tâche (copies dans le
    dossier temporaire de la session, `relecture-nuit/`), bilan et page des interfaces
    (`out-banc/interfaces/index.html`). Plus aucun appel à Claude après la limite calculée
-   (4 h 30) : fenêtre de 5 h neuve à 8 h. Reste : lire, rejuger les échecs douteux, conclure
-   dans `docs/decisions.md`.*
+   (4 h 30) : fenêtre de 5 h neuve à 8 h. La nuit a saturé le poste (tâches plafonnées,
+   écartées). Conclu le 11/12 : chef sur Sonnet high (`docs/decisions.md`). Tâche
+   `accueil-patient` ajoutée (Liquid Glass) ; passes 2 non menées (poste trop chargé à trois
+   séances : une tâche à la fois désormais).*
 8. **Vérifier la délégation sur de vraies journées** : part des missions dans la dépense et
    coût par demande, dans le tableau de bord, comparés au 08/12.
 9. **Bureau** : il s'anime surtout par les missions ; avec moins de missions, montrer le chef
    au travail. Idée, à décider par Damien.
 
 Audits du 10/12 (`docs/audits/2026-12-10-harness-audit.md`, `2026-12-10-prompt-audit.md`) :
-diffs proposés, rien d'appliqué. N-1 (notes entre deux outils absentes du fil) ne se produit
+corrections appliquées le 11/12 (`docs/decisions.md`) ; restent les signalements N-1, N-5 à N-9,
+F2 et F4. N-1 (notes entre deux outils absentes du fil) ne se produit
 pas : au banc du 10/12, le chef sur Opus 5.5 les écrit en texte et le fil les montre.
 
 À décider par Damien, relevé le 09/12 au soir (`docs/audits/2026-12-09-articles-claude-dev.md`,

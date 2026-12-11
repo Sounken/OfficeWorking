@@ -56,7 +56,12 @@ import {
   oublierSessionDuFil,
   sessionDuFil
 } from './registre'
-import { TITRE_NOUVEAU_FIL, regrouperRetours, titreDepuisTexte } from './regles'
+import {
+  TITRE_NOUVEAU_FIL,
+  avecArretsDeMission,
+  regrouperRetours,
+  titreDepuisTexte
+} from './regles'
 import { texteAvecPieces } from './regles-pieces'
 
 // Conduite des tours d'un fil : y faire partir le message de l'utilisateur, le garder en file
@@ -89,6 +94,9 @@ const remisesEnCours = new Map<string, RemisesDuTour>()
 const retoursEnAttente = new Map<string, string[]>()
 /** Arrivée du premier retour en attente de chaque fil, pour le temps passé en file. */
 const retoursDepuis = new Map<string, number>()
+/** Missions arrêtées, annoncées dans le fil d'origine sans relancer son agent : il les apprend
+ *  avec le message suivant de l'utilisateur dans ce fil. */
+const arretsNonTransmis = new Map<string, string[]>()
 
 export interface TourDeFil {
   filId: string
@@ -112,7 +120,7 @@ interface FinDeTour {
 const CONSIGNES_DE_MISSION = `# Ta mission
 Tu mènes seul une mission confiée par le chef d'équipe. Personne ne te répond pendant le travail : ne pose pas de question, décide avec ce que tu as et dis-le dans le compte rendu.
 - Va au bout de la consigne. Ce que tu ne peux pas faire, ou qui demande une décision de l'utilisateur, se note pour le compte rendu.
-- Termine par un compte rendu court, en quatre points : ce qui est fait ; ce qui est vérifié, et comment (compilation, tests, capture, cas rejoué) ; ce qui reste ; ce que l'utilisateur doit décider.
+- Termine par ton compte rendu, dans la forme que donnent les règles de l'application.
 - Ne prétends jamais vérifié ce qui ne l'est pas : écris « non vérifié » et pourquoi.`
 
 const CONSIGNES_DE_REPONSE = `# Une question d'un collègue
@@ -180,7 +188,7 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
         { agent, projet, filId },
         actionsDuTour(tour, signal, () => redaction)
       ),
-      consignesDuTour: mission ? CONSIGNES_DE_MISSION : null,
+      consignesDuTour: null,
       ...(tour.enFileDepuis !== undefined ? { enFileDepuis: tour.enFileDepuis } : {}),
       signal,
       entree: remises.entree,
@@ -341,7 +349,9 @@ function confierMission(tour: TourDeFil, demande: DemandeMission): Mission {
     filId: fil.id,
     agent,
     projet: tour.projet,
-    texte: `Mission « ${titre} », confiée par ${chef.nom} :\n\n${consigne}`,
+    // Les consignes de mission vont dans le premier message, pas dans le prompt système : figé au
+    // premier appel de la séance (`snapshot`), il les garderait quand le fil continue hors mission.
+    texte: `${CONSIGNES_DE_MISSION}\n\n# Mission « ${titre} », confiée par ${chef.nom}\n\n${consigne}`,
     mission
   })
   // Le canal s'en charge seul : `canal/humain.ts` écoute `mission_modifiee`.
@@ -371,8 +381,11 @@ async function finirMission(
   if (!filParId(mission.filOrigineId)) return
   const annonce = annonceDeRetour(terminee, agent.nom)
   // L'utilisateur a arrêté la mission : il le sait, le chef n'a pas à reprendre la main.
-  if (etat === 'interrompue') annoncerDansLeFil(mission.filOrigineId, annonce)
-  else soumettreAuFil(mission.filOrigineId, annonce)
+  if (etat === 'interrompue') {
+    annoncerDansLeFil(mission.filOrigineId, annonce)
+    const deja = arretsNonTransmis.get(mission.filOrigineId) ?? []
+    arretsNonTransmis.set(mission.filOrigineId, [...deja, annonce])
+  } else soumettreAuFil(mission.filOrigineId, annonce)
 }
 
 /** Publie une information de l'application dans le fil et le remonte dans la liste. */
@@ -444,6 +457,7 @@ export function oublierFil(filId: string): void {
   toursEnCours.delete(filId)
   retoursEnAttente.delete(filId)
   retoursDepuis.delete(filId)
+  arretsNonTransmis.delete(filId)
   files.delete(filId)
 }
 
@@ -704,11 +718,13 @@ function demarrerDansUnFilDirect(
   if (!agent) throw new Error("L'agent de ce fil ne fait plus partie de l'équipe.")
   const projet = projetExistant(fil.projetId)
   const pieces = noterMessageDeLUtilisateur(fil, texte, aRanger, reponses)
+  const arrets = arretsNonTransmis.get(fil.id) ?? []
+  arretsNonTransmis.delete(fil.id)
   lancerTour({
     filId: fil.id,
     agent,
     projet,
-    texte: texteAvecPieces(texte, piecesLisibles(fil.id, pieces)),
+    texte: avecArretsDeMission(arrets, texteAvecPieces(texte, piecesLisibles(fil.id, pieces))),
     mission: null,
     ...(enFileDepuis !== undefined ? { enFileDepuis } : {})
   })

@@ -28,6 +28,7 @@ const COMPOSANTS_EN_VERRE_MIN = 3
 const sansFinsDeLigne = (texte) => texte.replace(/\r\n/g, '\n')
 
 // Les valeurs remplacées dans les données de contrôle : chacune doit apparaître dans la page.
+// Le cours visé est recommandé et pas commencé : une page peut replier les autres (champ libre).
 const REMPLACEMENTS = [
   ["prenom: 'Claire'", "prenom: 'Bérangère'", 'Bérangère'],
   [
@@ -41,7 +42,7 @@ const REMPLACEMENTS = [
     'Atelier des opérés de la hanche'
   ],
   [
-    "titre: 'Bien manger pour cicatriser'",
+    "titre: 'Gérer la douleur après l’opération'",
     "titre: 'Reprendre la marche en douceur'",
     'Reprendre la marche en douceur'
   ],

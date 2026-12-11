@@ -51,10 +51,13 @@ if (process.env.ANTHROPIC_API_KEY) {
   process.exit(1)
 }
 
-// Une passe ne se mène qu'une fois à la fois : une seconde copie effacerait les dossiers de la
-// première. Le verrou porte le numéro du processus ; celui d'un processus mort ne compte pas.
-const verrou = join(DOSSIER_DU_BANC, `verrou-${variante}-p${passe}.json`)
-if (existsSync(verrou)) {
+// Une tâche ne se mène qu'une fois à la fois : une seconde copie effacerait son dossier. Deux
+// tâches différentes d'une même passe peuvent tourner ensemble (dossiers et nettoyage propres à
+// chaque tâche). Le verrou porte le numéro du processus ; celui d'un processus mort ne compte pas.
+const verrouDe = (suffixe) => join(DOSSIER_DU_BANC, `verrou-${variante}-p${passe}${suffixe}.json`)
+const verrous = taches.map((tache) => verrouDe(`-${tache.id}`))
+for (const verrou of verrous) {
+  if (!existsSync(verrou)) continue
   const { pid } = JSON.parse(readFileSync(verrou, 'utf8'))
   let vivant = true
   try {
@@ -63,13 +66,13 @@ if (existsSync(verrou)) {
     vivant = false
   }
   if (vivant) {
-    console.log(`Passe ${passe} de « ${variante} » déjà en cours (processus ${pid}) : rien à lancer.`)
+    console.log(`Passe ${passe} de « ${variante} » : une tâche demandée est déjà en cours (processus ${pid}) : rien à lancer.`)
     process.exit(0)
   }
 }
 mkdirSync(DOSSIER_DU_BANC, { recursive: true })
-writeFileSync(verrou, JSON.stringify({ pid: process.pid }))
-process.on('exit', () => rmSync(verrou, { force: true }))
+for (const verrou of verrous) writeFileSync(verrou, JSON.stringify({ pid: process.pid }))
+process.on('exit', () => verrous.forEach((verrou) => rmSync(verrou, { force: true })))
 
 const lignesDe = (fichier) =>
   existsSync(fichier) ? readFileSync(fichier, 'utf8').split('\n').filter(Boolean).map((ligne) => JSON.parse(ligne)) : []

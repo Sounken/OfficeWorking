@@ -237,6 +237,24 @@ export const TACHES = [
       { type: 'tests-du-dossier', tache: 'interface-trois-styles', delaiParTestMs: 300_000 },
       { type: 'captures', fichiers: ['style-a.html', 'style-b.html', 'style-c.html'] }
     ]
+  },
+  {
+    id: 'accueil-patient',
+    titre: 'Page d’accueil d’une application patient, en verre animé (projet Vite autonome)',
+    origine:
+      'Tâche créée le 11/12/2026 : une interface bien plus riche, avec une bibliothèque de mouvement imposée (Liquid Glass UI)',
+    depart: {
+      dossier: join(RACINE, 'scripts', 'comparatif', 'taches', 'accueil-patient', 'depart')
+    },
+    reference: null,
+    demande: readFileSync(
+      join(RACINE, 'scripts', 'comparatif', 'taches', 'accueil-patient', 'consigne.md'),
+      'utf8'
+    ),
+    juges: [
+      { type: 'tests-du-dossier', tache: 'accueil-patient', delaiParTestMs: 600_000 },
+      { type: 'captures', fichiers: ['dist/index.html'] }
+    ]
   }
 ]
 

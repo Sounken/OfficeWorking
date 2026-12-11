@@ -33,18 +33,22 @@ if (!idTache || variantes.length < 2)
   )
 const tache = tacheParId(idTache)
 
+// Un résultat coupé au plafond de minutes se relit s'il passe les juges : son code est ce que
+// la variante a livré. La coupure est notée dans la correspondance.
 const resultats = lireResultats()
+const retenus = new Map()
 for (const variante of variantes) {
-  const complet = resultats.some(
+  const retenu = resultats.findLast(
     (r) =>
       r.tache === idTache &&
       r.variante === variante &&
       r.passe === passe &&
       !r.erreur &&
-      !r.plafonnee
+      (r.reussie || !r.plafonnee)
   )
-  if (!complet)
-    throw new Error(`Aucun résultat complet de ${variante} (passe ${passe}) sur ${idTache}.`)
+  if (!retenu)
+    throw new Error(`Aucun résultat relisible de ${variante} (passe ${passe}) sur ${idTache}.`)
+  retenus.set(variante, retenu)
 }
 
 // L'ordre des versions vient d'une empreinte : ni l'ordre donné ni le nom ne trahissent le modèle.
@@ -129,7 +133,13 @@ mkdirSync(sortie, { recursive: true })
 writeFileSync(join(sortie, `${idTache}-p${passe}.md`), `${texte}\n`)
 writeFileSync(
   join(sortie, `${idTache}-p${passe}.correspondance.md`),
-  ordre.map((variante, i) => `- version-${i + 1}.patch : ${variante}`).join('\n') + '\n'
+  ordre
+    .map((variante, i) => {
+      const { coutUsd, dureeMs, plafonnee } = retenus.get(variante)
+      const coupure = plafonnee ? ', coupée au plafond de minutes' : ''
+      return `- version-${i + 1}.patch : ${variante} (${coutUsd.toFixed(2)} $, ${Math.round(dureeMs / 60_000)} min${coupure})`
+    })
+    .join('\n') + '\n'
 )
 rmSync(dossier, { recursive: true, force: true })
 console.log(join(sortie, `${idTache}-p${passe}.md`))

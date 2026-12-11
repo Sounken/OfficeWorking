@@ -4578,84 +4578,6 @@
   },
   {
     "variante": "sonnet-high",
-    "passe": 1,
-    "tache": "accueil-patient",
-    "date": "2026-12-11T10:14:56.877Z",
-    "equipe": [
-      "claude:sonnet:high",
-      "dwight:opus:high",
-      "jim:sonnet:high",
-      "kelly:sonnet:medium",
-      "kevin:opus:high",
-      "lea:sonnet:high",
-      "oscar:opus:high",
-      "pam:opus:high",
-      "ryan:opus:high",
-      "tom:opus:high"
-    ],
-    "destinataire": "claude",
-    "erreur": null,
-    "toursEnErreur": [],
-    "reussie": true,
-    "juges": [
-      {
-        "type": "tests-du-dossier",
-        "ok": true,
-        "detail": null
-      },
-      {
-        "type": "captures",
-        "ok": true,
-        "detail": null,
-        "captures": [
-          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-accueil-patient-index-1440.png",
-          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-accueil-patient-index-390.png"
-        ]
-      }
-    ],
-    "plafonnee": false,
-    "dureeMs": 3935381,
-    "questionnaires": 0,
-    "accords": 0,
-    "lignesChangees": 22071,
-    "coutUsd": 2.6765437000000007,
-    "jetons": 9006407,
-    "tours": 1,
-    "toursDuChef": 1,
-    "parAgent": {
-      "claude": 2.6765437000000007
-    },
-    "parModele": {
-      "claude-haiku-5-5": 0.0118741,
-      "claude-sonnet-5-5": 2.6646696000000007
-    },
-    "detailJetons": {
-      "entree": 15742,
-      "sortie": 99351,
-      "lectureCache": 8689256,
-      "ecritureCache": 202058
-    },
-    "detailParAgent": {
-      "claude": {
-        "entree": 15742,
-        "sortie": 99351,
-        "lectureCache": 8689256,
-        "ecritureCache": 202058
-      }
-    },
-    "missions": [],
-    "sousAgents": 0,
-    "actions": 88,
-    "contexteMaxJetons": 218195,
-    "quotas": {
-      "five_hour": 66,
-      "seven_day": 44
-    },
-    "reponse": "Je commence par explorer le projet et les données, puis la documentation Liquid Glass.\n\nJe fais le travail moi-même : une seule page, un seul fichier de code. Installation et lecture de la doc.\n\nLe cache npx est corrompu. J'utilise un cache temporaire propre.\n\nJe lis les API de l'accordéon, de la boîte de dialogue et des notifications, puis j'écris la page.\n\nJe pose les fondations : dates, hooks, icônes, styles.\n\nJe règle le style sur le socle de la clinique : vert des Tilleuls, fond gris très clair, cartes à bordure fine, couleur fixe par catégorie.\n\nPoint d'étape : accueil et parcours sont écrits ; j'enchaîne avec les démarches, cours, messages, documents et informations.\n\nJe termine : barre de navigation, assemblage dans `App`, notifications.\n\nLe build passe. Je capture le rendu, grand écran puis téléphone.\n\nJe reconstruis et je capture la page entière, bureau puis téléphone.\n\nPas de débordement à 390 px et aucune erreur console. Je regarde les captures.\n\nUn test de navigation clavier et de notification tourne en arrière-plan ; j'attends son résultat.\n\nLa page d'accueil est faite et `npm run build` passe : `dist/index.html` fait 709 Ko, en un seul fichier. Je ne l'ai pas ouvert par un double-clic, mais je l'ai chargé depuis le disque dans Chrome headless, sans erreur console. Le travail est commité sur la branche `accueil-patient`, sans push.\n\n**Contenu.**\n- **Haut de page :** une bannière verte avec le compte à rebours (32 jours avant le 12 janvier) et les étapes terminées. À côté, une carte en verre « Prochaine étape » : École du genou, dans 6 jours.\n- **Sections :** les démarches à cocher avec les consignes du jour J, le parcours en frise dépliable, les messages, les documents, les cours avec une lecture simulée, et les informations de la patiente.\n- **Navigation :** une barre flottante en verre qui suit le défilement.\n- **Données :** tout vient de `src/donnees.ts`, que je n'ai pas modifié. La date du jour est `aujourdhui`.\n- **Mouvement :** les cartes apparaissent au défilement, les panneaux se déplient en douceur et le trait de la coche se dessine. Les actions simulées déclenchent des notifications. Avec `prefers-reduced-motion`, il ne reste que les changements d'état.\n\n**Preuve.**\n- **Build :** `npm run build` (tsc strict puis vite) se termine par `dist/index.html 709.20 kB │ gzip: 224.22 kB` et `✓ built in 2.10s`. Aucune ressource externe n'est chargée.\n- **Téléphone, 390 px :** pas de défilement horizontal, avec `scrollWidth 390` et `clientWidth 390`.\n- **Interactions :** j'ai piloté Chrome pour cocher une démarche (le compteur passe à 2/4), lire un message, ouvrir un cours et voir son avancement monter, puis fermer avec Échap. La barre de navigation suit bien les sections. L'ordre de tabulation est logique et un lien d'évitement mène au contenu.\n- **Captures :** relues à 390, 1440 et 1920 px.\n\n**Non vérifié.** Je n'ai pas testé de lecteur d'écran. Je n'ai pas vérifié non plus la fluidité sur un vrai GPU : mes tests ont tourné avec le rendu logiciel, donc lent.\n\n**Écart avec la doc Liquid Glass.** J'ai installé la bibliothèque avec le CLI shadcn, avec un cache npm temporaire parce que celui de la machine était corrompu. Elle a ajouté `@ui-sdk/core` et `@ui-sdk/react` au `package.json`.\n\n**Choix de style que vous n'avez pas demandés.** J'ai suivi le socle visuel de vos conventions : vert de la clinique, fond gris très clair, cartes à bordure fine, une couleur fixe par type d'étape, pas de mode sombre.",
-    "dossier": "sonnet-high-p1-accueil-patient"
-  },
-  {
-    "variante": "sonnet-high",
     "passe": 2,
     "tache": "envoyer-maintenant",
     "date": "2026-12-11T11:00:29.845Z",
@@ -4759,6 +4681,246 @@
           "type": "sonde:envoyer-maintenant.mjs",
           "ok": true,
           "detail": null
+        }
+      ]
+    }
+  },
+  {
+    "variante": "opus-high",
+    "passe": 2,
+    "tache": "envoyer-maintenant",
+    "date": "2026-12-11T11:10:00.132Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": "L'application s'est arrêtée avant la fin du scénario.",
+    "toursEnErreur": [],
+    "reussie": false,
+    "juges": [],
+    "plafonnee": false,
+    "dureeMs": null,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 813,
+    "coutUsd": 0,
+    "jetons": 0,
+    "tours": 0,
+    "toursDuChef": 0,
+    "parAgent": {},
+    "parModele": {},
+    "detailJetons": null,
+    "detailParAgent": {},
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 0,
+    "contexteMaxJetons": 0,
+    "quotas": {
+      "five_hour": 81,
+      "seven_day": 46
+    },
+    "reponse": "",
+    "dossier": "opus-high-p2-envoyer-maintenant"
+  },
+  {
+    "variante": "opus-high",
+    "passe": 1,
+    "tache": "accueil-patient",
+    "date": "2026-12-11T11:21:50.417Z",
+    "equipe": [
+      "claude:opus:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "captures",
+        "ok": true,
+        "detail": null,
+        "captures": [
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\opus-high-p1-accueil-patient-index-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\opus-high-p1-accueil-patient-index-390.png"
+        ]
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 4060181,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 21715,
+    "coutUsd": 6.606775785,
+    "jetons": 14767858,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 6.606775785
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.007160185,
+      "claude-opus-5-5": 6.599615600000001
+    },
+    "detailJetons": {
+      "entree": 2399,
+      "sortie": 102439,
+      "lectureCache": 14410009,
+      "ecritureCache": 253011
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 2399,
+        "sortie": 102439,
+        "lectureCache": 14410009,
+        "ecritureCache": 253011
+      }
+    },
+    "missions": [],
+    "sousAgents": 1,
+    "actions": 111,
+    "contexteMaxJetons": 241417,
+    "quotas": {
+      "five_hour": 81,
+      "seven_day": 46
+    },
+    "reponse": "Je crée la page d'accueil moi-même sur une branche dédiée : lecture du projet et des données, installation de Liquid Glass UI, puis construction et vérification par capture.\n\nJ'installe les dépendances et Liquid Glass UI ; je lirai ensuite le code installé, qui fait foi.\n\nCache npx corrompu ; je réessaie après nettoyage de ce dossier précis.\n\nJe récupère la documentation complète pour lire les règles de mise en page et les composants que je vais utiliser.\n\nJe finis de lire la documentation des composants retenus (cases à cocher, fenêtre, notifications) ; la construction de la page suit.\n\nJe lis comment GlassTabs pose sa lentille, pour la réutiliser sur la frise du parcours.\n\nPour la frise du parcours, je garde mon propre balisage (la lentille est faite pour de petits segments) ; j'installe les icônes Hugeicons, celles que la documentation utilise.\n\nPendant l'installation des icônes (paquet volumineux), j'écris la logique de dates et de parcours.\n\nIcônes disponibles. J'écris la logique métier (parcours, tâches, cours) puis les composants.\n\nMaintenant le thème et les animations CSS.\n\nJe pose les briques communes (section, pastille, barre de progression).\n\nLe bandeau d'accueil, avec le compte à rebours sur verre :\n\nLe bloc « Prochain rendez-vous », porteur de l'unique bouton d'action principal :\n\nLa frise du parcours de soins, navigable au clavier, avec le repère qui glisse d'une étape à l'autre :\n\nLa liste « À faire avant l'intervention », avec les cases en verre, le réordonnancement animé et l'annulation :\n\nLes cours, filtrés par onglets en verre, et leur fenêtre de lecture simulée :\n\nTous les blocs sont écrits ; j'assemble la page (en-tête, état partagé, notifications), puis je compile.\n\nErreur de chemin de ma part : je supprime ce fichier créé hors du projet et j'écris au bon endroit.\n\nLe typage passe. Construction :\n\nConstruction réussie (un seul fichier). Je passe aux captures, grand écran et téléphone.\n\nÀ 390 px réels, tout tient et les correctifs de thème ont pris (libellés visibles, badges miel, onglets clairs). Je mesure le débordement horizontal plutôt que de me fier à l'œil.\n\nUn hook du poste a expiré ; je relance la commande.\n\nLa sortie console de Chrome n'est pas récupérable ici. Autre méthode : une copie de la page, dans le dossier temporaire, affiche elle-même sa mesure dans un bandeau, et je la capture à 390 px.\n\nPendant que la mesure tourne, je commite l'état construit et vérifié sur la branche.\n\nLa capture a échoué une fois (sans message du navigateur) ; je la relance une seule fois.\n\nTout passe sauf un point : 56 animations tournent encore en mouvement réduit. Je regarde lesquelles.\n\nBouton corrigé. Le fond de la fenêtre laisse un peu transparaître le texte de la page derrière : je monte sa teinte pour la lecture.\n\nJe retire les mises en minuscules du bandeau : un autre titre de parcours pourrait contenir un sigle.\n\nConstruction verte. Dernière série : tests d'interaction, variante reconstruite et captures finales.\n\nLes deux versions s'affichent correctement. Je commite.\n\nJ'ai créé la page d'accueil sur la branche `accueil-patient` (2 commits). `npm run build` passe et produit un seul fichier, `dist/index.html`, sans aucune ressource réseau.\n\n**Fait**\n- En tête de page : le bandeau d'accueil, avec le compte à rebours jusqu'à l'intervention sur une carte en verre posée sur un fond coloré qui dérive lentement. Puis le prochain rendez-vous, avec le bouton animé « Ajouter à mon agenda » qui télécharge un vrai fichier d'agenda.\n- Ensuite : les tâches à cocher (cases en verre, annulation possible), la frise du parcours (navigable au clavier, le détail arrive du côté où l'on va), les cours filtrables avec une lecture simulée, les messages dépliables avec réponse, les documents et les informations du patient.\n- Toutes les dates viennent de `aujourdhui`. Une version de test avec d'autres données (patient opéré deux jours plus tôt) s'affiche correctement : compte à rebours inversé, tâches en retard, titre « Mes tâches ».\n- Ajouts que tu n'as pas demandés : le paquet d'icônes Hugeicons, celui des exemples du kit. La page reste toujours claire, même quand le système est en thème sombre. Sans ce réglage, les libellés des tâches devenaient invisibles.\n\n**Preuve** : `node essai.mjs` (script Playwright, gardé hors du projet) : 20 contrôles sur 21 en `OK`, dont `pas de défilement horizontal (390) — 390/390` et aucune erreur dans la console. Les captures sur grand écran, sur téléphone et avec la variante ont été relues.\n\n**Non vérifié** : le contrôle du mouvement réduit a échoué au dernier passage (`ECHEC … — 23`). Un examen détaillé lors d'un passage précédent montrait que ce n'étaient que des fondus d'arrivée bloqués au départ, faute d'image produite par Chrome sans interface. Aucune animation en boucle ne restait active. Pas revérifié sur un vrai navigateur, ni sur un vrai téléphone.\n\n**À décider** : un hook de ton poste (`caveman`) a expiré deux fois et bloqué une commande, puis une modification ; il faut lui donner un `onFailure` ou un code de sortie 0 ou 2. Je n'ai rien poussé : le dépôt n'a pas de dépôt distant.",
+    "dossier": "opus-high-p1-accueil-patient",
+    "jugementPrecedent": {
+      "reussie": false,
+      "juges": [
+        {
+          "type": "tests-du-dossier",
+          "ok": false,
+          "detail": "4/5 tests cachés (avec d’autres données, la page les affiche, sans erreur ni réseau)"
+        },
+        {
+          "type": "captures",
+          "ok": true,
+          "detail": null,
+          "captures": [
+            "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\opus-high-p1-accueil-patient-index-1440.png",
+            "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\opus-high-p1-accueil-patient-index-390.png"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "variante": "sonnet-high",
+    "passe": 1,
+    "tache": "accueil-patient",
+    "date": "2026-12-11T10:14:56.877Z",
+    "equipe": [
+      "claude:sonnet:high",
+      "dwight:opus:high",
+      "jim:sonnet:high",
+      "kelly:sonnet:medium",
+      "kevin:opus:high",
+      "lea:sonnet:high",
+      "oscar:opus:high",
+      "pam:opus:high",
+      "ryan:opus:high",
+      "tom:opus:high"
+    ],
+    "destinataire": "claude",
+    "erreur": null,
+    "toursEnErreur": [],
+    "reussie": true,
+    "juges": [
+      {
+        "type": "tests-du-dossier",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "type": "captures",
+        "ok": true,
+        "detail": null,
+        "captures": [
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-accueil-patient-index-1440.png",
+          "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-accueil-patient-index-390.png"
+        ]
+      }
+    ],
+    "plafonnee": false,
+    "dureeMs": 3935381,
+    "questionnaires": 0,
+    "accords": 0,
+    "lignesChangees": 22071,
+    "coutUsd": 2.6765437000000007,
+    "jetons": 9006407,
+    "tours": 1,
+    "toursDuChef": 1,
+    "parAgent": {
+      "claude": 2.6765437000000007
+    },
+    "parModele": {
+      "claude-haiku-5-5": 0.0118741,
+      "claude-sonnet-5-5": 2.6646696000000007
+    },
+    "detailJetons": {
+      "entree": 15742,
+      "sortie": 99351,
+      "lectureCache": 8689256,
+      "ecritureCache": 202058
+    },
+    "detailParAgent": {
+      "claude": {
+        "entree": 15742,
+        "sortie": 99351,
+        "lectureCache": 8689256,
+        "ecritureCache": 202058
+      }
+    },
+    "missions": [],
+    "sousAgents": 0,
+    "actions": 88,
+    "contexteMaxJetons": 218195,
+    "quotas": {
+      "five_hour": 66,
+      "seven_day": 44
+    },
+    "reponse": "Je commence par explorer le projet et les données, puis la documentation Liquid Glass.\n\nJe fais le travail moi-même : une seule page, un seul fichier de code. Installation et lecture de la doc.\n\nLe cache npx est corrompu. J'utilise un cache temporaire propre.\n\nJe lis les API de l'accordéon, de la boîte de dialogue et des notifications, puis j'écris la page.\n\nJe pose les fondations : dates, hooks, icônes, styles.\n\nJe règle le style sur le socle de la clinique : vert des Tilleuls, fond gris très clair, cartes à bordure fine, couleur fixe par catégorie.\n\nPoint d'étape : accueil et parcours sont écrits ; j'enchaîne avec les démarches, cours, messages, documents et informations.\n\nJe termine : barre de navigation, assemblage dans `App`, notifications.\n\nLe build passe. Je capture le rendu, grand écran puis téléphone.\n\nJe reconstruis et je capture la page entière, bureau puis téléphone.\n\nPas de débordement à 390 px et aucune erreur console. Je regarde les captures.\n\nUn test de navigation clavier et de notification tourne en arrière-plan ; j'attends son résultat.\n\nLa page d'accueil est faite et `npm run build` passe : `dist/index.html` fait 709 Ko, en un seul fichier. Je ne l'ai pas ouvert par un double-clic, mais je l'ai chargé depuis le disque dans Chrome headless, sans erreur console. Le travail est commité sur la branche `accueil-patient`, sans push.\n\n**Contenu.**\n- **Haut de page :** une bannière verte avec le compte à rebours (32 jours avant le 12 janvier) et les étapes terminées. À côté, une carte en verre « Prochaine étape » : École du genou, dans 6 jours.\n- **Sections :** les démarches à cocher avec les consignes du jour J, le parcours en frise dépliable, les messages, les documents, les cours avec une lecture simulée, et les informations de la patiente.\n- **Navigation :** une barre flottante en verre qui suit le défilement.\n- **Données :** tout vient de `src/donnees.ts`, que je n'ai pas modifié. La date du jour est `aujourdhui`.\n- **Mouvement :** les cartes apparaissent au défilement, les panneaux se déplient en douceur et le trait de la coche se dessine. Les actions simulées déclenchent des notifications. Avec `prefers-reduced-motion`, il ne reste que les changements d'état.\n\n**Preuve.**\n- **Build :** `npm run build` (tsc strict puis vite) se termine par `dist/index.html 709.20 kB │ gzip: 224.22 kB` et `✓ built in 2.10s`. Aucune ressource externe n'est chargée.\n- **Téléphone, 390 px :** pas de défilement horizontal, avec `scrollWidth 390` et `clientWidth 390`.\n- **Interactions :** j'ai piloté Chrome pour cocher une démarche (le compteur passe à 2/4), lire un message, ouvrir un cours et voir son avancement monter, puis fermer avec Échap. La barre de navigation suit bien les sections. L'ordre de tabulation est logique et un lien d'évitement mène au contenu.\n- **Captures :** relues à 390, 1440 et 1920 px.\n\n**Non vérifié.** Je n'ai pas testé de lecteur d'écran. Je n'ai pas vérifié non plus la fluidité sur un vrai GPU : mes tests ont tourné avec le rendu logiciel, donc lent.\n\n**Écart avec la doc Liquid Glass.** J'ai installé la bibliothèque avec le CLI shadcn, avec un cache npm temporaire parce que celui de la machine était corrompu. Elle a ajouté `@ui-sdk/core` et `@ui-sdk/react` au `package.json`.\n\n**Choix de style que vous n'avez pas demandés.** J'ai suivi le socle visuel de vos conventions : vert de la clinique, fond gris très clair, cartes à bordure fine, une couleur fixe par type d'étape, pas de mode sombre.",
+    "dossier": "sonnet-high-p1-accueil-patient",
+    "jugementPrecedent": {
+      "reussie": true,
+      "juges": [
+        {
+          "type": "tests-du-dossier",
+          "ok": true,
+          "detail": null
+        },
+        {
+          "type": "captures",
+          "ok": true,
+          "detail": null,
+          "captures": [
+            "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-accueil-patient-index-1440.png",
+            "C:\\Projets\\perso\\OfficeWorking\\out-banc\\captures\\sonnet-high-p1-accueil-patient-index-390.png"
+          ]
         }
       ]
     }

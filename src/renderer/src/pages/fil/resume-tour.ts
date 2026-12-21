@@ -1,4 +1,4 @@
-import type { Action } from '@shared/contrat'
+import type { Action, LignesChangees } from '@shared/contrat'
 
 // Un tour d'agent se lit d'abord en une phrase, comme dans Raycast Agents (« A lu carte.tsx et
 // modifié carte.css ») ; le détail des actions reste à un clic.
@@ -36,6 +36,38 @@ export function fichiersModifies(actions: readonly Action[]): string[] {
       .filter((action) => MODIFICATIONS.has(action.outil) && action.etat === 'faite')
       .map(cheminDe)
   )
+}
+
+export interface FichierDuTour {
+  chemin: string
+  /** Lignes changées pendant le tour ; `null` si une des modifications n'en donne pas le compte. */
+  lignes: LignesChangees | null
+}
+
+function somme(a: LignesChangees, b: LignesChangees): LignesChangees {
+  return { ajouts: a.ajouts + b.ajouts, suppressions: a.suppressions + b.suppressions }
+}
+
+/** Les fichiers du tour avec leurs lignes changées, modification après modification : une ligne
+ *  retouchée deux fois compte deux fois, le diff final est dans le panneau. */
+export function changementsDuTour(actions: readonly Action[]): FichierDuTour[] {
+  return fichiersModifies(actions).map((chemin) => {
+    const siennes = actions.filter(
+      (action) =>
+        MODIFICATIONS.has(action.outil) && action.etat === 'faite' && cheminDe(action) === chemin
+    )
+    const lignes = siennes.reduce<LignesChangees | null>(
+      (total, { lignes: l }) => (total && l ? somme(total, l) : null),
+      { ajouts: 0, suppressions: 0 }
+    )
+    return { chemin, lignes }
+  })
+}
+
+/** Total des fichiers dont le compte est connu ; `null` si aucun ne l'est. */
+export function totalDuTour(fichiersDuTour: readonly FichierDuTour[]): LignesChangees | null {
+  const connus = fichiersDuTour.flatMap(({ lignes }) => (lignes ? [lignes] : []))
+  return connus.length > 0 ? connus.reduce(somme) : null
 }
 
 /** « EnTeteFil.tsx », « EnTeteFil.tsx et depot.ts », ou « 3 fichiers ». */
@@ -90,7 +122,8 @@ export function phraseDuTour(actions: readonly Action[]): string | null {
     SANS_PHRASE.has(a.outil)
   const autres = actions.filter((a) => !connus(a)).length
   const suite = autres > 0 ? fois(autres, 'une autre action', 'autres actions') : null
-  if (parties.length === 0) return autres > 0 ? (autres === 1 ? 'Une action' : `${autres} actions`) : null
+  if (parties.length === 0)
+    return autres > 0 ? (autres === 1 ? 'Une action' : `${autres} actions`) : null
   const phrase = `A ${enumerer(parties)}`
   return suite ? `${phrase} · ${suite}` : phrase
 }

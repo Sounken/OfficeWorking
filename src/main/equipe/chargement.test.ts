@@ -22,7 +22,10 @@ function agent(id: string, nom: string, estChef = false): Agent {
 
 const chef = { fichier: 'claude.md', contenu: ecrireFiche(agent('claude', 'Claude', true)) }
 const lea = { fichier: 'lea.md', contenu: ecrireFiche(agent('lea', 'Léa')) }
-const casse = { fichier: 'jim.md', contenu: ecrireFiche(agent('jim', 'Jim')).replace('teinte: vert', 'teinte: fuchsia') }
+const casse = {
+  fichier: 'jim.md',
+  contenu: ecrireFiche(agent('jim', 'Jim')).replace('teinte: vert', 'teinte: fuchsia')
+}
 
 describe("chargement de l'équipe", () => {
   it('écarte une fiche mal formée et charge les autres', () => {
@@ -40,8 +43,13 @@ describe("chargement de l'équipe", () => {
   })
 
   it('bloque, avec un message explicite, quand la fiche du chef est mal formée', () => {
-    const chefCasse = { fichier: 'claude.md', contenu: chef.contenu.replace('model: opus', 'model: haiku') }
-    expect(() => lireEquipe([chefCasse, lea])).toThrow(/fiche du chef d'équipe est mal formée.*haiku/)
+    const chefCasse = {
+      fichier: 'claude.md',
+      contenu: chef.contenu.replace('model: opus', 'model: haiku')
+    }
+    expect(() => lireEquipe([chefCasse, lea])).toThrow(
+      /fiche du chef d'équipe est mal formée.*haiku/
+    )
   })
 
   it('reconnaît un chef mal formé par sa clé « chef: true », même sous un autre nom', () => {

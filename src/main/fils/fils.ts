@@ -17,7 +17,12 @@ import {
 } from './conduite'
 import { echangeDepuisSession } from './historique'
 import { lireContenuPiece, supprimerPiecesDuFil } from './pieces'
-import { enregistrerMessagesRepris, messagesDuFil, supprimerMessagesDuFil } from './messages'
+import {
+  enregistrerMessagesRepris,
+  messagesAAfficher,
+  messagesDuFil,
+  supprimerMessagesDuFil
+} from './messages'
 import { rechercherDansLesFils } from './recherche'
 import {
   definirSessionDuFil,
@@ -172,7 +177,7 @@ export const serviceFils: Api['fils'] = {
   creerDirect,
   creerSalon,
   async messages(filId): Promise<Message[]> {
-    return messagesDuFil(filExistant(filId).id)
+    return messagesAAfficher(filExistant(filId).id)
   },
   envoyer,
   repondreQuestionnaire,

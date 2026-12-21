@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { Armchair, Code2, Maximize2, Minimize2, PanelRightClose, SquareTerminal } from 'lucide-react'
+import {
+  Armchair,
+  Code2,
+  Maximize2,
+  Minimize2,
+  PanelRightClose,
+  SquareTerminal
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Bureau } from '@renderer/bureau/Bureau'
 import { BarriereErreur } from '@renderer/components/BarriereErreur'

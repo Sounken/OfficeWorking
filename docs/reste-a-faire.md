@@ -1,25 +1,30 @@
 # Reste à faire
 
-Tenu à jour à chaque étape terminée. Dernière mise à jour : 18/12/2026.
+Tenu à jour à chaque étape terminée. Dernière mise à jour : 22/12/2026.
 
-## Interface à la manière de Raycast Agents (18/12/2026)
+## Interface à la manière de Raycast Agents (18 et 22/12/2026)
 
 Fait, sur la branche `dev/interface-raycast`, pas encore fusionné : panneau de droite d'un fil
 (Changes, Terminal, Bureau), partage par lien de branche ou de PR, en-tête en fil d'Ariane,
 bulles, phrase de résumé et carte des fichiers modifiés par tour, saisie avec modèle, effort et
-mode d'accord, arrondis larges, calendrier de contributions. Décisions dans `docs/decisions.md`.
+mode d'accord, arrondis larges, calendrier de contributions ; le 22/12, correctifs de l'audit du
+21/12, palette de commandes, missions en cours sous leur fil, menu du fil, diff coloré, canal de
+l'équipe retiré. Décisions dans `docs/decisions.md`.
 
 Reste :
 
-- Relecture de sécurité par Ryan du terminal (une fenêtre compromise pourrait s'en servir) et
-  du domaine `changements`, avant fusion.
+- Relecture de sécurité par Ryan du terminal (une fenêtre compromise pourrait s'en servir), du
+  contrôle de la page appelante (`src/main/page-attendue.ts`) et du domaine `changements`,
+  avant fusion.
+- À essayer à la main : la question posée à la fermeture pendant qu'un agent travaille, et
+  l'application dans une fenêtre étroite.
+- `npm audit` : 11 alertes, surtout dans les outils de construction ; à revoir quand
+  `electron-updater` et `electron-builder` publieront une version corrigée.
 - Le terminal dans l'installeur : module natif `node-pty`, à vérifier sur une version
   installée.
 - `postinstall` ramené à `install-electron` : `node-pty` (N-API, binaires fournis)
   n'a pas à être recompilé, et la recompilation exigeait Visual Studio, absent du poste. Un
   futur module natif hors N-API ne serait plus recompilé sans qu'on le voie : à confirmer.
-- Le diff d'un tour (+/− par fichier dans la carte du fil) : aujourd'hui la carte nomme les
-  fichiers, le décompte est dans le panneau.
 - Pousser une branche depuis l'interface : écarté pour l'instant, car un push de l'interface
   passerait à côté des garde-fous des agents (secrets dans le diff).
 - Une section « Récents » dans la colonne de gauche, comme chez Raycast : écartée tant que
@@ -130,9 +135,6 @@ Petites corrections, sans ordre :
   s'affiche nulle part dans l'application : seul le banc le lit.
 - `CLAUDE.md` fait un peu plus de 230 lignes ; le repère conseillé est 200.
 
-- `src/main/canal/memoire.test.ts` échoue parfois sur un poste chargé (`ENOTEMPTY` au
-  nettoyage de son dossier temporaire).
-- `canal_poster` annonce 200 caractères que le schéma n'applique pas (audit des consignes, P5).
 - Balayage de l'effort par agent, limites de tours des salons : non mesurés.
 - Boucle unique par skills : à reprendre seulement avec les métiers dont la fiche porte un vrai
   contenu (Pam, Kevin, Kelly) et des tâches qui en ont besoin.

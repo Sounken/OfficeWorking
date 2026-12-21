@@ -1,4 +1,4 @@
-// Page suivante et Page précédente dans une conversation (fil, canal). Le navigateur fait défiler
+// Page suivante et Page précédente dans une conversation (un fil). Le navigateur fait défiler
 // le conteneur qui entoure l'élément qui a le focus ; or le focus est presque toujours hors de la
 // liste des messages : dans la saisie, ou sur la zone de contenu, qui le prend à chaque clic dans
 // la page. Sans aide, ces touches ne font rien défiler. Cette règle dit quand la liste doit

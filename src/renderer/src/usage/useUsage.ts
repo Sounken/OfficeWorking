@@ -10,9 +10,7 @@ export interface Usage {
 }
 
 export type LectureUsage =
-  | { etat: 'en_cours' }
-  | { etat: 'pret'; usage: Usage }
-  | { etat: 'erreur'; message: string }
+  { etat: 'en_cours' } | { etat: 'pret'; usage: Usage } | { etat: 'erreur'; message: string }
 
 /** La dépense du jour et les limites de l'abonnement. Relues à chaque tour compté, et chaque
  *  minute : sans tour, le jour change et une limite se remet à zéro. */

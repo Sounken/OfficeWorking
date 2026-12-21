@@ -1,11 +1,11 @@
 import { randomUUID } from 'crypto'
-import { statSync } from 'fs'
+import { rmSync, statSync } from 'fs'
 import { basename, resolve } from 'path'
 import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron'
 import { listSessions } from '@anthropic-ai/claude-agent-sdk'
 import type { Api, Projet, ProjetDetecte, SessionClaude } from '@shared/contrat'
-import { supprimerCanal } from '../canal/canal'
 import { supprimerFilsDuProjet } from '../fils/fils'
+import { cheminDonnees } from '../noyau/stockage'
 import { raisonEcarteeSurDisque } from './candidats'
 import { cleDeDossier, enregistrerProjets, listerProjets, projetParId } from './registre'
 
@@ -117,7 +117,8 @@ export const serviceProjets: Api['projets'] = {
     // Un identifiant inconnu ne doit jamais devenir un chemin de fichier à supprimer.
     if (!projetParId(projetId)) return
     supprimerFilsDuProjet(projetId)
-    supprimerCanal(projetId)
+    // Le canal a été retiré le 22/12/2026 : ses anciens messages partent encore avec le projet.
+    rmSync(cheminDonnees('canaux', `${projetId}.json`), { force: true })
     enregistrerProjets(listerProjets().filter((projet) => projet.id !== projetId))
   },
   sessionsClaude

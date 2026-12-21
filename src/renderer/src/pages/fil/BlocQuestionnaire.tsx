@@ -115,9 +115,7 @@ export function BlocQuestionnaire({
 
       {!donnees && (
         <footer className="flex items-center justify-between gap-3 border-t border-bordure-ligne px-4 py-3">
-          <div className="min-w-0 flex-1">
-            {erreur && <AideChamp erreur>{erreur}</AideChamp>}
-          </div>
+          <div className="min-w-0 flex-1">{erreur && <AideChamp erreur>{erreur}</AideChamp>}</div>
           <Button onClick={() => void envoyer()} disabled={envoiEnCours}>
             <Send aria-hidden="true" strokeWidth={1.75} />
             {envoiEnCours ? 'Envoi…' : 'Envoyer les réponses'}

@@ -112,7 +112,6 @@ function ContenuNouveauFil({
   const modales = useModales()
   const navigate = useNavigate()
   const filOuvert = useMatch('/fil/:filId')?.params.filId
-  const canalOuvert = useMatch('/canal/:projetId')?.params.projetId
   const [projetId, setProjetId] = useState(
     () =>
       projetImpose ??
@@ -121,7 +120,6 @@ function ContenuNouveauFil({
         fils,
         missions,
         filOuvert,
-        canalOuvert,
         agentId: agentInitial,
         etatAgent: agentInitial ? etatDe(etats, agentInitial) : undefined
       })

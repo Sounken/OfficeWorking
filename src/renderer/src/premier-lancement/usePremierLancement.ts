@@ -23,12 +23,12 @@ export function usePremierLancement(moteurPret: boolean): PremierLancement {
     Promise.resolve()
       .then(() => window.bureau.equipe.aComposer())
       .then(
-      (reponse) => {
-        if (actif) setAComposer(reponse)
-      },
-      // Sans réponse du moteur, on n'insiste pas : l'écran reviendra au prochain démarrage.
-      () => undefined
-    )
+        (reponse) => {
+          if (actif) setAComposer(reponse)
+        },
+        // Sans réponse du moteur, on n'insiste pas : l'écran reviendra au prochain démarrage.
+        () => undefined
+      )
     return () => {
       actif = false
     }

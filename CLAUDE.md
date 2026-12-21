@@ -75,7 +75,7 @@ interface → passerelle → moteur.
 - `src/main` : le moteur (processus principal), un dossier par domaine.
   - `noyau` : stockage en fichiers JSON dans le dossier de l'utilisateur, diffusion des événements.
   - `seance` : un tour d'un agent, par le Claude Agent SDK. Seul endroit qui appelle le SDK.
-  - `equipe`, `projets`, `fils`, `missions`, `salons`, `canal`, `accords`, `connexions`,
+  - `equipe`, `projets`, `fils`, `missions`, `salons`, `accords`, `connexions`,
     `tableau-de-bord`, `reglages`, `poste` (vérification du poste : Claude Code installé et
     connecté, règles du poste ; lecture seule, la connexion n'est vue que par la présence de son
     fichier, jamais lu).
@@ -270,6 +270,14 @@ un outil d'agent.
   offert aux agents) et Bureau. Partager = copier le lien de la branche ou ouvrir sa page de
   comparaison sur GitHub ou le Gitea (`src/main/changements/liens.ts`) : sans serveur, rien
   d'autre ne sort du poste. Le tableau de bord porte un calendrier de contributions.
+  Ctrl+K ouvre la palette (fils, commandes, messages : `recherche/commandes.ts`) ; les
+  raccourcis sont dans `coquille/raccourcis.ts`. Sous un fil, la colonne ne montre que les
+  missions en cours et celle qu'on lit ; le menu du fil (`pages/fil/MenuFil.tsx`) mène à toutes,
+  aux branches et au panneau.
+- Une seule fenêtre par dossier de données : un second lancement ramène la première. Fermer ou
+  redémarrer demande confirmation quand un agent travaille ou qu'un message attend dans la file
+  (`src/main/fermeture.ts`).
+- La passerelle ne répond qu'à la page de l'application (`src/main/page-attendue.ts`).
 
 ## Changer les consignes ou le fonctionnement de l'équipe
 

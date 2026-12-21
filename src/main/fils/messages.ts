@@ -11,7 +11,7 @@ import type {
   ReponsesQuestionnaire
 } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
-import { ajouterLigne, cheminDonnees, lireLignes } from '../noyau/stockage'
+import { ajouterLigne, cheminDonnees, lireJournal, lireLignes } from '../noyau/stockage'
 
 // Un fil garde ses messages terminés dans un journal (un message par ligne). Un message d'agent
 // en cours de rédaction reste en mémoire : il change à chaque morceau de texte, et il n'est
@@ -67,6 +67,17 @@ export function enregistrerMessagesRepris(
 ): void {
   for (const { auteur, texte } of repris) {
     ajouterLigne(journalDuFil(filId), { ...nouveauMessage(filId, auteur, texte, 'termine'), date })
+  }
+}
+
+/** Écrit au journal un message d'agent terminé. Si le disque refuse, le message reste en mémoire :
+ *  il s'affiche jusqu'à la fermeture, et le tour de l'agent n'échoue pas pour autant. */
+function rangerAuJournal(message: Message): void {
+  try {
+    ajouterLigne(journalDuFil(message.filId), message)
+    enRedaction.delete(message.id)
+  } catch (erreur) {
+    console.error(`Message ${message.id} non écrit au journal du fil`, erreur)
   }
 }
 
@@ -141,9 +152,8 @@ export function ouvrirMessage(
       verifierOuvert()
       termine = true
       if (filSupprime()) return
-      enRedaction.delete(message.id)
       Object.assign(message, { etat, texte, coutUsd }, duree ? { duree } : {})
-      ajouterLigne(journalDuFil(filId), message)
+      rangerAuJournal(message)
       diffuser({
         type: 'message_termine',
         filId,
@@ -160,14 +170,14 @@ export function ouvrirMessage(
       termine = true
       const enCours = message.actions.filter((action) => action.etat === 'en_cours')
       if (filSupprime()) return enCours
-      enRedaction.delete(message.id)
       const faites = message.actions.filter((action) => action.etat !== 'en_cours')
       if (!message.texte && faites.length === 0 && !message.questionnaire) {
+        enRedaction.delete(message.id)
         diffuser({ type: 'message_retire', filId, messageId: message.id })
         return enCours
       }
       Object.assign(message, { etat: 'termine', actions: faites })
-      ajouterLigne(journalDuFil(filId), message)
+      rangerAuJournal(message)
       // Annoncé en entier, pas par `message_termine` : la fenêtre reprend aussi les actions
       // passées au message suivant, et la fin d'un morceau de tour ne notifie pas l'utilisateur.
       diffuser({ type: 'message_ajoute', message: structuredClone(message) })
@@ -185,6 +195,26 @@ export function messagesDuFil(filId: string): Message[] {
     pieces: message.pieces ?? []
   }))
   return [...termines, ...structuredClone(enCours)]
+}
+
+/** Les messages du fil pour l'affichage : si son journal a des lignes abîmées, le fil le dit, au
+ *  lieu de laisser croire que rien ne manque. Cette mention n'est pas écrite au journal. */
+export function messagesAAfficher(filId: string): Message[] {
+  const messages = messagesDuFil(filId)
+  const { illisibles } = lireJournal<Message>(journalDuFil(filId))
+  if (illisibles === 0) return messages
+  const mention = nouveauMessage(
+    filId,
+    { type: 'application' },
+    illisibles === 1
+      ? "Un message de ce fil est illisible et n'est pas affiché : son écriture a été coupée."
+      : `${illisibles} messages de ce fil sont illisibles et ne sont pas affichés : leur écriture a été coupée.`,
+    'termine'
+  )
+  return [
+    { ...mention, id: `illisible-${filId}`, date: messages[0]?.date ?? mention.date },
+    ...messages
+  ]
 }
 
 export function supprimerMessagesDuFil(filId: string): void {

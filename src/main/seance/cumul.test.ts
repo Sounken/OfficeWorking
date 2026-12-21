@@ -34,7 +34,10 @@ describe('partDuTour', () => {
 
 describe('partDuTour, détail des jetons', () => {
   const detail = { entree: 100, sortie: 400, lectureCache: 800, ecritureCache: 200 }
-  const avecDetail: Cumul = { coutUsd: 0.65, modeles: { sonnet: { jetons: 1500, coutUsd: 0.65, detail } } }
+  const avecDetail: Cumul = {
+    coutUsd: 0.65,
+    modeles: { sonnet: { jetons: 1500, coutUsd: 0.65, detail } }
+  }
 
   it("garde le détail entier pour le premier tour d'une session neuve", () => {
     expect(partDuTour(avecDetail, null, false).modeles['sonnet'].detail).toEqual(detail)

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { FileCode2, Timer } from 'lucide-react'
+import { Timer } from 'lucide-react'
 import type { Agent, EtatAgent, Message, ReponsesQuestionnaire } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { FichiersTouches } from '@renderer/components/FichiersTouches'
@@ -9,12 +9,12 @@ import { apercuTexteSimple } from '@renderer/lib/apercu-texte'
 import { dateComplete, horodatage } from '@renderer/lib/dates'
 import { formaterCout, formaterDuree } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
-import { actionsPanneau } from '@renderer/panneau/etat-panneau'
 import { BlocQuestionnaire } from './BlocQuestionnaire'
+import { CarteChanges } from './CarteChanges'
 import { JournalActions } from './JournalActions'
 import { LigneTravail } from './LigneTravail'
 import { PiecesDuMessage } from './PiecesDuMessage'
-import { fichiersModifies } from './resume-tour'
+import { changementsDuTour } from './resume-tour'
 
 const AGENT_RETIRE: Pick<Agent, 'nom' | 'teinte'> = { nom: 'Agent retiré', teinte: 'ardoise' }
 
@@ -168,7 +168,7 @@ export function MessageAgent({
           <JournalActions actions={message.actions} enCours={enCours} />
         )}
         {message.texte && <TexteRiche texte={message.texte} className="mt-1" />}
-        {!enCours && <CarteChanges fichiers={fichiersModifies(message.actions)} />}
+        {!enCours && <CarteChanges fichiers={changementsDuTour(message.actions)} />}
         {message.questionnaire && (
           <BlocQuestionnaire
             filId={message.filId}
@@ -213,43 +213,6 @@ export function MessageAgent({
         )}
       </div>
     </article>
-  )
-}
-
-/** Les fichiers modifiés pendant le tour, comme la carte « Changes » de Raycast Agents : un
- *  clic ouvre le fichier dans l'onglet Changes du panneau de droite. */
-function CarteChanges({ fichiers }: { fichiers: string[] }): React.JSX.Element | null {
-  if (fichiers.length === 0) return null
-  return (
-    <section
-      aria-label="Fichiers modifiés pendant ce tour"
-      className="mt-3 max-w-[560px] rounded-(--rayon) border border-bordure bg-fond-page/40 px-1.5 py-1.5"
-    >
-      <p className="px-2 pt-0.5 pb-1 text-petite text-texte-pale">Changes</p>
-      <ul>
-        {fichiers.map((chemin) => {
-          const coupure = chemin.lastIndexOf('/')
-          return (
-            <li key={chemin}>
-              <button
-                type="button"
-                onClick={() => actionsPanneau.montrerFichier(chemin)}
-                title={`Voir ${chemin} dans le panneau Changes`}
-                className="flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-libelle transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:outline-vert"
-              >
-                <FileCode2 aria-hidden="true" className="size-3.5 shrink-0 text-texte-pale" strokeWidth={1.75} />
-                <span className="min-w-0 truncate">
-                  {coupure >= 0 && (
-                    <span className="text-texte-pale">{chemin.slice(0, coupure + 1)}</span>
-                  )}
-                  <span className="text-texte">{chemin.slice(coupure + 1)}</span>
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-    </section>
   )
 }
 

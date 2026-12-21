@@ -20,6 +20,35 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
 
+## 22/12/2026 — correctifs de l'audit du 21/12 et suite de Raycast
+
+Demande de Damien : appliquer les correctifs de l'audit et pousser plus loin l'inspiration
+Raycast. Correctifs :
+
+- **Fichiers de données** : sous Windows, remplacer un fichier tenu par un autre programme
+  (antivirus, sauvegarde) échoue avec `EPERM` ; l'écriture se reprend pendant 620 ms au plus. Une ligne
+  abîmée ne rend plus tout un fil illisible : elle est sautée et le fil le signale. Une
+  réponse d'agent que le disque refuse reste affichée jusqu'à la fermeture.
+- **Une seule instance** par dossier de données : deux applications ouvertes écrivaient dans
+  les mêmes fichiers.
+- **Fermer pendant un tour** ou avec un message en file demande confirmation.
+- **La passerelle vérifie la page qui l'appelle**, à cause du terminal ajouté le 18/12.
+- **Lecture des changements** allégée : diff affiché relu toutes les 4 s quand un agent
+  travaille, 20 s au repos ; une copie de travail illisible ne masque plus les autres.
+
+**Canal de l'équipe retiré** (demande de Damien, qui se sert moins du travail à plusieurs
+agents) : page, phrases annoncées par le moteur, outils `canal_*` et leur consigne. Les anciens
+messages restent dans `<données>\canaux\`, sans être lus, et partent avec leur projet. Missions,
+questions entre collègues et salons ne changent pas.
+
+Interface : palette de commandes, raccourcis, missions en cours sous leur fil (les finies sont
+dans le menu du fil : un seul fil peut en porter des dizaines), pastille des fils
+non lus, menu du fil, colonne repliable, lignes ajoutées et retirées par fichier à chaque tour,
+diff coloré, clic sur un fichier de mission qui ouvre la bonne copie de travail.
+
+Écarté : un bouton pour pousser une branche (il passerait à côté du garde-fou des secrets), et
+la descente de version d'`electron-updater` proposée par `npm audit`.
+
 ## 18/12/2026 — interface à la manière de Raycast Agents
 
 Damien a comparé OfficeWorking à Raycast Agents (application Mac qui habille Claude Code et

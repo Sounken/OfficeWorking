@@ -91,7 +91,10 @@ interface ProprietesIncrustation {
 
 /** Vue vivante du bureau qui flotte au-dessus des autres écrans, comme l'incrustation d'une
  *  vidéo : elle se range dans un coin et ouvre la page du bureau d'un clic. */
-export function Incrustation({ idContenu, masquee = false }: ProprietesIncrustation): React.JSX.Element | null {
+export function Incrustation({
+  idContenu,
+  masquee = false
+}: ProprietesIncrustation): React.JSX.Element | null {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const proprietes = useProprietesBureau()

@@ -19,7 +19,7 @@ interface Modales {
   ouvrirImport(): void
   ouvrirNouveauFil(projetId?: string, erreur?: string, agentId?: string): void
   ouvrirUsage(): void
-  /** Recherche dans les fils, aussi par Ctrl+K. */
+  /** Palette de commandes et recherche dans les fils, aussi par Ctrl+K. */
   ouvrirRecherche(): void
   fermer(): void
 }
@@ -47,10 +47,7 @@ export function useModales(): Modales {
   const valeur = parametres.get('modale')
 
   // Les autres paramètres de l'adresse (ceux de l'écran) restent en place.
-  function ouvrir(
-    modale: Record<string, string>,
-    options?: { state: { erreur: string } }
-  ): void {
+  function ouvrir(modale: Record<string, string>, options?: { state: { erreur: string } }): void {
     setParametres((courants) => {
       const suivants = sansParametresModale(courants)
       for (const [cle, valeur] of Object.entries(modale)) suivants.set(cle, valeur)
@@ -75,7 +72,6 @@ export function useModales(): Modales {
       ),
     ouvrirUsage: () => ouvrir({ modale: 'usage' }),
     ouvrirRecherche: () => ouvrir({ modale: 'recherche' }),
-    fermer: () =>
-      setParametres((courants) => sansParametresModale(courants), { replace: true })
+    fermer: () => setParametres((courants) => sansParametresModale(courants), { replace: true })
   }
 }

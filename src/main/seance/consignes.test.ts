@@ -89,7 +89,7 @@ describe('règles de travail composées', () => {
     const lecteur = { ...equipe[0], lectureSeule: true }
     const texte = composerConsignes(lecteur, equipe, 'travail', null, [], 'automatique')
     expect(texte).not.toContain('mcp__bases__lire')
-    expect(texte).toContain('- Canal du projet')
+    expect(texte).toContain('- Notes de suivi')
   })
 
   it('ne parlent des sous-agents qu’à l’agent qui peut en lancer', () => {

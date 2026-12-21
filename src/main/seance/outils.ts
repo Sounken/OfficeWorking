@@ -1,6 +1,5 @@
 import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-sdk'
 import type { Agent } from '@shared/contrat'
-import { serveurCanal } from '../canal/outils'
 import { serveurBases } from '../connexions/outil'
 import { serveurEquipe, type ActionsEquipe, type ContexteEquipe } from '../equipe/outils-equipe'
 import { aLOutilDesBases } from './outils-integres'
@@ -14,13 +13,12 @@ function basesDe(agent: Agent): Outils {
 }
 
 /** Outils de l'application pour un tour de travail : lire une base (sauf en lecture seule),
- *  solliciter l'équipe, écrire au canal.
+ *  solliciter l'équipe.
  *  `actions` vient de celui qui mène le tour : confier une mission, c'est lancer un autre
  *  tour, et seul le meneur des tours sait le faire. */
 export function outilsDeTravail(contexte: ContexteEquipe, actions: ActionsEquipe): Outils {
   return {
     ...basesDe(contexte.agent),
-    canal: serveurCanal(contexte.agent.id, contexte.projet),
     equipe: serveurEquipe(contexte, actions)
   }
 }

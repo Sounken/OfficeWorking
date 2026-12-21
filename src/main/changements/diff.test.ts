@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LIGNES_MAX_PAR_FICHIER, analyserDiff, fichierNonSuivi, totaux } from './diff'
+import { LIGNES_MAX_PAR_FICHIER, analyserDiff, fichierNonSuivi, lireNumstat } from './diff'
 
 const MODIFIE = [
   'diff --git a/src/carte.css b/src/carte.css',
@@ -120,8 +120,13 @@ describe('fichierNonSuivi', () => {
   })
 })
 
-describe('totaux', () => {
-  it('additionne les fichiers', () => {
-    expect(totaux(analyserDiff(MODIFIE))).toEqual({ ajouts: 3, suppressions: 2 })
+describe('lireNumstat', () => {
+  it('additionne les fichiers, renommés et binaires compris', () => {
+    const sortie = '3\t2\tsrc/carte.css\x004\t0\t\0src/ancien.ts\0src/nouveau.ts\0-\t-\timage.png\0'
+    expect(lireNumstat(sortie)).toEqual({ ajouts: 7, suppressions: 2, fichiers: 3 })
+  })
+
+  it('rend zéro pour une sortie vide', () => {
+    expect(lireNumstat('')).toEqual({ ajouts: 0, suppressions: 0, fichiers: 0 })
   })
 })

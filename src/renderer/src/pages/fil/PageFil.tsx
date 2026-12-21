@@ -4,6 +4,7 @@ import { MessageSquareOff } from 'lucide-react'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { Button } from '@renderer/components/ui/button'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { marquerLu } from '@renderer/moteur/fils-lus'
 import {
   agentDuFil,
   alerteDuFil,
@@ -42,6 +43,17 @@ export function PageFil(): React.JSX.Element {
   }, [filId, actions])
 
   const fil = fils.find((candidat) => candidat.id === filId)
+  // Lu quand la fenêtre a le focus : une réponse arrivée pendant qu'on est ailleurs reste signalée.
+  const modifieLe = fil?.modifieLe
+  useEffect(() => {
+    if (!modifieLe) return
+    const marquer = (): void => {
+      if (document.hasFocus()) marquerLu({ id: filId, modifieLe })
+    }
+    marquer()
+    window.addEventListener('focus', marquer)
+    return () => window.removeEventListener('focus', marquer)
+  }, [filId, modifieLe])
   if (!fil) {
     return (
       <EtatVide

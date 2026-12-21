@@ -16,10 +16,7 @@ export function SectionProjets(): React.JSX.Element {
   return (
     <section aria-labelledby="titre-projets" className="mt-6 flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center justify-between pr-3 pb-1 pl-5">
-        <h2
-          id="titre-projets"
-          className="text-petite font-medium text-texte-pale"
-        >
+        <h2 id="titre-projets" className="text-petite font-medium text-texte-pale">
           Projets
         </h2>
         <Tooltip>

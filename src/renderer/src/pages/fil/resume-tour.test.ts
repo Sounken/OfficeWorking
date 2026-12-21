@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Action } from '@shared/contrat'
-import { fichiersModifies, phraseDuTour } from './resume-tour'
+import { changementsDuTour, fichiersModifies, phraseDuTour, totalDuTour } from './resume-tour'
 
 let n = 0
 function action(outil: string, resume: string, extra: Partial<Action> = {}): Action {
@@ -23,7 +23,9 @@ describe('phraseDuTour', () => {
         action('Edit', 'Modifie src/main/projets/depot.ts'),
         commande('npm test')
       ])
-    ).toBe('A lu EnTeteFil.tsx, cherché une fois, modifié EnTeteFil.tsx et depot.ts et lancé npm test')
+    ).toBe(
+      'A lu EnTeteFil.tsx, cherché une fois, modifié EnTeteFil.tsx et depot.ts et lancé npm test'
+    )
   })
 
   it('compte au lieu de nommer quand il y en a beaucoup', () => {
@@ -76,5 +78,34 @@ describe('fichiersModifies', () => {
         action('Read', 'Lit src/d.ts')
       ])
     ).toEqual(['src/a.ts', 'src/b.ts'])
+  })
+})
+
+describe('changementsDuTour', () => {
+  const lignes = (ajouts: number, suppressions: number): Partial<Action> => ({
+    lignes: { ajouts, suppressions }
+  })
+
+  it('additionne les modifications d’un même fichier', () => {
+    const fichiers = changementsDuTour([
+      action('Edit', 'Modifie a.ts', lignes(3, 1)),
+      action('Edit', 'Modifie b.ts', lignes(5, 0)),
+      action('Edit', 'Modifie a.ts', lignes(2, 2)),
+      action('Edit', 'Modifie a.ts', { ...lignes(9, 9), etat: 'refusee' })
+    ])
+    expect(fichiers).toEqual([
+      { chemin: 'a.ts', lignes: { ajouts: 5, suppressions: 3 } },
+      { chemin: 'b.ts', lignes: { ajouts: 5, suppressions: 0 } }
+    ])
+    expect(totalDuTour(fichiers)).toEqual({ ajouts: 10, suppressions: 3 })
+  })
+
+  it('ne donne pas un compte partiel, ni pour un fil écrit avant', () => {
+    const fichiers = changementsDuTour([
+      action('Edit', 'Modifie a.ts', lignes(3, 1)),
+      action('Edit', 'Modifie a.ts')
+    ])
+    expect(fichiers).toEqual([{ chemin: 'a.ts', lignes: null }])
+    expect(totalDuTour(fichiers)).toBeNull()
   })
 })

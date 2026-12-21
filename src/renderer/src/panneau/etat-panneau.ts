@@ -14,10 +14,18 @@ export interface EtatPanneau {
   elargi: boolean
   /** Fichier à montrer dans l'onglet Changes, cliqué dans le fil ; jamais gardé. */
   fichierCible: string | null
+  /** Copie de travail choisie dans l'onglet Changes ; `null` : le dossier du projet. Jamais gardée. */
+  copieChoisie: string | null
 }
 
 const CLE = 'officeworking.panneau'
-const DEFAUT: EtatPanneau = { ouvert: true, onglet: 'bureau', elargi: false, fichierCible: null }
+const DEFAUT: EtatPanneau = {
+  ouvert: true,
+  onglet: 'bureau',
+  elargi: false,
+  fichierCible: null,
+  copieChoisie: null
+}
 
 function estOnglet(valeur: unknown): valeur is OngletPanneau {
   return ONGLETS_PANNEAU.some((onglet) => onglet === valeur)
@@ -33,7 +41,8 @@ export function lireEtatPanneau(brut: string | null): EtatPanneau {
       onglet: estOnglet(lu.onglet) ? lu.onglet : DEFAUT.onglet,
       // Élargi ne survit pas à un redémarrage : on rouvre sur le fil.
       elargi: false,
-      fichierCible: null
+      fichierCible: null,
+      copieChoisie: null
     }
   } catch {
     return DEFAUT
@@ -66,6 +75,14 @@ export const actionsPanneau = {
   /** Ouvre l'onglet Changes sur ce fichier. */
   montrerFichier(chemin: string): void {
     changer({ ouvert: true, onglet: 'changes', fichierCible: chemin })
+  },
+  /** Ouvre l'onglet Changes sur cette copie de travail ; `null` : le dossier du projet. */
+  montrerCopie(dossier: string | null): void {
+    changer({ ouvert: true, onglet: 'changes', copieChoisie: dossier })
+  },
+  /** Change la copie montrée, sans toucher à l'onglet ; `null` : le dossier du projet. */
+  choisirCopie(dossier: string | null): void {
+    changer({ copieChoisie: dossier })
   },
   /** Le fichier visé a été montré : un second clic sur le même le remontrera. */
   fichierMontre(): void {

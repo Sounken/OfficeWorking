@@ -101,9 +101,9 @@ describe('validerReponses', () => {
     expect(validerReponses(questionnaire, [{ ...base, commentaire: exact }, base]).valide).toBe(
       true
     )
-    expect(validerReponses(questionnaire, [{ ...base, commentaire: exact + 'a' }, base])).toMatchObject(
-      { valide: false }
-    )
+    expect(
+      validerReponses(questionnaire, [{ ...base, commentaire: exact + 'a' }, base])
+    ).toMatchObject({ valide: false })
   })
 })
 

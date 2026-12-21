@@ -17,9 +17,9 @@ describe('adresseWebDuDepot', () => {
   it('retire tout identifiant porté par l’adresse', () => {
     const adresse = adresseWebDuDepot('https://jeton-secret@forge.exemple/proprio/depot.git')
     expect(adresse).toBe('https://forge.exemple/proprio/depot')
-    expect(
-      adresseWebDuDepot('https://nom:motdepasse@forge.exemple:3000/proprio/depot')
-    ).toBe('https://forge.exemple:3000/proprio/depot')
+    expect(adresseWebDuDepot('https://nom:motdepasse@forge.exemple:3000/proprio/depot')).toBe(
+      'https://forge.exemple:3000/proprio/depot'
+    )
   })
 
   it('refuse un chemin local ou une adresse illisible', () => {
@@ -31,20 +31,32 @@ describe('adresseWebDuDepot', () => {
 
 describe('liensDeBranche', () => {
   it('construit les liens GitHub', () => {
-    expect(liensDeBranche('https://github.com/p/d', 'dev/menu', 'main', true)).toEqual({
+    expect(
+      liensDeBranche('https://github.com/p/d', 'dev/menu', 'main', {
+        poussee: true,
+        commitsAPousser: 2
+      })
+    ).toEqual({
       hebergeur: 'github',
       branche: 'https://github.com/p/d/tree/dev/menu',
       comparaison: 'https://github.com/p/d/compare/main...dev/menu?expand=1',
-      poussee: true
+      poussee: true,
+      commitsAPousser: 2
     })
   })
 
   it('construit les liens Gitea pour tout autre hôte, branche encodée', () => {
-    expect(liensDeBranche('https://forge.exemple/p/d', 'dev/é#1', 'main', false)).toEqual({
+    expect(
+      liensDeBranche('https://forge.exemple/p/d', 'dev/é#1', 'main', {
+        poussee: false,
+        commitsAPousser: 0
+      })
+    ).toEqual({
       hebergeur: 'gitea',
       branche: 'https://forge.exemple/p/d/src/branch/dev/%C3%A9%231',
       comparaison: 'https://forge.exemple/p/d/compare/main...dev/%C3%A9%231',
-      poussee: false
+      poussee: false,
+      commitsAPousser: 0
     })
   })
 })

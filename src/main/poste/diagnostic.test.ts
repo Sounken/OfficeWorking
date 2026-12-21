@@ -49,7 +49,7 @@ describe('vérification du poste', () => {
     expect(point(constats, 'connexion').message).toContain("Installez d'abord Claude Code")
   })
 
-  it("Claude Code absent mais connexion présente : attention, pas bloquant", () => {
+  it('Claude Code absent mais connexion présente : attention, pas bloquant', () => {
     const constats = { ...posteComplet, versionClaudeCode: null }
     const verification = diagnostiquerPoste(constats)
     expect(verification.pret).toBe(true)

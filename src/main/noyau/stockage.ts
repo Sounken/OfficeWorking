@@ -1,7 +1,8 @@
 import { app } from 'electron'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { dirname, join } from 'path'
-import { analyserJson, estProtege, sansMarqueOctets } from './json'
+import { ajouterAuJournal, avecReprises, remplacer } from './disque'
+import { analyserLignes, estProtege, type LectureJournal } from './json'
 
 export { lireJson, lireJsonTolerant } from './json'
 
@@ -23,13 +24,13 @@ export function ecrireJson(chemin: string, valeur: unknown): void {
     )
   }
   const provisoire = `${chemin}.tmp`
-  writeFileSync(provisoire, JSON.stringify(valeur, null, 2), 'utf8')
-  renameSync(provisoire, chemin)
+  avecReprises(() => writeFileSync(provisoire, JSON.stringify(valeur, null, 2), 'utf8'))
+  remplacer(provisoire, chemin)
 }
 
 /** Ajoute une ligne à un journal (un objet JSON par ligne). */
 export function ajouterLigne(chemin: string, valeur: unknown): void {
-  appendFileSync(chemin, `${JSON.stringify(valeur)}\n`, 'utf8')
+  ajouterAuJournal(chemin, JSON.stringify(valeur))
 }
 
 /** Réécrit un journal en entier (un objet JSON par ligne), par renommage : une coupure ne laisse
@@ -37,15 +38,25 @@ export function ajouterLigne(chemin: string, valeur: unknown): void {
 export function ecrireLignes(chemin: string, valeurs: readonly unknown[]): void {
   const provisoire = `${chemin}.tmp`
   const contenu = valeurs.map((valeur) => `${JSON.stringify(valeur)}\n`).join('')
-  writeFileSync(provisoire, contenu, 'utf8')
-  renameSync(provisoire, chemin)
+  avecReprises(() => writeFileSync(provisoire, contenu, 'utf8'))
+  remplacer(provisoire, chemin)
 }
 
-/** Lit un journal écrit par `ajouterLigne` ; rend une liste vide s'il n'existe pas encore. */
+/** Journaux abîmés déjà signalés : une ligne dans la console par journal et par lancement. */
+const abimesSignales = new Set<string>()
+
+/** Lit un journal écrit par `ajouterLigne`, et dit combien de lignes abîmées il a fallu ignorer. */
+export function lireJournal<T>(chemin: string): LectureJournal<T> {
+  if (!existsSync(chemin)) return { valeurs: [], illisibles: 0 }
+  const lecture = analyserLignes<T>(readFileSync(chemin, 'utf8'))
+  if (lecture.illisibles > 0 && !abimesSignales.has(chemin)) {
+    abimesSignales.add(chemin)
+    console.error(`Journal « ${chemin} » : ${lecture.illisibles} ligne(s) illisible(s) ignorée(s).`)
+  }
+  return lecture
+}
+
+/** Les lignes lisibles d'un journal ; une liste vide s'il n'existe pas encore. */
 export function lireLignes<T>(chemin: string): T[] {
-  if (!existsSync(chemin)) return []
-  return sansMarqueOctets(readFileSync(chemin, 'utf8'))
-    .split('\n')
-    .filter((ligne) => ligne.trim() !== '')
-    .map((ligne) => analyserJson<T>(ligne))
+  return lireJournal<T>(chemin).valeurs
 }

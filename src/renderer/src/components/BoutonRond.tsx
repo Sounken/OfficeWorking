@@ -10,8 +10,7 @@ interface ProprietesBoutonRond {
   children: React.ReactNode
 }
 
-/** Le bouton rond de la saisie : envoyer (plein), ou arrêter l'agent (en contour). Partagé par
- *  la saisie d'un fil et celle du canal. */
+/** Le bouton rond de la saisie : envoyer (plein), ou arrêter l'agent (en contour). */
 export function BoutonRond({
   libelle,
   contour = false,

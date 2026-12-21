@@ -1,10 +1,10 @@
-import { closeSync, lstatSync, openSync, readSync, statSync } from 'fs'
-import { join, resolve } from 'path'
-import type { Api, CopieDuProjet, FichierModifie } from '@shared/contrat'
+import { closeSync, existsSync, lstatSync, openSync, readSync, statSync } from 'fs'
+import { dirname, join, resolve } from 'path'
+import type { Api, CopieDuProjet, FichierModifie, LiensDeBranche } from '@shared/contrat'
 import { baseResolue, filtresDu, git } from '../missions/fichiers-touches-acces'
 import { lireCopiesDeTravail, type CopieDeTravail } from '../missions/fichiers-touches'
 import { projetParId } from '../projets/registre'
-import { analyserDiff, fichierNonSuivi, totaux } from './diff'
+import { analyserDiff, fichierNonSuivi, lireNumstat, type Totaux } from './diff'
 import { adresseWebDuDepot, liensDeBranche } from './liens'
 
 // Le panneau « Changes » d'un fil : les copies de travail Git du projet et leur diff. Lecture
@@ -59,12 +59,18 @@ async function adresseWeb(cheminProjet: string): Promise<string | null> {
   }
 }
 
-async function estPoussee(dossier: string, branche: string): Promise<boolean> {
+/** Ce que le dépôt distant a de la branche, d'après la référence locale `origin/…`, sans réseau. */
+async function etatDePoussee(
+  dossier: string,
+  branche: string
+): Promise<Pick<LiensDeBranche, 'poussee' | 'commitsAPousser'>> {
   try {
-    await git(dossier, ['rev-parse', '--verify', '--quiet', `refs/remotes/origin/${branche}`])
-    return true
+    const distante = `refs/remotes/origin/${branche}`
+    const nombre = await git(dossier, ['rev-list', '--count', `${distante}..HEAD`, '--'])
+    return { poussee: true, commitsAPousser: Number(nombre.trim()) || 0 }
   } catch {
-    return false
+    // Référence absente : la branche n'a jamais été poussée.
+    return { poussee: false, commitsAPousser: 0 }
   }
 }
 
@@ -96,66 +102,171 @@ function lireDebut(chemin: string): { contenu: string | null; binaire: boolean; 
   return { contenu: tampon.toString('utf8'), binaire: false, coupe: taille > tampon.length }
 }
 
-async function nonSuivis(dossier: string, filtres: string[]): Promise<FichierModifie[]> {
+async function cheminsNonSuivis(dossier: string, filtres: string[]): Promise<string[]> {
   const sortie = await git(dossier, ['ls-files', '--others', '--exclude-standard', '-z'], filtres)
-  const chemins = sortie.split('\0').filter(Boolean)
-  return chemins.slice(0, NON_SUIVIS_MAX).map((chemin) => {
-    try {
-      const { contenu, binaire, coupe } = lireDebut(join(dossier, chemin))
-      const fichier = fichierNonSuivi(chemin, contenu, binaire)
-      if (coupe) fichier.tronque = true
-      return fichier
-    } catch {
-      // Fichier disparu entre la liste et la lecture, ou illisible : il reste listé, sans contenu.
-      return fichierNonSuivi(chemin, null, false)
-    }
-  })
+  return sortie.split('\0').filter(Boolean)
+}
+
+function lireNonSuivi(dossier: string, chemin: string): FichierModifie {
+  try {
+    const { contenu, binaire, coupe } = lireDebut(join(dossier, chemin))
+    const fichier = fichierNonSuivi(chemin, contenu, binaire)
+    if (coupe) fichier.tronque = true
+    return fichier
+  } catch {
+    // Fichier disparu entre la liste et la lecture, ou illisible : il reste listé, sans contenu.
+    return fichierNonSuivi(chemin, null, false)
+  }
 }
 
 async function diffDe(dossier: string, base: string): Promise<FichierModifie[]> {
   const filtres = await filtresDu(dossier)
-  const suivis = analyserDiff(await git(dossier, ['diff', ...OPTIONS_DIFF, base, '--'], filtres))
-  return [...suivis, ...(await nonSuivis(dossier, filtres))]
+  const [diff, chemins] = await Promise.all([
+    git(dossier, ['diff', ...OPTIONS_DIFF, base, '--'], filtres),
+    cheminsNonSuivis(dossier, filtres)
+  ])
+  return [
+    ...analyserDiff(diff),
+    ...chemins.slice(0, NON_SUIVIS_MAX).map((chemin) => lireNonSuivi(dossier, chemin))
+  ]
 }
+
+/** Lignes des fichiers non suivis déjà comptés, par copie : le panneau relit ses totaux à
+ *  intervalle régulier, et un fichier inchangé (taille et date) n'a pas à être relu. Remplacé à
+ *  chaque lecture d'une copie : il ne garde pas les fichiers disparus. */
+interface LignesComptees {
+  taille: number
+  date: number
+  lignes: number
+}
+const lignesConnues = new Map<string, Map<string, LignesComptees>>()
+
+function lignesNonSuivies(dossier: string, chemins: string[]): number {
+  const avant = lignesConnues.get(dossier)
+  const apres = new Map<string, LignesComptees>()
+  let total = 0
+  for (const chemin of chemins) {
+    try {
+      const infos = lstatSync(join(dossier, chemin))
+      const connue = avant?.get(chemin)
+      const comptee =
+        connue?.taille === infos.size && connue.date === infos.mtimeMs
+          ? connue
+          : {
+              taille: infos.size,
+              date: infos.mtimeMs,
+              lignes: lireNonSuivi(dossier, chemin).ajouts
+            }
+      apres.set(chemin, comptee)
+      total += comptee.lignes
+    } catch {
+      // Fichier disparu depuis la liste : il ne compte plus.
+    }
+  }
+  lignesConnues.set(dossier, apres)
+  return total
+}
+
+/** Les totaux d'une copie, sans lire ses diffs. */
+async function totauxDe(dossier: string, base: string): Promise<Totaux> {
+  const filtres = await filtresDu(dossier)
+  const [numstat, chemins] = await Promise.all([
+    git(
+      dossier,
+      ['diff', '--numstat', '-z', '--no-color', '--no-ext-diff', '--no-textconv', '-M', base, '--'],
+      filtres
+    ),
+    cheminsNonSuivis(dossier, filtres)
+  ])
+  const suivis = lireNumstat(numstat)
+  const montres = chemins.slice(0, NON_SUIVIS_MAX)
+  return {
+    ajouts: suivis.ajouts + lignesNonSuivies(dossier, montres),
+    suppressions: suivis.suppressions,
+    fichiers: suivis.fichiers + montres.length
+  }
+}
+
+async function decrireCopie(
+  copie: CopieDeTravail,
+  principale: boolean,
+  defaut: string,
+  web: string | null
+): Promise<CopieDuProjet> {
+  const { branche } = copie
+  const commun = {
+    dossier: copie.chemin,
+    branche,
+    principale,
+    comparaison: principale ? 'non commité' : defaut
+  }
+  try {
+    const partageable = web !== null && branche !== null && branche !== defaut
+    const [total, poussee] = await Promise.all([
+      baseDe(copie.chemin, principale, defaut).then((base) => totauxDe(copie.chemin, base)),
+      partageable ? etatDePoussee(copie.chemin, branche) : null
+    ])
+    return {
+      ...commun,
+      ajouts: total.ajouts,
+      suppressions: total.suppressions,
+      nombreFichiers: total.fichiers,
+      liens: partageable && poussee ? liensDeBranche(web, branche, defaut, poussee) : null,
+      illisible: false
+    }
+  } catch (erreur) {
+    // Une copie en échec (dossier retiré à l'instant, index verrouillé) ne cache pas les autres.
+    console.error(`Changements : copie « ${copie.chemin} » non lue`, erreur)
+    return {
+      ...commun,
+      ajouts: 0,
+      suppressions: 0,
+      nombreFichiers: 0,
+      liens: null,
+      illisible: true
+    }
+  }
+}
+
+async function lireCopies(cheminProjet: string): Promise<CopieDuProjet[]> {
+  let copies: CopieDeTravail[]
+  try {
+    copies = await copiesDuDepot(cheminProjet)
+  } catch (erreur) {
+    // Repli réel : le projet n'est pas dans Git. Toute autre panne de Git remonte au panneau.
+    if (estHorsGit(cheminProjet)) return []
+    throw new Error("Git n'a pas répondu : les changements du projet ne peuvent pas être lus.", {
+      cause: erreur
+    })
+  }
+  const [defaut, web] = await Promise.all([
+    branchePrincipale(cheminProjet, copies[0].branche),
+    adresseWeb(cheminProjet)
+  ])
+  return Promise.all(copies.map((copie, index) => decrireCopie(copie, index === 0, defaut, web)))
+}
+
+/** Vrai si aucun dossier `.git` n'existe du projet à la racine du disque. */
+function estHorsGit(cheminProjet: string): boolean {
+  for (let dossier = resolve(cheminProjet); ; dossier = dirname(dossier)) {
+    if (existsSync(join(dossier, '.git'))) return false
+    if (dirname(dossier) === dossier) return true
+  }
+}
+
+/** Lectures en cours, par projet : deux demandes simultanées (panneau et menu du fil) partagent
+ *  le même passage de Git. */
+const lecturesEnCours = new Map<string, Promise<CopieDuProjet[]>>()
 
 export const serviceChangements: Api['changements'] = {
   async copies(projetId) {
     const projet = projetParId(projetId)
     if (!projet) return []
-    try {
-      const copies = await copiesDuDepot(projet.chemin)
-      const defaut = await branchePrincipale(projet.chemin, copies[0].branche)
-      const web = await adresseWeb(projet.chemin)
-      return await Promise.all(
-        copies.map(async (copie, index): Promise<CopieDuProjet> => {
-          const principale = index === 0
-          const fichiers = await diffDe(copie.chemin, await baseDe(copie.chemin, principale, defaut))
-          const { ajouts, suppressions } = totaux(fichiers)
-          const partageable = web !== null && copie.branche !== null && copie.branche !== defaut
-          return {
-            dossier: copie.chemin,
-            branche: copie.branche,
-            principale,
-            comparaison: principale ? 'non commité' : defaut,
-            ajouts,
-            suppressions,
-            nombreFichiers: fichiers.length,
-            liens:
-              partageable && copie.branche
-                ? liensDeBranche(
-                    web,
-                    copie.branche,
-                    defaut,
-                    await estPoussee(copie.chemin, copie.branche)
-                  )
-                : null
-          }
-        })
-      )
-    } catch (erreur) {
-      console.error('Changements : Git en échec', erreur)
-      return []
-    }
+    const enCours = lecturesEnCours.get(projet.id)
+    if (enCours) return enCours
+    const lecture = lireCopies(projet.chemin).finally(() => lecturesEnCours.delete(projet.id))
+    lecturesEnCours.set(projet.id, lecture)
+    return lecture
   },
 
   async lire(projetId, dossier) {

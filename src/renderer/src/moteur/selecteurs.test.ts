@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Agent, AlerteBoucle, EtatAgent, Fil, Mission } from '@shared/contrat'
-import { alerteDuFil, filAOuvrirPour, filsDuChef, tacheDe } from './selecteurs'
+import { alerteDuFil, filAOuvrirPour, filsDuChef, missionsAMontrer, tacheDe } from './selecteurs'
 
 function agent(id: string, estChef = false): Agent {
   return {
@@ -120,5 +120,28 @@ describe('alerteDuFil', () => {
     expect(alerteDuFil('chef', alertes, missions)?.filId).toBe('fm2')
     expect(alerteDuFil('fm1', alertes, missions)?.filId).toBe('fm1')
     expect(alerteDuFil('rien', alertes, missions)).toBeUndefined()
+  })
+})
+
+describe('missionsAMontrer', () => {
+  const fils = [fil('chef', 'claude'), fil('m1', 'lea'), fil('m2', 'lea'), fil('x', 'claude')]
+  const mission = (id: string, filId: string, etat: Mission['etat'], debut: string): Mission =>
+    ({ id, filId, filOrigineId: 'chef', etat, debut }) as Mission
+  const missions = [
+    mission('b', 'm2', 'en_cours', '2026-12-02'),
+    mission('a', 'm1', 'livree', '2026-12-01'),
+    mission('c', 'disparu', 'livree', '2026-12-03')
+  ]
+  const ids = (ouvert: string | undefined): string[] =>
+    missionsAMontrer(missions, fils, 'chef', ouvert).map((m) => m.id)
+
+  it('ajoute aux missions qui courent celle qu’on lit', () => {
+    expect(ids('m1')).toEqual(['a', 'b'])
+  })
+
+  it('ouvrir le fil ne déplie pas ses missions finies', () => {
+    expect(ids('chef')).toEqual(['b'])
+    expect(ids('x')).toEqual(['b'])
+    expect(ids(undefined)).toEqual(['b'])
   })
 })

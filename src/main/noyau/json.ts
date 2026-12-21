@@ -17,6 +17,28 @@ export function lireJson<T>(chemin: string, defaut: T): T {
   return analyserJson<T>(readFileSync(chemin, 'utf8'))
 }
 
+export interface LectureJournal<T> {
+  valeurs: T[]
+  /** Lignes abîmées, ignorées : une écriture coupée par une panne en laisse une au plus. */
+  illisibles: number
+}
+
+/** Lit un journal (un objet JSON par ligne). Une ligne abîmée est comptée et ignorée : elle ne
+ *  rend pas le reste illisible. Le fichier n'est pas touché. */
+export function analyserLignes<T>(texte: string): LectureJournal<T> {
+  const valeurs: T[] = []
+  let illisibles = 0
+  for (const ligne of sansMarqueOctets(texte).split('\n')) {
+    if (ligne.trim() === '') continue
+    try {
+      valeurs.push(analyserJson<T>(ligne))
+    } catch {
+      illisibles += 1
+    }
+  }
+  return { valeurs, illisibles }
+}
+
 /** Fichiers illisibles qui n'ont pas pu être mis de côté : `ecrireJson` refuse de les remplacer. */
 const proteges = new Set<string>()
 

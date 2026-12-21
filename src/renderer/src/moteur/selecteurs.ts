@@ -25,8 +25,8 @@ export function tourEnCours(messages: Message[], etat: EtatAgent, filId: string)
   return occupeDansLeFil(etat, filId) || messages.some((message) => message.etat === 'en_cours')
 }
 
-/** Les fils directs avec le chef d'équipe : les seuls que la colonne de gauche liste. Ceux des
- *  autres agents et des missions s'ouvrent depuis le bureau. */
+/** Les fils directs avec le chef d'équipe : ceux que la colonne de gauche liste, avec leurs
+ *  missions dessous (`missionsAMontrer`). Ceux des autres agents s'ouvrent depuis le bureau. */
 export function filsDuChef(fils: Fil[], equipe: Agent[]): Fil[] {
   const chef = equipe.find((agent) => agent.estChef)
   if (!chef) return []
@@ -70,8 +70,31 @@ export function tacheDe(
   return { mission, fil: fils.find((fil) => fil.id === filId) }
 }
 
+/** Les missions parties d'un fil, de la plus ancienne à la plus récente. */
+export function missionsDuFil(missions: Mission[], filId: string): Mission[] {
+  return missions
+    .filter((mission) => mission.filOrigineId === filId)
+    .sort((a, b) => a.debut.localeCompare(b.debut))
+}
+
+/** Les missions à montrer sous un fil de la colonne de gauche : celles qui courent, et celle qu'on
+ *  lit. Un fil du chef peut en porter des dizaines : les autres sont dans le menu du fil. Une
+ *  mission dont le fil n'existe plus ne mène à rien : elle n'y est pas. */
+export function missionsAMontrer(
+  missions: Mission[],
+  fils: Fil[],
+  filId: string,
+  filOuvert: string | undefined
+): Mission[] {
+  return missionsDuFil(missions, filId).filter(
+    (mission) =>
+      (mission.etat === 'en_cours' || mission.filId === filOuvert) &&
+      fils.some((fil) => fil.id === mission.filId)
+  )
+}
+
 /** L'alerte de boucle à montrer sur un fil : la sienne, sinon la plus récente des missions parties
- *  de ce fil (la colonne ne liste pas les fils de mission : leur alerte remonte au fil du chef). */
+ *  de ce fil (la colonne ne montre pas toujours les missions : leur alerte remonte au fil du chef). */
 export function alerteDuFil(
   filId: string,
   alertes: Record<string, AlerteBoucle>,
@@ -89,14 +112,13 @@ export function alerteDuFil(
     )
 }
 
-/** Projet choisi d'avance pour un nouveau fil : celui de l'écran d'où l'on vient (fil, canal,
+/** Projet choisi d'avance pour un nouveau fil : celui de l'écran d'où l'on vient (fil,
  *  tâche de l'agent visé), sinon celui du fil modifié en dernier, sinon le premier. */
 export function projetParDefaut({
   projets,
   fils,
   missions,
   filOuvert,
-  canalOuvert,
   agentId,
   etatAgent
 }: {
@@ -104,7 +126,6 @@ export function projetParDefaut({
   fils: Fil[]
   missions: Mission[]
   filOuvert: string | undefined
-  canalOuvert: string | undefined
   agentId: string | null
   etatAgent: EtatAgent | undefined
 }): string {
@@ -117,7 +138,6 @@ export function projetParDefaut({
   )
   const candidats = [
     fils.find((fil) => fil.id === filOuvert)?.projetId,
-    canalOuvert,
     tacheAgent?.mission?.projetId ?? tacheAgent?.fil?.projetId,
     recent?.projetId
   ]

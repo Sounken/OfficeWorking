@@ -55,7 +55,7 @@ export function liensDeBranche(
   adresseWeb: string,
   branche: string,
   principale: string,
-  poussee: boolean
+  poussee: Pick<LiensDeBranche, 'poussee' | 'commitsAPousser'>
 ): LiensDeBranche {
   const hebergeur = hebergeurDe(adresseWeb)
   const b = enChemin(branche)
@@ -65,12 +65,12 @@ export function liensDeBranche(
         hebergeur,
         branche: `${adresseWeb}/tree/${b}`,
         comparaison: `${adresseWeb}/compare/${p}...${b}?expand=1`,
-        poussee
+        ...poussee
       }
     : {
         hebergeur,
         branche: `${adresseWeb}/src/branch/${b}`,
         comparaison: `${adresseWeb}/compare/${p}...${b}`,
-        poussee
+        ...poussee
       }
 }

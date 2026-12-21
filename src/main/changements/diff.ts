@@ -2,7 +2,7 @@ import type { FichierModifie, LigneDiff, MorceauDiff, StatutFichier } from '@sha
 
 // Lecture d'un diff unifié de Git (`git diff --no-color -M`), en fichiers, morceaux et lignes
 // numérotées, pour le panneau « Changes » d'un fil. Règles pures : l'accès à Git est ailleurs
-// (`changements-acces.ts`).
+// (`changements.ts`).
 
 /** Au-delà, le diff d'un fichier est coupé : le panneau reste fluide, le reste se lit dans Git. */
 export const LIGNES_MAX_PAR_FICHIER = 2000
@@ -158,16 +158,26 @@ export function fichierNonSuivi(
   return fichier
 }
 
-/** Total d'une liste de fichiers, pour la ligne d'une copie de travail. */
-export function totaux(fichiers: readonly FichierModifie[]): {
+const LIGNE_NUMSTAT = /^(\d+|-)\t(\d+|-)\t/
+
+/** Totaux d'un `git diff --numstat -z`, sans lire les diffs. Un fichier binaire (« - ») compte
+ *  pour un fichier, sans lignes. Un renommage est suivi de ses deux chemins, qui sont passés. */
+export function lireNumstat(sortie: string): Totaux {
+  const total: Totaux = { ajouts: 0, suppressions: 0, fichiers: 0 }
+  const morceaux = sortie.split('\0')
+  for (let i = 0; i < morceaux.length; i++) {
+    const trouve = LIGNE_NUMSTAT.exec(morceaux[i])
+    if (!trouve) continue
+    total.fichiers += 1
+    total.ajouts += Number(trouve[1]) || 0
+    total.suppressions += Number(trouve[2]) || 0
+    if (morceaux[i].length === trouve[0].length) i += 2
+  }
+  return total
+}
+
+export interface Totaux {
   ajouts: number
   suppressions: number
-} {
-  return fichiers.reduce(
-    (somme, fichier) => ({
-      ajouts: somme.ajouts + fichier.ajouts,
-      suppressions: somme.suppressions + fichier.suppressions
-    }),
-    { ajouts: 0, suppressions: 0 }
-  )
+  fichiers: number
 }

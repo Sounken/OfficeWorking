@@ -11,7 +11,16 @@ import {
 import { Link } from 'react-router'
 import type { Agent, ContexteFil, ModeAccord } from '@shared/contrat'
 import { commandeDuMessage, commandesSuggerees } from '@shared/commandes-saisie'
-import { ArrowUp, CircleAlert, Plus, Shield, ShieldAlert, ShieldCheck, Sparkles, Square } from 'lucide-react'
+import {
+  ArrowUp,
+  CircleAlert,
+  Plus,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Square
+} from 'lucide-react'
 import { BoutonRond } from '@renderer/components/BoutonRond'
 import { useModales } from '@renderer/coquille/useModales'
 import { ecrireBrouillon, lireBrouillon } from '@renderer/lib/brouillons'

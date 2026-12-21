@@ -154,6 +154,12 @@ export interface CommandeAction {
   tronquee: boolean
 }
 
+/** Lignes ajoutées et retirées par une modification de fichier. */
+export interface LignesChangees {
+  ajouts: number
+  suppressions: number
+}
+
 /** Un appel d'outil, résumé en une ligne : « Lit src/main/index.ts ». */
 export interface Action {
   id: string
@@ -162,6 +168,9 @@ export interface Action {
   etat: EtatAction
   /** Commande Bash ou PowerShell : absente pour les autres outils, et dans un fil écrit avant. */
   commande?: CommandeAction
+  /** Lignes changées par une modification de fichier, connues quand elle est faite. Absent des
+   *  autres outils, d'un fil écrit avant, et quand Claude Code n'a pas donné le détail. */
+  lignes?: LignesChangees
 }
 
 /** Le temps d'un tour d'agent, connu à sa fin. Le temps d'attente est compris dans le total. */
@@ -692,27 +701,6 @@ export interface Reglages {
   notificationsActives: boolean
 }
 
-// ---------- Canal de l'équipe ----------
-
-/** Qui écrit ou réagit dans le canal : un agent ou l'utilisateur. */
-export type AuteurCanal = Exclude<Auteur, { type: 'application' }>
-
-export interface ReactionCanal {
-  emoji: string
-  auteurs: AuteurCanal[]
-}
-
-/** Message très court laissé dans le canal d'un projet. */
-export interface MessageCanal {
-  id: string
-  auteur: AuteurCanal
-  texte: string
-  date: string
-  reactions: ReactionCanal[]
-  /** Message du même canal auquel celui-ci répond : l'interface le cite au-dessus du texte. */
-  citeId?: string
-}
-
 // ---------- Changements : le panneau de droite d'un fil ----------
 
 /** Ce qui est arrivé à un fichier, d'après Git. */
@@ -761,6 +749,9 @@ export interface LiensDeBranche {
   /** La branche est connue du dépôt distant (référence locale `origin/…`, sans réseau). Non
    *  poussée, les liens ne mènent encore à rien. */
   poussee: boolean
+  /** Commits de la copie que le dépôt distant n'a pas encore, d'après la même référence locale :
+   *  le lien montre la branche sans eux. 0 pour une branche jamais poussée (`poussee` le dit). */
+  commitsAPousser: number
 }
 
 /** Une copie de travail Git du projet : son dossier, ou une copie `git worktree` d'une mission. */
@@ -777,6 +768,9 @@ export interface CopieDuProjet {
   suppressions: number
   nombreFichiers: number
   liens: LiensDeBranche | null
+  /** Git n'a pas pu lire cette copie : ses totaux sont à zéro faute de mieux. Les autres copies
+   *  s'affichent quand même. */
+  illisible: boolean
 }
 
 // ---------- Mises à jour ----------
@@ -863,8 +857,6 @@ export type Evenement =
   | { type: 'consommation_modifiee' }
   /** Un tour ou une mission a été mesuré : la synthèse d'efficacité est à relire. */
   | { type: 'durees_modifiees' }
-  /** Le canal du projet a changé : sa liste complète (200 messages au plus). */
-  | { type: 'canal_modifie'; projetId: string; messages: MessageCanal[] }
   | { type: 'mise_a_jour_modifiee'; situation: SituationMiseAJour }
   /** Ce que le terminal affiche, séquences de contrôle comprises. */
   | { type: 'terminal_sortie'; terminalId: string; donnees: string }
@@ -970,13 +962,6 @@ export interface Api {
      *  ignorés. Lit les journaux à chaque appel : rien n'est indexé ni copié. Un texte trop
      *  court ou trop long lève une erreur en une phrase. */
     rechercher(texte: string): Promise<RechercheFils>
-  }
-  canal: {
-    lire(projetId: string): Promise<MessageCanal[]>
-    /** Message de l'utilisateur. Un refus de règle (trop long, vide…) lève une erreur en une phrase. */
-    poster(projetId: string, texte: string, citeId?: string): Promise<void>
-    /** Pose la réaction de l'utilisateur, ou la retire si elle y est déjà. */
-    reagir(projetId: string, messageId: string, emoji: string): Promise<void>
   }
   missions: {
     lister(): Promise<Mission[]>
@@ -1086,7 +1071,6 @@ export const APPELS = {
     'supprimer',
     'rechercher'
   ],
-  canal: ['lire', 'poster', 'reagir'],
   missions: ['lister', 'interrompre'],
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],

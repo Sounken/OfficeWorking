@@ -1,6 +1,7 @@
 import type { Api } from '@shared/contrat'
 import { serviceAccords } from './accords/accords'
 import { serviceCanal } from './canal/canal'
+import { serviceChangements } from './changements/changements'
 import { serviceConnexions } from './connexions/connexions'
 import { serviceEquipe } from './equipe/equipe'
 import { serviceFichiers } from './fichiers/fichiers'
@@ -11,6 +12,7 @@ import { servicePoste } from './poste/poste'
 import { serviceProjets } from './projets/projets'
 import { serviceReglages } from './reglages/reglages'
 import { serviceTableauDeBord } from './tableau-de-bord/tableau-de-bord'
+import { serviceTerminal } from './terminal/terminal'
 
 /** Les services du moteur, tels que le contrat les expose à la fenêtre. */
 export const api: Api = {
@@ -25,5 +27,7 @@ export const api: Api = {
   poste: servicePoste,
   reglages: serviceReglages,
   fichiers: serviceFichiers,
-  miseAJour: serviceMiseAJour
+  changements: serviceChangements,
+  miseAJour: serviceMiseAJour,
+  terminal: serviceTerminal
 }

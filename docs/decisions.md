@@ -20,6 +20,23 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
 
+## 18/12/2026 — interface à la manière de Raycast Agents
+
+Damien a comparé OfficeWorking à Raycast Agents (application Mac qui habille Claude Code et
+Codex) et demandé de s'en inspirer pour toute l'interface, palette de couleurs gardée.
+Questionnaire du soir :
+
+- **Partage et collaboration par Git, sans serveur** : le lien partagé est celui de la branche
+  ou de sa page de comparaison (d'où s'ouvre une PR) sur GitHub ou le Gitea. Rien d'autre ne
+  sort du poste. Un serveur interne de fils partagés a été écarté pour l'instant : les fils
+  peuvent contenir du code et des données de la clinique.
+- **Vrai terminal** : un PowerShell à l'utilisateur dans le panneau du fil, jamais offert aux
+  agents.
+- **Bureau en onglet du panneau** (Changes, Terminal, Bureau) ; l'aperçu flottant reste sur
+  les autres écrans et quand le panneau est fermé ; la page Bureau reste.
+- **Calendrier de contributions** dans le tableau de bord, comme celui de GitHub : commits des
+  projets importés et tours d'agents, par jour.
+
 ## 11/12/2026 — modèle du chef et corrections des audits du 10/12
 
 - **Le chef d'équipe passe sur Sonnet 5.5, effort élevé** (décision de Damien), d'après le banc

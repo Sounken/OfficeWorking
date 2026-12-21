@@ -224,6 +224,10 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, canaux: { ...etat.canaux, [evenement.projetId]: evenement.messages } }
     case 'mise_a_jour_modifiee':
       return { ...etat, miseAJour: evenement.situation }
+    // Lus par le composant du terminal lui-même ; l'état rendu tel quel ne fait rien redessiner.
+    case 'terminal_sortie':
+    case 'terminal_termine':
+      return etat
   }
 }
 

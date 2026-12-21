@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router'
-import { Search } from 'lucide-react'
+import { Search, SquarePen } from 'lucide-react'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { BlocConsommation } from './BlocConsommation'
@@ -21,6 +21,29 @@ export function ColonneGauche(): React.JSX.Element {
         {/* Dessiné sur une grille de 16 : 32 px en garde les pixels nets. */}
         <img src={logo} alt="" draggable={false} className="size-8 [image-rendering:pixelated]" />
         <span className="text-[15px] font-semibold tracking-[-0.01em]">OfficeWorking</span>
+        {chargement === 'pret' && (
+          // Au-dessus de la bande qu'on tire pour déplacer la fenêtre, et hors d'elle.
+          <div className="relative z-10 ml-auto flex items-center gap-0.5 rounded-full bg-fond-survol-page p-0.5 [app-region:no-drag]">
+            <button
+              type="button"
+              onClick={modales.ouvrirRecherche}
+              aria-label="Rechercher dans les fils (Ctrl K)"
+              title="Rechercher dans les fils (Ctrl K)"
+              className="inline-flex size-7 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-surface hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+            >
+              <Search aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              onClick={() => modales.ouvrirNouveauFil()}
+              aria-label="Nouveau fil"
+              title="Nouveau fil"
+              className="inline-flex size-7 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-surface hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+            >
+              <SquarePen aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            </button>
+          </div>
+        )}
       </div>
 
       <ul className="shrink-0 space-y-px px-3">
@@ -32,7 +55,7 @@ export function ColonneGauche(): React.JSX.Element {
               draggable={false}
               className={({ isActive }) =>
                 cn(
-                  'flex h-8 items-center gap-2.5 rounded-md px-2.5 text-libelle font-medium transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
+                  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-libelle font-medium transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
                   isActive
                     ? 'bg-vert-voile text-vert-fonce'
                     : 'text-texte-doux hover:bg-fond-survol-page hover:text-texte'
@@ -44,21 +67,6 @@ export function ColonneGauche(): React.JSX.Element {
             </NavLink>
           </li>
         ))}
-        {chargement === 'pret' && (
-          <li>
-            <button
-              type="button"
-              onClick={modales.ouvrirRecherche}
-              className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-libelle font-medium text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol-page hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
-            >
-              <Search aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              Rechercher
-              <kbd className="ml-auto font-sans text-[11px] font-normal text-texte-pale">
-                Ctrl K
-              </kbd>
-            </button>
-          </li>
-        )}
       </ul>
 
       {chargement === 'pret' && (

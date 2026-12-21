@@ -1,6 +1,7 @@
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import {
+  type CopieDeTravail,
   OPTIONS_STAT,
   choisirCible,
   indicationDeLaConsigne,
@@ -19,7 +20,7 @@ const DELAI_GIT_MS = 15_000
 
 /** Environnement de Git : sans diff externe hérité, sans écriture d'index, sans téléchargement
  *  paresseux d'un clone partiel. */
-function environnementGit(): NodeJS.ProcessEnv {
+export function environnementGit(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, GIT_OPTIONAL_LOCKS: '0', GIT_NO_LAZY_FETCH: '1' }
   delete env.GIT_EXTERNAL_DIFF
   delete env.GIT_DIFF_OPTS
@@ -29,7 +30,7 @@ function environnementGit(): NodeJS.ProcessEnv {
 }
 
 /** Chaque appel neutralise au moins le moniteur et le diff externe ; les filtres nommés en plus. */
-async function git(
+export async function git(
   dossier: string,
   args: readonly string[],
   filtres: readonly string[] = []
@@ -46,7 +47,7 @@ async function git(
 
 /** `git config` ne lance rien : il sert à nommer les filtres à neutraliser. Aucun filtre : Git
  *  sort en code 1, c'est une liste vide. */
-async function filtresDu(dossier: string): Promise<string[]> {
+export async function filtresDu(dossier: string): Promise<string[]> {
   try {
     return nomsDesFiltres(
       await git(dossier, ['config', '--name-only', '--get-regexp', '^filter\\.'])
@@ -57,7 +58,7 @@ async function filtresDu(dossier: string): Promise<string[]> {
   }
 }
 
-async function baseResolue(dossier: string, base: string): Promise<string | null> {
+export async function baseResolue(dossier: string, base: string): Promise<string | null> {
   try {
     return (await git(dossier, ['merge-base', base, 'HEAD'])).trim() || null
   } catch {
@@ -83,6 +84,12 @@ export async function resumerDossier(
   return mettreEnForme(affichee, stat, nonSuivis.split(/\r?\n/).filter(Boolean))
 }
 
+/** Copies de travail du dépôt du dossier, d'après `git worktree list` ; le dossier en fait partie
+ *  s'il est dans Git. Lève une erreur si Git échoue (dossier hors Git). */
+export async function copiesDeTravailDu(dossier: string): Promise<CopieDeTravail[]> {
+  return lireCopiesDeTravail(await git(dossier, ['worktree', 'list', '--porcelain']))
+}
+
 /** Le résumé joint au compte rendu d'une mission. Jamais d'exception : un projet hors Git ou un
  *  Git en échec donne une ligne qui le dit, l'erreur part dans le journal du moteur. */
 export async function fichiersTouchesParLaMission(
@@ -90,7 +97,7 @@ export async function fichiersTouchesParLaMission(
   cheminProjet: string
 ): Promise<string | null> {
   try {
-    const copies = lireCopiesDeTravail(await git(cheminProjet, ['worktree', 'list', '--porcelain']))
+    const copies = await copiesDeTravailDu(cheminProjet)
     const baseProjet = (await git(cheminProjet, ['rev-parse', 'HEAD'])).trim() || null
     const cible = choisirCible(indicationDeLaConsigne(consigne), copies, cheminProjet, baseProjet)
     return await resumerDossier(cible)

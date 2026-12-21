@@ -4,6 +4,9 @@ import { reponseEnFile } from '../fils/conduite'
 import { messagesDuFil } from '../fils/messages'
 import { listerFils } from '../fils/registre'
 import { listerMissions } from '../missions/registre'
+import { listerProjets } from '../projets/registre'
+import { composerCalendrier, debutDuCalendrier } from './calendrier'
+import { commitsDesProjets } from './commits'
 import { lireTours, synthetiser } from './consommation'
 import { lireDureesTours, synthetiserEfficacite } from './durees'
 import { etatMachine } from './machine'
@@ -50,5 +53,13 @@ export const serviceTableauDeBord: Api['tableauDeBord'] = {
   },
   async declasserPoint(cle) {
     return declasserPoint(cle)
+  },
+  async contributions() {
+    const maintenant = new Date()
+    const { commits, projetsIgnores } = await commitsDesProjets(
+      listerProjets(),
+      debutDuCalendrier(maintenant)
+    )
+    return composerCalendrier({ commits, tours: lireTours(), maintenant, projetsIgnores })
   }
 }

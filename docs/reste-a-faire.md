@@ -1,6 +1,29 @@
 # Reste à faire
 
-Tenu à jour à chaque étape terminée. Dernière mise à jour : 09/12/2026.
+Tenu à jour à chaque étape terminée. Dernière mise à jour : 18/12/2026.
+
+## Interface à la manière de Raycast Agents (18/12/2026)
+
+Fait, sur la branche `dev/interface-raycast`, pas encore fusionné : panneau de droite d'un fil
+(Changes, Terminal, Bureau), partage par lien de branche ou de PR, en-tête en fil d'Ariane,
+bulles, phrase de résumé et carte des fichiers modifiés par tour, saisie avec modèle, effort et
+mode d'accord, arrondis larges, calendrier de contributions. Décisions dans `docs/decisions.md`.
+
+Reste :
+
+- Relecture de sécurité par Ryan du terminal (une fenêtre compromise pourrait s'en servir) et
+  du domaine `changements`, avant fusion.
+- Le terminal dans l'installeur : module natif `node-pty`, à vérifier sur une version
+  installée.
+- `postinstall` ramené à `install-electron` : `node-pty` (N-API, binaires fournis)
+  n'a pas à être recompilé, et la recompilation exigeait Visual Studio, absent du poste. Un
+  futur module natif hors N-API ne serait plus recompilé sans qu'on le voie : à confirmer.
+- Le diff d'un tour (+/− par fichier dans la carte du fil) : aujourd'hui la carte nomme les
+  fichiers, le décompte est dans le panneau.
+- Pousser une branche depuis l'interface : écarté pour l'instant, car un push de l'interface
+  passerait à côté des garde-fous des agents (secrets dans le diff).
+- Une section « Récents » dans la colonne de gauche, comme chez Raycast : écartée tant que
+  tous les fils ont un projet (elle doublerait la liste).
 
 ## Audits du 09/12/2026 — fonctionnement de l'équipe
 

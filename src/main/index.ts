@@ -11,6 +11,7 @@ import { demarrerCanalHumain } from './canal/humain'
 import { demarrerNotifications } from './notifications/notifications'
 import { lireReglages } from './reglages/reglages'
 import { appliquerTheme } from './reglages/theme'
+import { fermerTousLesTerminaux, terminauxOuverts } from './terminal/terminal'
 import icone from '../../resources/icon.png?asset'
 
 // Hors version installée, quelques variables servent à vérifier l'application sans toucher
@@ -137,6 +138,9 @@ function ouvrirFenetre(): void {
     return { action: 'deny' }
   })
   fenetre.webContents.on('will-navigate', (evenement) => evenement.preventDefault())
+  // Une fenêtre rechargée ou tombée ne lit plus ses terminaux et ne les fermera pas.
+  fenetre.webContents.on('did-navigate', () => void fermerTousLesTerminaux())
+  fenetre.webContents.on('render-process-gone', () => void fermerTousLesTerminaux())
 
   if (fichierScenario) jouerScenario(fenetre, fichierScenario)
   else if (fichierCapture) capturerPuisQuitter(fenetre, fichierCapture)
@@ -179,3 +183,9 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => app.quit())
+// Les terminaux de l'utilisateur meurent avec l'application : la sortie attend leur arrêt.
+app.on('will-quit', (evenement) => {
+  if (!terminauxOuverts()) return
+  evenement.preventDefault()
+  void fermerTousLesTerminaux().then(() => app.quit())
+})

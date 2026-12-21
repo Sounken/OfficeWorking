@@ -52,16 +52,16 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
     if (ouvert) navigate('/')
   }
 
+  const descriptionActivite =
+    activiteIci === 'libre'
+      ? `${agent?.nom ?? 'Agent retiré'} · ${dateRelative(fil.modifieLe, maintenant)}`
+      : `${agent?.nom ?? 'Agent retiré'} ${ACTIVITE_DANS_LE_FIL[activiteIci]}`
+
+  // Une ligne, comme dans Raycast Agents : le titre, puis l'agent à droite. Ce qu'il fait se
+  // lit à sa pastille et au survol ; une demande d'accord reste écrite en clair.
   const contenu = (
     <>
-      {agent && (
-        <AvatarAgent
-          agent={agent}
-          taille={26}
-          activite={activiteIci === 'libre' ? undefined : activiteIci}
-        />
-      )}
-      <span className="min-w-0 flex-1 leading-tight">
+      <span className="min-w-0 flex-1">
         {renommage ? (
           <ChampTitreFil
             filId={fil.id}
@@ -72,18 +72,12 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
         ) : (
           <span className="block truncate text-libelle text-texte">{fil.titre}</span>
         )}
-        <span
-          className={cn(
-            'mt-0.5 block truncate text-petite',
-            activiteIci === 'attend_accord' ? 'font-medium text-attention-texte' : 'text-texte-doux'
-          )}
-        >
-          {agent?.nom ?? 'Agent retiré'}
-          {' · '}
-          {activiteIci === 'libre'
-            ? dateRelative(fil.modifieLe, maintenant)
-            : ACTIVITE_DANS_LE_FIL[activiteIci]}
-        </span>
+        {activiteIci === 'attend_accord' && (
+          <span className="block truncate text-petite font-medium text-attention-texte">
+            {ACTIVITE_DANS_LE_FIL.attend_accord}
+          </span>
+        )}
+        <span className="sr-only">, {descriptionActivite}</span>
       </span>
       {alerte && (
         <span
@@ -94,10 +88,19 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
           <span className="sr-only">Commande relancée en échec</span>
         </span>
       )}
+      {agent && (
+        <span className="shrink-0 transition-opacity duration-(--duree-etat) group-hover/fil:opacity-0 group-focus-within/fil:opacity-0">
+          <AvatarAgent
+            agent={agent}
+            taille={20}
+            activite={activiteIci === 'libre' ? undefined : activiteIci}
+          />
+        </span>
+      )}
     </>
   )
   const classesLigne = cn(
-    'flex items-center gap-2.5 rounded-md py-1.5 pr-8 pl-6 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
+    'flex min-h-8 items-center gap-2 rounded-md py-1 pr-2 pl-6 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
     ouvert || renommage ? 'bg-vert-voile' : 'hover:bg-fond-survol-page'
   )
 
@@ -110,6 +113,7 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
         <NavLink
           to={`/fil/${fil.id}`}
           draggable={false}
+          title={descriptionActivite}
           onDoubleClick={() => setRenommage(true)}
           className={classesLigne}
         >

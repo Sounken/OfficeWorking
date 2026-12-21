@@ -29,6 +29,9 @@
   /* Survol d'un élément posé sur le fond de page (colonne de navigation) : plus foncé que
      le fond, il ne peut pas l'être davantage sans faire tomber le texte doux sous 4,5:1. */
   --fond-survol-page: #f0f2ee;
+  /* Bulle d'un message de l'utilisateur dans un fil : un cran sous la surface, comme dans
+     Raycast Agents (demande de Damien du 18/12/2026). Texte 15,4:1 dessus. */
+  --bulle: #edefea;
 
   /* Trois gris de texte pour hiérarchiser sans couleur : la valeur en noir, le libellé en
      gris, l'en-tête de colonne et l'indication de saisie plus pâles encore.
@@ -80,7 +83,7 @@
   /* ---------- Formes ----------
      Deux rayons seulement : la carte et ce qu'elle contient. Au-delà de 12 px le rendu
      devient « grand public », écarté par les règles de design. */
-  --rayon: 12px; /* cartes, modales, panneaux */
+  --rayon: 16px; /* cartes, modales, panneaux : arrondis larges, à la Raycast (18/12/2026) */
   --rayon-petit: 8px; /* boutons, champs, menus */
 
   /* La seule ombre du thème, pour ce qui flotte au-dessus de la page (modale, menu
@@ -118,6 +121,29 @@
   --duree-fondu: 180ms; /* voile d'une modale */
   --duree-modale: 220ms; /* sous 250 ms : l'ouverture ne doit pas se faire attendre */
 
+  /* ---------- Terminal ----------
+     Les seize couleurs ANSI du terminal de l'utilisateur (src/renderer/src/terminal) ; fond,
+     texte, curseur et sélection reprennent la surface, le texte et la bordure forte. Sur la
+     surface blanche, les couleurs reprennent les textes des statuts, et les variantes vives
+     la palette Gruvbox claire : toutes tiennent 4,5:1. « Blanc » est foncé exprès : PowerShell
+     écrit en blanc, qui disparaîtrait sur le fond clair. */
+  --terminal-noir: #1c1f1a;
+  --terminal-rouge: #8e3b37;
+  --terminal-vert: #2f6b22;
+  --terminal-jaune: #8a5a12;
+  --terminal-bleu: #2c5f8f;
+  --terminal-magenta: #8f3f71;
+  --terminal-cyan: #3c6f51;
+  --terminal-blanc: #5f645a;
+  --terminal-noir-vif: #73786e;
+  --terminal-rouge-vif: #9d0006;
+  --terminal-vert-vif: #5f6b0a;
+  --terminal-jaune-vif: #8f5b0e;
+  --terminal-bleu-vif: #076678;
+  --terminal-magenta-vif: #8f3f71;
+  --terminal-cyan-vif: #427b58;
+  --terminal-blanc-vif: #1c1f1a;
+
   --duree-cascade-page: 320ms;
   --ecart-cascade-page: 70ms;
   --glissee-page: 8px;
@@ -148,6 +174,7 @@
     --bordure-ligne: #393634;
     --fond-survol: #363432;
     --fond-survol-page: #32302f;
+    --bulle: #3c3836; /* bg1 : texte 8,4:1 dessus */
 
     --texte: #ebdbb2; /* 9,6:1 sur la surface, 10,7:1 sur le fond de page */
     --texte-doux: #bdae93; /* 6,0:1 sur la surface, 6,8:1 sur le fond de page */
@@ -188,6 +215,27 @@
     --ombre-calque: 0 24px 60px -24px rgb(0 0 0 / 70%);
     --voile: rgb(0 0 0 / 55%);
     --anneau-saisie: 0 0 0 3px color-mix(in srgb, var(--vert) 22%, transparent);
+
+    /* Terminal : la palette Gruvbox telle quelle, normale puis vive, comme dans l'éditeur de
+       Damien. Plusieurs couleurs normales restent sous 4,5:1 sur la surface (rouge 2,4:1,
+       bleu et magenta 3,1:1) ; les vives tiennent de 3,6:1 à 9,6:1. Le noir est le gris
+       foncé bg2 : #282828 ne se verrait pas du tout. */
+    --terminal-noir: #504945;
+    --terminal-rouge: #cc241d;
+    --terminal-vert: #98971a;
+    --terminal-jaune: #d79921;
+    --terminal-bleu: #458588;
+    --terminal-magenta: #b16286;
+    --terminal-cyan: #689d6a;
+    --terminal-blanc: #a89984;
+    --terminal-noir-vif: #928374;
+    --terminal-rouge-vif: #fb4934;
+    --terminal-vert-vif: #b8bb26;
+    --terminal-jaune-vif: #fabd2f;
+    --terminal-bleu-vif: #83a598;
+    --terminal-magenta-vif: #d3869b;
+    --terminal-cyan-vif: #8ec07c;
+    --terminal-blanc-vif: #ebdbb2;
   }
 }
 

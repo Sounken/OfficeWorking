@@ -1,0 +1,151 @@
+import { randomUUID } from 'crypto'
+import { statSync } from 'fs'
+import type { IPty } from 'node-pty'
+import { TERMINAUX_OUVERTS_MAX, type Api } from '@shared/contrat'
+import { copiesDeTravailDu } from '../missions/fichiers-touches-acces'
+import { diffuser } from '../noyau/diffusion'
+import { projetParId } from '../projets/registre'
+import {
+  ARGUMENTS_POWERSHELL,
+  dossierDeDepart,
+  environnementDuTerminal,
+  executablePowerShell,
+  tailleDuTerminal,
+  verifierEcriture
+} from './regles'
+
+// Le terminal PowerShell de l'utilisateur, dans la fenêtre. Il n'est jamais offert aux agents :
+// rien dans `seance/` (outils, serveurs MCP) n'y mène, et cela doit rester ainsi.
+//
+// Risque accepté : la fenêtre écrit ce qu'elle veut dans le terminal. Une fenêtre compromise
+// (script injecté dans l'interface) pourrait donc lancer des commandes avec les droits de
+// l'utilisateur, ce qu'elle ne pouvait pas faire avant ce domaine. La surface reste minimale :
+// exécutable et arguments figés ici, dossier de départ choisi par le moteur (projet ou copie de
+// travail connue de Git), identifiants tirés au hasard (on ne vise pas un terminal qu'on n'a
+// pas ouvert), nombre de terminaux borné. La vraie frontière reste la fenêtre elle-même :
+// isolation du contexte, bac à sable, aucun contenu distant, Markdown des agents sans HTML brut.
+
+interface TerminalVivant {
+  pty: IPty
+  /** Sortie pas encore envoyée : regroupée sur quelques millisecondes pour ne pas envoyer un
+   *  message par caractère. */
+  tampon: string
+  minuteur: NodeJS.Timeout | null
+}
+
+const DELAI_REGROUPEMENT_MS = 8
+const TAMPON_MAX = 64 * 1024
+
+const terminaux = new Map<string, TerminalVivant>()
+
+function envoyerSortie(id: string, terminal: TerminalVivant): void {
+  if (terminal.minuteur) clearTimeout(terminal.minuteur)
+  terminal.minuteur = null
+  if (!terminal.tampon) return
+  const donnees = terminal.tampon
+  terminal.tampon = ''
+  diffuser({ type: 'terminal_sortie', terminalId: id, donnees })
+}
+
+function dossierExistant(dossier: string): void {
+  let estDossier = false
+  try {
+    estDossier = statSync(dossier).isDirectory()
+  } catch {
+    // Introuvable : même message qu'un fichier.
+  }
+  if (!estDossier) throw new Error('Le dossier de départ du terminal est introuvable.')
+}
+
+export const serviceTerminal: Api['terminal'] = {
+  async ouvrir(projetId, options) {
+    if (process.platform !== 'win32') throw new Error("Le terminal n'existe que sous Windows.")
+    if (terminaux.size >= TERMINAUX_OUVERTS_MAX) {
+      throw new Error("Trop de terminaux ouverts : fermez-en un avant d'en ouvrir un autre.")
+    }
+    const projet = typeof projetId === 'string' ? projetParId(projetId) : undefined
+    if (!projet) throw new Error('Projet inconnu.')
+    const copieDemandee = options?.copieDeTravail
+    // Git n'est lancé que si une copie de travail est demandée ; hors Git, seul le projet passe.
+    const copies = copieDemandee ? await copiesDeTravailDu(projet.chemin).catch(() => []) : []
+    const dossier = dossierDeDepart(projet.chemin, copies, copieDemandee)
+    dossierExistant(dossier)
+    const { colonnes, lignes } = tailleDuTerminal(options?.colonnes, options?.lignes)
+
+    // Chargé au premier terminal : un module natif absent ou cassé ne casse que le terminal.
+    const { spawn } = await import('node-pty')
+    const pty = spawn(executablePowerShell(process.env), [...ARGUMENTS_POWERSHELL], {
+      name: 'xterm-256color',
+      cols: colonnes,
+      rows: lignes,
+      cwd: dossier,
+      env: environnementDuTerminal(process.env)
+    })
+    const id = randomUUID()
+    const terminal: TerminalVivant = { pty, tampon: '', minuteur: null }
+    terminaux.set(id, terminal)
+
+    pty.onData((donnees) => {
+      terminal.tampon += donnees
+      if (terminal.tampon.length >= TAMPON_MAX) envoyerSortie(id, terminal)
+      else if (!terminal.minuteur) {
+        terminal.minuteur = setTimeout(() => envoyerSortie(id, terminal), DELAI_REGROUPEMENT_MS)
+      }
+    })
+    pty.onExit(({ exitCode }) => {
+      envoyerSortie(id, terminal)
+      terminaux.delete(id)
+      diffuser({ type: 'terminal_termine', terminalId: id, code: exitCode })
+    })
+    return { id, dossier }
+  },
+
+  async ecrire(terminalId, donnees) {
+    const texte = verifierEcriture(donnees)
+    terminaux.get(terminalId)?.pty.write(texte)
+  },
+
+  async redimensionner(terminalId, colonnes, lignes) {
+    const terminal = terminaux.get(terminalId)
+    if (!terminal) return
+    const taille = tailleDuTerminal(colonnes, lignes)
+    terminal.pty.resize(taille.colonnes, taille.lignes)
+  },
+
+  async fermer(terminalId) {
+    terminaux.get(terminalId)?.pty.kill()
+  }
+}
+
+/** Laisse aux terminaux le temps de s'arrêter avant que l'application ne sorte : node-pty
+ *  arrête ConPTY par un fil et un processus à part, qu'une sortie brutale laisserait en plan. */
+const DELAI_FERMETURE_MS = 2000
+
+export function terminauxOuverts(): boolean {
+  return terminaux.size > 0
+}
+
+/** Tue tous les terminaux, et rend la main quand ils sont arrêtés (ou au bout du délai) : à la
+ *  fermeture de l'application, et quand la fenêtre se recharge (ses terminaux n'ont plus personne
+ *  pour les lire ni les fermer). */
+export function fermerTousLesTerminaux(): Promise<void> {
+  const arrets: Promise<void>[] = []
+  for (const [id, terminal] of terminaux) {
+    if (terminal.minuteur) clearTimeout(terminal.minuteur)
+    terminaux.delete(id)
+    arrets.push(new Promise((fini) => terminal.pty.onExit(() => fini())))
+    try {
+      terminal.pty.kill()
+    } catch (erreur) {
+      console.error('Terminal impossible à fermer', erreur)
+    }
+  }
+  if (arrets.length === 0) return Promise.resolve()
+  return new Promise((fini) => {
+    const garde = setTimeout(fini, DELAI_FERMETURE_MS)
+    void Promise.all(arrets).then(() => {
+      clearTimeout(garde)
+      fini()
+    })
+  })
+}

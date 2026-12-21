@@ -261,6 +261,15 @@ un outil d'agent.
   modèle et par agent dans une modale, roue des 5 heures dans la saisie
   (`src/renderer/src/usage/`).
 - Pas d'artifact web : les livrables restent dans le dépôt.
+- L'interface s'inspire de Raycast Agents (décision du 18/12/2026), avec la palette de la
+  clinique : arrondis larges, boutons ronds, fil d'Ariane « Projet › Fil », bulle pour les
+  messages de l'utilisateur, une phrase par tour d'agent (`pages/fil/resume-tour.ts`) et la
+  carte des fichiers modifiés. Le panneau de droite d'un fil (`src/renderer/src/panneau/`) a
+  trois onglets : Changes (copies de travail Git du projet et leur diff, domaine
+  `changements` du moteur, lecture seule), Terminal (PowerShell de l'utilisateur, jamais
+  offert aux agents) et Bureau. Partager = copier le lien de la branche ou ouvrir sa page de
+  comparaison sur GitHub ou le Gitea (`src/main/changements/liens.ts`) : sans serveur, rien
+  d'autre ne sort du poste. Le tableau de bord porte un calendrier de contributions.
 
 ## Changer les consignes ou le fonctionnement de l'équipe
 

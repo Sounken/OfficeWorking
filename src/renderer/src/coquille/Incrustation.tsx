@@ -85,11 +85,13 @@ type Etat = 'ouverte' | 'en_fermeture' | 'fermee'
 interface ProprietesIncrustation {
   /** Où rendre le focus quand l'incrustation se ferme sous le clavier. */
   idContenu: string
+  /** Le panneau d'un fil montre déjà le bureau : l'aperçu flottant s'efface, sans se fermer. */
+  masquee?: boolean
 }
 
 /** Vue vivante du bureau qui flotte au-dessus des autres écrans, comme l'incrustation d'une
  *  vidéo : elle se range dans un coin et ouvre la page du bureau d'un clic. */
-export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.Element | null {
+export function Incrustation({ idContenu, masquee = false }: ProprietesIncrustation): React.JSX.Element | null {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const proprietes = useProprietesBureau()
@@ -118,7 +120,7 @@ export function Incrustation({ idContenu }: ProprietesIncrustation): React.JSX.E
   const surLaPage = pathname === ROUTE_BUREAU
   // Fermée, elle ne revient qu'après un passage par la page du bureau, comme dans Arc.
   if (surLaPage && etat !== 'ouverte') setEtat('ouverte')
-  if (surLaPage || etat === 'fermee') return null
+  if (surLaPage || masquee || etat === 'fermee') return null
 
   function surAppui(evenement: PointerEvent<HTMLElement>): void {
     if (evenement.button !== 0) return

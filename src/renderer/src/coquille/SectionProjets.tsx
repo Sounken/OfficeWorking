@@ -18,7 +18,7 @@ export function SectionProjets(): React.JSX.Element {
       <div className="flex shrink-0 items-center justify-between pr-3 pb-1 pl-5">
         <h2
           id="titre-projets"
-          className="text-entete font-semibold tracking-[0.06em] text-texte-doux uppercase"
+          className="text-petite font-medium text-texte-pale"
         >
           Projets
         </h2>

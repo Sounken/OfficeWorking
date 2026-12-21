@@ -95,6 +95,7 @@ export function PageFil(): React.JSX.Element {
           tourEnCours={enCours}
           missionsEnCours={missionsEnCours}
           contexte={fil.contexte}
+          agent={agent}
         />
       </Fragment>
     </div>

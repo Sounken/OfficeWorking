@@ -21,6 +21,12 @@ Pas de compte de test : l'application utilise la connexion Claude Code du poste.
 **Depuis PowerShell, pas Git Bash** : Git Bash fait échouer Vitest sur ce poste et transforme
 une route comme `/bureau` en chemin Windows.
 
+**Construire l'installeur demande l'accord de Damien, à chaque fois** (`npm run build:win`,
+`npm run publier`, même avec `-- --essai`) : le 22/12/2026, l'antivirus du poste a pris cette
+construction, lancée par Claude Code, pour une activité malveillante et a mis en quarantaine
+l'installeur et une partie de `node_modules`. `npm run build` et `npm run dev` ne construisent
+pas d'installeur et restent libres.
+
 ### Vérifier en vrai
 
 Hors version installée, six variables d'environnement pilotent l'application

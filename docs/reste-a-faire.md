@@ -8,7 +8,9 @@ Fait : les deux modèles dans la liste, les onze fiches de départ dessus, SDK 0
 
 Reste :
 
-- Publier une version : l'équipe installée ne change de modèle qu'avec elle.
+- Publier une version. D'abord trouver, avec ceux qui gèrent l'antivirus du poste, comment
+  construire l'installeur sans alerte (22/12/2026 : installeur et `node-pty` en quarantaine).
+- Réinstaller `node-pty`, dont les fichiers ont été retirés de `node_modules`.
 - Refaire la référence du banc de l'équipe sur les versions 5.6 : les mesures du 11/12
   portent sur les 5.5.
 

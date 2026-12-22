@@ -121,7 +121,17 @@ function etirer(c: Crayon, source: HTMLCanvasElement, largeur: number, hauteur: 
   c.ctx.imageSmoothingEnabled = false
   for (const x of decouper(source.width, largeur)) {
     for (const y of decouper(source.height, hauteur)) {
-      c.ctx.drawImage(source, x.depuis, y.depuis, x.taille, y.taille, x.vers, y.vers, x.etendue, y.etendue)
+      c.ctx.drawImage(
+        source,
+        x.depuis,
+        y.depuis,
+        x.taille,
+        y.taille,
+        x.vers,
+        y.vers,
+        x.etendue,
+        y.etendue
+      )
     }
   }
 }

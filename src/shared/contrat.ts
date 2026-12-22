@@ -154,6 +154,12 @@ export interface CommandeAction {
   tronquee: boolean
 }
 
+/** Lignes ajoutées et retirées par une modification de fichier. */
+export interface LignesChangees {
+  ajouts: number
+  suppressions: number
+}
+
 /** Un appel d'outil, résumé en une ligne : « Lit src/main/index.ts ». */
 export interface Action {
   id: string
@@ -162,6 +168,9 @@ export interface Action {
   etat: EtatAction
   /** Commande Bash ou PowerShell : absente pour les autres outils, et dans un fil écrit avant. */
   commande?: CommandeAction
+  /** Lignes changées par une modification de fichier, connues quand elle est faite. Absent des
+   *  autres outils, d'un fil écrit avant, et quand Claude Code n'a pas donné le détail. */
+  lignes?: LignesChangees
 }
 
 /** Le temps d'un tour d'agent, connu à sa fin. Le temps d'attente est compris dans le total. */
@@ -496,6 +505,33 @@ export interface SyntheseConsommation {
   septDerniersJours: ConsommationJour[]
 }
 
+/** Intensité d'un jour du calendrier : 0 sans contribution, puis 1 à 4 selon le quartile du
+ *  jour parmi les jours actifs de la période (pas de seuils fixes). */
+export type NiveauContribution = 0 | 1 | 2 | 3 | 4
+
+export interface ContributionsJour {
+  /** Jour local du poste, au format AAAA-MM-JJ. */
+  jour: string
+  /** Commits du jour dans les dépôts Git des projets importés, sans doublon. */
+  commits: number
+  /** Tours d'agents finis ou en cours ce jour-là. */
+  tours: number
+  /** Dépense des tours du jour au tarif de l'API ; 0 sans tour. */
+  coutUsd: number
+  niveau: NiveauContribution
+}
+
+/** Le calendrier de contributions du tableau de bord, à la manière de GitHub. */
+export interface CalendrierContributions {
+  /** Chaque jour, du lundi de la première des 53 semaines jusqu'à aujourd'hui inclus. */
+  jours: ContributionsJour[]
+  /** Commits et tours de toute la période. */
+  totalCommits: number
+  totalTours: number
+  /** Projets dont l'historique n'a pas pu être lu (hors Git, Git en échec), par nom. */
+  projetsIgnores: string[]
+}
+
 /** Un nombre de tours ou de missions et leur durée moyenne (0 quand il n'y en a pas). */
 export interface DureesMoyennes {
   nombre: number
@@ -665,25 +701,76 @@ export interface Reglages {
   notificationsActives: boolean
 }
 
-// ---------- Canal de l'équipe ----------
+// ---------- Changements : le panneau de droite d'un fil ----------
 
-/** Qui écrit ou réagit dans le canal : un agent ou l'utilisateur. */
-export type AuteurCanal = Exclude<Auteur, { type: 'application' }>
+/** Ce qui est arrivé à un fichier, d'après Git. */
+export type StatutFichier = 'ajoute' | 'modifie' | 'supprime' | 'renomme'
 
-export interface ReactionCanal {
-  emoji: string
-  auteurs: AuteurCanal[]
+/** Une ligne d'un diff. Les numéros sont ceux de l'ancienne et de la nouvelle version ; une ligne
+ *  ajoutée n'a pas d'ancien numéro, une ligne supprimée pas de nouveau. */
+export interface LigneDiff {
+  type: 'ajout' | 'suppression' | 'contexte'
+  ancien: number | null
+  nouveau: number | null
+  texte: string
 }
 
-/** Message très court laissé dans le canal d'un projet. */
-export interface MessageCanal {
-  id: string
-  auteur: AuteurCanal
-  texte: string
-  date: string
-  reactions: ReactionCanal[]
-  /** Message du même canal auquel celui-ci répond : l'interface le cite au-dessus du texte. */
-  citeId?: string
+/** Un morceau de diff (`@@ … @@`), avec les lignes inchangées sautées juste avant lui. */
+export interface MorceauDiff {
+  entete: string
+  sautees: number
+  lignes: LigneDiff[]
+}
+
+export interface FichierModifie {
+  /** Chemin relatif à la copie de travail, en barres obliques. */
+  chemin: string
+  /** Ancien chemin d'un fichier renommé ; `null` sinon. */
+  ancienChemin: string | null
+  statut: StatutFichier
+  /** Nouveau fichier que Git ne suit pas encore. */
+  nonSuivi: boolean
+  binaire: boolean
+  ajouts: number
+  suppressions: number
+  morceaux: MorceauDiff[]
+  /** Le diff du fichier a été coupé : trop long pour être affiché en entier. */
+  tronque: boolean
+}
+
+/** Adresses web d'une branche sur le dépôt distant du projet, pour la partager. Calculées sans
+ *  réseau, d'après l'adresse du dépôt distant ; ce qui pourrait y servir d'identifiant est retiré. */
+export interface LiensDeBranche {
+  hebergeur: 'github' | 'gitea'
+  /** La branche sur le site du dépôt. */
+  branche: string
+  /** La page qui compare la branche à la branche principale, d'où s'ouvre une PR. */
+  comparaison: string
+  /** La branche est connue du dépôt distant (référence locale `origin/…`, sans réseau). Non
+   *  poussée, les liens ne mènent encore à rien. */
+  poussee: boolean
+  /** Commits de la copie que le dépôt distant n'a pas encore, d'après la même référence locale :
+   *  le lien montre la branche sans eux. 0 pour une branche jamais poussée (`poussee` le dit). */
+  commitsAPousser: number
+}
+
+/** Une copie de travail Git du projet : son dossier, ou une copie `git worktree` d'une mission. */
+export interface CopieDuProjet {
+  dossier: string
+  /** `null` : copie détachée. */
+  branche: string | null
+  /** Le dossier du projet lui-même : ses changements sont ceux qui ne sont pas commités. Les
+   *  autres copies se comparent à la branche principale (commits de la branche compris). */
+  principale: boolean
+  /** Ce à quoi la copie est comparée, pour l'affichage (« non commité », « main »). */
+  comparaison: string
+  ajouts: number
+  suppressions: number
+  nombreFichiers: number
+  liens: LiensDeBranche | null
+  /** Git n'a pas pu lire cette copie : ses totaux sont à zéro faute de mieux. Les autres copies
+   *  s'affichent quand même. */
+  illisible: boolean
 }
 
 // ---------- Mises à jour ----------
@@ -702,6 +789,32 @@ export type EtatMiseAJour =
 export interface SituationMiseAJour {
   versionActuelle: string
   etat: EtatMiseAJour
+}
+
+// ---------- Terminal de l'utilisateur ----------
+
+/** Bornes d'un terminal : taille de la grille, texte écrit d'un coup, terminaux ouverts. */
+export const TERMINAL_COLONNES_MIN = 2
+export const TERMINAL_COLONNES_MAX = 500
+export const TERMINAL_LIGNES_MIN = 1
+export const TERMINAL_LIGNES_MAX = 200
+export const TERMINAL_ECRITURE_MAX = 64 * 1024
+export const TERMINAUX_OUVERTS_MAX = 16
+
+/** Ouverture d'un terminal. Le dossier de départ est le projet, ou l'une de ses copies de
+ *  travail Git (`git worktree`) : le moteur refuse tout autre dossier. */
+export interface OptionsTerminal {
+  /** Chemin d'une copie de travail du dépôt du projet, tel que Git la connaît. */
+  copieDeTravail?: string
+  colonnes?: number
+  lignes?: number
+}
+
+export interface TerminalOuvert {
+  /** Identifiant tiré au hasard, à repasser à chaque appel. */
+  id: string
+  /** Dossier de départ retenu par le moteur. */
+  dossier: string
 }
 
 // ---------- Événements du moteur vers l'interface ----------
@@ -744,9 +857,11 @@ export type Evenement =
   | { type: 'consommation_modifiee' }
   /** Un tour ou une mission a été mesuré : la synthèse d'efficacité est à relire. */
   | { type: 'durees_modifiees' }
-  /** Le canal du projet a changé : sa liste complète (200 messages au plus). */
-  | { type: 'canal_modifie'; projetId: string; messages: MessageCanal[] }
   | { type: 'mise_a_jour_modifiee'; situation: SituationMiseAJour }
+  /** Ce que le terminal affiche, séquences de contrôle comprises. */
+  | { type: 'terminal_sortie'; terminalId: string; donnees: string }
+  /** Le processus du terminal s'est arrêté (`exit`, ou fermé par le moteur). */
+  | { type: 'terminal_termine'; terminalId: string; code: number }
 
 // ---------- Appels de l'interface vers le moteur ----------
 
@@ -848,13 +963,6 @@ export interface Api {
      *  court ou trop long lève une erreur en une phrase. */
     rechercher(texte: string): Promise<RechercheFils>
   }
-  canal: {
-    lire(projetId: string): Promise<MessageCanal[]>
-    /** Message de l'utilisateur. Un refus de règle (trop long, vide…) lève une erreur en une phrase. */
-    poster(projetId: string, texte: string, citeId?: string): Promise<void>
-    /** Pose la réaction de l'utilisateur, ou la retire si elle y est déjà. */
-    reagir(projetId: string, messageId: string, emoji: string): Promise<void>
-  }
   missions: {
     lister(): Promise<Mission[]>
     interrompre(missionId: string): Promise<void>
@@ -883,6 +991,9 @@ export interface Api {
     classerPoint(cle: string): Promise<string[]>
     /** Annule le classement d'un point. Rend la liste à jour des clés classées. */
     declasserPoint(cle: string): Promise<string[]>
+    /** Commits des projets importés et tours d'agents, jour par jour, sur 53 semaines. Lit Git
+     *  en lecture seule ; un projet hors Git est ignoré. Aucun appel à Claude. */
+    contributions(): Promise<CalendrierContributions>
   }
   poste: {
     /** Claude Code installé et connecté, règles du poste présentes. Lecture seule. */
@@ -896,6 +1007,14 @@ export interface Api {
     /** Lit une image citée par un message (chemin Windows absolu). Refus attendus rendus en valeur. */
     lireImage(chemin: string): Promise<ResultatImage>
   }
+  changements: {
+    /** Les copies de travail Git du projet, son dossier d'abord, avec leur total de lignes.
+     *  Projet hors Git, ou Git en échec : liste vide. Lecture seule. */
+    copies(projetId: string): Promise<CopieDuProjet[]>
+    /** Le diff d'une copie de travail du projet. `dossier` doit être l'une des copies que
+     *  `copies` rend pour ce projet : tout autre dossier est refusé. Lecture seule. */
+    lire(projetId: string, dossier: string): Promise<FichierModifie[]>
+  }
   miseAJour: {
     etat(): Promise<SituationMiseAJour>
     /** Lance une recherche tout de suite ; l'état suit par les événements. Sans effet si une
@@ -903,6 +1022,17 @@ export interface Api {
     rechercher(): Promise<void>
     /** Ferme l'application et installe la version téléchargée. Échoue si aucune n'est prête. */
     installer(): Promise<void>
+  }
+  /** Le terminal PowerShell de l'utilisateur. Jamais offert aux agents. */
+  terminal: {
+    /** Lance `powershell.exe` dans le projet ou l'une de ses copies de travail. Un projet
+     *  inconnu, un dossier refusé ou trop de terminaux ouverts lèvent une erreur en une phrase. */
+    ouvrir(projetId: string, options?: OptionsTerminal): Promise<TerminalOuvert>
+    /** Ce que l'utilisateur tape. Sans effet sur un terminal déjà fermé. */
+    ecrire(terminalId: string, donnees: string): Promise<void>
+    redimensionner(terminalId: string, colonnes: number, lignes: number): Promise<void>
+    /** Tue le processus ; `terminal_termine` suit. Sans effet sur un terminal déjà fermé. */
+    fermer(terminalId: string): Promise<void>
   }
 }
 
@@ -941,7 +1071,6 @@ export const APPELS = {
     'supprimer',
     'rechercher'
   ],
-  canal: ['lire', 'poster', 'reagir'],
   missions: ['lister', 'interrompre'],
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
@@ -952,12 +1081,15 @@ export const APPELS = {
     'machine',
     'pointDuJour',
     'classerPoint',
-    'declasserPoint'
+    'declasserPoint',
+    'contributions'
   ],
   poste: ['verifier'],
   reglages: ['lire', 'ecrire'],
   fichiers: ['lireImage'],
-  miseAJour: ['etat', 'rechercher', 'installer']
+  changements: ['copies', 'lire'],
+  miseAJour: ['etat', 'rechercher', 'installer'],
+  terminal: ['ouvrir', 'ecrire', 'redimensionner', 'fermer']
 } as const satisfies { [D in keyof Api]: readonly (keyof Api[D])[] }
 
 export const CANAL_EVENEMENT = 'evenement'

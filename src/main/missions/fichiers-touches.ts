@@ -73,7 +73,8 @@ export function lireCopiesDeTravail(sortie: string): CopieDeTravail[] {
   return copies
 }
 
-function memeChemin(a: string, b: string): boolean {
+/** Deux chemins désignent le même dossier (casse ignorée sous Windows). */
+export function memeChemin(a: string, b: string): boolean {
   const normaliser = (chemin: string): string => {
     const absolu = resolve(chemin).replace(/\\/g, '/').replace(/\/+$/, '')
     return process.platform === 'win32' ? absolu.toLowerCase() : absolu

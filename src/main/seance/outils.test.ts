@@ -3,7 +3,6 @@ import type { Agent, Projet } from '@shared/contrat'
 
 // Les serveurs d'outils touchent à Electron et au disque : seul leur nom compte ici.
 vi.mock('../connexions/outil', () => ({ serveurBases: vi.fn(() => ({ name: 'bases' })) }))
-vi.mock('../canal/outils', () => ({ serveurCanal: vi.fn(() => ({ name: 'canal' })) }))
 vi.mock('../equipe/outils-equipe', () => ({ serveurEquipe: vi.fn(() => ({ name: 'equipe' })) }))
 
 import { outilsDeDiscussion, outilsDeTravail } from './outils'
@@ -38,7 +37,7 @@ describe('serveurs d’outils d’un agent', () => {
     const lecteur = { ...agent, lectureSeule: true }
     const travail = outilsDeTravail({ agent: lecteur, projet, filId: 'f1' }, actions)
     expect(Object.keys(travail)).not.toContain('bases')
-    expect(Object.keys(travail)).toEqual(expect.arrayContaining(['canal', 'equipe']))
+    expect(Object.keys(travail)).toEqual(['equipe'])
     expect(Object.keys(outilsDeDiscussion(lecteur))).toEqual([])
     expect(serveurBases).not.toHaveBeenCalled()
   })

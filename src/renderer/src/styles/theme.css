@@ -48,6 +48,7 @@
   /* ---------- Jetons de la clinique, en utilitaires ----------
      bg-fond-page, text-texte-doux, bg-succes-fond, text-danger-texte… */
   --color-fond-page: var(--fond-page);
+  --color-bulle: var(--bulle);
   --color-surface: var(--surface);
   --color-bordure: var(--bordure);
   --color-bordure-forte: var(--bordure-forte);

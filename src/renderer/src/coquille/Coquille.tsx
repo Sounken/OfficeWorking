@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Outlet, useLocation } from 'react-router'
+import { Outlet, useLocation, useMatch } from 'react-router'
 import { PlugZap } from 'lucide-react'
 import { BarriereErreur } from '@renderer/components/BarriereErreur'
 import { EtatVide } from '@renderer/components/EtatVide'
@@ -8,11 +8,16 @@ import { DemandesAccord } from '@renderer/accords/DemandesAccord'
 import { creerMonde } from '@renderer/bureau/simulation'
 import { VARIABLE_HAUTEUR_BANDEAUX } from '@renderer/lib/incrustation'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { PanneauFil } from '@renderer/panneau/PanneauFil'
+import { usePanneau } from '@renderer/panneau/etat-panneau'
+import { cn } from '@renderer/lib/utils'
 import { DialoguePremierLancement } from '@renderer/premier-lancement/DialoguePremierLancement'
 import { usePremierLancement } from '@renderer/premier-lancement/usePremierLancement'
 import { BandeauConsommation } from './BandeauConsommation'
 import { BandeauMiseAJour } from './BandeauMiseAJour'
+import { BoutonsFenetre } from './BoutonsFenetre'
 import { ColonneGauche } from './ColonneGauche'
+import { useColonneRepliee } from './etat-colonne'
 import { Incrustation } from './Incrustation'
 import { ModalesCoquille } from './ModalesCoquille'
 import { ContexteMondeBureau } from './contexte-monde-bureau'
@@ -32,11 +37,18 @@ const CLASSES_REPLI_FLOTTANT =
 /** La fenêtre : colonne de navigation, contenu de la route ouverte, panneau de droite
  *  éventuel, incrustation du bureau, et les modales partagées. */
 export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Element {
-  const { chargement, erreurChargement, recharger } = useMoteur()
+  const { chargement, erreurChargement, recharger, fils } = useMoteur()
   const { pathname } = useLocation()
   const memoireMonde = useRef(creerMonde())
   const bandeaux = useRef<HTMLDivElement>(null)
   const premierLancement = usePremierLancement(chargement === 'pret')
+  const panneau = usePanneau()
+  const repliee = useColonneRepliee()
+  const filOuvertId = useMatch('/fil/:filId')?.params.filId
+  const filOuvert = fils.find((fil) => fil.id === filOuvertId)
+  // Sur un fil, le panneau de droite (Changes, Terminal, Bureau) remplace l'aperçu flottant.
+  const panneauDuFil = chargement === 'pret' && filOuvert && panneau.ouvert
+  const elargi = Boolean(panneauDuFil && panneau.elargi)
 
   // Les bandeaux du haut (accords, consommation, mise à jour) disent leur hauteur à l'aperçu du
   // bureau, qui flotte au-dessus : il se pose dessous au lieu de les masquer.
@@ -82,6 +94,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         >
           Aller au contenu
         </button>
+        {repliee && chargement === 'pret' && <BoutonsFenetre className="fixed top-1 left-2 z-10" />}
         {/* Chaque zone arrête ses propres erreurs d'affichage : le reste reste utilisable. */}
         <BarriereErreur
           zone="La colonne de gauche"
@@ -92,7 +105,11 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         <main
           id={ID_CONTENU}
           tabIndex={-1}
-          className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-lg border border-bordure bg-surface outline-none"
+          hidden={elargi}
+          className={cn(
+            'mt-(--hauteur-barre-titre) mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-lg border border-bordure bg-surface outline-none',
+            repliee && 'ml-2'
+          )}
         >
           {chargement === 'pret' && (
             <div ref={bandeaux} data-bandeaux className="shrink-0">
@@ -127,6 +144,20 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
             />
           )}
         </main>
+        {panneauDuFil && filOuvert && (
+          <aside
+            aria-label="Panneau du fil"
+            className={cn(
+              'mt-(--hauteur-barre-titre) mr-2 mb-2 flex flex-col overflow-clip rounded-lg border border-bordure bg-surface',
+              elargi ? 'min-w-0 flex-1' : 'w-[clamp(360px,36vw,640px)] shrink-0',
+              elargi && repliee && 'ml-2'
+            )}
+          >
+            <BarriereErreur zone="Le panneau du fil" className="flex min-h-0 flex-1 flex-col">
+              <PanneauFil projetId={filOuvert.projetId} />
+            </BarriereErreur>
+          </aside>
+        )}
         {panneauDroit && (
           <aside className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex w-[320px] shrink-0 flex-col overflow-clip rounded-lg border border-bordure bg-surface">
             <BarriereErreur zone="Ce panneau">{panneauDroit}</BarriereErreur>
@@ -148,7 +179,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         )}
         {chargement === 'pret' && (
           <BarriereErreur zone="L'aperçu du bureau" className={CLASSES_REPLI_FLOTTANT}>
-            <Incrustation idContenu={ID_CONTENU} />
+            <Incrustation idContenu={ID_CONTENU} masquee={Boolean(panneauDuFil)} />
           </BarriereErreur>
         )}
       </div>

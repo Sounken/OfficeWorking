@@ -19,9 +19,9 @@ import { ACCES_GARDE_FOUS, lireGardeFousLocaux } from '../accords/garde-fous-acc
 import { motifSensible, OUTILS_HORS_APPLICATION } from '../accords/regles'
 import { connaissancesDe } from '../equipe/connaissances'
 import { occuper, type OccupationEnCours } from '../equipe/etats'
-import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
+import { cheminDonnees, ecrireJson, lireJsonTolerant } from '../noyau/stockage'
 import { lireReglages } from '../reglages/reglages'
-import { toursEnCours } from '../tableau-de-bord/consommation'
+import { toursEnCours, type TourConsomme } from '../tableau-de-bord/consommation'
 import { enregistrerDureeTour, mesurerTour } from '../tableau-de-bord/durees'
 import { noterQuota } from '../tableau-de-bord/quotas'
 import { avecSortie, commandeDepuisEntree } from './commande'
@@ -29,6 +29,7 @@ import { composerConsignes } from './consignes'
 import { environnementDeSeance, fenetreDuModele, jetonsDeLAppel } from './contexte'
 import { partDuTour, type Cumul } from './cumul'
 import { identifiantsLus } from './entree'
+import { lignesChangees } from './lignes-changees'
 import { OUTILS_DE_LECTURE, outilsDeTravailDe } from './outils-integres'
 import { detaillerAction, resumerAction } from './resume-action'
 import type { DemandeTour, ResultatTour } from './types'
@@ -97,10 +98,16 @@ function compterLeTour(
   sessionId: string,
   total: Cumul
 ): number {
-  const cumuls = lireJson<Record<string, Cumul>>(fichierDesCumuls(), {})
+  const cumuls = lireJsonTolerant<Record<string, Cumul>>(fichierDesCumuls(), {}).valeur
   const part = partDuTour(total, cumuls[sessionId] ?? null, demande.sessionClaudeId !== null)
-  ecrireJson(fichierDesCumuls(), { ...cumuls, [sessionId]: total })
-  toursEnCours.terminer(suivi.cleConsommation, {
+  // La réponse de l'agent est déjà là : un fichier de compte qui ne s'écrit pas ne doit pas la
+  // changer en erreur. Le tour suivant de la session compterait alors celui-ci une seconde fois.
+  try {
+    ecrireJson(fichierDesCumuls(), { ...cumuls, [sessionId]: total })
+  } catch (erreur) {
+    console.error('Cumul de la séance non enregistré', erreur)
+  }
+  const tour: TourConsomme = {
     date: new Date().toISOString(),
     agentId: demande.agent.id,
     projetId: demande.projet.id,
@@ -110,7 +117,12 @@ function compterLeTour(
       modele,
       ...consommation
     }))
-  })
+  }
+  try {
+    toursEnCours.terminer(suivi.cleConsommation, tour)
+  } catch (erreur) {
+    console.error('Consommation du tour non enregistrée', erreur)
+  }
   return part.coutUsd
 }
 
@@ -388,6 +400,9 @@ function suivreLeMessage(
     return
   }
   if (message.type === 'user' && Array.isArray(message.message.content)) {
+    const nombreDeResultats = message.message.content.filter(
+      (bloc) => bloc.type === 'tool_result'
+    ).length
     for (const bloc of message.message.content) {
       if (bloc.type !== 'tool_result') continue
       const etat: EtatAction = suivi.refuses.has(bloc.tool_use_id)
@@ -396,10 +411,17 @@ function suivreLeMessage(
           ? 'en_erreur'
           : 'faite'
       // La sortie d'une commande est gardée, bornée, dans son action : on la relit dans le fil.
-      const commande = suivi.actions.get(bloc.tool_use_id)?.commande
+      const action = suivi.actions.get(bloc.tool_use_id)
+      const commande = action?.commande
+      // Le détail du résultat est joint au message, pas au bloc : il n'est sûr que s'il est seul.
+      const lignes =
+        action && etat === 'faite' && nombreDeResultats === 1
+          ? lignesChangees(action.outil, message.tool_use_result)
+          : null
       noterAction(demande, suivi, bloc.tool_use_id, {
         etat,
-        ...(commande ? { commande: avecSortie(commande, bloc.content) } : {})
+        ...(commande ? { commande: avecSortie(commande, bloc.content) } : {}),
+        ...(lignes ? { lignes } : {})
       })
       const boucle = noterResultat(suivi.boucle, bloc.tool_use_id, bloc.is_error === true)
       if (boucle) demande.surBoucle?.(boucle)

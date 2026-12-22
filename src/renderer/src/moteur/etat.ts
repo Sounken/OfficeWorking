@@ -8,7 +8,6 @@ import type {
   Fil,
   FileDAttente,
   Message,
-  MessageCanal,
   Mission,
   Projet,
   Reglages,
@@ -29,8 +28,6 @@ export interface EtatMoteur {
   messages: Record<string, Message[]>
   /** Échec du chargement des messages d'un fil, en une phrase. */
   erreursMessages: Record<string, string>
-  /** Canal de chaque projet déjà ouvert, ou dont un message est arrivé. */
-  canaux: Record<string, MessageCanal[]>
   /** Messages envoyés pendant un tour, par fil : seuls les fils qui en ont une y figurent. */
   files: Record<string, FileDAttente>
   missions: Mission[]
@@ -57,7 +54,6 @@ export const ETAT_INITIAL: EtatMoteur = {
   messages: {},
   erreursMessages: {},
   files: {},
-  canaux: {},
   missions: [],
   accords: [],
   // Remplacés par les réglages du moteur avant le premier affichage d'un écran.
@@ -99,7 +95,6 @@ export type ActionMoteur =
   | { type: 'fil_retire'; filId: string }
   | { type: 'messages_charges'; filId: string; messages: Message[] }
   | { type: 'messages_en_echec'; filId: string; message: string }
-  | { type: 'canal_charge'; projetId: string; messages: MessageCanal[] }
   | { type: 'reglages_enregistres'; reglages: Reglages }
   | { type: 'alerte_boucle_vue'; filId: string }
 
@@ -145,8 +140,6 @@ export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteu
         ...etat,
         erreursMessages: { ...etat.erreursMessages, [action.filId]: action.message }
       }
-    case 'canal_charge':
-      return { ...etat, canaux: { ...etat.canaux, [action.projetId]: action.messages } }
     case 'reglages_enregistres':
       return { ...etat, reglages: action.reglages }
     case 'alerte_boucle_vue':
@@ -220,10 +213,12 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, versionConsommation: etat.versionConsommation + 1 }
     case 'durees_modifiees':
       return { ...etat, versionDurees: etat.versionDurees + 1 }
-    case 'canal_modifie':
-      return { ...etat, canaux: { ...etat.canaux, [evenement.projetId]: evenement.messages } }
     case 'mise_a_jour_modifiee':
       return { ...etat, miseAJour: evenement.situation }
+    // Lus par le composant du terminal lui-même ; l'état rendu tel quel ne fait rien redessiner.
+    case 'terminal_sortie':
+    case 'terminal_termine':
+      return etat
   }
 }
 
@@ -276,7 +271,6 @@ function retirerProjet(etat: EtatMoteur, projetId: string): EtatMoteur {
   const filsRetires = etat.fils.filter((fil) => fil.projetId === projetId).map((fil) => fil.id)
   return filsRetires.reduce(retirerFil, {
     ...etat,
-    canaux: sans(etat.canaux, projetId),
     projets: etat.projets.filter((projet) => projet.id !== projetId)
   })
 }

@@ -10,9 +10,11 @@ import { dateComplete, horodatage } from '@renderer/lib/dates'
 import { formaterCout, formaterDuree } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { BlocQuestionnaire } from './BlocQuestionnaire'
+import { CarteChanges } from './CarteChanges'
 import { JournalActions } from './JournalActions'
 import { LigneTravail } from './LigneTravail'
 import { PiecesDuMessage } from './PiecesDuMessage'
+import { changementsDuTour } from './resume-tour'
 
 const AGENT_RETIRE: Pick<Agent, 'nom' | 'teinte'> = { nom: 'Agent retiré', teinte: 'ardoise' }
 
@@ -41,11 +43,11 @@ export function MessageUtilisateur({
         <PiecesDuMessage filId={message.filId} pieces={message.pieces} />
       )}
       {message.texte && (
-        <div className="max-w-[82%] rounded-lg bg-fond-page px-4 py-2.5 leading-relaxed whitespace-pre-wrap text-texte normal-nums [overflow-wrap:anywhere]">
+        <div className="max-w-[82%] rounded-[20px] bg-bulle px-4 py-2 leading-relaxed whitespace-pre-wrap text-texte normal-nums [overflow-wrap:anywhere]">
           {message.texte}
         </div>
       )}
-      <span className="mr-1">
+      <span className="mr-2">
         <Heure iso={message.date} maintenant={maintenant} />
       </span>
     </article>
@@ -144,11 +146,11 @@ export function MessageAgent({
   const enCours = message.etat === 'en_cours'
 
   return (
-    <article aria-label={`Réponse de ${auteur.nom}`} className="cascade-page flex gap-3">
-      <AvatarAgent agent={auteur} taille={28} className="mt-px" />
-      <div className="min-w-0 flex-1">
-        <header className="flex h-7 items-baseline gap-2 pt-1">
-          <span className="font-semibold text-texte">{auteur.nom}</span>
+    <article aria-label={`Réponse de ${auteur.nom}`} className="cascade-page">
+      <div className="min-w-0">
+        <header className="flex h-6 items-center gap-2">
+          <AvatarAgent agent={auteur} taille={20} />
+          <span className="text-libelle font-medium text-texte-doux">{auteur.nom}</span>
           <Heure iso={message.date} maintenant={maintenant} />
           {message.coutUsd !== null && (
             <span className="text-petite text-texte-pale" title="Coût de ce tour">
@@ -166,6 +168,7 @@ export function MessageAgent({
           <JournalActions actions={message.actions} enCours={enCours} />
         )}
         {message.texte && <TexteRiche texte={message.texte} className="mt-1" />}
+        {!enCours && <CarteChanges fichiers={changementsDuTour(message.actions)} />}
         {message.questionnaire && (
           <BlocQuestionnaire
             filId={message.filId}

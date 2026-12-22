@@ -1,16 +1,18 @@
 import { app, shell, nativeTheme, BrowserWindow, type TitleBarOverlayOptions } from 'electron'
 import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
+import { pathToFileURL } from 'url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { api } from './api'
 import { purgerJournalLectures } from './connexions/journal'
 import { synchroniserEquipeDeDepart } from './equipe/equipe'
+import { confirmerAvantDeFermer } from './fermeture'
 import { brancherApi } from './ipc'
 import { demarrerMisesAJour } from './mise-a-jour/mise-a-jour'
-import { demarrerCanalHumain } from './canal/humain'
 import { demarrerNotifications } from './notifications/notifications'
 import { lireReglages } from './reglages/reglages'
 import { appliquerTheme } from './reglages/theme'
+import { fermerTousLesTerminaux, terminauxOuverts } from './terminal/terminal'
 import icone from '../../resources/icon.png?asset'
 
 // Hors version installée, quelques variables servent à vérifier l'application sans toucher
@@ -53,6 +55,27 @@ if (lancementDeVerification && !donneesDeRemplacement) {
   console.error('Capture ou scénario refusé sans OFFICEWORKING_DONNEES.')
   app.exit(CODE_SORTIE_ERREUR)
 }
+
+// Une seule application par dossier de données : deux copies ouvertes réécriraient chacune les
+// mêmes fichiers (fils, réglages, fiches) et effaceraient ce que l'autre vient d'y mettre. Le
+// verrou est celui du dossier : un lancement de vérification, qui a le sien, n'est pas gêné.
+const seuleInstance = app.requestSingleInstanceLock()
+if (!seuleInstance) {
+  console.error('OfficeWorking est déjà ouvert sur ces données : cette copie se ferme.')
+  app.exit(lancementDeVerification ? CODE_SORTIE_ERREUR : 0)
+}
+app.on('second-instance', () => {
+  const fenetre = BrowserWindow.getAllWindows().find((f) => !f.isDestroyed())
+  if (!fenetre || lancementDeVerification) return
+  if (fenetre.isMinimized()) fenetre.restore()
+  fenetre.show()
+  fenetre.focus()
+})
+
+/** La page de l'application : le serveur de développement, sinon le fichier construit. */
+const FICHIER_PAGE = join(__dirname, '../renderer/index.html')
+const serveurDeDeveloppement = is.dev ? process.env['ELECTRON_RENDERER_URL'] : undefined
+const adresseDeLaPage = serveurDeDeveloppement ?? pathToFileURL(FICHIER_PAGE).href
 
 if (lancementDeVerification) {
   process.on('uncaughtException', echouerSansBoite)
@@ -129,7 +152,10 @@ function ouvrirFenetre(): void {
     }
   })
 
-  if (!lancementDeVerification) fenetre.on('ready-to-show', () => fenetre.show())
+  if (!lancementDeVerification) {
+    fenetre.on('ready-to-show', () => fenetre.show())
+    confirmerAvantDeFermer(fenetre)
+  }
 
   // Un lien d'une réponse s'ouvre dans le navigateur du poste, jamais dans l'application.
   fenetre.webContents.setWindowOpenHandler(({ url }) => {
@@ -137,22 +163,26 @@ function ouvrirFenetre(): void {
     return { action: 'deny' }
   })
   fenetre.webContents.on('will-navigate', (evenement) => evenement.preventDefault())
+  // Une fenêtre rechargée ou tombée ne lit plus ses terminaux et ne les fermera pas.
+  fenetre.webContents.on('did-navigate', () => void fermerTousLesTerminaux())
+  fenetre.webContents.on('render-process-gone', () => void fermerTousLesTerminaux())
 
   if (fichierScenario) jouerScenario(fenetre, fichierScenario)
   else if (fichierCapture) capturerPuisQuitter(fenetre, fichierCapture)
 
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
+  if (serveurDeDeveloppement) {
     const ancre = routeInitiale ? '#' + routeInitiale : ''
-    fenetre.loadURL(process.env['ELECTRON_RENDERER_URL'] + ancre)
+    fenetre.loadURL(serveurDeDeveloppement + ancre)
   } else {
-    fenetre.loadFile(join(__dirname, '../renderer/index.html'), { hash: routeInitiale })
+    fenetre.loadFile(FICHIER_PAGE, { hash: routeInitiale })
   }
 }
 
 app.whenReady().then(() => {
+  if (!seuleInstance) return
   electronApp.setAppUserModelId('fr.officeworking')
   app.on('browser-window-created', (_, fenetre) => optimizer.watchWindowShortcuts(fenetre))
-  brancherApi(api)
+  brancherApi(api, adresseDeLaPage)
   try {
     synchroniserEquipeDeDepart()
   } catch (erreur) {
@@ -166,7 +196,6 @@ app.whenReady().then(() => {
     console.error('Purge du journal des lectures impossible :', erreur)
   }
   demarrerNotifications()
-  demarrerCanalHumain()
   appliquerTheme(lireReglages().theme)
   // Le thème change par les réglages ou, en mode « comme Windows », par le système.
   nativeTheme.on('updated', () => {
@@ -179,3 +208,9 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => app.quit())
+// Les terminaux de l'utilisateur meurent avec l'application : la sortie attend leur arrêt.
+app.on('will-quit', (evenement) => {
+  if (!terminauxOuverts()) return
+  evenement.preventDefault()
+  void fermerTousLesTerminaux().then(() => app.quit())
+})

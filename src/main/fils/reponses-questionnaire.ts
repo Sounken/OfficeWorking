@@ -8,8 +8,7 @@ import {
 // contrôlé ici, puis mis en forme dans le message qui relance le chef. Fonctions pures.
 
 export type ReponsesValidees =
-  | { valide: true; reponses: ReponseQuestion[] }
-  | { valide: false; erreur: string }
+  { valide: true; reponses: ReponseQuestion[] } | { valide: false; erreur: string }
 
 function estUnObjet(valeur: unknown): valeur is Record<string, unknown> {
   return typeof valeur === 'object' && valeur !== null && !Array.isArray(valeur)
@@ -28,7 +27,11 @@ export function validerReponses(questionnaire: Questionnaire, entree: unknown): 
   for (const [rang, question] of questionnaire.questions.entries()) {
     const numero = rang + 1
     const brute: unknown = entree[rang]
-    if (!estUnObjet(brute) || !Array.isArray(brute.choix) || typeof brute.commentaire !== 'string') {
+    if (
+      !estUnObjet(brute) ||
+      !Array.isArray(brute.choix) ||
+      typeof brute.commentaire !== 'string'
+    ) {
       return refus(`La réponse à la question ${numero} est illisible.`)
     }
     const choix: number[] = []
@@ -62,7 +65,10 @@ export function validerReponses(questionnaire: Questionnaire, entree: unknown): 
 
 /** Le message de l'utilisateur, lisible tel quel dans le fil et par le chef : pour chaque question
  *  son numéro, son intitulé, les choix et le commentaire éventuel. */
-export function texteDesReponses(questionnaire: Questionnaire, reponses: ReponseQuestion[]): string {
+export function texteDesReponses(
+  questionnaire: Questionnaire,
+  reponses: ReponseQuestion[]
+): string {
   const blocs = questionnaire.questions.map((question, rang) => {
     const reponse = reponses[rang]
     const choisis = (reponse?.choix ?? []).flatMap((i) => {

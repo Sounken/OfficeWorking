@@ -5,6 +5,7 @@ import { compter } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { BlocCommande } from './BlocCommande'
 import { estCommande, PRESENTATION_ETAT } from './etat-action'
+import { phraseDuTour } from './resume-tour'
 
 /** Pendant le travail, les dernières actions restent visibles ; le reste se replie. */
 const VISIBLES_PENDANT_LE_TRAVAIL = 3
@@ -30,8 +31,8 @@ export function JournalActions({ actions, enCours }: ProprietesJournalActions): 
   else if (enCours) libelle = compter(masquees, 'action précédente', 'actions précédentes')
   else
     libelle =
-      compter(actions.length, 'action', 'actions') +
-      (echecs.length > 0 ? `, dont ${compter(echecs.length, 'échec', 'échecs')}` : '')
+      (phraseDuTour(actions) ?? compter(actions.length, 'action', 'actions')) +
+      (echecs.length > 0 ? ` · ${compter(echecs.length, 'échec', 'échecs')}` : '')
 
   return (
     <div className="my-2">
@@ -41,16 +42,16 @@ export function JournalActions({ actions, enCours }: ProprietesJournalActions): 
           aria-expanded={deplie}
           aria-controls={idListe}
           onClick={() => setDeplie(!deplie)}
-          className="-ml-1 flex items-center gap-1 rounded-md px-1 py-0.5 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+          className="group/journal -ml-1 flex max-w-full items-center gap-1 rounded-md px-1 py-0.5 text-left text-libelle text-texte-pale transition-colors duration-(--duree-etat) hover:text-texte-doux focus-visible:outline-2 focus-visible:outline-vert"
         >
+          <span className="min-w-0 truncate">{libelle}</span>
           <ChevronRight
             aria-hidden="true"
             className={cn(
-              'size-3.5 transition-transform duration-(--duree-etat) ease-out',
+              'size-3.5 shrink-0 opacity-60 transition-transform duration-(--duree-etat) ease-out group-hover/journal:opacity-100',
               deplie && 'rotate-90'
             )}
           />
-          {libelle}
         </button>
       )}
       {visibles.length > 0 && (

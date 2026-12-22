@@ -383,4 +383,3 @@ export function citeLeDossier(texte: string, dossier: DossierDeDonnees): boolean
     ).test(lu)
   )
 }
-

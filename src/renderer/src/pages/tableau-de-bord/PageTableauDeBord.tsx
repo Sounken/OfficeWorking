@@ -1,14 +1,17 @@
 import { EnTetePage } from '@renderer/components/EnTetePage'
 import { BlocAujourdhui } from './BlocAujourdhui'
+import { BlocCalendrier } from './BlocCalendrier'
 import { BlocLimites } from './BlocLimites'
 import { BlocSeptJours } from './BlocSeptJours'
 import { BlocEfficacite } from './BlocEfficacite'
-import { useConsommation, useEfficacite, useMachine, useQuotas } from './lecture'
+import { useConsommation, useContributions, useEfficacite, useMachine, useQuotas } from './lecture'
 import { RepereMachine } from './RepereMachine'
 import { BlocParAgent, BlocParModele } from './RepartitionDuJour'
 
 /** Ce que l'équipe consomme, d'un coup d'œil. Deux rangées : la consommation et les limites,
  *  puis le détail du jour ; l'état du poste en repère dans l'en-tête.
+ *
+ *  Sous la première rangée, le calendrier des contributions de l'année.
  *
  *  Les grilles suivent la largeur de la page (requêtes de conteneur), pas celle de la fenêtre :
  *  la colonne de gauche en prend une part. Étroit, une carte par ligne ; moyen, deux ; large,
@@ -18,6 +21,7 @@ export function PageTableauDeBord(): React.JSX.Element {
   const quotas = useQuotas()
   const machine = useMachine()
   const efficacite = useEfficacite()
+  const contributions = useContributions()
   const synthese = consommation.donnees
   // Sans tour aujourd'hui, le détail du jour n'a rien à dire : sa rangée disparaît.
   const detailDuJour = synthese !== null && synthese.parAgent.length > 0
@@ -36,13 +40,14 @@ export function PageTableauDeBord(): React.JSX.Element {
           <BlocSeptJours lecture={consommation} rang={2} />
           <BlocLimites lecture={quotas} rang={3} className="@2xl:col-span-2 @5xl:col-span-1" />
         </div>
+        <BlocCalendrier lecture={contributions} rang={4} />
         {detailDuJour && (
           <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-            <BlocParAgent synthese={synthese} rang={4} />
-            <BlocParModele synthese={synthese} rang={5} />
+            <BlocParAgent synthese={synthese} rang={5} />
+            <BlocParModele synthese={synthese} rang={6} />
           </div>
         )}
-        <BlocEfficacite lecture={efficacite} rang={6} />
+        <BlocEfficacite lecture={efficacite} rang={7} />
       </div>
     </div>
   )

@@ -13,10 +13,16 @@ files:
   # Le jeton de publication vit dans local.env : il ne doit jamais partir dans l'installeur.
   - '!**/local.env*'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  # node-pty : ni ses sources, ni ses symboles de débogage, ni les binaires des autres systèmes.
+  - '!node_modules/node-pty/{deps,src,scripts}/**'
+  - '!node_modules/node-pty/prebuilds/{darwin-*,win32-arm64}/**'
+  - '!node_modules/node-pty/**/*.pdb'
 asarUnpack:
   - resources/**
   # L'exécutable de Claude Code ne se lance pas depuis l'archive : voir seance.ts.
   - node_modules/@anthropic-ai/claude-agent-sdk-*/**
+  # Le terminal (src/main/terminal) : module natif, DLL et exécutables de ConPTY et winpty.
+  - node_modules/node-pty/**
 win:
   executableName: officeworking
 nsis:

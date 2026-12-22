@@ -1,6 +1,7 @@
-import { app, net } from 'electron'
+import { app, BrowserWindow, net } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { Api, EtatMiseAJour, SituationMiseAJour } from '@shared/contrat'
+import { fermetureAcceptee } from '../fermeture'
 import { diffuser } from '../noyau/diffusion'
 import { adresseDerniereVersion, adresseTelechargement, etiquetteDeLaReponse } from './depot'
 
@@ -35,7 +36,8 @@ async function dossierDeLaDerniereVersion(adresseDuDepot: string): Promise<strin
   const etiquette = etiquetteDeLaReponse(await reponse.json())
   if (!etiquette) throw new Error("La dernière version du dépôt n'a pas l'étiquette attendue.")
   const dossier = adresseTelechargement(adresseDuDepot, etiquette)
-  if (!dossier) throw new Error("L'adresse de téléchargement de la dernière version n'est pas valide.")
+  if (!dossier)
+    throw new Error("L'adresse de téléchargement de la dernière version n'est pas valide.")
   return dossier
 }
 
@@ -92,6 +94,8 @@ export const serviceMiseAJour: Api['miseAJour'] = {
   async installer() {
     if (situation.etat.type !== 'prete')
       throw new Error("Aucune mise à jour n'est prête à installer.")
+    // Avant l'installeur, qui n'attend pas : la fenêtre ne peut plus être retenue ensuite.
+    if (!(await fermetureAcceptee(BrowserWindow.getAllWindows()[0] ?? null, 'Redémarrer'))) return
     // Silencieux, puis relance de l'application sur la nouvelle version.
     autoUpdater.quitAndInstall(true, true)
   }

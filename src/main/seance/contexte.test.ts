@@ -61,7 +61,10 @@ describe('environnementDeSeance', () => {
   })
 
   it("garde l'environnement de l'application et remplace un seuil dÃ©jÃ  posÃ©, sans rien ajouter d'autre", () => {
-    const env = environnementDeSeance({ PATH: 'C:/bin', CLAUDE_CODE_AUTO_COMPACT_WINDOW: '1000000' })
+    const env = environnementDeSeance({
+      PATH: 'C:/bin',
+      CLAUDE_CODE_AUTO_COMPACT_WINDOW: '1000000'
+    })
     expect(env).toEqual({ PATH: 'C:/bin', CLAUDE_CODE_AUTO_COMPACT_WINDOW: '300000' })
   })
 

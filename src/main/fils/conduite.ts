@@ -13,7 +13,6 @@ import type {
 } from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
 import type { ActionsEquipe, DemandeMission } from '../equipe/outils-equipe'
-import { annoncerQuestion, annoncerReponse } from '../canal/humain'
 import { creerMission, listerMissions, mettreAJourMission } from '../missions/registre'
 import { fichiersTouchesParLaMission } from '../missions/fichiers-touches-acces'
 import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
@@ -25,6 +24,7 @@ import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
 import { texteAlerteBoucle, type Boucle } from '../seance/boucle'
 import { EntreeDuTour } from '../seance/entree'
 import { executerTour } from '../seance/seance'
+import type { ResultatTour } from '../seance/types'
 import {
   FILE_VIDE,
   ajouter,
@@ -146,7 +146,12 @@ async function menerTour(tour: TourDeFil, controleur: AbortController): Promise<
   try {
     const fin = await redigerTour(tour, controleur.signal)
     issue = fin.etat
-    if (tour.mission) await finirMission(tour.mission, tour.agent, tour.projet, fin)
+    if (tour.mission) {
+      // Une fin de mission qui échoue ne bloque pas la suite du fil : sa file doit repartir.
+      await finirMission(tour.mission, tour.agent, tour.projet, fin).catch((erreur: unknown) => {
+        console.error('Fin de mission en échec', erreur)
+      })
+    }
   } finally {
     if (toursEnCours.get(tour.filId) === controleur) toursEnCours.delete(tour.filId)
   }
@@ -204,12 +209,7 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
         redaction = ouvrirMessage(filId, auteur, actionsEnCours)
       }
     })
-    // Fil supprimé pendant le tour : sa session n'a plus où être gardée.
-    if (filParId(filId) && resultat.sessionClaudeId) {
-      definirSessionDuFil(filId, resultat.sessionClaudeId)
-    }
-    const fil = filParId(filId)
-    if (fil && resultat.contexte) enregistrerFil({ ...fil, contexte: resultat.contexte })
+    garderLaSession(filId, resultat)
     const texte =
       resultat.etat === 'erreur'
         ? (resultat.erreur ?? `Le tour de ${agent.nom} a échoué sans explication.`)
@@ -231,6 +231,22 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
     return { etat: 'erreur', texte, coutUsd: 0, duree: null }
   } finally {
     rendreLesMessagesNonLus(filId, remises)
+  }
+}
+
+/** Garde la session et la taille du contexte du fil. Un échec d'écriture se note sans toucher à la
+ *  réponse : elle ne doit pas être remplacée par une erreur. */
+function garderLaSession(
+  filId: string,
+  { sessionClaudeId, contexte }: Pick<ResultatTour, 'sessionClaudeId' | 'contexte'>
+): void {
+  try {
+    // Fil supprimé pendant le tour : sa session n'a plus où être gardée.
+    if (filParId(filId) && sessionClaudeId) definirSessionDuFil(filId, sessionClaudeId)
+    const fil = filParId(filId)
+    if (fil && contexte) enregistrerFil({ ...fil, contexte })
+  } catch (erreur) {
+    console.error('Session du fil non enregistrée', erreur)
   }
 }
 
@@ -354,7 +370,6 @@ function confierMission(tour: TourDeFil, demande: DemandeMission): Mission {
     texte: `${CONSIGNES_DE_MISSION}\n\n# Mission « ${titre} », confiée par ${chef.nom}\n\n${consigne}`,
     mission
   })
-  // Le canal s'en charge seul : `canal/humain.ts` écoute `mission_modifiee`.
   return mission
 }
 
@@ -570,6 +585,15 @@ export function reponseEnFile(filId: string, questionnaireId: string): boolean {
 /** Nombre de tours en cours dans d'autres fils que celui-ci (directs ou salons). */
 export function autresToursEnCours(filId: string): number {
   return [...toursEnCours.keys()].filter((id) => id !== filId).length
+}
+
+/** Ce que fermer l'application couperait : tours en cours (missions et salons compris) et messages
+ *  de l'utilisateur encore en file. */
+export function travauxEnCours(): { tours: number; messages: number } {
+  return {
+    tours: toursEnCours.size,
+    messages: [...files.values()].reduce((somme, file) => somme + file.messages.length, 0)
+  }
 }
 
 /** Vrai si le fil repartira seul à la fin de son tour : un retour de mission attend, ou un
@@ -793,7 +817,6 @@ async function demanderAUnCollegue(
   if (collegue.id === tour.agent.id) {
     throw new Error('Tu ne peux pas te poser une question à toi-même.')
   }
-  const questionId = annoncerQuestion(tour.projet.id, tour.agent, collegue, question)
   const resultat = await executerTour({
     agent: collegue,
     equipe: listerEquipe(),
@@ -816,7 +839,6 @@ async function demanderAUnCollegue(
     case 'termine': {
       const reponse = resultat.texte.trim()
       if (reponse === '') throw new Error(`${collegue.nom} n'a rien répondu.`)
-      annoncerReponse(tour.projet.id, collegue, tour.agent, reponse, questionId)
       return reponse
     }
     case 'erreur':

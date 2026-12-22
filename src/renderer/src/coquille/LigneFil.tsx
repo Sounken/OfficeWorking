@@ -12,6 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@renderer/components/ui/dropdown-menu'
+import { estNonLu, useFilsLus } from '@renderer/moteur/fils-lus'
 import { dateRelative } from '@renderer/lib/dates'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
@@ -20,8 +21,10 @@ import {
   agentParId,
   alerteDuFil,
   etatDe,
+  missionsAMontrer,
   occupeDansLeFil
 } from '@renderer/moteur/selecteurs'
+import { SousFils } from './SousFils'
 
 const ACTIVITE_DANS_LE_FIL: Record<Exclude<ActiviteAgent, 'libre'>, string> = {
   travaille: 'travaille…',
@@ -33,10 +36,18 @@ interface ProprietesLigneFil {
   fil: Fil
   maintenant: number
   ouvert: boolean
+  /** Le fil affiché : celui-ci, l'une de ses missions, ou un autre. */
+  filOuvert: string | undefined
 }
 
-export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React.JSX.Element {
-  const { equipe, etats, alertesBoucle, missions, actions } = useMoteur()
+export function LigneFil({
+  fil,
+  maintenant,
+  ouvert,
+  filOuvert
+}: ProprietesLigneFil): React.JSX.Element {
+  const { equipe, etats, fils, alertesBoucle, missions, actions } = useMoteur()
+  const lus = useFilsLus()
   const alerte = alerteDuFil(fil.id, alertesBoucle, missions)
   const navigate = useNavigate()
   const [confirmation, setConfirmation] = useState(false)
@@ -47,21 +58,24 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
   // Ce que l'agent fait dans ce fil ; occupé ailleurs, il y est libre.
   const activiteIci = occupeDansLeFil(etat, fil.id) ? etat.activite : 'libre'
 
+  // Pendant que l'agent travaille, sa pastille suffit : rien n'est encore à lire.
+  const nonLu = !ouvert && activiteIci === 'libre' && estNonLu(fil, lus)
+
   async function supprimer(): Promise<void> {
     await actions.supprimerFil(fil.id)
     if (ouvert) navigate('/')
   }
 
+  const descriptionActivite =
+    activiteIci === 'libre'
+      ? `${agent?.nom ?? 'Agent retiré'} · ${dateRelative(fil.modifieLe, maintenant)}`
+      : `${agent?.nom ?? 'Agent retiré'} ${ACTIVITE_DANS_LE_FIL[activiteIci]}`
+
+  // Une ligne, comme dans Raycast Agents : le titre, puis l'agent à droite. Ce qu'il fait se
+  // lit à sa pastille et au survol ; une demande d'accord reste écrite en clair.
   const contenu = (
     <>
-      {agent && (
-        <AvatarAgent
-          agent={agent}
-          taille={26}
-          activite={activiteIci === 'libre' ? undefined : activiteIci}
-        />
-      )}
-      <span className="min-w-0 flex-1 leading-tight">
+      <span className="min-w-0 flex-1">
         {renommage ? (
           <ChampTitreFil
             filId={fil.id}
@@ -70,21 +84,27 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
             className="-ml-1.5 text-libelle"
           />
         ) : (
-          <span className="block truncate text-libelle text-texte">{fil.titre}</span>
+          <span className={cn('block truncate text-libelle text-texte', nonLu && 'font-medium')}>
+            {fil.titre}
+          </span>
         )}
-        <span
-          className={cn(
-            'mt-0.5 block truncate text-petite',
-            activiteIci === 'attend_accord' ? 'font-medium text-attention-texte' : 'text-texte-doux'
-          )}
-        >
-          {agent?.nom ?? 'Agent retiré'}
-          {' · '}
-          {activiteIci === 'libre'
-            ? dateRelative(fil.modifieLe, maintenant)
-            : ACTIVITE_DANS_LE_FIL[activiteIci]}
+        {activiteIci === 'attend_accord' && (
+          <span className="block truncate text-petite font-medium text-attention-texte">
+            {ACTIVITE_DANS_LE_FIL.attend_accord}
+          </span>
+        )}
+        <span className="sr-only">
+          , {descriptionActivite}
+          {nonLu && ', non lu'}
         </span>
       </span>
+      {nonLu && (
+        <span
+          aria-hidden="true"
+          title="Non lu"
+          className="size-2 shrink-0 rounded-full bg-information-point"
+        />
+      )}
       {alerte && (
         <span
           title={`${agentParId(equipe, alerte.agentId)?.nom ?? "L'agent"} relance la même commande en échec (${alerte.echecs} fois)`}
@@ -94,63 +114,79 @@ export function LigneFil({ fil, maintenant, ouvert }: ProprietesLigneFil): React
           <span className="sr-only">Commande relancée en échec</span>
         </span>
       )}
+      {agent && (
+        <span className="shrink-0 transition-opacity duration-(--duree-etat) group-hover/fil:opacity-0 group-focus-within/fil:opacity-0">
+          <AvatarAgent
+            agent={agent}
+            taille={20}
+            activite={activiteIci === 'libre' ? undefined : activiteIci}
+          />
+        </span>
+      )}
     </>
   )
   const classesLigne = cn(
-    'flex items-center gap-2.5 rounded-md py-1.5 pr-8 pl-6 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
+    'flex min-h-8 items-center gap-2 rounded-md py-1 pr-2 pl-6 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
     ouvert || renommage ? 'bg-vert-voile' : 'hover:bg-fond-survol-page'
   )
 
   return (
-    <li className="group/fil relative">
-      {/* Pendant la saisie, la ligne n'est plus un lien : un clic dans le champ n'ouvre rien. */}
-      {renommage ? (
-        <div className={classesLigne}>{contenu}</div>
-      ) : (
-        <NavLink
-          to={`/fil/${fil.id}`}
-          draggable={false}
-          onDoubleClick={() => setRenommage(true)}
-          className={classesLigne}
-        >
-          {contenu}
-        </NavLink>
-      )}
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            className="absolute top-1/2 right-1 size-7 -translate-y-1/2 opacity-0 transition-opacity duration-(--duree-etat) group-hover/fil:opacity-100 hover:bg-surface focus-visible:opacity-100 data-[state=open]:bg-surface data-[state=open]:opacity-100"
-            aria-label={`Actions du fil ${fil.titre}`}
+    <li>
+      <div className="group/fil relative">
+        {/* Pendant la saisie, la ligne n'est plus un lien : un clic dans le champ n'ouvre rien. */}
+        {renommage ? (
+          <div className={classesLigne}>{contenu}</div>
+        ) : (
+          <NavLink
+            to={`/fil/${fil.id}`}
+            draggable={false}
+            title={descriptionActivite}
+            onDoubleClick={() => setRenommage(true)}
+            className={classesLigne}
           >
-            <Ellipsis strokeWidth={1.75} />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="start"
-          // Après « Renommer », le focus va au champ, pas au bouton du menu.
-          onCloseAutoFocus={(evenement) => {
-            if (renommageDemande.current) evenement.preventDefault()
-            renommageDemande.current = false
-          }}
-        >
-          <DropdownMenuItem
-            onSelect={() => {
-              renommageDemande.current = true
-              setRenommage(true)
+            {contenu}
+          </NavLink>
+        )}
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className="absolute top-1/2 right-1 size-7 -translate-y-1/2 opacity-0 transition-opacity duration-(--duree-etat) group-hover/fil:opacity-100 hover:bg-surface focus-visible:opacity-100 data-[state=open]:bg-surface data-[state=open]:opacity-100"
+              aria-label={`Actions du fil ${fil.titre}`}
+            >
+              <Ellipsis strokeWidth={1.75} />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="start"
+            // Après « Renommer », le focus va au champ, pas au bouton du menu.
+            onCloseAutoFocus={(evenement) => {
+              if (renommageDemande.current) evenement.preventDefault()
+              renommageDemande.current = false
             }}
           >
-            <Pencil strokeWidth={1.75} />
-            Renommer
-          </DropdownMenuItem>
-          <DropdownMenuItem variant="destructive" onSelect={() => setConfirmation(true)}>
-            <Trash2 strokeWidth={1.75} />
-            Supprimer le fil
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <DropdownMenuItem
+              onSelect={() => {
+                renommageDemande.current = true
+                setRenommage(true)
+              }}
+            >
+              <Pencil strokeWidth={1.75} />
+              Renommer
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={() => setConfirmation(true)}>
+              <Trash2 strokeWidth={1.75} />
+              Supprimer le fil
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <SousFils
+        missions={missionsAMontrer(missions, fils, fil.id, filOuvert)}
+        filOuvert={filOuvert}
+      />
 
       <Confirmation
         ouverte={confirmation}

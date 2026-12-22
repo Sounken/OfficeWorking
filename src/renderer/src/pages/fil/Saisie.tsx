@@ -8,9 +8,19 @@ import {
   type FormEvent,
   type KeyboardEvent
 } from 'react'
-import type { ContexteFil } from '@shared/contrat'
+import { Link } from 'react-router'
+import type { Agent, ContexteFil, ModeAccord } from '@shared/contrat'
 import { commandeDuMessage, commandesSuggerees } from '@shared/commandes-saisie'
-import { ArrowUp, CircleAlert, Paperclip, Square } from 'lucide-react'
+import {
+  ArrowUp,
+  CircleAlert,
+  Plus,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Square
+} from 'lucide-react'
 import { BoutonRond } from '@renderer/components/BoutonRond'
 import { useModales } from '@renderer/coquille/useModales'
 import { ecrireBrouillon, lireBrouillon } from '@renderer/lib/brouillons'
@@ -18,6 +28,7 @@ import { messageErreur } from '@renderer/lib/erreurs'
 import { formaterJetons, formaterPourcentage } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { LIBELLES_EFFORT, LIBELLES_MODELE } from '@renderer/pages/equipe/libelles'
 import { RoueCinqHeures } from '@renderer/usage/RoueCinqHeures'
 import { PiecesEnAttente } from './PiecesEnAttente'
 import {
@@ -42,6 +53,8 @@ interface ProprietesSaisie {
   missionsEnCours: number
   /** Taille du contexte de l'agent après son dernier tour ; absent avant le premier. */
   contexte?: ContexteFil
+  /** L'agent du fil : son modèle et son effort s'affichent dans la saisie. */
+  agent?: Pick<Agent, 'nom' | 'modele' | 'effort'>
 }
 
 /** Ce que fait le bouton d'arrêt, dit sur le bouton. */
@@ -62,9 +75,10 @@ export function Saisie({
   nomAgent,
   tourEnCours,
   missionsEnCours,
-  contexte
+  contexte,
+  agent
 }: ProprietesSaisie): React.JSX.Element {
-  const { actions } = useMoteur()
+  const { actions, reglages } = useMoteur()
   const { ouvrirUsage } = useModales()
   const idChamp = useId()
   const champ = useRef<HTMLTextAreaElement>(null)
@@ -217,7 +231,7 @@ export function Saisie({
           onDragLeave={surSortieDepot}
           onDrop={surDepot}
           className={cn(
-            'rounded-lg border border-bordure bg-surface transition-[border-color,box-shadow,background-color] duration-(--duree-etat) focus-within:border-bordure-forte focus-within:shadow-[var(--anneau-saisie)]',
+            'rounded-[22px] border border-bordure bg-surface transition-[border-color,box-shadow,background-color] duration-(--duree-etat) focus-within:border-bordure-forte focus-within:shadow-[var(--anneau-saisie)]',
             depotEnCours && 'border-vert bg-vert-voile focus-within:border-vert'
           )}
         >
@@ -225,7 +239,18 @@ export function Saisie({
           <label htmlFor={idChamp} className="sr-only">
             Message à {nomAgent}
           </label>
-          <div className="flex items-end gap-2 pr-2">
+          <div className="flex items-end gap-1 pr-2 pl-1.5">
+            <div className="flex h-[calc(1lh+1.5rem)] shrink-0 items-center leading-normal">
+              <button
+                type="button"
+                aria-label="Joindre des fichiers"
+                title="Joindre des fichiers"
+                onClick={() => choixFichiers.current?.click()}
+                className="inline-flex size-8 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+              >
+                <Plus aria-hidden="true" className="size-4.5" strokeWidth={1.75} />
+              </button>
+            </div>
             <textarea
               ref={champ}
               id={idChamp}
@@ -236,12 +261,13 @@ export function Saisie({
               onKeyDown={surTouche}
               onPaste={surCollage}
               placeholder={`Écrire à ${nomAgent}…`}
-              className="block max-h-[calc(8lh+1.5rem)] min-h-[calc(1lh+1.5rem)] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-3 pl-4 leading-normal text-texte outline-none field-sizing-content placeholder:text-texte-pale"
+              className="block max-h-[calc(8lh+1.5rem)] min-h-[calc(1lh+1.5rem)] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-3 pl-1 leading-normal text-texte outline-none field-sizing-content placeholder:text-texte-pale"
             />
             {/* Haut d'une ligne du champ : les boutons restent centrés sur sa dernière ligne
                 quand le texte s'allonge. Les ajouts (fichiers, plus tard la voix) précèdent le
                 bouton plein. */}
             <div className="flex h-[calc(1lh+1.5rem)] shrink-0 items-center gap-1.5 leading-normal">
+              {agent && <ReglagesDuTour agent={agent} modeAccord={reglages.modeAccord} />}
               <RoueCinqHeures onOuvrirLeDetail={ouvrirUsage} />
               <input
                 ref={choixFichiers}
@@ -254,15 +280,6 @@ export function Saisie({
                   evenement.target.value = ''
                 }}
               />
-              <button
-                type="button"
-                aria-label="Joindre des fichiers"
-                title="Joindre des fichiers"
-                onClick={() => choixFichiers.current?.click()}
-                className="inline-flex size-8 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
-              >
-                <Paperclip aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              </button>
               {(tourEnCours || missionsEnCours > 0) && (
                 <BoutonRond
                   libelle={libelleArret(tourEnCours, missionsEnCours)}
@@ -304,6 +321,43 @@ export function Saisie({
         {contexte && <IndicateurContexte contexte={contexte} />}
       </div>
     </form>
+  )
+}
+
+const MODES: Record<ModeAccord, { libelle: string; icone: typeof Shield }> = {
+  automatique: { libelle: 'Accords : automatique', icone: Shield },
+  tout_sauf_sensible: { libelle: 'Accords : demander pour le sensible', icone: ShieldCheck },
+  demander: { libelle: 'Accords : tout demander', icone: ShieldAlert }
+}
+
+/** Dans la saisie, comme chez Raycast : le modèle et l'effort de l'agent (réglés dans la page
+ *  Équipe) et le mode d'accord (réglé dans les Réglages). Un clic mène à leur réglage. */
+function ReglagesDuTour({
+  agent,
+  modeAccord
+}: {
+  agent: Pick<Agent, 'nom' | 'modele' | 'effort'>
+  modeAccord: ModeAccord
+}): React.JSX.Element {
+  const mode = MODES[modeAccord]
+  const IconeMode = mode.icone
+  const classes =
+    'inline-flex h-7 items-center gap-1 rounded-full px-2 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert'
+  return (
+    <span className="hidden items-center sm:flex">
+      <Link
+        to="/equipe"
+        title={`Modèle et effort de ${agent.nom}, réglés dans la page Équipe`}
+        className={classes}
+      >
+        <Sparkles aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+        {LIBELLES_MODELE[agent.modele]}
+        <span className="text-texte-pale">{LIBELLES_EFFORT[agent.effort]}</span>
+      </Link>
+      <Link to="/reglages" aria-label={mode.libelle} title={mode.libelle} className={classes}>
+        <IconeMode aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+      </Link>
+    </span>
   )
 }
 

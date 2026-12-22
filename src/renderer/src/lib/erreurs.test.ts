@@ -26,12 +26,12 @@ describe('messageErreur', () => {
 
 describe('moteurEnRetard', () => {
   it("reconnaît un appel que la passerelle chargée n'offre pas", () => {
-    expect(
-      moteurEnRetard(new TypeError('window.bureau.equipe.aComposer is not a function'))
-    ).toBe(true)
+    expect(moteurEnRetard(new TypeError('window.bureau.equipe.aComposer is not a function'))).toBe(
+      true
+    )
   })
 
-  it("ne confond pas une autre erreur avec un moteur en retard", () => {
+  it('ne confond pas une autre erreur avec un moteur en retard', () => {
     expect(moteurEnRetard(new TypeError('x.map is not a function'))).toBe(false)
     expect(moteurEnRetard(new Error('Projet absent.'))).toBe(false)
     expect(moteurEnRetard('window.bureau.equipe.aComposer is not a function')).toBe(false)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type {
+  CalendrierContributions,
   EtatMachine,
   Quota,
   SyntheseConsommation,
@@ -63,6 +64,19 @@ export function useEfficacite(): Lecture<SyntheseEfficacite> {
   return useLecture(lireEfficacite, `${versionDurees}|${jour}`)
 }
 const lireQuotas = (): Promise<Quota[]> => window.bureau.tableauDeBord.quotas()
+
+const lireContributions = (): Promise<CalendrierContributions> =>
+  window.bureau.tableauDeBord.contributions()
+
+/** Relu à chaque tour fini, à chaque projet importé ou retiré, et à minuit. Pas à chaque
+ *  consommation d'un tour en cours : la lecture relance Git sur chaque projet. Un commit fait
+ *  hors de l'application se voit à la lecture suivante. */
+export function useContributions(): Lecture<CalendrierContributions> {
+  const { versionDurees, projets } = useMoteur()
+  const jour = new Date(useMaintenant()).toDateString()
+  const cleProjets = projets.map((projet) => projet.id).join(',')
+  return useLecture(lireContributions, `${versionDurees}|${jour}|${cleProjets}`)
+}
 
 export function useConsommation(): Lecture<SyntheseConsommation> {
   return useLecture(lireConsommation, useCleConsommation())

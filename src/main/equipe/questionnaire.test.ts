@@ -46,9 +46,9 @@ describe('construireQuestionnaire', () => {
     expect(() => construireQuestionnaire({})).toThrow(/refusé/)
     expect(() => construireQuestionnaire({ questions: [] })).toThrow(/refusé/)
     expect(() => construireQuestionnaire({ questions: 'oui' })).toThrow(/refusé/)
-    expect(() => construireQuestionnaire({ questions: [{ intitule: 'Q', options: 'PDF' }] })).toThrow(
-      /refusé/
-    )
+    expect(() =>
+      construireQuestionnaire({ questions: [{ intitule: 'Q', options: 'PDF' }] })
+    ).toThrow(/refusé/)
   })
 
   it('borne le nombre de questions', () => {
@@ -72,7 +72,7 @@ describe('construireQuestionnaire', () => {
     ).toThrow(/refusé/)
   })
 
-  it("exige entre deux et huit options", () => {
+  it('exige entre deux et huit options', () => {
     expect(() =>
       construireQuestionnaire({ questions: [{ ...question, options: [{ libelle: 'PDF' }] }] })
     ).toThrow(/refusé/)

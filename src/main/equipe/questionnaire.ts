@@ -12,11 +12,7 @@ import {
 // règles qui le rendent affichable. Les bornes sont celles du contrat, partagées avec la fenêtre.
 
 const OPTION = z.object({
-  libelle: z
-    .string()
-    .min(1)
-    .max(QUESTIONNAIRE_LIBELLE_MAX)
-    .describe('Le choix, en quelques mots.'),
+  libelle: z.string().min(1).max(QUESTIONNAIRE_LIBELLE_MAX).describe('Le choix, en quelques mots.'),
   recommandee: z
     .boolean()
     .optional()
@@ -33,7 +29,9 @@ const QUESTION = z.object({
     .array(OPTION)
     .min(QUESTIONNAIRE_OPTIONS_MIN)
     .max(QUESTIONNAIRE_OPTIONS_MAX)
-    .describe('Les choix possibles. Ne propose pas « Autre » : une zone de texte libre suit toujours.'),
+    .describe(
+      'Les choix possibles. Ne propose pas « Autre » : une zone de texte libre suit toujours.'
+    ),
   choixMultiple: z
     .boolean()
     .optional()
@@ -46,7 +44,7 @@ export const FORME_QUESTIONNAIRE = {
     .array(QUESTION)
     .min(1)
     .max(QUESTIONNAIRE_QUESTIONS_MAX)
-    .describe('Les décisions à prendre, dans l\'ordre où elles seront numérotées.')
+    .describe("Les décisions à prendre, dans l'ordre où elles seront numérotées.")
 }
 
 const SCHEMA_QUESTIONNAIRE = z.object(FORME_QUESTIONNAIRE)
@@ -74,7 +72,8 @@ export function construireQuestionnaire(entree: unknown): Questionnaire {
     questions: lu.data.questions.map((question, rang) => {
       const numero = rang + 1
       const intitule = enUneLigne(question.intitule)
-      if (intitule === '') throw new ErreurQuestionnaire(`La question ${numero} n'a pas d'intitulé.`)
+      if (intitule === '')
+        throw new ErreurQuestionnaire(`La question ${numero} n'a pas d'intitulé.`)
       const options = question.options.map((option) => ({
         libelle: enUneLigne(option.libelle),
         recommandee: option.recommandee === true

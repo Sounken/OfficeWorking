@@ -27,8 +27,8 @@ construction, lancée par Claude Code, pour une activité malveillante et a mis 
 l'installeur et une partie de `node_modules`. `npm run build` et `npm run dev` ne construisent
 pas d'installeur et restent libres. L'installeur se construit donc sur GitHub
 (`.github/workflows/installeur.yml`) : onglet « Actions » du dépôt, ou pousser vers GitHub une
-branche `installeur/…`. Il se télécharge depuis la page de l'exécution, pendant 7 jours ; rien
-n'est publié.
+branche `installeur/…`. Il se télécharge depuis la page de l'exécution, pendant 7 jours, avec un
+compte GitHub ; rien n'est publié. Pour publier : voir « Mises à jour automatiques ».
 
 ### Vérifier en vrai
 
@@ -63,7 +63,11 @@ fermeture ou sur « Redémarrer ».
 
 Chaque version est publiée sur GitHub, que lit l'application, et sur le Gitea, qui en garde une
 copie : l'adresse du Gitea n'entre pas dans l'application, car l'installeur est public.
-Publier : depuis le dossier principal, sur `main` à jour et propre et poussé sur les deux dépôts,
+Publier sur GitHub sans rien construire sur le poste : changer la version de `package.json`, fusionner
+dans `main`, puis pousser l'étiquette `v<version>` vers GitHub ; le même workflow construit et crée
+la version. La copie sur le Gitea ne se fait pas par ce chemin.
+Publier sur les deux depuis le poste (construit l'installeur, donc avec l'accord de Damien) :
+depuis le dossier principal, sur `main` à jour et propre et poussé sur les deux dépôts,
 version de `package.json` changée, dans `local.env` les adresses `OFFICEWORKING_MAJ_DEPOT`
 (GitHub) et `OFFICEWORKING_MAJ_GITEA`, et les jetons `GITHUB_JETON` (à grain fin, limité au
 dépôt, droit « Contents » en écriture) et `GITEA_JETON` (droit « repository » en écriture) :
@@ -228,7 +232,7 @@ un outil d'agent.
   une seule mission ; des missions sur des fichiers différents partent en parallèle, chacune
   dans un `git worktree`.
 - Publication sans demande : le chef relit ce que livrent les agents ; s'il le juge bon, il
-  fusionne dans `main`, pousse et publie la version (`npm run publier`).
+  fusionne dans `main`, pousse et publie la version par une étiquette `v<version>`.
 - Premier lancement : une installation neuve démarre avec le chef seul ; la personne coche ses
   agents ou décrit son métier au chef, qui pré-coche une équipe (rien n'est enregistré sans
   elle). Fermer sans choisir garde le chef seul, l'écran revient au démarrage suivant.

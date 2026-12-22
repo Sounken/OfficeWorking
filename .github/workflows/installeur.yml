@@ -1,11 +1,13 @@
-# Construit l'installeur Windows sur les serveurs de GitHub, sans rien publier : l'installeur se
-# télécharge depuis la page de l'exécution (onglet « Actions » du dépôt).
+# Construit l'installeur Windows sur les serveurs de GitHub. Une étiquette `v<version>` le publie en
+# plus dans les versions du dépôt, que lisent les applications installées ; sinon il se télécharge
+# seulement depuis la page de l'exécution (onglet « Actions »).
 name: Installeur
 
 on:
   workflow_dispatch:
   push:
     branches: ['installeur/**']
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -41,3 +43,26 @@ jobs:
             dist/latest.yml
           if-no-files-found: error
           retention-days: 7
+
+  # À part : le droit d'écrire dans le dépôt n'est pas donné au travail qui exécute npm.
+  publier:
+    needs: construire
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: installeur
+      # Fichiers nommés d'après l'étiquette : si elle ne suit pas package.json, rien n'est publié.
+      - run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Version $version" --notes "" \
+            "officeworking-$version-setup.exe" \
+            "officeworking-$version-setup.exe.blockmap" \
+            latest.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

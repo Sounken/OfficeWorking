@@ -25,7 +25,10 @@ une route comme `/bureau` en chemin Windows.
 `npm run publier`, même avec `-- --essai`) : le 22/12/2026, l'antivirus du poste a pris cette
 construction, lancée par Claude Code, pour une activité malveillante et a mis en quarantaine
 l'installeur et une partie de `node_modules`. `npm run build` et `npm run dev` ne construisent
-pas d'installeur et restent libres.
+pas d'installeur et restent libres. L'installeur se construit donc sur GitHub
+(`.github/workflows/installeur.yml`) : onglet « Actions » du dépôt, ou pousser vers GitHub une
+branche `installeur/…`. Il se télécharge depuis la page de l'exécution, pendant 7 jours ; rien
+n'est publié.
 
 ### Vérifier en vrai
 

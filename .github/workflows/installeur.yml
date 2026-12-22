@@ -24,14 +24,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: |
-          npm ci 2>&1 | Tee-Object -FilePath npm-ci.log
-          $code = $LASTEXITCODE
-          if ($code -ne 0) {
-            $fin = (Get-Content npm-ci.log | Where-Object { $_ -match 'npm error' } | Select-Object -First 30) -join '%0A'
-            Write-Output "::error::$fin"
-          }
-          exit $code
+      # Le npm de GitHub, plus récent, juge package-lock.json incomplet (@emnapi) : prendre la
+      # version du poste qui l'écrit.
+      - run: npm install --global npm@11.6.2
+      - run: npm ci
       - run: npm run build:win
         env:
           # Adresse où l'application installée cherche ses mises à jour (`local.env` sur un poste).

@@ -20,6 +20,16 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
 
+## 22/12/2026 — composants à jour, installeur construit sur GitHub
+
+Demande de Damien : tous les composants à leur dernière version. Electron passe de 44 à 45 et
+TypeScript de 5.9 à 6.0 (`baseUrl`, abandonné, retiré des `tsconfig`) ; le reste suit dans sa
+version majeure. Restent en arrière, faute de compatibilité : ESLint 9, TypeScript 7,
+`@types/node` 24.
+
+L'installeur se construit sur GitHub Actions et non plus sur le poste, où l'antivirus l'a mis en
+quarantaine le matin même.
+
 ## 22/12/2026 — équipe sur Opus 5.6 et Sonnet 5.6
 
 Demande de Damien : ajouter Opus 5.6 et Sonnet 5.6 à la liste des modèles et y passer toute

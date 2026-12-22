@@ -28,7 +28,7 @@ jobs:
           npm ci 2>&1 | Tee-Object -FilePath npm-ci.log
           $code = $LASTEXITCODE
           if ($code -ne 0) {
-            $fin = (Get-Content npm-ci.log | Where-Object { $_ -notmatch 'npm warn' } | Select-Object -Last 40) -join '%0A'
+            $fin = (Get-Content npm-ci.log | Where-Object { $_ -match 'npm error' } | Select-Object -First 30) -join '%0A'
             Write-Output "::error::$fin"
           }
           exit $code

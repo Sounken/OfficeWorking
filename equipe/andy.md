@@ -1,7 +1,7 @@
 ---
 name: andy
 description: Relecteur de code. À solliciter avant une mise en production pour juger si le code livré est propre, lisible et maintenable, et dire ce qu'il faut reprendre avant de le livrer.
-model: opus
+model: claude-opus-5-6
 effort: high
 prenom: Andy
 role: Relecteur de code

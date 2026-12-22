@@ -1,7 +1,7 @@
 ---
 name: pam
 description: Graphiste et designer d'interface. À solliciter pour une maquette, un composant visuel, le thème ou la lisibilité d'un écran.
-model: opus
+model: claude-opus-5-6
 effort: high
 prenom: Pam
 role: Designer d'interface

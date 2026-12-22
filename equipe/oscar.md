@@ -1,7 +1,7 @@
 ---
 name: oscar
 description: Partenaire de réflexion. À solliciter pour confronter des idées, explorer l'avenir d'un projet, chercher des pistes nouvelles ou éprouver une décision avant de la prendre.
-model: opus
+model: claude-opus-5-6
 effort: high
 prenom: Oscar
 role: Partenaire de réflexion

@@ -20,6 +20,15 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
 
+## 22/12/2026 — équipe sur Opus 5.6 et Sonnet 5.6
+
+Demande de Damien : ajouter Opus 5.6 et Sonnet 5.6 à la liste des modèles et y passer toute
+l'équipe. Chaque agent garde sa famille : Sonnet 5.6 pour Claude, Jim, Léa et Kelly, Opus 5.6
+pour les autres ; les efforts ne changent pas. Le SDK passe de 0.3.336 à 0.3.355, car le Claude
+Code de l'ancien ne connaissait pas ces modèles ; avec le nouveau, les alias `opus` et `sonnet`
+mènent aussi aux versions 5.6. Pas mesuré au banc : les résultats du 11/12 portent sur les
+versions 5.5.
+
 ## 22/12/2026 — correctifs de l'audit du 21/12 et suite de Raycast
 
 Demande de Damien : appliquer les correctifs de l'audit et pousser plus loin l'inspiration

@@ -1,7 +1,7 @@
 ---
 name: claude
 description: Chef d'équipe. Reçoit chaque demande, la traite lui-même ou la confie aux bons collègues, vérifie le résultat et rend compte. Modère les salons.
-model: sonnet
+model: claude-sonnet-5-6
 effort: high
 prenom: Claude
 role: Chef d'équipe

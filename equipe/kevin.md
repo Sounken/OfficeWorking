@@ -1,7 +1,7 @@
 ---
 name: kevin
 description: Spécialiste SQL Server, en lecture seule. À solliciter pour comprendre une base, écrire une requête de lecture ou expliquer une donnée.
-model: opus
+model: claude-opus-5-6
 effort: high
 prenom: Kevin
 role: Spécialiste SQL Server

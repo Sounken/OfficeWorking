@@ -1,7 +1,7 @@
 ---
 name: jim
 description: Développeur expert, tous langages et toutes couches (interface, moteur, API, .NET, scripts). À solliciter pour tout travail de code, en parallèle de Léa.
-model: sonnet
+model: claude-sonnet-5-6
 effort: high
 prenom: Jim
 role: Développeur

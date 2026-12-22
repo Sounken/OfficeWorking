@@ -192,8 +192,11 @@ un outil d'agent.
   fonctionnement de l'équipe. Andy relit la propreté et la maintenabilité du code avant une mise
   en production (Opus high : juge du code du banc du 11/12 ; Fable 5.2 n'a rien trouvé de plus).
 - Chaque agent a son modèle et son effort, réglés par Damien dans la page Équipe ; les valeurs
-  de départ sont dans les fiches (`equipe/*.md`) : Sonnet pour Claude (le chef), Jim, Léa et
-  Kelly, Opus pour les autres ; effort élevé, sauf Kelly en effort moyen. Le chef sur Sonnet
+  de départ sont dans les fiches (`equipe/*.md`) : Sonnet 5.6 pour Claude (le chef), Jim, Léa et
+  Kelly, Opus 5.6 pour les autres ; effort élevé, sauf Kelly en effort moyen. La liste
+  (`MODELES_AGENT`, `src/shared/contrat.ts`) offre des versions précises et des alias (Opus,
+  Sonnet, Fable), qui suivent la version choisie par le Claude Code embarqué dans le SDK : une
+  nouvelle version de modèle demande d'abord un SDK qui la connaît. Le chef sur Sonnet
   vient du banc du 11/12 (`docs/decisions.md`) : au moins aussi bon qu'Opus en qualité de code
   et en rendu d'interface, pour moins de la moitié du coût. Les autres valeurs viennent d'un
   comparatif de séances seules du 07/12 (`docs/decisions.md`). Elles valent pour les agents de

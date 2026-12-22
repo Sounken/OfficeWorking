@@ -2,9 +2,19 @@
 
 Tenu à jour à chaque étape terminée. Dernière mise à jour : 22/12/2026.
 
+## Équipe sur Opus 5.6 et Sonnet 5.6 (22/12/2026)
+
+Fait : les deux modèles dans la liste, les onze fiches de départ dessus, SDK 0.3.355.
+
+Reste :
+
+- Publier une version : l'équipe installée ne change de modèle qu'avec elle.
+- Refaire la référence du banc de l'équipe sur les versions 5.6 : les mesures du 11/12
+  portent sur les 5.5.
+
 ## Interface à la manière de Raycast Agents (18 et 22/12/2026)
 
-Fait, sur la branche `dev/interface-raycast`, pas encore fusionné : panneau de droite d'un fil
+Fait et fusionné dans `main` le 22/12 : panneau de droite d'un fil
 (Changes, Terminal, Bureau), partage par lien de branche ou de PR, en-tête en fil d'Ariane,
 bulles, phrase de résumé et carte des fichiers modifiés par tour, saisie avec modèle, effort et
 mode d'accord, arrondis larges, calendrier de contributions ; le 22/12, correctifs de l'audit du
@@ -14,8 +24,8 @@ l'équipe retiré. Décisions dans `docs/decisions.md`.
 Reste :
 
 - Relecture de sécurité par Ryan du terminal (une fenêtre compromise pourrait s'en servir), du
-  contrôle de la page appelante (`src/main/page-attendue.ts`) et du domaine `changements`,
-  avant fusion.
+  contrôle de la page appelante (`src/main/page-attendue.ts`) et du domaine `changements` :
+  prévue avant la fusion, pas faite ; à faire avant de publier une version.
 - À essayer à la main : la question posée à la fermeture pendant qu'un agent travaille, et
   l'application dans une fenêtre étroite.
 - `npm audit` : 11 alertes, surtout dans les outils de construction ; à revoir quand

@@ -1,7 +1,7 @@
 ---
 name: lea
 description: Développeuse experte, tous langages et toutes couches (interface, moteur, API, scripts). À solliciter pour tout travail de code, en parallèle de Jim.
-model: sonnet
+model: claude-sonnet-5-6
 effort: high
 prenom: Léa
 role: Développeuse

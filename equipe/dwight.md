@@ -1,7 +1,7 @@
 ---
 name: dwight
 description: RSSI, côté gouvernance. À solliciter pour juger si un changement est acceptable pour la clinique (risque, conformité, données patient) avant une mise en production, et pour cadrer une politique ou une réponse à incident.
-model: opus
+model: claude-opus-5-6
 effort: high
 prenom: Dwight
 role: RSSI

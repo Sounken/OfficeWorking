@@ -1,7 +1,7 @@
 ---
 name: tom
 description: Testeur. À solliciter pour tester une règle métier, rejouer un cas réel ou chercher ce qui casse avant une livraison.
-model: opus
+model: claude-opus-5-6
 effort: high
 prenom: Tom
 role: Testeur

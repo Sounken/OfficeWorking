@@ -28,7 +28,7 @@ interface ProprietesModaleFicheAgent {
 }
 
 /** Création ou modification de la fiche d'un agent. Le modèle et l'effort se règlent dans la
- *  ligne de l'agent : un nouvel agent part sur Opus à l'effort par défaut. */
+ *  ligne de l'agent : un nouvel agent part sur Opus 5.6 à l'effort par défaut. */
 export function ModaleFicheAgent({
   ouverte,
   agent,
@@ -140,7 +140,7 @@ function ContenuFiche({
     return {
       ...saisie,
       id: nouveau.id,
-      modele: 'opus',
+      modele: 'claude-opus-5-6',
       effort: EFFORT_PAR_DEFAUT,
       estChef: false,
       connaissances: [],

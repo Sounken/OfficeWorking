@@ -3,8 +3,15 @@
 
 // ---------- Équipe ----------
 
-/** Alias de modèle compris par Claude Code. Jamais Haiku : il n'écrit pas de code fiable. */
-export const MODELES_AGENT = ['opus', 'sonnet', 'fable'] as const
+/** Modèles compris par Claude Code : une version précise, ou un alias de famille, qui suit la
+ *  version que choisit le Claude Code embarqué. Jamais Haiku : il n'écrit pas de code fiable. */
+export const MODELES_AGENT = [
+  'claude-opus-5-6',
+  'claude-sonnet-5-6',
+  'opus',
+  'sonnet',
+  'fable'
+] as const
 export type ModeleAgent = (typeof MODELES_AGENT)[number]
 
 /** Niveau de réflexion d'un agent, du plus léger au plus poussé, tel que Claude Code le

@@ -79,7 +79,7 @@ export function PageEquipe(): React.JSX.Element {
                 <th scope="col" className={`${ENTETE_COLONNE} hidden @4xl:table-cell`}>
                   Quand faire appel à lui
                 </th>
-                {/* Assez large pour « Sonnet » et « Très élevé » sans coupure. */}
+                {/* Assez large pour « Sonnet 5.6 » et « Très élevé » sans coupure. */}
                 <th scope="col" className={cn(ENTETE_COLONNE, SERRE, 'w-[136px] @4xl:w-[152px]')}>
                   Modèle
                 </th>

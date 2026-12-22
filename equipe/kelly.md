@@ -1,7 +1,7 @@
 ---
 name: kelly
 description: Rédactrice. À solliciter pour un cahier des charges, un compte rendu ou une documentation destinée à des lecteurs non techniciens.
-model: sonnet
+model: claude-sonnet-5-6
 effort: medium
 prenom: Kelly
 role: Rédactrice

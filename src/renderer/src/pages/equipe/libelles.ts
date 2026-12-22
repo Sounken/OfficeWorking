@@ -1,6 +1,8 @@
 import type { EffortAgent, ModeleAgent, TeinteAgent } from '@shared/contrat'
 
 export const LIBELLES_MODELE: Record<ModeleAgent, string> = {
+  'claude-opus-5-6': 'Opus 5.6',
+  'claude-sonnet-5-6': 'Sonnet 5.6',
   opus: 'Opus',
   sonnet: 'Sonnet',
   fable: 'Fable'

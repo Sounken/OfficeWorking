@@ -30,6 +30,9 @@ version majeure. Restent en arrière, faute de compatibilité : ESLint 9, TypeSc
 L'installeur se construit sur GitHub Actions et non plus sur le poste, où l'antivirus l'a mis en
 quarantaine le matin même.
 
+Damien demande une release le même jour : une étiquette `v<version>` poussée vers GitHub construit
+et publie la version, sans jeton sur le poste. La 0.14.0 n'avait jamais été publiée.
+
 ## 22/12/2026 — équipe sur Opus 5.6 et Sonnet 5.6
 
 Demande de Damien : ajouter Opus 5.6 et Sonnet 5.6 à la liste des modèles et y passer toute

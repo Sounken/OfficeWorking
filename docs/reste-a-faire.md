@@ -8,8 +8,8 @@ Fait : les deux modèles dans la liste, les onze fiches de départ dessus, SDK 0
 
 Reste :
 
-- Publier une version. D'abord trouver, avec ceux qui gèrent l'antivirus du poste, comment
-  construire l'installeur sans alerte (22/12/2026 : installeur et `node-pty` en quarantaine).
+- Copier la version 0.15.0 sur le Gitea : la publication par GitHub Actions ne l'y met pas.
+- Voir avec ceux qui gèrent l'antivirus du poste les alertes du 22/12/2026.
 - Trois composants en retard d'une version majeure, à reprendre quand leurs voisins suivront :
   ESLint 10 (`eslint-plugin-react` s'arrête à la 9), TypeScript 7 (`typescript-eslint` s'arrête
   avant la 6.1), `@types/node` 26 (Electron 45 embarque Node 24).
@@ -29,7 +29,7 @@ Reste :
 
 - Relecture de sécurité par Ryan du terminal (une fenêtre compromise pourrait s'en servir), du
   contrôle de la page appelante (`src/main/page-attendue.ts`) et du domaine `changements` :
-  prévue avant la fusion, pas faite ; à faire avant de publier une version.
+  relus le 22/12/2026 par la session qui a préparé la 0.15.0, sans défaut bloquant ; pas par Ryan.
 - À essayer à la main : la question posée à la fermeture pendant qu'un agent travaille, et
   l'application dans une fenêtre étroite.
 - `npm audit` : 11 alertes, surtout dans les outils de construction ; à revoir quand

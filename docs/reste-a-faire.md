@@ -10,7 +10,9 @@ Reste :
 
 - Publier une version. D'abord trouver, avec ceux qui gèrent l'antivirus du poste, comment
   construire l'installeur sans alerte (22/12/2026 : installeur et `node-pty` en quarantaine).
-- Réinstaller `node-pty`, dont les fichiers ont été retirés de `node_modules`.
+- Trois composants en retard d'une version majeure, à reprendre quand leurs voisins suivront :
+  ESLint 10 (`eslint-plugin-react` s'arrête à la 9), TypeScript 7 (`typescript-eslint` s'arrête
+  avant la 6.1), `@types/node` 26 (Electron 45 embarque Node 24).
 - Refaire la référence du banc de l'équipe sur les versions 5.6 : les mesures du 11/12
   portent sur les 5.5.
 

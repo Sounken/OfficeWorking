@@ -1,0 +1,43 @@
+# Construit l'installeur Windows sur les serveurs de GitHub, sans rien publier : l'installeur se
+# télécharge depuis la page de l'exécution (onglet « Actions » du dépôt).
+name: Installeur
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['installeur/**']
+
+permissions:
+  contents: read
+
+jobs:
+  construire:
+    # Le Gitea lit aussi ce dossier : il ne doit pas lancer la construction sur ses propres machines.
+    if: github.server_url == 'https://github.com'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # Le npm de GitHub, plus récent, juge package-lock.json incomplet (@emnapi) : prendre la
+      # version du poste qui l'écrit.
+      - run: npm install --global npm@11.6.2
+      - run: npm ci
+      - run: npm run build:win
+        env:
+          # Adresse où l'application installée cherche ses mises à jour (`local.env` sur un poste).
+          OFFICEWORKING_MAJ_DEPOT: ${{ github.server_url }}/${{ github.repository }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installeur
+          path: |
+            dist/*-setup.exe
+            dist/*-setup.exe.blockmap
+            dist/latest.yml
+          if-no-files-found: error
+          retention-days: 7

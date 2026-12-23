@@ -42,9 +42,11 @@ export function PageFil(): React.JSX.Element {
     void actions.chargerMessages(filId)
   }, [filId, actions])
 
-  // En quittant le fil, pas en ouvrant le suivant : le panneau ne se monte alors jamais pour rien
-  // (son onglet Terminal lancerait un PowerShell aussitôt fermé).
-  useLayoutEffect(() => () => actionsPanneau.fermer(), [filId])
+  // Fermé aussi en quittant : revenir au même fil depuis l'accueil l'ouvre panneau fermé.
+  useLayoutEffect(() => {
+    actionsPanneau.entrerDans(filId)
+    return actionsPanneau.fermer
+  }, [filId])
 
   const fil = fils.find((candidat) => candidat.id === filId)
   // Lu quand la fenêtre a le focus : une réponse arrivée pendant qu'on est ailleurs reste signalée.

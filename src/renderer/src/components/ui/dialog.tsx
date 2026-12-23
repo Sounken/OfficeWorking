@@ -54,6 +54,7 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -67,6 +68,14 @@ function DialogContent({
           'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100vh-4rem)] w-full grid-cols-1 max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5 rounded-lg border border-bordure bg-surface p-6 normal-nums shadow-calque outline-none data-[state=open]:animate-ouverture-modale data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-150 sm:max-w-lg',
           className
         )}
+        onPointerDownOutside={(evenement) => {
+          // Réduire ou agrandir la fenêtre ne ferme pas la modale : sa saisie serait perdue.
+          const cible = evenement.target
+          if (cible instanceof Element && cible.closest('[data-boutons-fenetre]')) {
+            evenement.preventDefault()
+          }
+          onPointerDownOutside?.(evenement)
+        }}
         {...props}
       >
         {children}

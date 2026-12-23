@@ -56,18 +56,24 @@ function OngletBureau(): React.JSX.Element {
 
 interface ProprietesPanneauFil {
   projetId: string
+  /** Faux : le panneau est fermé, seul un terminal déjà ouvert reste en vie. */
+  visible: boolean
   /** Place laissée, sur la barre du haut, aux boutons de la fenêtre et de la colonne. */
   classeBarre?: string
 }
 
 /** Panneau de droite d'un fil, à la manière de Raycast Agents : les changements du projet, un
  *  terminal, et le bureau en pixel art (décision de Damien du 18/12/2026). */
-export function PanneauFil({ projetId, classeBarre }: ProprietesPanneauFil): React.JSX.Element {
+export function PanneauFil({
+  projetId,
+  visible,
+  classeBarre
+}: ProprietesPanneauFil): React.JSX.Element {
   const { onglet, elargi } = usePanneau()
-  // Une fois ouvert, le terminal reste monté (masqué hors de son onglet) : changer d'onglet ne
-  // tue pas le PowerShell. Changer de projet en ouvre un autre.
-  const [terminalOuvert, setTerminalOuvert] = useState(onglet === 'terminal')
-  if (onglet === 'terminal' && !terminalOuvert) setTerminalOuvert(true)
+  // Une fois ouvert, le terminal reste monté, masqué : changer d'onglet, fermer le panneau ou
+  // passer à un autre fil du projet ne tue pas le PowerShell ni ce qui y tourne.
+  const [terminalOuvert, setTerminalOuvert] = useState(false)
+  if (visible && onglet === 'terminal' && !terminalOuvert) setTerminalOuvert(true)
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -127,13 +133,13 @@ export function PanneauFil({ projetId, classeBarre }: ProprietesPanneauFil): Rea
         className="flex min-h-0 flex-1 flex-col"
       >
         <BarriereErreur zone="Cet onglet" cle={onglet} className="flex min-h-0 flex-1 flex-col">
-          {onglet === 'changes' && <OngletChanges key={projetId} projetId={projetId} />}
-          {onglet === 'bureau' && <OngletBureau />}
+          {visible && onglet === 'changes' && <OngletChanges projetId={projetId} />}
+          {visible && onglet === 'bureau' && <OngletBureau />}
         </BarriereErreur>
         {terminalOuvert && (
           <div hidden={onglet !== 'terminal'} className="flex min-h-0 flex-1 flex-col">
             <BarriereErreur zone="Le terminal" className="flex min-h-0 flex-1 flex-col">
-              <OngletTerminal key={projetId} projetId={projetId} />
+              <OngletTerminal projetId={projetId} />
             </BarriereErreur>
           </div>
         )}

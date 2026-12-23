@@ -9,6 +9,8 @@ export const ONGLETS_PANNEAU = ['changes', 'terminal', 'bureau'] as const
 export type OngletPanneau = (typeof ONGLETS_PANNEAU)[number]
 
 export interface EtatPanneau {
+  /** Le fil affiché : le panneau n'est ouvert que pour lui (`panneauOuvertSur`). */
+  filId: string | null
   ouvert: boolean
   onglet: OngletPanneau
   /** Le panneau prend la place du fil, pour relire un diff de près. */
@@ -21,6 +23,7 @@ export interface EtatPanneau {
 
 const CLE = 'officeworking.panneau'
 const DEFAUT: EtatPanneau = {
+  filId: null,
   ouvert: false,
   onglet: 'bureau',
   elargi: false,
@@ -43,6 +46,15 @@ export function lireEtatPanneau(brut: string | null): EtatPanneau {
   }
 }
 
+/** Vrai si le panneau est ouvert sur ce fil. Au premier rendu d'un fil, l'état est encore celui
+ *  du précédent : sans cette comparaison, son terminal s'ouvrirait pour rien dans le nouveau. */
+export function panneauOuvertSur(
+  { filId, ouvert }: EtatPanneau,
+  filAffiche: string | undefined
+): boolean {
+  return ouvert && filId === filAffiche
+}
+
 let etat: EtatPanneau = lireEtatPanneau(
   typeof localStorage === 'undefined' ? null : localStorage.getItem(CLE)
 )
@@ -55,6 +67,10 @@ function changer(partiel: Partial<EtatPanneau>): void {
 }
 
 export const actionsPanneau = {
+  /** Un fil s'affiche : son panneau est fermé. */
+  entrerDans(filId: string): void {
+    changer({ filId, ouvert: false, elargi: false })
+  },
   basculer(): void {
     changer({ ouvert: !etat.ouvert, elargi: false })
   },

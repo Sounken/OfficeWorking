@@ -287,7 +287,8 @@ un outil d'agent.
   carte des fichiers modifiés. Le panneau de droite d'un fil (`src/renderer/src/panneau/`),
   toujours fermé à l'ouverture d'une discussion, a trois onglets : Changes (copies de travail Git du projet et leur diff, domaine
   `changements` du moteur, lecture seule), Terminal (PowerShell de l'utilisateur, jamais
-  offert aux agents) et Bureau. Partager = copier le lien de la branche ou ouvrir sa page de
+  offert aux agents ; il reste en vie, masqué, panneau fermé ou dans un autre fil du même projet)
+  et Bureau. Partager = copier le lien de la branche ou ouvrir sa page de
   comparaison sur GitHub ou le Gitea (`src/main/changements/liens.ts`) : sans serveur, rien
   d'autre ne sort du poste. Le tableau de bord porte un calendrier de contributions.
   Ctrl+K ouvre la palette (fils, commandes, messages : `recherche/commandes.ts`) ; les

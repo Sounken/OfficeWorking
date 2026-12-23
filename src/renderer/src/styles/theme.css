@@ -176,6 +176,7 @@
   }
   .zone-tirable :is(button, a, input, h1, [title]),
   [data-slot='dialog-content'],
+  [data-slot='alert-dialog-content'],
   [data-radix-popper-content-wrapper] {
     app-region: no-drag;
   }

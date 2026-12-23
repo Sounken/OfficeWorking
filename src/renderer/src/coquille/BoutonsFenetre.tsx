@@ -46,6 +46,7 @@ export function BoutonsFenetre(): React.JSX.Element {
     <div
       role="group"
       aria-label="Fenêtre"
+      data-boutons-fenetre
       className="group/fenetre pointer-events-auto fixed top-2 right-4 z-[60] flex h-12 items-center [app-region:no-drag]"
     >
       <Pastille

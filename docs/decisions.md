@@ -30,6 +30,9 @@ du bouton agrandir (Win+Z et le glisser vers un bord restent). Les boutons « re
 nouveau fil » étaient seuls dans une bande vide : la discussion monte à leur hauteur, et leur fond
 gris disparaît.
 Une discussion s'ouvre désormais panneau de droite fermé, à chaque fois ; il s'ouvre à la demande.
+Le terminal ouvert reste en vie, masqué, quand on ferme le panneau ou qu'on passe à une autre
+discussion du même projet : sinon, un serveur lancé là s'arrêterait sans prévenir. Il s'arrête en
+changeant de projet ou en quittant les discussions.
 
 ## 23/12/2026 — version 0.16.0, contrôles sur GitHub
 

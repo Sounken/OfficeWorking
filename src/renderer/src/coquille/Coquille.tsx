@@ -9,7 +9,7 @@ import { creerMonde } from '@renderer/bureau/simulation'
 import { VARIABLE_HAUTEUR_BANDEAUX } from '@renderer/lib/incrustation'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { PanneauFil } from '@renderer/panneau/PanneauFil'
-import { usePanneau } from '@renderer/panneau/etat-panneau'
+import { panneauOuvertSur, usePanneau } from '@renderer/panneau/etat-panneau'
 import { cn } from '@renderer/lib/utils'
 import { DialoguePremierLancement } from '@renderer/premier-lancement/DialoguePremierLancement'
 import { usePremierLancement } from '@renderer/premier-lancement/usePremierLancement'
@@ -48,8 +48,13 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
   const filOuvertId = useMatch('/fil/:filId')?.params.filId
   const filOuvert = fils.find((fil) => fil.id === filOuvertId)
   // Sur un fil, le panneau de droite (Changes, Terminal, Bureau) remplace l'aperçu flottant.
-  const panneauDuFil = chargement === 'pret' && filOuvert && panneau.ouvert
-  const elargi = Boolean(panneauDuFil && panneau.elargi)
+  const filDuPanneau = chargement === 'pret' ? filOuvert : undefined
+  const panneauDuFil = Boolean(filDuPanneau) && panneauOuvertSur(panneau, filOuvertId)
+  const elargi = panneauDuFil && panneau.elargi
+  const placeDesBoutons = cn(
+    repliee && 'pl-(--largeur-boutons-colonne)',
+    !panneauDuFil && 'pr-(--largeur-boutons-fenetre)'
+  )
 
   // Les bandeaux du haut (accords, consommation, mise à jour) disent leur hauteur à l'aperçu du
   // bureau, qui flotte au-dessus : il se pose dessous au lieu de les masquer.
@@ -107,13 +112,14 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
             repliee && 'ml-2'
           )}
         >
-          <BarreDuHaut
-            fil={chargement === 'pret' ? filOuvert : undefined}
-            className={cn(
-              repliee && 'pl-(--largeur-boutons-colonne)',
-              !panneauDuFil && 'pr-(--largeur-boutons-fenetre)'
-            )}
-          />
+          <BarriereErreur
+            zone="L'en-tête"
+            cle={pathname}
+            compacte
+            className={cn('shrink-0', placeDesBoutons)}
+          >
+            <BarreDuHaut fil={filDuPanneau} className={placeDesBoutons} />
+          </BarriereErreur>
           {chargement === 'pret' && (
             <div ref={bandeaux} data-bandeaux className="shrink-0">
               <BarriereErreur zone="Les demandes d'accord" compacte>
@@ -147,9 +153,13 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
             />
           )}
         </main>
-        {panneauDuFil && filOuvert && (
+        {/* Monté même fermé, pour garder en vie le terminal du projet ; un autre projet repart
+            d'un panneau neuf. */}
+        {filDuPanneau && (
           <aside
+            key={filDuPanneau.projetId}
             aria-label="Panneau du fil"
+            hidden={!panneauDuFil}
             className={cn(
               'my-2 mr-2 flex flex-col overflow-clip rounded-lg border border-bordure bg-surface',
               elargi ? 'min-w-0 flex-1' : 'w-[clamp(360px,36vw,640px)] shrink-0',
@@ -158,7 +168,8 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
           >
             <BarriereErreur zone="Le panneau du fil" className="flex min-h-0 flex-1 flex-col">
               <PanneauFil
-                projetId={filOuvert.projetId}
+                projetId={filDuPanneau.projetId}
+                visible={panneauDuFil}
                 classeBarre={cn(
                   'pr-(--largeur-boutons-fenetre)',
                   elargi && repliee && 'pl-(--largeur-boutons-colonne)'

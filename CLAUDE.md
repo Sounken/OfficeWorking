@@ -277,6 +277,10 @@ un outil d'agent.
   modèle et par agent dans une modale, roue des 5 heures dans la saisie
   (`src/renderer/src/usage/`).
 - Pas d'artifact web : les livrables restent dans le dépôt.
+- Logo de l'application (`resources/logo.svg`, puis `node scripts/icones.mjs` pour les icônes) : « OW »,
+  un O bleu et un W en quatre capsules colorées qui se superposent, avec un contour blanc, à la
+  manière du navigateur Cra. Verre discret, comme l'icône Photos d'Apple : couleurs presque planes, liseré
+  fin, pas de reflet brillant. Pas de carré derrière. Cela vaut pour le logo, pas pour l'interface.
 - L'interface s'inspire de Raycast Agents (décision du 18/12/2026), avec la palette de la
   clinique : arrondis larges, boutons ronds, fil d'Ariane « Projet › Fil », bulle pour les
   messages de l'utilisateur, une phrase par tour d'agent (`pages/fil/resume-tour.ts`) et la
@@ -290,6 +294,9 @@ un outil d'agent.
   raccourcis sont dans `coquille/raccourcis.ts`. Sous un fil, la colonne ne montre que les
   missions en cours et celle qu'on lit ; le menu du fil (`pages/fil/MenuFil.tsx`) mène à toutes,
   aux branches et au panneau.
+- Images dans un fil (`components/TexteRiche.tsx`, `VignetteImage.tsx`) : vignette pour une image
+  du disque citée par son chemin complet, agrandie au clic ; lue par le moteur
+  (`src/main/fichiers/image.ts`), jamais depuis le web ni le dossier de données.
 - Une seule fenêtre par dossier de données : un second lancement ramène la première. Fermer ou
   redémarrer demande confirmation quand un agent travaille ou qu'un message attend dans la file
   (`src/main/fermeture.ts`).

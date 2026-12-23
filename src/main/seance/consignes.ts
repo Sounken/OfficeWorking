@@ -32,6 +32,9 @@ const CONSIGNE_SOUS_AGENTS =
 const CONSIGNE_BASES =
   "- Une base de données ne se lit que par l'outil de lecture de l'application (`mcp__bases__lire`), jamais par une commande ni un script. Tu ne connais ni le serveur ni le mot de passe, et tu ne les cherches pas.\n"
 
+const CONSIGNE_IMAGES =
+  "- Montrer une image à l'utilisateur : écris `![légende](C:/chemin/complet/image.png)` dans ta réponse, le fil l'affiche en vignette et l'agrandit au clic. Chemin complet, en PNG, JPEG, GIF ou WebP (un SVG se convertit d'abord) ; un chemin avec des espaces s'écrit entre chevrons, `(<…>)`.\n"
+
 /** Les consignes sur les bases et sur les sous-agents ne vont qu'à l'agent qui a l'outil : un
  *  autre les lirait comme une invitation à chercher un outil qu'il n'a pas. */
 function reglesDeTravail(agent: Agent, mode: ModeAccord): string {
@@ -39,7 +42,7 @@ function reglesDeTravail(agent: Agent, mode: ModeAccord): string {
 - Pose tes questions dans ta réponse : l'utilisateur te lit dans le fil, il n'y a pas d'autre fenêtre de question.
 - ${consigneAccords(mode)}
 ${aLOutilDesBases(agent) ? CONSIGNE_BASES : ''}- Notes de suivi (Obsidian, coffre, fichier de documentation) : seulement pour un gros besoin ou un gros changement, jamais pour une petite tâche.
-${aLesSousAgents(agent) ? CONSIGNE_SOUS_AGENTS : ''}- Compte rendu : 10 lignes au plus, rubriques seulement si elles ne sont pas vides : Fait / Preuve (la commande lancée et les dernières lignes brutes de sa sortie) / Non vérifié / À décider. Pas de récit du travail, pas de titres décoratifs.`
+${CONSIGNE_IMAGES}${aLesSousAgents(agent) ? CONSIGNE_SOUS_AGENTS : ''}- Compte rendu : 10 lignes au plus, rubriques seulement si elles ne sont pas vides : Fait / Preuve (la commande lancée et les dernières lignes brutes de sa sortie) / Non vérifié / À décider. Pas de récit du travail, pas de titres décoratifs.`
 }
 
 /** Ce qui s'ajoute aux consignes de Claude Code pour faire de la séance celle d'un agent précis. */

@@ -95,7 +95,7 @@ function ImageJointe({ filId, piece }: { filId: string; piece: PieceJointe }): R
         <img src={contenu.adresse} alt="" className="block max-h-40 max-w-60 object-contain" />
       </button>
       <Dialog open={agrandie} onOpenChange={setAgrandie}>
-        <DialogContent className="w-auto max-w-[calc(100vw-4rem)] gap-3 sm:max-w-[calc(100vw-4rem)]">
+        <DialogContent className="w-max max-w-[calc(100vw-4rem)] gap-3 sm:max-w-[calc(100vw-4rem)]">
           <DialogTitle className="truncate pr-10">{piece.nom}</DialogTitle>
           <DialogDescription className="sr-only">
             Image jointe, {formaterTaille(piece.taille)}.

@@ -20,7 +20,7 @@ import {
   type Monde
 } from './simulation'
 import { faitsDesMissions, reunionsDuBureau } from './echanges'
-import { figurantsPour, type Occupant } from './figurants'
+import { echangesDeLEquipe, figurantsPour, occupantsDuBureau } from './figurants'
 import { POSTES } from './plan'
 import { largeurEtiquette, placerEtiquettes } from './etiquettes'
 import { genererDecor, type Atlas } from './sprites'
@@ -109,15 +109,13 @@ export function Bureau({
   const calquesRef = useRef(new Map<string, HTMLElement>())
   const phrasesRef = useRef(new Map<string, HTMLElement>())
   const figurants = useMemo(() => figurantsPour(equipe, POSTES.length), [equipe])
-  const occupants = useMemo<readonly Occupant[]>(
-    () => [...equipe, ...figurants],
-    [equipe, figurants]
-  )
+  const occupants = useMemo(() => occupantsDuBureau(equipe, figurants), [equipe, figurants])
+  const echangesJoues = useMemo(() => echangesDeLEquipe(echanges, equipe), [echanges, equipe])
   const entreesRef = useRef({
     equipe,
     occupants,
     etats,
-    echanges,
+    echanges: echangesJoues,
     missions,
     reunions: reunionsDuBureau(etats)
   })
@@ -132,11 +130,11 @@ export function Bureau({
       equipe,
       occupants,
       etats,
-      echanges,
+      echanges: echangesJoues,
       missions,
       reunions: reunionsDuBureau(etats)
     }
-  }, [equipe, occupants, etats, echanges, missions])
+  }, [equipe, occupants, etats, echangesJoues, missions])
 
   useEffect(() => {
     facteurRef.current = facteur
@@ -222,9 +220,9 @@ export function Bureau({
       const maintenant = new Date()
       const entree: EntreeSimulation = {
         equipe: occupants.map((a) => ({ id: a.id, prenom: a.nom, role: a.role })),
-        activites: Object.fromEntries(
-          occupants.map((a) => [a.id, etats[a.id]?.activite ?? 'libre'])
-        ),
+        // L'équipe seule : un figurant est toujours libre, même quand l'agent supprimé dont il a
+        // pris la place garde un état.
+        activites: Object.fromEntries(equipe.map((a) => [a.id, etats[a.id]?.activite ?? 'libre'])),
         mouvementReduit: mouvementReduit.matches,
         echanges,
         heure: maintenant.getHours() + maintenant.getMinutes() / 60,

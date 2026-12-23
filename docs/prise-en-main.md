@@ -4,12 +4,12 @@ Ce guide s'adresse à une personne qui installe OfficeWorking sur son poste Wind
 
 ## 1. À quoi sert l'application
 
-OfficeWorking réunit sur un seul écran une équipe d'assistants (appelés « agents »), chacun avec un rôle : cadrer, rédiger, tester, lire une base de données, etc. Vous leur confiez du travail sur vos dossiers, en discutant comme dans une messagerie. Ils utilisent votre propre connexion Claude Code, donc votre abonnement.
+OfficeWorking réunit sur un seul écran une équipe d'assistants (appelés « agents »), chacun avec un rôle : un chef d'équipe, qui reçoit vos demandes et fait l'essentiel (rédiger, coder, lire une base de données), deux développeurs, un expert en sécurité et un partenaire de réflexion. Vous leur confiez du travail sur vos dossiers, en discutant comme dans une messagerie. Ils utilisent votre propre connexion Claude Code, donc votre abonnement.
 
 ## 2. Avant de commencer
 
 - **Claude Code installé et connecté.** OfficeWorking s'appuie dessus. L'installation se fait depuis la page officielle de Claude Code, sur le site d'Anthropic. Une fois connecté, lancez-le une fois pour vérifier qu'il répond.
-- **Un compte SQL en lecture seule, seulement si vous voulez que l'agent SQL lise une base.** Demandez-le à la personne qui gère la base. Un compte « en lecture seule » ne peut rien modifier, même par erreur. Sans lui, ne reliez aucune base : le reste fonctionne.
+- **Un compte SQL en lecture seule, seulement si vous voulez que les agents lisent une base.** Demandez-le à la personne qui gère la base. Un compte « en lecture seule » ne peut rien modifier, même par erreur. Sans lui, ne reliez aucune base : le reste fonctionne.
 
 ## 3. Premier lancement : composer votre équipe
 

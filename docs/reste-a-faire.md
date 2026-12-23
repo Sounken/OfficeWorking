@@ -289,7 +289,7 @@ Reste :
 | 3 | À l'ouverture d'un projet, parler au chef d'équipe sans choisir d'agent | fait, vérifié par scénario |
 | 4 | Page Équipe : voir les agents, régler leur modèle et leur effort | fait, vérifié par scénario ; la fiche se modifie, un agent se crée et se supprime |
 | 5 | Personnage de Damien : homme brun, coupe dégradée très courte | fait, vérifié par capture |
-| 6 | Logo de l'application, barre de titre transparente | fait ; boutons Windows, déplacement de la fenêtre et icône de la barre des tâches à voir en vrai |
+| 6 | Logo de l'application, barre du haut, pastilles à la place des boutons Windows | fait, vérifié par capture ; déplacement de la fenêtre à la souris, clics sur la barre et icône de la barre des tâches à voir en vrai |
 | 7 | Mode sombre (palette Gruvbox dark soft) | fait, vérifié par capture ; le changement de thème au clic est à voir en vrai |
 | 8 | Comparatif de quatre réglages d'agent | fait : 12 séances réelles sur trois tâches, dont une interface HTML relue à l'aveugle ; remplacé depuis par le banc de l'équipe |
 

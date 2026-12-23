@@ -3,7 +3,7 @@ import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { BlocConsommation } from './BlocConsommation'
 import { BlocEquipe } from './BlocEquipe'
-import { BoutonsFenetre } from './BoutonsFenetre'
+import { BoutonsColonne } from './BoutonsColonne'
 import { useColonneRepliee } from './etat-colonne'
 import { MENU } from './menu'
 import { SectionProjets } from './SectionProjets'
@@ -20,11 +20,11 @@ export function ColonneGauche(): React.JSX.Element {
       aria-label="Navigation principale"
       className={cn('w-[288px] shrink-0 flex-col', repliee ? 'hidden' : 'flex')}
     >
-      {/* L'en-tête occupe la bande du haut de la fenêtre, d'où on la déplace (voir Coquille). */}
-      <div className="flex h-(--hauteur-barre-titre) shrink-0 items-center gap-2.5 px-4">
+      {/* À la hauteur de la barre du contenu (`BarreDuHaut`) ; on y tire aussi la fenêtre. */}
+      <div className="zone-tirable mt-2 flex h-12 shrink-0 items-center gap-2.5 pr-3 pl-4">
         <img src={logo} alt="" draggable={false} className="size-8" />
         <span className="text-[15px] font-semibold tracking-[-0.01em]">OfficeWorking</span>
-        {chargement === 'pret' && <BoutonsFenetre className="relative z-10 ml-auto" />}
+        {chargement === 'pret' && <BoutonsColonne className="ml-auto" />}
       </div>
 
       <ul className="shrink-0 space-y-px px-3">

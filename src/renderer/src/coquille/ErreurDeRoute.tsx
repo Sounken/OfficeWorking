@@ -12,6 +12,7 @@ export function ErreurDeRoute(): React.JSX.Element {
   const enRetard = moteurEnRetard(erreur)
   return (
     <div className="flex h-screen bg-fond-page text-texte">
+      <div aria-hidden="true" className="zone-tirable fixed inset-x-0 top-0 h-10" />
       <EtatVide
         className="flex-1"
         icone={TriangleAlert}

@@ -56,11 +56,13 @@ function OngletBureau(): React.JSX.Element {
 
 interface ProprietesPanneauFil {
   projetId: string
+  /** Place laissée, sur la barre du haut, aux boutons de la fenêtre et de la colonne. */
+  classeBarre?: string
 }
 
 /** Panneau de droite d'un fil, à la manière de Raycast Agents : les changements du projet, un
  *  terminal, et le bureau en pixel art (décision de Damien du 18/12/2026). */
-export function PanneauFil({ projetId }: ProprietesPanneauFil): React.JSX.Element {
+export function PanneauFil({ projetId, classeBarre }: ProprietesPanneauFil): React.JSX.Element {
   const { onglet, elargi } = usePanneau()
   // Une fois ouvert, le terminal reste monté (masqué hors de son onglet) : changer d'onglet ne
   // tue pas le PowerShell. Changer de projet en ouvre un autre.
@@ -69,7 +71,12 @@ export function PanneauFil({ projetId }: ProprietesPanneauFil): React.JSX.Elemen
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-bordure-ligne px-2">
+      <div
+        className={cn(
+          'zone-tirable @container flex h-12 shrink-0 items-center gap-2 border-b border-bordure-ligne px-2',
+          classeBarre
+        )}
+      >
         <div
           role="tablist"
           aria-label="Contenu du panneau"
@@ -91,7 +98,11 @@ export function PanneauFil({ projetId }: ProprietesPanneauFil): React.JSX.Elemen
                   : 'text-texte-doux hover:text-texte'
               )}
             >
-              <Icone aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.75} />
+              <Icone
+                aria-hidden="true"
+                className="hidden size-3.5 shrink-0 @min-[340px]:block"
+                strokeWidth={1.75}
+              />
               <span className="truncate">{libelle}</span>
             </button>
           ))}

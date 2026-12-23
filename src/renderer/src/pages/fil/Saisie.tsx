@@ -11,16 +11,7 @@ import {
 import { Link } from 'react-router'
 import type { Agent, ContexteFil, ModeAccord } from '@shared/contrat'
 import { commandeDuMessage, commandesSuggerees } from '@shared/commandes-saisie'
-import {
-  ArrowUp,
-  CircleAlert,
-  Plus,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  Square
-} from 'lucide-react'
+import { ArrowUp, CircleAlert, Plus, Shield, ShieldAlert, ShieldCheck, Square } from 'lucide-react'
 import { BoutonRond } from '@renderer/components/BoutonRond'
 import { useModales } from '@renderer/coquille/useModales'
 import { ecrireBrouillon, lireBrouillon } from '@renderer/lib/brouillons'
@@ -231,7 +222,7 @@ export function Saisie({
           onDragLeave={surSortieDepot}
           onDrop={surDepot}
           className={cn(
-            'rounded-[22px] border border-bordure bg-surface transition-[border-color,box-shadow,background-color] duration-(--duree-etat) focus-within:border-bordure-forte focus-within:shadow-[var(--anneau-saisie)]',
+            '@container rounded-lg border border-bordure bg-surface transition-[border-color,box-shadow,background-color] duration-(--duree-etat) focus-within:border-bordure-forte focus-within:shadow-[var(--anneau-saisie)]',
             depotEnCours && 'border-vert bg-vert-voile focus-within:border-vert'
           )}
         >
@@ -239,36 +230,34 @@ export function Saisie({
           <label htmlFor={idChamp} className="sr-only">
             Message à {nomAgent}
           </label>
-          <div className="flex items-end gap-1 pr-2 pl-1.5">
-            <div className="flex h-[calc(1lh+1.5rem)] shrink-0 items-center leading-normal">
-              <button
-                type="button"
-                aria-label="Joindre des fichiers"
-                title="Joindre des fichiers"
-                onClick={() => choixFichiers.current?.click()}
-                className="inline-flex size-8 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
-              >
-                <Plus aria-hidden="true" className="size-4.5" strokeWidth={1.75} />
-              </button>
-            </div>
-            <textarea
-              ref={champ}
-              id={idChamp}
-              autoFocus
-              rows={1}
-              value={texte}
-              onChange={(evenement) => changer(evenement.target.value)}
-              onKeyDown={surTouche}
-              onPaste={surCollage}
-              placeholder={`Écrire à ${nomAgent}…`}
-              className="block max-h-[calc(8lh+1.5rem)] min-h-[calc(1lh+1.5rem)] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-3 pl-1 leading-normal text-texte outline-none field-sizing-content placeholder:text-texte-pale"
-            />
-            {/* Haut d'une ligne du champ : les boutons restent centrés sur sa dernière ligne
-                quand le texte s'allonge. Les ajouts (fichiers, plus tard la voix) précèdent le
-                bouton plein. */}
-            <div className="flex h-[calc(1lh+1.5rem)] shrink-0 items-center gap-1.5 leading-normal">
-              {agent && <ReglagesDuTour agent={agent} modeAccord={reglages.modeAccord} />}
-              <RoueCinqHeures onOuvrirLeDetail={ouvrirUsage} />
+          {/* Le texte a toute la largeur, les réglages et les boutons sont dessous, comme dans
+              l'extension Claude Code de VS Code (demande de Damien du 23/12/2026). */}
+          <textarea
+            ref={champ}
+            id={idChamp}
+            autoFocus
+            rows={1}
+            value={texte}
+            onChange={(evenement) => changer(evenement.target.value)}
+            onKeyDown={surTouche}
+            onPaste={surCollage}
+            placeholder={`Écrire à ${nomAgent}…`}
+            className="barre-fine block max-h-[calc(10lh+1.25rem)] min-h-[calc(1lh+1.25rem)] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1.5 leading-normal text-texte outline-none field-sizing-content placeholder:text-texte-pale"
+          />
+          <div className="flex items-center gap-1 px-2 pb-2">
+            <button
+              type="button"
+              aria-label="Joindre des fichiers"
+              title="Joindre des fichiers"
+              onClick={() => choixFichiers.current?.click()}
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+            >
+              <Plus aria-hidden="true" className="size-4.5" strokeWidth={1.75} />
+            </button>
+            <RoueCinqHeures onOuvrirLeDetail={ouvrirUsage} />
+            {agent && <ModeleDuTour agent={agent} />}
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              {agent && <ModeDAccord mode={reglages.modeAccord} />}
               <input
                 ref={choixFichiers}
                 type="file"
@@ -324,40 +313,47 @@ export function Saisie({
   )
 }
 
-const MODES: Record<ModeAccord, { libelle: string; icone: typeof Shield }> = {
-  automatique: { libelle: 'Accords : automatique', icone: Shield },
-  tout_sauf_sensible: { libelle: 'Accords : demander pour le sensible', icone: ShieldCheck },
-  demander: { libelle: 'Accords : tout demander', icone: ShieldAlert }
+const MODES: Record<ModeAccord, { libelle: string; court: string; icone: typeof Shield }> = {
+  automatique: { libelle: 'Accords : automatique', court: 'Auto', icone: Shield },
+  tout_sauf_sensible: {
+    libelle: 'Accords : demander pour le sensible',
+    court: 'Sensible',
+    icone: ShieldCheck
+  },
+  demander: { libelle: 'Accords : tout demander', court: 'Tout demander', icone: ShieldAlert }
 }
 
-/** Dans la saisie, comme chez Raycast : le modèle et l'effort de l'agent (réglés dans la page
- *  Équipe) et le mode d'accord (réglé dans les Réglages). Un clic mène à leur réglage. */
-function ReglagesDuTour({
-  agent,
-  modeAccord
+const CLASSES_REGLAGE =
+  'inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full px-2 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert'
+
+/** Le modèle et l'effort de l'agent. Un clic mène à la page Équipe, où ils se règlent. */
+function ModeleDuTour({
+  agent
 }: {
   agent: Pick<Agent, 'nom' | 'modele' | 'effort'>
-  modeAccord: ModeAccord
 }): React.JSX.Element {
-  const mode = MODES[modeAccord]
-  const IconeMode = mode.icone
-  const classes =
-    'inline-flex h-7 items-center gap-1 rounded-full px-2 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert'
   return (
-    <span className="hidden items-center sm:flex">
-      <Link
-        to="/equipe"
-        title={`Modèle et effort de ${agent.nom}, réglés dans la page Équipe`}
-        className={classes}
-      >
-        <Sparkles aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
-        {LIBELLES_MODELE[agent.modele]}
-        <span className="text-texte-pale">{LIBELLES_EFFORT[agent.effort]}</span>
-      </Link>
-      <Link to="/reglages" aria-label={mode.libelle} title={mode.libelle} className={classes}>
-        <IconeMode aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
-      </Link>
-    </span>
+    <Link
+      to="/equipe"
+      title={`Modèle et effort de ${agent.nom}, réglés dans la page Équipe`}
+      className={CLASSES_REGLAGE}
+    >
+      <span className="truncate">{LIBELLES_MODELE[agent.modele]}</span>
+      <span className="hidden text-texte-pale @min-[380px]:inline">
+        {LIBELLES_EFFORT[agent.effort]}
+      </span>
+    </Link>
+  )
+}
+
+/** Le mode d'accord. Un clic mène aux Réglages, où il se choisit. */
+function ModeDAccord({ mode }: { mode: ModeAccord }): React.JSX.Element {
+  const { libelle, court, icone: Icone } = MODES[mode]
+  return (
+    <Link to="/reglages" aria-label={libelle} title={libelle} className={CLASSES_REGLAGE}>
+      <Icone aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.75} />
+      <span className="hidden @min-[460px]:inline">{court}</span>
+    </Link>
   )
 }
 

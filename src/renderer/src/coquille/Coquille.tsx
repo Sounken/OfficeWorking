@@ -15,7 +15,8 @@ import { DialoguePremierLancement } from '@renderer/premier-lancement/DialoguePr
 import { usePremierLancement } from '@renderer/premier-lancement/usePremierLancement'
 import { BandeauConsommation } from './BandeauConsommation'
 import { BandeauMiseAJour } from './BandeauMiseAJour'
-import { BoutonsFenetre } from './BoutonsFenetre'
+import { BarreDuHaut } from './BarreDuHaut'
+import { BoutonsColonne } from './BoutonsColonne'
 import { ColonneGauche } from './ColonneGauche'
 import { useColonneRepliee } from './etat-colonne'
 import { Incrustation } from './Incrustation'
@@ -80,13 +81,9 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
   return (
     <ContexteMondeBureau value={memoireMonde}>
       <div className="flex h-screen overflow-clip bg-fond-page text-texte normal-nums">
-        {/* La bande du haut remplace la barre de titre de Windows : on y tire la fenêtre. Rien
-          de cliquable n'y passe, sauf le lien d'évitement, qui s'en exclut. Le contenu et le
-          panneau de droite commencent dessous, hors des boutons de Windows. */}
-        <div
-          aria-hidden="true"
-          className="fixed inset-x-0 top-0 h-(--hauteur-barre-titre) [app-region:drag]"
-        />
+        {/* Les cartes montent jusqu'en haut : leur barre, l'en-tête de la colonne et cette fine
+          marge tiennent lieu de barre de titre, d'où l'on tire la fenêtre. */}
+        <div aria-hidden="true" className="zone-tirable fixed inset-x-0 top-0 h-2" />
         <button
           type="button"
           onClick={() => document.getElementById(ID_CONTENU)?.focus()}
@@ -94,7 +91,6 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
         >
           Aller au contenu
         </button>
-        {repliee && chargement === 'pret' && <BoutonsFenetre className="fixed top-1 left-2 z-10" />}
         {/* Chaque zone arrête ses propres erreurs d'affichage : le reste reste utilisable. */}
         <BarriereErreur
           zone="La colonne de gauche"
@@ -107,10 +103,17 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
           tabIndex={-1}
           hidden={elargi}
           className={cn(
-            'mt-(--hauteur-barre-titre) mr-2 mb-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-lg border border-bordure bg-surface outline-none',
+            'my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-lg border border-bordure bg-surface outline-none',
             repliee && 'ml-2'
           )}
         >
+          <BarreDuHaut
+            fil={chargement === 'pret' ? filOuvert : undefined}
+            className={cn(
+              repliee && 'pl-(--largeur-boutons-colonne)',
+              !panneauDuFil && 'pr-(--largeur-boutons-fenetre)'
+            )}
+          />
           {chargement === 'pret' && (
             <div ref={bandeaux} data-bandeaux className="shrink-0">
               <BarriereErreur zone="Les demandes d'accord" compacte>
@@ -148,15 +151,25 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
           <aside
             aria-label="Panneau du fil"
             className={cn(
-              'mt-(--hauteur-barre-titre) mr-2 mb-2 flex flex-col overflow-clip rounded-lg border border-bordure bg-surface',
+              'my-2 mr-2 flex flex-col overflow-clip rounded-lg border border-bordure bg-surface',
               elargi ? 'min-w-0 flex-1' : 'w-[clamp(360px,36vw,640px)] shrink-0',
               elargi && repliee && 'ml-2'
             )}
           >
             <BarriereErreur zone="Le panneau du fil" className="flex min-h-0 flex-1 flex-col">
-              <PanneauFil projetId={filOuvert.projetId} />
+              <PanneauFil
+                projetId={filOuvert.projetId}
+                classeBarre={cn(
+                  'pr-(--largeur-boutons-fenetre)',
+                  elargi && repliee && 'pl-(--largeur-boutons-colonne)'
+                )}
+              />
             </BarriereErreur>
           </aside>
+        )}
+        {/* Après les cartes, pour rester au-dessus de leur barre et hors de ce qui se tire. */}
+        {repliee && chargement === 'pret' && (
+          <BoutonsColonne className="fixed top-2 left-4 z-10 h-12" />
         )}
         {panneauDroit && (
           <aside className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex w-[320px] shrink-0 flex-col overflow-clip rounded-lg border border-bordure bg-surface">

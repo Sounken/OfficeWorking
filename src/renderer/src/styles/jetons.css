@@ -51,6 +51,13 @@
   --vert-voile: #eef6e4; /* fond de l'élément actif d'un menu, d'une sélection */
   --sur-vert: #ffffff; /* texte posé sur le vert plein */
 
+  /* Boutons de la fenêtre, à la manière de macOS (demande de Damien du 23/12/2026). Les mêmes en
+     clair et en sombre ; le symbole ne se voit qu'au survol. */
+  --pastille-reduire: #febc2e;
+  --pastille-agrandir: #28c840;
+  --pastille-fermer: #ff5f57;
+  --pastille-symbole: rgb(0 0 0 / 0.55);
+
   /* ---------- Statuts ----------
      Nommés par leur sens, pour qu'un projet y range ses propres états : « occupé » ou
      « terminé » est un succès, « en attente » une information, « bloqué » un danger.

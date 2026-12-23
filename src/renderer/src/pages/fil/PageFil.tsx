@@ -13,12 +13,12 @@ import {
   tourEnCours
 } from '@renderer/moteur/selecteurs'
 import { BandeauBoucle } from './BandeauBoucle'
-import { EnTeteFil } from './EnTeteFil'
 import { FilMessages } from './FilMessages'
 import { MessagesEnAttente } from './MessagesEnAttente'
 import { Saisie } from './Saisie'
 
-/** Route `/fil/:filId` : la conversation avec un agent. */
+/** Route `/fil/:filId` : la conversation avec un agent. Son en-tête est dans la barre du haut
+ *  de la coquille (`BarreDuHaut`). */
 export function PageFil(): React.JSX.Element {
   const { filId = '' } = useParams()
   // `?message=…` : le message trouvé par la recherche, où le fil s'ouvre.
@@ -26,7 +26,6 @@ export function PageFil(): React.JSX.Element {
   const {
     fils,
     equipe,
-    projets,
     etats,
     messages,
     erreursMessages,
@@ -83,12 +82,6 @@ export function PageFil(): React.JSX.Element {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <EnTeteFil
-        fil={fil}
-        agent={agent}
-        projet={projets.find((p) => p.id === fil.projetId)}
-        etat={etat}
-      />
       {alerte && <BandeauBoucle filId={filId} alerte={alerte} messages={liste} />}
       {/* Remontés à chaque fil : défilement, brouillon et erreur sont ceux du fil ouvert. */}
       <Fragment key={filId}>

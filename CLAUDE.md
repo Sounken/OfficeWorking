@@ -294,6 +294,12 @@ un outil d'agent.
   raccourcis sont dans `coquille/raccourcis.ts`. Sous un fil, la colonne ne montre que les
   missions en cours et celle qu'on lit ; le menu du fil (`pages/fil/MenuFil.tsx`) mène à toutes,
   aux branches et au panneau.
+- Pas de barre de titre ni de boutons Windows : la fenêtre porte ses propres pastilles à la manière
+  de macOS (`coquille/BoutonsFenetre.tsx`, domaine `fenetre` du contrat), à droite et dans l'ordre
+  de Windows. Les cartes montent jusqu'en haut ; leur barre (`BarreDuHaut`, classe `zone-tirable`)
+  sert à déplacer la fenêtre : ce qui s'y clique doit s'en exclure (`theme.css`).
+- Saisie d'un fil : le texte sur toute la largeur, les réglages et les boutons dessous, comme dans
+  l'extension Claude Code de VS Code.
 - Images dans un fil (`components/TexteRiche.tsx`, `VignetteImage.tsx`) : vignette pour une image
   du disque citée par son chemin complet, agrandie au clic ; lue par le moteur
   (`src/main/fichiers/image.ts`), jamais depuis le web ni le dossier de données.

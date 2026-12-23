@@ -29,6 +29,7 @@ fermer au bout, pour garder l'habitude. Ce que l'on y perd : le menu de disposit
 du bouton agrandir (Win+Z et le glisser vers un bord restent). Les boutons « replier, chercher,
 nouveau fil » étaient seuls dans une bande vide : la discussion monte à leur hauteur, et leur fond
 gris disparaît.
+Une discussion s'ouvre désormais panneau de droite fermé, à chaque fois ; il s'ouvre à la demande.
 
 ## 23/12/2026 — version 0.16.0, contrôles sur GitHub
 

@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from 'react'
+import { Fragment, useEffect, useLayoutEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { MessageSquareOff } from 'lucide-react'
 import { EtatVide } from '@renderer/components/EtatVide'
@@ -12,6 +12,7 @@ import {
   occupeDansLeFil,
   tourEnCours
 } from '@renderer/moteur/selecteurs'
+import { actionsPanneau } from '@renderer/panneau/etat-panneau'
 import { BandeauBoucle } from './BandeauBoucle'
 import { FilMessages } from './FilMessages'
 import { MessagesEnAttente } from './MessagesEnAttente'
@@ -40,6 +41,10 @@ export function PageFil(): React.JSX.Element {
   useEffect(() => {
     void actions.chargerMessages(filId)
   }, [filId, actions])
+
+  // En quittant le fil, pas en ouvrant le suivant : le panneau ne se monte alors jamais pour rien
+  // (son onglet Terminal lancerait un PowerShell aussitôt fermé).
+  useLayoutEffect(() => () => actionsPanneau.fermer(), [filId])
 
   const fil = fils.find((candidat) => candidat.id === filId)
   // Lu quand la fenêtre a le focus : une réponse arrivée pendant qu'on est ailleurs reste signalée.

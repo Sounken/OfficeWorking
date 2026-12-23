@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   cheminDeLAdresse,
+  cheminsAMontrer,
   extraireCheminsImages,
   remarkImagesCitees,
   type Noeud
@@ -90,6 +91,50 @@ describe('chemins d’images cités', () => {
     }
     remarkImagesCitees()(arbre, source)
     expect(cheminDeLAdresse(arbre.children?.[0].children?.[1].url)).toBe(chemin)
+  })
+
+  it('garde le chemin visé par une image ou un lien Markdown', () => {
+    const viser = (type: string, source: string): string | null => {
+      const noeud: Noeud = {
+        type,
+        url: 'abîmée par Markdown',
+        position: { start: { offset: 0 }, end: { offset: source.length } }
+      }
+      remarkImagesCitees()({ type: 'root', children: [noeud] }, source)
+      return cheminDeLAdresse(noeud.url)
+    }
+    expect(viser('image', '![Logo A](C:/a/b.png)')).toBe('C:/a/b.png')
+    expect(viser('image', String.raw`![](C:\a\.claude\b(1).png "titre")`)).toBe(
+      String.raw`C:\a\.claude\b(1).png`
+    )
+    expect(viser('image', '![x](<C:/mes images/a b.png>)')).toBe('C:/mes images/a b.png')
+    expect(viser('image', '![x](C:/mes%20images/a.png)')).toBe('C:/mes images/a.png')
+    expect(viser('link', '[le logo](C:/a/b.png)')).toBe('C:/a/b.png')
+    expect(viser('image', '![x](https://exemple.invalid/a.png)')).toBeNull()
+    expect(viser('image', '![x](docs/a.png)')).toBeNull()
+    expect(viser('link', '[notes](C:/a/notes.txt)')).toBeNull()
+    expect(viser('image', '![x](C:/a/\ud83d.png)')).toBeNull()
+  })
+
+  it('ne montre sous le texte que les images citées qui ne sont pas déjà affichées', () => {
+    const texte = [
+      'Voici ![A](C:/a/a.png), et C:/a/b.png puis encore C:/a/a.png.',
+      '```',
+      'capture C:/a/sortie.png',
+      '```',
+      'Voir [c](C:/a/c.png).'
+    ].join('\n')
+    expect(cheminsAMontrer(texte)).toEqual(['C:/a/b.png', 'C:/a/c.png'])
+    expect(cheminsAMontrer('```\nC:/a/en-cours.png')).toEqual([])
+    expect(cheminsAMontrer(String.raw`C:/a/b.png puis C:\A\b.png`)).toEqual(['C:/a/b.png'])
+    expect(cheminsAMontrer(String.raw`![x](C:/a/b.png) puis C:\a\b.png`)).toEqual([])
+    expect(cheminsAMontrer('```\n![x](C:/a/b.png)\n```\nVoir C:/a/b.png')).toEqual(['C:/a/b.png'])
+  })
+
+  it('ne fige pas la fenêtre sur une image non fermée suivie de nombreuses balises', () => {
+    const debut = performance.now()
+    expect(cheminsAMontrer(`![x](${'<b>'.repeat(2000)}`)).toEqual([])
+    expect(performance.now() - debut).toBeLessThan(1000)
   })
 
   it('ne lève pas sur une adresse mal encodée écrite par un agent', () => {

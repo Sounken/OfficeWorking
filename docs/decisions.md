@@ -20,6 +20,30 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
 
+## 23/12/2026 — version 0.16.0, contrôles sur GitHub
+
+Le linter et les tests passent aussi sur GitHub, avant la construction de l'installeur : aucun
+installeur ne se publie si l'un d'eux échoue. Les composants installés sur le poste sont incomplets
+depuis le 22/12 et ne permettent plus de les y lancer.
+
+## 22/12/2026 — images dans la conversation
+
+Demande de Damien : voir les images directement dans le fil, sans qu'elles prennent toute la place,
+et les agrandir au clic. Une image écrite `![légende](chemin complet)` s'affiche en vignette de
+128 px de haut à sa place ; une image seulement citée par son chemin, sous le message (six au plus,
+puis « + N »). La consigne des agents le leur dit ; elle ne vaut que pour les fils neufs. Une image
+du web reste remplacée par son texte : la fenêtre ne charge aucun contenu distant.
+
+## 22/12/2026 — nouveau logo
+
+Demande de Damien : un logo dans le style du navigateur Cra. Une première série en aplats mats dans
+un carré est rejetée : il veut un effet de verre et la lettre seule, sans carré. Dans la
+seconde série (`docs/logo/propositions-verre.png`), il retient D, un W en quatre capsules, avec un
+verre atténué comme sur l'icône Photos d'Apple : couleurs presque planes, liseré fin, sans reflet.
+Le 23/12, parmi dix variantes de la même matière (`docs/logo/propositions-ow.png`), il choisit la
+première, « O et W enlacés », qui remplace le W seul.
+Source : `resources/logo.svg` ; `node scripts/icones.mjs` refait toutes les icônes.
+
 ## 22/12/2026 — composants à jour, installeur construit sur GitHub
 
 Demande de Damien : tous les composants à leur dernière version. Electron passe de 44 à 45 et

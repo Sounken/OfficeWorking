@@ -1,19 +1,11 @@
-import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import type { ResultatImage } from '@shared/contrat'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle
 } from '@renderer/components/ui/dialog'
-import { messageErreur } from '@renderer/lib/erreurs'
-
-type Chargement = { chemin: string; resultat: ResultatImage | null }
-
-function nomDuFichier(chemin: string): string {
-  return chemin.slice(chemin.lastIndexOf('\\') + 1)
-}
+import { nomDuFichier, useImageLocale } from '@renderer/lib/image-locale'
 
 const BOUTON_FLECHE =
   'absolute top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full border border-bordure bg-surface text-texte shadow-calque transition-colors duration-(--duree-etat) hover:bg-fond-page focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert'
@@ -29,36 +21,15 @@ interface Proprietes {
 /** Visionneuse d'images du disque, lues par le moteur (la fenêtre n'a pas accès aux fichiers). */
 export function VisionneuseImages({ chemins, ouverte, onChanger }: Proprietes): React.JSX.Element {
   const chemin = ouverte === null ? null : (chemins[ouverte] ?? null)
-  const [charge, setCharge] = useState<Chargement | null>(null)
-
-  useEffect(() => {
-    if (chemin === null) return
-    // La réponse d'une image déjà quittée est ignorée.
-    let actif = true
-    window.bureau.fichiers.lireImage(chemin).then(
-      (resultat) => {
-        if (actif) setCharge({ chemin, resultat })
-      },
-      (erreur: unknown) => {
-        if (actif)
-          setCharge({ chemin, resultat: { reussi: false, message: messageErreur(erreur) } })
-      }
-    )
-    return () => {
-      actif = false
-    }
-  }, [chemin])
-
-  // L'état dérivé se calcule au rendu : une réponse qui n'est pas celle de l'image affichée
-  // vaut « en chargement ».
-  const resultat = charge?.chemin === chemin ? charge.resultat : null
+  const resultat = useImageLocale(chemin)
   const position = ouverte ?? 0
   const aller = (pas: number): void => onChanger((position + pas + chemins.length) % chemins.length)
 
   return (
     <Dialog open={chemin !== null} onOpenChange={(ouvert) => !ouvert && onChanger(null)}>
+      {/* `w-max` : centrée par `left: 50%`, une modale en `w-auto` s'arrête à la moitié de la fenêtre. */}
       <DialogContent
-        className="w-auto min-w-80 max-w-[calc(100vw-4rem)] gap-3 sm:max-w-[calc(100vw-4rem)]"
+        className="w-max min-w-80 max-w-[calc(100vw-4rem)] gap-3 sm:max-w-[calc(100vw-4rem)]"
         onKeyDown={(evenement) => {
           if (chemins.length < 2) return
           if (evenement.key === 'ArrowLeft') aller(-1)

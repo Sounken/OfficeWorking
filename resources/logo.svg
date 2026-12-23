@@ -1,7 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
-  <path fill="#2f8635" d="M2 0h12v1h1v1h1v12h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z"/>
-  <path fill="#ffffff" d="M3 3h10v7H3z"/>
-  <path fill="#1d5321" d="M4 4h8v5H4z"/>
-  <path fill="#b5e07f" d="M5 5h3v1H5zM5 7h5v1H5z"/>
-  <path fill="#ffffff" d="M7 10h2v1H7zM2 11h12v1H2zM3 12h1v2H3zM12 12h1v2h-1z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <circle id="o" cx="150" cy="256" r="86"/>
+    <path id="a" d="M246 178 297.5 334"/>
+    <path id="b" d="M297.5 334 349 209"/>
+    <path id="c" d="M349 209 400.5 334"/>
+    <path id="d" d="M400.5 334 452 178"/>
+    <linearGradient id="bleu" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="0" y2="440"><stop stop-color="#3f86ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient>
+    <linearGradient id="rose" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="0" y2="440"><stop stop-color="#ff5c9a"/><stop offset="1" stop-color="#ff62ab"/></linearGradient>
+    <linearGradient id="jaune" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="0" y2="440"><stop stop-color="#ffbe1a"/><stop offset="1" stop-color="#ffd00a"/></linearGradient>
+    <linearGradient id="vert" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="0" y2="440"><stop stop-color="#1fd98a"/><stop offset="1" stop-color="#0fce78"/></linearGradient>
+    <linearGradient id="ciel" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="0" y2="440"><stop stop-color="#35c3ff"/><stop offset="1" stop-color="#1fb0fb"/></linearGradient>
+    <mask id="dans-o" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><use href="#o" stroke="#fff"/></mask>
+    <mask id="dans-a" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><use href="#a" stroke="#fff"/></mask>
+    <mask id="dans-b" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><use href="#b" stroke="#fff"/></mask>
+    <mask id="dans-c" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><use href="#c" stroke="#fff"/></mask>
+    <filter id="ombre" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#1b1464" flood-opacity=".28"/>
+    </filter>
+    <!-- Bord du verre : un trait clair en haut, un trait à peine plus sombre en bas. -->
+    <filter id="bord" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512" color-interpolation-filters="sRGB">
+      <feOffset in="SourceAlpha" dx="1" dy="2.6" result="bas"/>
+      <feComposite in="SourceAlpha" in2="bas" operator="out" result="haut"/>
+      <feFlood flood-color="#fff" flood-opacity=".5"/>
+      <feComposite in2="haut" operator="in" result="clair"/>
+      <feOffset in="SourceAlpha" dx="-1" dy="-2" result="monte"/>
+      <feComposite in="SourceAlpha" in2="monte" operator="out" result="dessous"/>
+      <feFlood flood-color="#14005a" flood-opacity=".16"/>
+      <feComposite in2="dessous" operator="in" result="sombre"/>
+      <feMerge><feMergeNode in="sombre"/><feMergeNode in="clair"/></feMerge>
+    </filter>
+  </defs>
+  <!-- Contour blanc ; le creux du O est rempli, sinon il devient noir sur un fond sombre. -->
+  <g filter="url(#ombre)" stroke="#fff" stroke-width="104">
+    <use href="#o" fill="#fff"/><use href="#a"/><use href="#b"/><use href="#c"/><use href="#d"/>
+  </g>
+  <use href="#o" stroke="url(#bleu)"/>
+  <use href="#a" stroke="url(#rose)"/>
+  <use href="#b" stroke="url(#jaune)"/>
+  <use href="#c" stroke="url(#vert)"/>
+  <use href="#d" stroke="url(#ciel)"/>
+  <g mask="url(#dans-o)"><use href="#a" stroke="#6a35e8"/></g>
+  <g mask="url(#dans-a)"><use href="#b" stroke="#ff4a24"/></g>
+  <g mask="url(#dans-b)"><use href="#c" stroke="#5fb800"/></g>
+  <g mask="url(#dans-c)"><use href="#d" stroke="#00a3a8"/></g>
+  <g stroke="#000">
+    <use href="#o" filter="url(#bord)"/><use href="#a" filter="url(#bord)"/><use href="#b" filter="url(#bord)"/><use href="#c" filter="url(#bord)"/><use href="#d" filter="url(#bord)"/>
+  </g>
 </svg>

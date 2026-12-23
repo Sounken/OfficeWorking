@@ -22,8 +22,7 @@ export function ColonneGauche(): React.JSX.Element {
     >
       {/* L'en-tête occupe la bande du haut de la fenêtre, d'où on la déplace (voir Coquille). */}
       <div className="flex h-(--hauteur-barre-titre) shrink-0 items-center gap-2.5 px-4">
-        {/* Dessiné sur une grille de 16 : 32 px en garde les pixels nets. */}
-        <img src={logo} alt="" draggable={false} className="size-8 [image-rendering:pixelated]" />
+        <img src={logo} alt="" draggable={false} className="size-8" />
         <span className="text-[15px] font-semibold tracking-[-0.01em]">OfficeWorking</span>
         {chargement === 'pret' && <BoutonsFenetre className="relative z-10 ml-auto" />}
       </div>

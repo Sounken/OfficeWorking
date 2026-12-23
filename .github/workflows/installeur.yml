@@ -30,6 +30,8 @@ jobs:
       # version du poste qui l'écrit.
       - run: npm install --global npm@11.6.2
       - run: npm ci
+      - run: npm run lint
+      - run: npm test
       - run: npm run build:win
         env:
           # Adresse où l'application installée cherche ses mises à jour (`local.env` sur un poste).

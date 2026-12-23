@@ -8,7 +8,7 @@ Fait : les deux modèles dans la liste, les onze fiches de départ dessus, SDK 0
 
 Reste :
 
-- Copier la version 0.15.0 sur le Gitea : la publication par GitHub Actions ne l'y met pas.
+- Copier les versions 0.15.0 et 0.16.0 sur le Gitea : la publication par GitHub Actions ne les y met pas.
 - Voir avec ceux qui gèrent l'antivirus du poste les alertes du 22/12/2026.
 - Trois composants en retard d'une version majeure, à reprendre quand leurs voisins suivront :
   ESLint 10 (`eslint-plugin-react` s'arrête à la 9), TypeScript 7 (`typescript-eslint` s'arrête
@@ -302,7 +302,6 @@ Reste de ce lot :
   tout) ; seule la relecture du code de l'interface sépare, et elle n'a été faite qu'une fois.
   Pour un classement sûr : refaire la relecture deux ou trois fois, ou ajouter une tâche plus
   dure (plusieurs fichiers, consigne floue). La relecture n'est pas dans le lanceur.
-- Le script qui produit les icônes depuis `resources/logo.svg` n'est pas dans le dépôt.
 - Fusionner `dev/lot-2` dans `dev/lot-1` quand Damien a vu l'application.
 
 ## Lot 3 — demandes de Damien du 07/12/2026, après le comparatif

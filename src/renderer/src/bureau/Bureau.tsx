@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import type { ActiviteAgent, Agent, DemandeAccord, EtatAgent, Mission } from '@shared/contrat'
 import { COULEURS_TEINTE } from '@shared/teintes'
 import { apparenceAgent, apparencePatron, assurerApparence } from './personnages'
@@ -20,6 +20,8 @@ import {
   type Monde
 } from './simulation'
 import { faitsDesMissions, reunionsDuBureau } from './echanges'
+import { echangesDeLEquipe, figurantsPour, occupantsDuBureau } from './figurants'
+import { POSTES } from './plan'
 import { largeurEtiquette, placerEtiquettes } from './etiquettes'
 import { genererDecor, type Atlas } from './sprites'
 import { cn } from '@renderer/lib/utils'
@@ -64,6 +66,15 @@ interface Affichage {
   surechantillon: number
 }
 
+// Communes aux agents et aux figurants : le calque qui suit le personnage, la phrase qu'il dit et
+// son prénom.
+const CLASSE_CALQUE =
+  'group/perso absolute top-0 left-0 opacity-0 transition-opacity duration-(--duree-fondu) focus-within:z-30 hover:z-30 data-[parle=oui]:z-20 data-[place=oui]:opacity-100 data-[present=non]:invisible'
+const CLASSE_PHRASE =
+  'pointer-events-none absolute bottom-[calc(var(--k)*2px)] left-0 hidden w-max max-w-44 -translate-x-1/2 rounded-[8px] border border-bordure bg-surface px-2 py-1 text-[11px] leading-[14px] text-texte shadow-[0_1px_0_var(--bordure-forte)] group-data-[parle=oui]/perso:block group-data-[bord=droite]/perso:right-[calc(var(--k)*-9px)] group-data-[bord=droite]/perso:left-auto group-data-[bord=droite]/perso:translate-x-0 group-data-[bord=gauche]/perso:left-[calc(var(--k)*-9px)] group-data-[bord=gauche]/perso:translate-x-0'
+const CLASSE_PRENOM =
+  'pointer-events-none absolute top-[calc(var(--k)*21px_+_var(--descente,0px))] left-0 -translate-x-1/2 group-data-[etiquette=masquee]/perso:invisible'
+
 /** « Développeuse React » devient « développeuse React », mais « DBA » reste « DBA ». */
 function enMinuscule(role: string): string {
   if (role.length > 1 && role[1] === role[1].toUpperCase()) return role
@@ -97,10 +108,14 @@ export function Bureau({
   const canevasRef = useRef<HTMLCanvasElement>(null)
   const calquesRef = useRef(new Map<string, HTMLElement>())
   const phrasesRef = useRef(new Map<string, HTMLElement>())
+  const figurants = useMemo(() => figurantsPour(equipe, POSTES.length), [equipe])
+  const occupants = useMemo(() => occupantsDuBureau(equipe, figurants), [equipe, figurants])
+  const echangesJoues = useMemo(() => echangesDeLEquipe(echanges, equipe), [echanges, equipe])
   const entreesRef = useRef({
     equipe,
+    occupants,
     etats,
-    echanges,
+    echanges: echangesJoues,
     missions,
     reunions: reunionsDuBureau(etats)
   })
@@ -111,8 +126,15 @@ export function Bureau({
   const facteurRef = useRef(facteur)
 
   useEffect(() => {
-    entreesRef.current = { equipe, etats, echanges, missions, reunions: reunionsDuBureau(etats) }
-  }, [equipe, etats, echanges, missions])
+    entreesRef.current = {
+      equipe,
+      occupants,
+      etats,
+      echanges: echangesJoues,
+      missions,
+      reunions: reunionsDuBureau(etats)
+    }
+  }, [equipe, occupants, etats, echangesJoues, missions])
 
   useEffect(() => {
     facteurRef.current = facteur
@@ -177,14 +199,14 @@ export function Bureau({
     const image = (instant: number): void => {
       const dt = precedent === null ? 0 : Math.min(100, instant - precedent)
       precedent = instant
-      const { equipe, etats, echanges, missions, reunions } = entreesRef.current
+      const { equipe, occupants, etats, echanges, missions, reunions } = entreesRef.current
       const ms = Date.now()
       if (faitsDe === null || faitsDe.missions !== missions || ms - faitsDe.a >= 1000) {
         faits = faitsDesMissions(missions, equipe, ms)
         faitsDe = { missions, a: ms }
       }
 
-      for (const agent of equipe) {
+      for (const agent of occupants) {
         const signature = `${agent.nom}|${agent.teinte}|${agent.estChef}`
         if (cles.get(agent.id) === signature) continue
         const a = apparenceAgent(agent.id, agent.nom, agent.teinte, agent.estChef)
@@ -197,7 +219,9 @@ export function Bureau({
 
       const maintenant = new Date()
       const entree: EntreeSimulation = {
-        equipe: equipe.map((a) => ({ id: a.id, prenom: a.nom, role: a.role })),
+        equipe: occupants.map((a) => ({ id: a.id, prenom: a.nom, role: a.role })),
+        // L'équipe seule : un figurant est toujours libre, même quand l'agent supprimé dont il a
+        // pris la place garde un état.
         activites: Object.fromEntries(equipe.map((a) => [a.id, etats[a.id]?.activite ?? 'libre'])),
         mouvementReduit: mouvementReduit.matches,
         echanges,
@@ -233,7 +257,7 @@ export function Bureau({
         .join(';')}`
       if (signature !== signatureEtiquettes) {
         signatureEtiquettes = signature
-        const noms = new Map(equipe.map((a) => [a.id, a.nom]))
+        const noms = new Map(occupants.map((a) => [a.id, a.nom]))
         descentes = placerEtiquettes(
           presents.map((p) => {
             const a = ancres.get(p.agentId) ?? ancrePersonnage(p)
@@ -338,6 +362,33 @@ export function Bureau({
               </div>
             </div>
 
+            {/* Un figurant n'est qu'un décor : son prénom et ses phrases, sans fiche ni clic. */}
+            <div aria-hidden className="absolute inset-0">
+              {figurants.map(({ id, nom }) => (
+                <div
+                  key={id}
+                  ref={(element) => {
+                    if (element) calquesRef.current.set(id, element)
+                    else calquesRef.current.delete(id)
+                  }}
+                  data-cote="centre"
+                  className={CLASSE_CALQUE}
+                  style={position('var(--x, 0)', 'var(--y, 0)')}
+                >
+                  <span
+                    ref={(element) => {
+                      if (element) phrasesRef.current.set(id, element)
+                      else phrasesRef.current.delete(id)
+                    }}
+                    className={CLASSE_PHRASE}
+                  />
+                  <div className={CLASSE_PRENOM}>
+                    <Etiquette nom={nom} />
+                  </div>
+                </div>
+              ))}
+            </div>
+
             <ul aria-label="Agents" className="absolute inset-0 m-0 list-none p-0">
               {equipe.map((agent) => {
                 const etat = etats[agent.id]
@@ -354,7 +405,7 @@ export function Bureau({
                       else calquesRef.current.delete(agent.id)
                     }}
                     data-cote="centre"
-                    className="group/perso absolute top-0 left-0 opacity-0 transition-opacity duration-(--duree-fondu) focus-within:z-30 hover:z-30 data-[parle=oui]:z-20 data-[place=oui]:opacity-100 data-[present=non]:invisible"
+                    className={CLASSE_CALQUE}
                     style={position('var(--x, 0)', 'var(--y, 0)')}
                   >
                     {/* Ce qu'il fait ; la phrase qu'il dit à un collègue prend sa place. */}
@@ -369,7 +420,7 @@ export function Bureau({
                         else phrasesRef.current.delete(agent.id)
                       }}
                       aria-hidden
-                      className="pointer-events-none absolute bottom-[calc(var(--k)*2px)] left-0 hidden w-max max-w-44 -translate-x-1/2 rounded-[8px] border border-bordure bg-surface px-2 py-1 text-[11px] leading-[14px] text-texte shadow-[0_1px_0_var(--bordure-forte)] group-data-[parle=oui]/perso:block group-data-[bord=droite]/perso:right-[calc(var(--k)*-9px)] group-data-[bord=droite]/perso:left-auto group-data-[bord=droite]/perso:translate-x-0 group-data-[bord=gauche]/perso:left-[calc(var(--k)*-9px)] group-data-[bord=gauche]/perso:translate-x-0"
+                      className={CLASSE_PHRASE}
                     />
 
                     <button
@@ -380,7 +431,7 @@ export function Bureau({
                     />
                     {/* Sur une place collée à une autre, ou quand des prénoms se recouvriraient,
                     il descend d'une hauteur d'étiquette, à toute échelle (`etiquettes.ts`). */}
-                    <div className="pointer-events-none absolute top-[calc(var(--k)*21px_+_var(--descente,0px))] left-0 -translate-x-1/2 group-data-[etiquette=masquee]/perso:invisible">
+                    <div className={CLASSE_PRENOM}>
                       <Etiquette nom={agent.nom} couleur={COULEURS_TEINTE[agent.teinte].point} />
                     </div>
                     <div
@@ -409,15 +460,23 @@ export function Bureau({
   )
 }
 
-/** Prénom affiché sous un personnage, avec la pastille de sa teinte. */
-function Etiquette({ nom, couleur }: { nom: string; couleur: string }): React.JSX.Element {
+/** Prénom affiché sous un personnage, avec la pastille de sa teinte ; un figurant n'en a pas, et
+ *  son prénom s'efface un peu. */
+function Etiquette({ nom, couleur }: { nom: string; couleur?: string }): React.JSX.Element {
   return (
-    <span className="pointer-events-auto flex items-center gap-1 rounded-full border border-bordure/80 bg-surface/90 py-px pr-1.5 pl-1 text-[11px] leading-[14px] font-medium whitespace-nowrap text-texte select-text">
-      <span
-        aria-hidden
-        className="size-1.5 shrink-0 rounded-full"
-        style={{ background: couleur }}
-      />
+    <span
+      className={cn(
+        'pointer-events-auto flex items-center gap-1 rounded-full border border-bordure/80 bg-surface/90 py-px pr-1.5 pl-1 text-[11px] leading-[14px] font-medium whitespace-nowrap text-texte select-text',
+        !couleur && 'pl-1.5 text-texte-doux'
+      )}
+    >
+      {couleur && (
+        <span
+          aria-hidden
+          className="size-1.5 shrink-0 rounded-full"
+          style={{ background: couleur }}
+        />
+      )}
       {nom}
     </span>
   )

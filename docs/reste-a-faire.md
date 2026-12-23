@@ -1,6 +1,6 @@
 # Reste à faire
 
-Tenu à jour à chaque étape terminée. Dernière mise à jour : 22/12/2026.
+Tenu à jour à chaque étape terminée. Dernière mise à jour : 23/12/2026.
 
 ## Équipe sur Opus 5.6 et Sonnet 5.6 (22/12/2026)
 
@@ -8,13 +8,13 @@ Fait : les deux modèles dans la liste, les onze fiches de départ dessus, SDK 0
 
 Reste :
 
-- Copier les versions 0.15.0 et 0.16.0 sur le Gitea : la publication par GitHub Actions ne les y met pas.
+- Copier les versions 0.15.0 à 0.18.0 sur le Gitea : la publication par GitHub Actions ne les y met pas.
 - Voir avec ceux qui gèrent l'antivirus du poste les alertes du 22/12/2026.
 - Trois composants en retard d'une version majeure, à reprendre quand leurs voisins suivront :
   ESLint 10 (`eslint-plugin-react` s'arrête à la 9), TypeScript 7 (`typescript-eslint` s'arrête
   avant la 6.1), `@types/node` 26 (Electron 45 embarque Node 24).
-- Refaire la référence du banc de l'équipe sur les versions 5.6 : les mesures du 11/12
-  portent sur les 5.5.
+- Refaire la référence du banc de l'équipe : les mesures du 11/12 portent sur les versions 5.5 et
+  sur onze agents ; l'équipe est à cinq depuis le 23/12, et ses consignes ne sont pas mesurées.
 
 ## Interface à la manière de Raycast Agents (18 et 22/12/2026)
 
@@ -81,9 +81,7 @@ pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
    (point 7) : à confirmer sur des tâches difficiles avant de choisir le modèle de l'agent
    principal. Reste : essai 2 (`chef-sonnet`), puis une variante du chef en `xhigh`.*
    Idées du 10/12 (Damien) : agent principal le meilleur possible si la mesure le confirme ;
-   tâche « dix demandes indépendantes » au banc (goulot d'un seul fil) ; skill de méthode pour
-   Pam (renvoie à `design.md`, ne le recopie pas) ; skill pour Kevin à partir des pistes de
-   Damien (nommage), le propre à la clinique hors de Git.
+   tâche « dix demandes indépendantes » au banc (goulot d'un seul fil).
 6. **Publier**, si la version doit partir : changer la version de `package.json`, puis
    `npm run publier` (`-- --essai` d'abord). Ni la délégation au cas par cas ni « Envoyer
    maintenant » ne sont dans une version publiée (dernière : 0.13.1).
@@ -123,8 +121,6 @@ signalements, sans correction :
 - Tour réussi sans texte dans un fil direct : message vide « terminé » (`seance.ts`).
 - Compte rendu du chef : « deux ou trois phrases » dans sa fiche contre « 10 lignes, rubriques »
   dans les règles. À décider : les rubriques valent-elles pour le chef qui rend compte à Damien ?
-- Skill de Dwight (`anthropic-skills:dossier-documentaire-dev-csth`) : nom à vérifier sur le
-  poste, sinon il travaille sans elle.
 
 À décider par Damien, relevé le 09/12 au soir :
 
@@ -134,7 +130,7 @@ signalements, sans correction :
   garde le prompt système du premier tour jusqu'au compactage. L'accord lui-même suit le mode
   réglé (hook et arbitrage) ; seul le texte lu par l'agent retarde. Le passer dans le message
   du tour le corrigerait.
-- Deux idées de sécurité, avec l'avis de Dwight : un journal des refus nets au tableau de
+- Deux idées de sécurité, avec l'avis de Ryan : un journal des refus nets au tableau de
   bord, l'arrêt du tour après plusieurs refus nets d'affilée.
 - Dire aux agents la part de la fenêtre de 5 heures déjà consommée, pour qu'ils finissent
   l'étape en cours et laissent un état reprenable quand il reste peu. À mesurer : un budget
@@ -150,8 +146,6 @@ Petites corrections, sans ordre :
 - `CLAUDE.md` fait un peu plus de 230 lignes ; le repère conseillé est 200.
 
 - Balayage de l'effort par agent, limites de tours des salons : non mesurés.
-- Boucle unique par skills : à reprendre seulement avec les métiers dont la fiche porte un vrai
-  contenu (Pam, Kevin, Kelly) et des tâches qui en ont besoin.
 - Skills synchronisées de l'organisation : à corriger à la source, pas ici.
 
 Sur le poste où le banc a tourné le 09/12 seulement, pas sur l'autre : supprimer les dossiers
@@ -355,11 +349,6 @@ Reste de ce lot :
 - La fiche de la clinique dans le dépôt ne nomme ni serveur, ni adresse, ni produit de sécurité.
   Pour en dire plus aux deux agents, compléter la copie installée, hors de Git :
   `<données de l'application>\connaissances\clinique.md`.
-- Une équipe déjà installée ne reçoit ni Ryan ni le nouveau Dwight. Pour les avoir : vider le
-  dossier `equipe` des données de l'application (elle repart de l'équipe de départ), ou y copier
-  `ryan.md` et `dwight.md` du dépôt. Créer Ryan dans la page Équipe ne suffit pas : la page ne
-  sait pas joindre une connaissance, il faut ajouter `connaissances: clinique` à la main dans
-  la fiche installée.
 - La page Équipe ne montre pas quelles connaissances reçoit un agent.
 - `equipe/claude.md`, la fiche du chef d'équipe, est lue par Claude Code comme le `CLAUDE.md` du
   dossier `equipe/` (Windows ne distingue pas les majuscules) : une session qui développe

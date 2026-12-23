@@ -15,10 +15,22 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - Les anciens prénoms (Karim, Hugo, Inès, Jeanne, Sarah) et les numéros de lots ne désignent
   plus rien dans le code ; Andy et Darryl ont quitté l'équipe de départ le 08/12, Andy y est
   revenu le 11/12 comme relecteur de code.
+- L'équipe de onze agents (08/12 et 11/12) : ramenée à cinq le 23/12. Dwight, Pam, Kelly, Kevin,
+  Tom et Andy ne sont plus que des figurants du bureau.
 - Jim n'est plus « .NET » ni Dwight « sécurité » : Jim et Léa sont développeurs généralistes,
   Dwight est RSSI, Ryan fait la sécurité technique.
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
+
+## 23/12/2026 — une équipe de cinq agents
+
+Damien garde Claude, Jim, Léa, Ryan et Oscar. Sur 59 missions relevées, Jim et Léa en ont eu 46, Pam 9,
+Tom 2, Kevin et Dwight une, Andy et Kelly aucune ; et Anthropic déconseille de découper une
+équipe d'agents par métier, plus chère en jetons. Ryan reprend l'avis de gouvernance de Dwight ;
+le chef reprend l'interface, les bases, la rédaction, les tests et la relecture du code. Les six autres
+restent dans le bureau comme figurants, pour qu'il ne se vide pas. Leurs fiches sont dans
+l'historique Git (version 0.17.0). Une équipe déjà installée garde ses agents : les retirer se fait
+dans la page Équipe. Les nouvelles consignes n'ont pas été mesurées au banc.
 
 ## 23/12/2026 — saisie, boutons de la fenêtre et barre du haut
 

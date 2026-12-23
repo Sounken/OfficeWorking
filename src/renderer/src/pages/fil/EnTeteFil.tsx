@@ -17,6 +17,7 @@ import { LIBELLES_ACTIVITE, TON_ACTIVITE } from '@renderer/components/statuts'
 import { Button } from '@renderer/components/ui/button'
 import { LIBELLES_RACCOURCIS } from '@renderer/coquille/raccourcis'
 import { useModales } from '@renderer/coquille/useModales'
+import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { actionsPanneau, usePanneau } from '@renderer/panneau/etat-panneau'
 import { MenuFil } from './MenuFil'
@@ -26,11 +27,18 @@ interface ProprietesEnTeteFil {
   agent: Agent | undefined
   projet: Projet | undefined
   etat: EtatAgent
+  className?: string
 }
 
 /** En-tête d'un fil, à la manière de Raycast Agents : « Projet › Fil » à gauche, l'agent et le
  *  bouton du panneau de droite à droite. */
-export function EnTeteFil({ fil, agent, projet, etat }: ProprietesEnTeteFil): React.JSX.Element {
+export function EnTeteFil({
+  fil,
+  agent,
+  projet,
+  etat,
+  className
+}: ProprietesEnTeteFil): React.JSX.Element {
   const [renommage, setRenommage] = useState(false)
   const panneau = usePanneau()
   const modales = useModales()
@@ -40,7 +48,12 @@ export function EnTeteFil({ fil, agent, projet, etat }: ProprietesEnTeteFil): Re
   const origine = fils.find((candidat) => candidat.id === origineId)
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-bordure-ligne pr-2 pl-5">
+    <header
+      className={cn(
+        'zone-tirable flex h-12 shrink-0 items-center gap-3 border-b border-bordure-ligne pr-2 pl-5',
+        className
+      )}
+    >
       <nav aria-label="Emplacement du fil" className="flex min-w-0 flex-1 items-center gap-1.5">
         {projet && (
           <>

@@ -1030,6 +1030,14 @@ export interface Api {
     /** Ferme l'application et installe la version téléchargée. Échoue si aucune n'est prête. */
     installer(): Promise<void>
   }
+  /** Les boutons de la fenêtre, dessinés par l'interface à la place de ceux de Windows. */
+  fenetre: {
+    reduire(): Promise<void>
+    /** Agrandit la fenêtre, ou lui rend sa taille si elle est déjà agrandie. */
+    basculerAgrandie(): Promise<void>
+    /** Demande d'abord confirmation si un agent travaille ou qu'un message attend. */
+    fermer(): Promise<void>
+  }
   /** Le terminal PowerShell de l'utilisateur. Jamais offert aux agents. */
   terminal: {
     /** Lance `powershell.exe` dans le projet ou l'une de ses copies de travail. Un projet
@@ -1096,6 +1104,7 @@ export const APPELS = {
   fichiers: ['lireImage'],
   changements: ['copies', 'lire'],
   miseAJour: ['etat', 'rechercher', 'installer'],
+  fenetre: ['reduire', 'basculerAgrandie', 'fermer'],
   terminal: ['ouvrir', 'ecrire', 'redimensionner', 'fermer']
 } as const satisfies { [D in keyof Api]: readonly (keyof Api[D])[] }
 

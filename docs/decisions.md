@@ -20,6 +20,20 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
 
+## 23/12/2026 — saisie, boutons de la fenêtre et barre du haut
+
+Trois demandes de Damien. La saisie s'inspire de l'extension Claude Code de VS Code : le nom du
+modèle, sur la ligne du texte, le serrait et faisait naître une barre de défilement ; il passe
+dessous. Les boutons de Windows deviennent des pastilles comme sur Mac ; elles restent à droite,
+fermer au bout, pour garder l'habitude. Ce que l'on y perd : le menu de dispositions de Windows 11 au survol
+du bouton agrandir (Win+Z et le glisser vers un bord restent). Les boutons « replier, chercher,
+nouveau fil » étaient seuls dans une bande vide : la discussion monte à leur hauteur, et leur fond
+gris disparaît.
+Une discussion s'ouvre désormais panneau de droite fermé, à chaque fois ; il s'ouvre à la demande.
+Le terminal ouvert reste en vie, masqué, quand on ferme le panneau ou qu'on passe à une autre
+discussion du même projet : sinon, un serveur lancé là s'arrêterait sans prévenir. Il s'arrête en
+changeant de projet ou en quittant les discussions.
+
 ## 23/12/2026 — version 0.16.0, contrôles sur GitHub
 
 Le linter et les tests passent aussi sur GitHub, avant la construction de l'installeur : aucun

@@ -1,58 +1,71 @@
-import { PanelLeft, Search, SquarePen, type LucideIcon } from 'lucide-react'
+import { Maximize2, Minus, X, type LucideIcon } from 'lucide-react'
 import { cn } from '@renderer/lib/utils'
-import { basculerColonne, useColonneRepliee } from './etat-colonne'
-import { LIBELLES_RACCOURCIS } from './raccourcis'
-import { useModales } from './useModales'
 
-function Bouton({
+function Pastille({
   libelle,
   icone: Icone,
+  couleur,
   onClick
 }: {
   libelle: string
   icone: LucideIcon
+  couleur: string
   onClick: () => void
 }): React.JSX.Element {
   return (
+    // Le bouton déborde de sa pastille : 13 px seraient difficiles à viser.
     <button
       type="button"
-      onClick={onClick}
       aria-label={libelle}
       title={libelle}
-      className="inline-flex size-7 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-surface hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+      onClick={onClick}
+      className="group/pastille inline-flex h-7 w-[22px] items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-vert"
     >
-      <Icone aria-hidden="true" className="size-4" strokeWidth={1.75} />
+      <span
+        className={cn(
+          'inline-flex size-[13px] items-center justify-center rounded-full transition-[filter] duration-(--duree-etat) group-active/pastille:brightness-85',
+          couleur
+        )}
+      >
+        <Icone
+          aria-hidden="true"
+          className="size-[9px] text-pastille-symbole opacity-0 transition-opacity duration-(--duree-etat) group-focus-within/fenetre:opacity-100 group-hover/fenetre:opacity-100"
+          strokeWidth={3}
+        />
+      </span>
     </button>
   )
 }
 
-/** Replier la colonne, chercher, nouveau fil : dans l'en-tête de la colonne, ou dans la bande du
- *  haut de la fenêtre quand la colonne est repliée. */
-export function BoutonsFenetre({ className }: { className?: string }): React.JSX.Element {
-  const modales = useModales()
-  const repliee = useColonneRepliee()
+/** Réduire, agrandir, fermer : des pastilles à la manière de macOS, à la place des boutons de
+ *  Windows. À droite et dans l'ordre de Windows, pour que la main les trouve. Hors des écrans
+ *  (`App`) et au-dessus des modales : la fenêtre se ferme même quand un écran est tombé. */
+export function BoutonsFenetre(): React.JSX.Element {
+  const { fenetre } = window.bureau
   return (
-    // Au-dessus de la bande qu'on tire pour déplacer la fenêtre, et hors d'elle.
     <div
-      className={cn(
-        'flex items-center gap-0.5 rounded-full bg-fond-survol-page p-0.5 [app-region:no-drag]',
-        className
-      )}
+      role="group"
+      aria-label="Fenêtre"
+      data-boutons-fenetre
+      className="group/fenetre pointer-events-auto fixed top-2 right-4 z-[60] flex h-12 items-center [app-region:no-drag]"
     >
-      <Bouton
-        libelle={`${repliee ? 'Afficher' : 'Replier'} la colonne de gauche (${LIBELLES_RACCOURCIS.colonne})`}
-        icone={PanelLeft}
-        onClick={basculerColonne}
+      <Pastille
+        libelle="Réduire"
+        icone={Minus}
+        couleur="bg-pastille-reduire"
+        onClick={() => void fenetre.reduire()}
       />
-      <Bouton
-        libelle={`Commandes et recherche (${LIBELLES_RACCOURCIS.palette})`}
-        icone={Search}
-        onClick={modales.ouvrirRecherche}
+      <Pastille
+        libelle="Agrandir ou restaurer"
+        icone={Maximize2}
+        couleur="bg-pastille-agrandir"
+        onClick={() => void fenetre.basculerAgrandie()}
       />
-      <Bouton
-        libelle={`Nouveau fil (${LIBELLES_RACCOURCIS.nouveau_fil})`}
-        icone={SquarePen}
-        onClick={() => modales.ouvrirNouveauFil()}
+      <Pastille
+        libelle="Fermer"
+        icone={X}
+        couleur="bg-pastille-fermer"
+        onClick={() => void fenetre.fermer()}
       />
     </div>
   )

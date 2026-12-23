@@ -1,13 +1,16 @@
 import { useSyncExternalStore } from 'react'
 
 // Le panneau de droite d'un fil (Changes, Terminal, Bureau), comme celui de Raycast Agents :
-// ouvert ou fermé, son onglet, élargi ou non. Gardé d'une session à l'autre, partagé par l'en-tête
-// du fil (qui l'ouvre) et la coquille (qui le pose).
+// ouvert ou fermé, son onglet, élargi ou non. Partagé par l'en-tête du fil (qui l'ouvre) et la
+// coquille (qui le pose). Une discussion s'ouvre toujours panneau fermé (demande de Damien du
+// 23/12/2026) : seul l'onglet est gardé d'une session à l'autre.
 
 export const ONGLETS_PANNEAU = ['changes', 'terminal', 'bureau'] as const
 export type OngletPanneau = (typeof ONGLETS_PANNEAU)[number]
 
 export interface EtatPanneau {
+  /** Le fil affiché : le panneau n'est ouvert que pour lui (`panneauOuvertSur`). */
+  filId: string | null
   ouvert: boolean
   onglet: OngletPanneau
   /** Le panneau prend la place du fil, pour relire un diff de près. */
@@ -20,7 +23,8 @@ export interface EtatPanneau {
 
 const CLE = 'officeworking.panneau'
 const DEFAUT: EtatPanneau = {
-  ouvert: true,
+  filId: null,
+  ouvert: false,
   onglet: 'bureau',
   elargi: false,
   fichierCible: null,
@@ -31,22 +35,24 @@ function estOnglet(valeur: unknown): valeur is OngletPanneau {
   return ONGLETS_PANNEAU.some((onglet) => onglet === valeur)
 }
 
-/** Relit l'état gardé ; une valeur abîmée ou absente reprend le défaut, champ par champ. */
+/** Relit l'onglet gardé ; une valeur abîmée ou absente reprend le défaut. */
 export function lireEtatPanneau(brut: string | null): EtatPanneau {
   if (!brut) return DEFAUT
   try {
     const lu = JSON.parse(brut) as Partial<Record<keyof EtatPanneau, unknown>>
-    return {
-      ouvert: typeof lu.ouvert === 'boolean' ? lu.ouvert : DEFAUT.ouvert,
-      onglet: estOnglet(lu.onglet) ? lu.onglet : DEFAUT.onglet,
-      // Élargi ne survit pas à un redémarrage : on rouvre sur le fil.
-      elargi: false,
-      fichierCible: null,
-      copieChoisie: null
-    }
+    return { ...DEFAUT, onglet: estOnglet(lu.onglet) ? lu.onglet : DEFAUT.onglet }
   } catch {
     return DEFAUT
   }
+}
+
+/** Vrai si le panneau est ouvert sur ce fil. Au premier rendu d'un fil, l'état est encore celui
+ *  du précédent : sans cette comparaison, son terminal s'ouvrirait pour rien dans le nouveau. */
+export function panneauOuvertSur(
+  { filId, ouvert }: EtatPanneau,
+  filAffiche: string | undefined
+): boolean {
+  return ouvert && filId === filAffiche
 }
 
 let etat: EtatPanneau = lireEtatPanneau(
@@ -56,12 +62,15 @@ const abonnes = new Set<() => void>()
 
 function changer(partiel: Partial<EtatPanneau>): void {
   etat = { ...etat, ...partiel }
-  const { ouvert, onglet } = etat
-  localStorage.setItem(CLE, JSON.stringify({ ouvert, onglet }))
+  localStorage.setItem(CLE, JSON.stringify({ onglet: etat.onglet }))
   for (const abonne of abonnes) abonne()
 }
 
 export const actionsPanneau = {
+  /** Un fil s'affiche : son panneau est fermé. */
+  entrerDans(filId: string): void {
+    changer({ filId, ouvert: false, elargi: false })
+  },
   basculer(): void {
     changer({ ouvert: !etat.ouvert, elargi: false })
   },

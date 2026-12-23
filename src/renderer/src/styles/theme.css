@@ -20,9 +20,13 @@
    des contrôles. */
 :root {
   --radius: var(--rayon-petit);
-  /* Bande du haut de la fenêtre, sous les boutons de Windows (titleBarOverlay du moteur).
-     Electron fournit sa hauteur ; la valeur de repli est la même que celle du moteur. */
-  --hauteur-barre-titre: env(titlebar-area-height, 40px);
+  /* Du haut de la fenêtre au bas de la barre qui tient lieu de barre de titre : 8 px de marge
+     et 48 px de barre. */
+  --hauteur-barre-titre: 56px;
+  /* Place laissée, sur cette barre, aux boutons posés dessus : ceux de la fenêtre à droite, ceux
+     de la colonne à gauche quand elle est repliée. */
+  --largeur-boutons-fenetre: 88px;
+  --largeur-boutons-colonne: 108px;
 }
 
 /* `inline` : les utilitaires reprennent le renvoi var(...) tel quel, si bien qu'une
@@ -62,6 +66,10 @@
   --color-anis: var(--anis);
   --color-vert-voile: var(--vert-voile);
   --color-sur-vert: var(--sur-vert);
+  --color-pastille-reduire: var(--pastille-reduire);
+  --color-pastille-agrandir: var(--pastille-agrandir);
+  --color-pastille-fermer: var(--pastille-fermer);
+  --color-pastille-symbole: var(--pastille-symbole);
 
   --color-succes-fond: var(--succes-fond);
   --color-succes-point: var(--succes-point);
@@ -160,6 +168,17 @@
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {
     cursor: pointer;
+  }
+  /* Tirer la fenêtre : Windows prend tous les clics de la zone, sauf ce qui s'en exclut. Ce qui
+     se clique ou porte une bulle d'aide reste donc utilisable, comme ce qui flotte au-dessus. */
+  .zone-tirable {
+    app-region: drag;
+  }
+  .zone-tirable :is(button, a, input, h1, [title]),
+  [data-slot='dialog-content'],
+  [data-slot='alert-dialog-content'],
+  [data-radix-popper-content-wrapper] {
+    app-region: no-drag;
   }
   /* Barre de défilement du fil : 3 px, discrète au repos, plus nette au survol. Chromium seul
      (Electron) : `scrollbar-width` n'en règle pas l'épaisseur. Limitée au fil : à 3 px, une

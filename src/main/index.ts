@@ -1,4 +1,4 @@
-import { app, shell, nativeTheme, BrowserWindow, type TitleBarOverlayOptions } from 'electron'
+import { app, shell, BrowserWindow } from 'electron'
 import { readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { pathToFileURL } from 'url'
@@ -91,23 +91,6 @@ async function capturer(fenetre: BrowserWindow, fichier: string): Promise<void> 
   writeFileSync(fichier, image.toPNG())
 }
 
-// Pas de barre de titre Windows : l'application se dessine jusqu'en haut et Windows ne garde
-// que ses trois boutons, posés sur une bande transparente. La fenêtre lit cette hauteur par
-// env(titlebar-area-height) pour laisser la bande libre.
-const HAUTEUR_BARRE_TITRE = 40
-const BANDE_TRANSPARENTE = '#00000000'
-/** Symboles des boutons Windows : le gris doux des jetons (jetons.css), clair ou sombre. */
-const SYMBOLES_CLAIR = '#6b7066'
-const SYMBOLES_SOMBRE = '#bdae93'
-
-function bandeDeTitre(): TitleBarOverlayOptions {
-  return {
-    color: BANDE_TRANSPARENTE,
-    symbolColor: nativeTheme.shouldUseDarkColors ? SYMBOLES_SOMBRE : SYMBOLES_CLAIR,
-    height: HAUTEUR_BARRE_TITRE
-  }
-}
-
 function capturerPuisQuitter(fenetre: BrowserWindow, fichier: string): void {
   fenetre.webContents.once('did-finish-load', () => {
     setTimeout(() => void capturer(fenetre, fichier).then(() => app.quit()), DELAI_CAPTURE_MS)
@@ -137,8 +120,9 @@ function ouvrirFenetre(): void {
     autoHideMenuBar: true,
     title: 'OfficeWorking',
     icon: icone,
+    // Ni barre de titre ni boutons de Windows : l'interface se dessine jusqu'en haut et porte ses
+    // propres boutons (`BoutonsFenetre`, domaine `fenetre` du contrat).
     titleBarStyle: 'hidden',
-    titleBarOverlay: bandeDeTitre(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -197,12 +181,6 @@ app.whenReady().then(() => {
   }
   demarrerNotifications()
   appliquerTheme(lireReglages().theme)
-  // Le thème change par les réglages ou, en mode « comme Windows », par le système.
-  nativeTheme.on('updated', () => {
-    for (const fenetre of BrowserWindow.getAllWindows()) {
-      fenetre.setTitleBarOverlay(bandeDeTitre())
-    }
-  })
   ouvrirFenetre()
   demarrerMisesAJour()
 })

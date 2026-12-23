@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from 'react'
+import { Fragment, useEffect, useLayoutEffect } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { MessageSquareOff } from 'lucide-react'
 import { EtatVide } from '@renderer/components/EtatVide'
@@ -12,13 +12,14 @@ import {
   occupeDansLeFil,
   tourEnCours
 } from '@renderer/moteur/selecteurs'
+import { actionsPanneau } from '@renderer/panneau/etat-panneau'
 import { BandeauBoucle } from './BandeauBoucle'
-import { EnTeteFil } from './EnTeteFil'
 import { FilMessages } from './FilMessages'
 import { MessagesEnAttente } from './MessagesEnAttente'
 import { Saisie } from './Saisie'
 
-/** Route `/fil/:filId` : la conversation avec un agent. */
+/** Route `/fil/:filId` : la conversation avec un agent. Son en-tête est dans la barre du haut
+ *  de la coquille (`BarreDuHaut`). */
 export function PageFil(): React.JSX.Element {
   const { filId = '' } = useParams()
   // `?message=…` : le message trouvé par la recherche, où le fil s'ouvre.
@@ -26,7 +27,6 @@ export function PageFil(): React.JSX.Element {
   const {
     fils,
     equipe,
-    projets,
     etats,
     messages,
     erreursMessages,
@@ -41,6 +41,12 @@ export function PageFil(): React.JSX.Element {
   useEffect(() => {
     void actions.chargerMessages(filId)
   }, [filId, actions])
+
+  // Fermé aussi en quittant : revenir au même fil depuis l'accueil l'ouvre panneau fermé.
+  useLayoutEffect(() => {
+    actionsPanneau.entrerDans(filId)
+    return actionsPanneau.fermer
+  }, [filId])
 
   const fil = fils.find((candidat) => candidat.id === filId)
   // Lu quand la fenêtre a le focus : une réponse arrivée pendant qu'on est ailleurs reste signalée.
@@ -83,12 +89,6 @@ export function PageFil(): React.JSX.Element {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <EnTeteFil
-        fil={fil}
-        agent={agent}
-        projet={projets.find((p) => p.id === fil.projetId)}
-        etat={etat}
-      />
       {alerte && <BandeauBoucle filId={filId} alerte={alerte} messages={liste} />}
       {/* Remontés à chaque fil : défilement, brouillon et erreur sont ceux du fil ouvert. */}
       <Fragment key={filId}>

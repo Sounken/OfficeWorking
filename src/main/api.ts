@@ -3,6 +3,7 @@ import { serviceAccords } from './accords/accords'
 import { serviceChangements } from './changements/changements'
 import { serviceConnexions } from './connexions/connexions'
 import { serviceEquipe } from './equipe/equipe'
+import { serviceFenetre } from './fenetre/fenetre'
 import { serviceFichiers } from './fichiers/fichiers'
 import { serviceFils } from './fils/fils'
 import { serviceMiseAJour } from './mise-a-jour/mise-a-jour'
@@ -27,5 +28,6 @@ export const api: Api = {
   fichiers: serviceFichiers,
   changements: serviceChangements,
   miseAJour: serviceMiseAJour,
+  fenetre: serviceFenetre,
   terminal: serviceTerminal
 }

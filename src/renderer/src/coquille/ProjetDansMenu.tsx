@@ -15,9 +15,15 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { signalDuFil, signalDuProjet, useFilsLus, type SignalFil } from '@renderer/moteur/fils-lus'
 import { LigneFil } from './LigneFil'
 import { useFilDuChef } from './useFilDuChef'
 import { useModales } from './useModales'
+
+const SIGNAUX: Record<SignalFil, { libelle: string; point: string }> = {
+  attend_accord: { libelle: 'Un agent attend votre accord', point: 'bg-attention-point' },
+  non_lu: { libelle: 'Réponse non lue', point: 'bg-information-point' }
+}
 
 interface ProprietesProjetDansMenu {
   projet: Projet
@@ -31,7 +37,8 @@ export function ProjetDansMenu({
   fils,
   maintenant
 }: ProprietesProjetDansMenu): React.JSX.Element {
-  const { actions, fils: tousLesFils } = useMoteur()
+  const { actions, etats, fils: tousLesFils } = useMoteur()
+  const lus = useFilsLus()
   const modales = useModales()
   const ouvrirFilDuChef = useFilDuChef()
   const navigate = useNavigate()
@@ -39,6 +46,10 @@ export function ProjetDansMenu({
   const [deplie, setDeplie] = useState(true)
   const [confirmation, setConfirmation] = useState(false)
   const idListe = `fils-${projet.id}`
+  // Déplié, chaque fil porte sa propre pastille.
+  const signal = deplie
+    ? null
+    : signalDuProjet(fils.map((fil) => signalDuFil(fil, etats, lus, filOuvert)))
 
   async function retirer(): Promise<void> {
     // Le fil ouvert peut être un fil de mission, que la liste ne montre pas.
@@ -67,6 +78,17 @@ export function ProjetDansMenu({
             strokeWidth={2}
           />
           <span className="truncate">{projet.nom}</span>
+          {signal && (
+            <span
+              title={SIGNAUX[signal].libelle}
+              className={cn(
+                'fondu mr-1 ml-auto size-2 shrink-0 rounded-full',
+                SIGNAUX[signal].point
+              )}
+            >
+              <span className="sr-only">, {SIGNAUX[signal].libelle}</span>
+            </span>
+          )}
         </button>
         <div className="flex items-center gap-0.5 pr-1">
           <Tooltip>

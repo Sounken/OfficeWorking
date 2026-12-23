@@ -12,7 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from '@renderer/components/ui/dropdown-menu'
-import { estNonLu, useFilsLus } from '@renderer/moteur/fils-lus'
+import { signalDuFil, useFilsLus } from '@renderer/moteur/fils-lus'
 import { dateRelative } from '@renderer/lib/dates'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
@@ -58,8 +58,7 @@ export function LigneFil({
   // Ce que l'agent fait dans ce fil ; occupé ailleurs, il y est libre.
   const activiteIci = occupeDansLeFil(etat, fil.id) ? etat.activite : 'libre'
 
-  // Pendant que l'agent travaille, sa pastille suffit : rien n'est encore à lire.
-  const nonLu = !ouvert && activiteIci === 'libre' && estNonLu(fil, lus)
+  const nonLu = signalDuFil(fil, etats, lus, filOuvert) === 'non_lu'
 
   async function supprimer(): Promise<void> {
     await actions.supprimerFil(fil.id)

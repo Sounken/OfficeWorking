@@ -195,18 +195,17 @@ un outil d'agent.
 
 - Application de bureau, ce poste seulement. L'équipe est globale et s'affecte aux projets. Les
   agents n'ont pas de mémoire : un rôle et une manière de réagir fixes.
-- Onze agents de départ, un par teinte : Claude (chef d'équipe), Jim et Léa (développeurs
-  généralistes), Pam (designer d'interface), Kelly (rédactrice), Kevin (SQL Server), Tom
-  (testeur), Dwight (RSSI : gouvernance, risque, conformité), Ryan (sécurité technique : failles
-  et CVE vérifiées dans les sources à jour, jamais de mémoire), Oscar (partenaire de réflexion,
-  en lecture seule), Andy (relecteur de code : propreté et maintenabilité). Dwight et Ryan reçoivent `equipe/connaissances/clinique.md`.
-- La sécurité du code se relit avec Ryan ; Dwight donne un avis de gouvernance avant une mise
-  en production à la clinique. C'est un contrôle de sécurité : il reste, quel que soit le
-  fonctionnement de l'équipe. Andy relit la propreté et la maintenabilité du code avant une mise
-  en production (Opus high : juge du code du banc du 11/12 ; Fable 5.2 n'a rien trouvé de plus).
+- Cinq agents de départ (décision du 23/12/2026) : Claude (chef d'équipe), Jim et Léa (développeurs
+  généralistes), Ryan (sécurité : failles et CVE vérifiées dans les sources à jour, jamais de
+  mémoire ; avis sur le risque et la conformité ; reçoit `equipe/connaissances/clinique.md`), Oscar
+  (partenaire de réflexion, en lecture seule). Le chef fait lui-même l'interface, les bases, la
+  rédaction et les tests, avec ses skills.
+- La sécurité du code se relit avec Ryan, qui donne aussi l'avis de gouvernance avant une mise en
+  production à la clinique. C'est un contrôle de sécurité : il reste, quel que soit le
+  fonctionnement de l'équipe. Le chef relit la propreté et la maintenabilité du code.
 - Chaque agent a son modèle et son effort, réglés par Damien dans la page Équipe ; les valeurs
-  de départ sont dans les fiches (`equipe/*.md`) : Sonnet 5.6 pour Claude (le chef), Jim, Léa et
-  Kelly, Opus 5.6 pour les autres ; effort élevé, sauf Kelly en effort moyen. La liste
+  de départ sont dans les fiches (`equipe/*.md`) : Sonnet 5.6 pour Claude (le chef), Jim et
+  Léa, Opus 5.6 pour Ryan et Oscar ; effort élevé. La liste
   (`MODELES_AGENT`, `src/shared/contrat.ts`) offre des versions précises et des alias (Opus,
   Sonnet, Fable), qui suivent la version choisie par le Claude Code embarqué dans le SDK : une
   nouvelle version de modèle demande d'abord un SDK qui la connaît. Le chef sur Sonnet
@@ -218,8 +217,8 @@ un outil d'agent.
   quel agent. Parler directement à un autre agent reste possible, en second choix.
 - Délégation au cas par cas : le chef fait lui-même le travail courant. Une mission coûte cher
   (le collègue repart sans mémoire, relit le projet, puis le chef relit son compte rendu) : il
-  en confie une pour un travail important et indépendant, un métier qui n'est pas le sien
-  (sécurité, base de données, rédaction) ou des pistes à mener en parallèle ; pas pour vérifier
+  en confie une pour un travail important et indépendant, la sécurité ou des pistes à mener en
+  parallèle ; pas pour vérifier
   son propre travail. La même règle vaut pour les sous-agents (outil `Agent`) de chaque agent
   (`equipe/claude.md`, `src/main/seance/consignes.ts`).
 - Comptes rendus : 10 lignes au plus, rubriques Fait / Preuve / Non vérifié / À décider quand
@@ -257,10 +256,10 @@ un outil d'agent.
   de trois bureaux et un comptoir d'accueil en quart de cercle. Ni le nom ni le logo de la série
   ou de son entreprise dans l'application ; les plans montrés par Damien, qui ont des auteurs,
   ne vont pas dans le dépôt.
-- Huit agents portent un prénom de la série (Dwight, Jim, Pam, Kelly, Kevin, Ryan, Oscar, Andy), avec
-  le personnage en pixel qui va avec et sa place dans le bureau
-  (`src/renderer/src/bureau/figures.ts`) ; Claude, Léa et Tom gardent le leur. Le personnage
-  de Darryl reste dans le bureau, bien qu'il ait quitté l'équipe. Le personnage
+- Le bureau garde ses onze personnages : les cinq agents, et six figurants (Andy, Dwight, Kelly,
+  Kevin, Pam, Tom : `bureau/figurants.ts`), anciens agents devenus décor. Un figurant bavarde et se
+  promène, sans pastille ni clic, et s'efface si un agent porte son prénom. Neuf prénoms de la série
+  ont leur personnage en pixel et leur place (`bureau/figures.ts`). Le personnage
   de Damien lui ressemble : homme brun, coupe dégradée très courte.
 - Les personnages sont dessinés par le code ; le mobilier vient d'un pack d'images libre, en
   licence CC0 puisque les fichiers sont dans le dépôt.

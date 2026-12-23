@@ -109,7 +109,7 @@ describe('premier lancement : installation neuve', () => {
 
   it("n'accepte aucun nouvel agent par la voie des mises à jour avant le choix", async () => {
     synchroniserEquipeDeDepart()
-    await expect(serviceEquipe.accepterMiseAJour('tom')).rejects.toThrow(/Aucune mise à jour/)
+    await expect(serviceEquipe.accepterMiseAJour('ryan')).rejects.toThrow(/Aucune mise à jour/)
     expect(fichiers()).toEqual(['claude.md'])
   })
 })
@@ -127,30 +127,30 @@ describe('premier lancement : « Plus tard »', () => {
 
   it("garde une fiche ajoutée à la main avant le choix, même non cochée, sans l'écarter", async () => {
     synchroniserEquipeDeDepart()
-    writeFileSync(join(dossierEquipe(), 'tom.md'), ficheDeDepart('tom'), 'utf8')
+    writeFileSync(join(dossierEquipe(), 'ryan.md'), ficheDeDepart('ryan'), 'utf8')
     await serviceEquipe.composer([])
-    expect(await ids()).toEqual(['claude', 'tom'])
-    expect(suivi()?.ecartes).not.toContain('tom')
+    expect(await ids()).toEqual(['claude', 'ryan'])
+    expect(suivi()?.ecartes).not.toContain('ryan')
   })
 })
 
 describe('premier lancement : choix', () => {
   it("installe les agents cochés et écarte les autres ; l'écran ne revient pas", async () => {
     synchroniserEquipeDeDepart()
-    const equipe = await serviceEquipe.composer(['tom', 'kevin'])
-    expect(equipe.map((agent) => agent.id).sort()).toEqual(['claude', 'kevin', 'tom'])
-    expect(fichiers()).toEqual(['claude.md', 'kevin.md', 'tom.md'])
-    expect(readFileSync(join(dossierEquipe(), 'tom.md'), 'utf8')).toBe(ficheDeDepart('tom'))
+    const equipe = await serviceEquipe.composer(['ryan', 'jim'])
+    expect(equipe.map((agent) => agent.id).sort()).toEqual(['claude', 'jim', 'ryan'])
+    expect(fichiers()).toEqual(['claude.md', 'jim.md', 'ryan.md'])
+    expect(readFileSync(join(dossierEquipe(), 'ryan.md'), 'utf8')).toBe(ficheDeDepart('ryan'))
     const apres = suivi()
     expect(apres?.aComposer).toBeUndefined()
     expect([...(apres?.ecartes ?? [])].sort()).toEqual(
-      AUTRES.filter((id) => id !== 'tom' && id !== 'kevin')
+      AUTRES.filter((id) => id !== 'ryan' && id !== 'jim')
     )
 
     synchroniserEquipeDeDepart()
     expect(await serviceEquipe.aComposer()).toBe(false)
     expect(await propositions()).toEqual([])
-    expect(await ids()).toEqual(['claude', 'kevin', 'tom'])
+    expect(await ids()).toEqual(['claude', 'jim', 'ryan'])
   })
 
   it('liste vide : le chef seul, tous les autres écartés, rien reproposé au redémarrage', async () => {
@@ -165,15 +165,15 @@ describe('premier lancement : choix', () => {
 
   it('le chef coché explicitement et les doublons ne changent rien', async () => {
     synchroniserEquipeDeDepart()
-    await serviceEquipe.composer(['tom', 'tom', 'claude'])
-    expect(await ids()).toEqual(['claude', 'tom'])
+    await serviceEquipe.composer(['ryan', 'ryan', 'claude'])
+    expect(await ids()).toEqual(['claude', 'ryan'])
   })
 
   it('composer deux fois : le second appel est refusé et ne touche à rien', async () => {
     synchroniserEquipeDeDepart()
-    await serviceEquipe.composer(['tom'])
+    await serviceEquipe.composer(['ryan'])
     const avant = photo()
-    await expect(serviceEquipe.composer(['kevin', 'jim'])).rejects.toThrow('déjà composée')
+    await expect(serviceEquipe.composer(['lea', 'jim'])).rejects.toThrow('déjà composée')
     await expect(serviceEquipe.composer([])).rejects.toThrow('déjà composée')
     expect(photo()).toEqual(avant)
   })
@@ -190,11 +190,11 @@ describe('premier lancement : choix', () => {
 
 describe('premier lancement : choix refusés', () => {
   const illisibles: [string, unknown][] = [
-    ['un identifiant inconnu', ['tom', 'inconnu']],
+    ['un identifiant inconnu', ['ryan', 'inconnu']],
     ['un chemin', ['../reglages']],
-    ['une autre casse', ['Tom']],
+    ['une autre casse', ['Ryan']],
     ['une chaîne vide', ['']],
-    ["autre chose qu'une liste", 'tom'],
+    ["autre chose qu'une liste", 'ryan'],
     ['un élément non texte', [null]],
     ['rien', undefined]
   ]
@@ -216,8 +216,8 @@ describe('installation ancienne, sans suivi', () => {
       writeFileSync(join(dossierEquipe(), `${id}.md`), ficheDeDepart(id), 'utf8')
     }
     writeFileSync(
-      join(dossierEquipe(), 'tom.md'),
-      `${ficheDeDepart('tom')}\nLigne ajoutée par l'utilisateur.\n`,
+      join(dossierEquipe(), 'ryan.md'),
+      `${ficheDeDepart('ryan')}\nLigne ajoutée par l'utilisateur.\n`,
       'utf8'
     )
   }
@@ -231,7 +231,7 @@ describe('installation ancienne, sans suivi', () => {
     delete apres['equipe-depart.json']
     expect(apres).toEqual(avant)
     expect(await serviceEquipe.aComposer()).toBe(false)
-    expect(await propositions()).toEqual(['oscar:nouvel_agent', 'tom:nouvelle_version'])
+    expect(await propositions()).toEqual(['oscar:nouvel_agent', 'ryan:nouvelle_version'])
   })
 
   it('refuse la composition : son équipe est déjà là', async () => {
@@ -303,7 +303,7 @@ describe('premier lancement : suivi relu', () => {
 
   it('un dossier equipe vidé à la main après la composition repart comme neuf', async () => {
     synchroniserEquipeDeDepart()
-    await serviceEquipe.composer(['tom'])
+    await serviceEquipe.composer(['ryan'])
     for (const fichier of fichiers()) rmSync(join(dossierEquipe(), fichier))
     synchroniserEquipeDeDepart()
     expect(fichiers()).toEqual(['claude.md'])

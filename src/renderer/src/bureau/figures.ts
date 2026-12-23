@@ -29,7 +29,7 @@ export const ZONES_DE_POSTE = [
 export type ZoneDePoste = (typeof ZONES_DE_POSTE)[number]
 
 /** Où travaille chaque figure : l'accueil, la grappe des commerciaux (deux bureaux en long, face
- *  à face, et l'alternant de Dwight au troisième, au bout), le coin de la comptabilité, le reste
+ *  à face, et Ryan au troisième, au bout), le coin de la comptabilité, le reste
  *  de l'open space, et le partenaire de réflexion dans la salle de réunion, où l'on réfléchit à
  *  plusieurs. Le plan s'arrête à la cuisine : il n'a pas d'annexe ni d'entrepôt ; Darryl, qui
  *  dans la série tient l'entrepôt, a le bureau fermé du bas à droite, à l'écart de l'open space. */

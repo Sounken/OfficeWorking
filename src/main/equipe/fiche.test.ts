@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { TEINTES_AGENT, type Agent } from '@shared/contrat'
+import { type Agent } from '@shared/contrat'
 import { ecrireFiche, lireFiche } from './fiche'
 
 const hugo: Agent = {
@@ -145,20 +145,17 @@ describe('équipe de départ', () => {
     .filter((fichier) => fichier.endsWith('.md'))
     .map((fichier) => lireFiche(fichier, readFileSync(join(dossier, fichier), 'utf8')))
 
-  // Onze agents pour onze teintes : toutes servent, et deux agents qui en partageraient une n'auraient
-  // pas la même initiale, pour qu'aucune pastille ne se confonde.
+  // Chacun sa teinte, pour qu'aucune pastille ne se confonde.
   it('se lit sans erreur, avec un seul chef, des prénoms distincts et des pastilles distinctes', () => {
-    expect(equipe).toHaveLength(11)
+    expect(equipe).toHaveLength(5)
     expect(equipe.filter((agent) => agent.estChef).map((agent) => agent.id)).toEqual(['claude'])
     expect(new Set(equipe.map((agent) => agent.nom)).size).toBe(equipe.length)
-    expect(new Set(equipe.map((agent) => agent.teinte))).toEqual(new Set(TEINTES_AGENT))
-    const pastilles = equipe.map((agent) => `${agent.teinte}:${agent.nom[0]}`)
-    expect(new Set(pastilles).size).toBe(equipe.length)
+    expect(new Set(equipe.map((agent) => agent.teinte)).size).toBe(equipe.length)
   })
 
-  it('donne des skills à chacun sauf au chef, à Jim, à Kevin et à Oscar', () => {
+  it('donne des skills à chacun sauf au chef, à Jim et à Oscar', () => {
     const sans = equipe.filter((agent) => agent.skills.length === 0).map((agent) => agent.id)
-    expect(sans.sort()).toEqual(['claude', 'jim', 'kevin', 'oscar'])
+    expect(sans.sort()).toEqual(['claude', 'jim', 'oscar'])
   })
 
   it('met Oscar en lecture seule, et lui seul', () => {

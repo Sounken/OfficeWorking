@@ -8,9 +8,10 @@ const PORT_MAX = 65_535
 const EMPREINTE = /^SHA256:[A-Za-z0-9+/]{43}$/
 /** Au-delà, l'utilisateur ne peut plus lire d'un coup d'œil ce qu'il accorde. */
 export const LONGUEUR_MAX_COMMANDE = 2000
-/** Caractères de contrôle (hors tabulation et saut de ligne), caractères invisibles et marques de
- *  sens d'écriture : ils feraient lire à l'utilisateur autre chose que ce qui partirait. */
-const CARACTERES_TROMPEURS = /[^\P{C}\t\n]|[\u2028\u2029\u115F\u1160\u3164\uFFA0\u2800]/u
+/** Caractères de contrôle (hors tabulation et saut de ligne), caractères qu'Unicode dit sans
+ *  affichage, et blancs autres que l'espace : ils feraient lire à l'utilisateur autre chose que ce
+ *  qui partirait. U+2800 (braille vide) s'affiche comme un blanc sans en être un pour Unicode. */
+const CARACTERES_TROMPEURS = /[^\P{C}\t\n]|\p{Default_Ignorable_Code_Point}|[^\P{Z} ]|\u2800/u
 /** Un long blanc, en largeur ou en hauteur, qui pousserait la suite de la commande hors de vue. */
 const LONG_BLANC = /[^\S\n]{20,}|(?:\n[^\S\n]*){4,}/
 
@@ -38,7 +39,9 @@ export function verifierCommande(commande: string): void {
     )
   }
   if (CARACTERES_TROMPEURS.test(commande)) {
-    throw new ErreurServeur('La commande contient des caractères invisibles : retire-les.')
+    throw new ErreurServeur(
+      'La commande contient des caractères invisibles ou des espaces spéciaux : retire-les.'
+    )
   }
   if (LONG_BLANC.test(commande)) {
     throw new ErreurServeur(

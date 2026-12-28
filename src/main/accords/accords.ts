@@ -20,23 +20,13 @@ const registre = creerRegistreAccords({
 
 /** Crée la demande, la diffuse (`accord_demande`), met l'agent en `attend_accord` le temps de
  *  l'attente, et rend la réponse. Un signal annulé vaut refus. En mode automatique, l'action
- *  part sans demande. */
+ *  part sans demande, sauf une commande sur un serveur (`mode.ts`). */
 export async function demanderAccord(
   contexte: ContexteAccord,
   objet: ObjetAccord,
   signal: AbortSignal
 ): Promise<ReponseAccord> {
-  if (suiteSelonLeMode(lireReglages().modeAccord) === 'partir') return 'autoriser'
-  return registre.demander(contexte, objet, signal)
-}
-
-/** Comme `demanderAccord`, mais l'utilisateur répond toujours, même en mode automatique : une
- *  commande sur un serveur ne part jamais sans lui. */
-export function demanderAccordToujours(
-  contexte: ContexteAccord,
-  objet: ObjetAccord,
-  signal: AbortSignal
-): Promise<ReponseAccord> {
+  if (suiteSelonLeMode(lireReglages().modeAccord, objet.motif) === 'partir') return 'autoriser'
   return registre.demander(contexte, objet, signal)
 }
 

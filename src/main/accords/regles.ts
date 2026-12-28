@@ -1,9 +1,9 @@
 import type { MotifAccord } from '@shared/contrat'
 import { decouper, type CommandeSimple, type Dialecte, type Mot } from './decoupage'
 
-// Règles des trois familles d'actions qui ne partent jamais sans l'accord de l'utilisateur,
-// même en mode « tout autoriser » : supprimer, toucher à une base de données, modifier une
-// interface hors mission. Fonctions pures : elles lisent l'appel d'outil, rien d'autre.
+// Règles des actions soumises à l'accord de l'utilisateur : joindre un serveur, supprimer, toucher
+// à une base de données, modifier une interface hors mission. Le mode d'accord décide de la suite
+// (`mode.ts`) ; joindre un serveur l'attend toujours. Fonctions pures : elles lisent l'appel d'outil, rien d'autre.
 //
 // C'EST UN FILET, PAS UNE FRONTIÈRE. Les règles lisent le texte d'une commande, pas ce qu'elle
 // fera. Elles ne voient pas :
@@ -15,8 +15,9 @@ import { decouper, type CommandeSimple, type Dialecte, type Mot } from './decoup
 //   (`$outil -rf x`, `& $exe`, `iex $texte`) : celle-là demande l'accord ;
 // - un écrasement par copie ou déplacement (`cp`, `mv`, `Copy-Item -Force`), `dd`, ni un
 //   fichier rempli puis vidé par un programme ;
-// - une commande lancée dans un conteneur ou une autre machine autrement que par `ssh`
-//   (`docker exec`, `kubectl exec`, `Invoke-Command -ComputerName` est vu, lui) ;
+// - une commande lancée dans un conteneur (`docker exec`, `kubectl exec`), ou sur une autre
+//   machine autrement que par un client connu (`CLIENTS_DE_SERVEUR`) ou l'accès à distance de
+//   PowerShell : une bibliothèque SSH appelée par un script passe ;
 // - `git checkout <fichier>` quand le fichier n'a pas l'air d'un fichier (pas d'extension) :
 //   impossible de le distinguer d'un changement de branche ;
 // - une modification d'interface par un outil qui réécrit des fichiers (`prettier --write`,
@@ -31,7 +32,7 @@ export interface AppelOutil {
 }
 
 export interface ActionSensible {
-  motif: Exclude<MotifAccord, 'regle_du_poste' | 'equipe' | 'serveur'>
+  motif: Exclude<MotifAccord, 'regle_du_poste' | 'equipe'>
   /** Ce que l'agent veut faire, en une phrase pour un lecteur pressé. */
   resume: string
   /** La commande ou le chemin exact. */
@@ -47,6 +48,7 @@ interface Constat {
 
 /** Quand plusieurs motifs s'appliquent, le premier de cette liste l'emporte. */
 const ORDRE_DES_MOTIFS: readonly Famille[] = [
+  'serveur', // le seul qui attend l'utilisateur dans tous les modes : aucun autre ne le masque
   'suppression',
   'base_de_donnees',
   'interface_hors_mission'
@@ -284,6 +286,7 @@ function analyserTexte(texte: string, contexte: Contexte): Constat[] {
   // noms sensibles présents n'importe où dans le texte.
   if (!complet && constats.length === 0) {
     const famille = familleDUnNomPresent(texte)
+    if (famille === 'serveur') constats.push(constatServeur('une commande illisible'))
     if (famille === 'suppression') constats.push(DOUTE_COMMANDE_ILLISIBLE)
     if (famille === 'base_de_donnees') {
       constats.push({
@@ -432,6 +435,7 @@ function analyserMotsSansPrefixes(
   const affiche = nomAffiche(premier.valeur)
   return [
     ...constats,
+    ...constatsDeServeur(nom, affiche, valeurs),
     ...constatsDeSuppression(nom, affiche, args, contexte),
     ...constatsDeBase(nom, affiche, valeurs),
     ...constatsDInterface(nom, valeurs, contexte),
@@ -560,30 +564,6 @@ const OPTIONS_POWERSHELL_A_VALEUR = [
 /** Options longues d'un shell POSIX qui prennent une valeur. */
 const OPTIONS_LONGUES_DE_SHELL_A_VALEUR = new Set(['--rcfile', '--init-file'])
 const OPTION_C_DE_SHELL = /^-[a-zA-Z]*c[a-zA-Z]*$/
-const OPTIONS_SSH_A_VALEUR = new Set([
-  '-b',
-  '-B',
-  '-c',
-  '-D',
-  '-E',
-  '-e',
-  '-F',
-  '-I',
-  '-i',
-  '-J',
-  '-L',
-  '-l',
-  '-m',
-  '-O',
-  '-o',
-  '-p',
-  '-P',
-  '-Q',
-  '-R',
-  '-S',
-  '-W',
-  '-w'
-])
 
 /** Commande qui exécute un texte comme une autre commande : on lit ce texte. `null` si `nom`
  *  n'en est pas une, ou s'il lance un script qu'on ne voit pas. */
@@ -653,15 +633,6 @@ function constatsDUneCommandeImbriquee(
 
   if (nom === 'eval') return analyserImbrique(valeurs.join(' '), 'bash', contexte)
 
-  if (nom === 'ssh') {
-    let i = 0
-    while (i < valeurs.length && valeurs[i].startsWith('-')) {
-      i += OPTIONS_SSH_A_VALEUR.has(valeurs[i]) ? 2 : 1
-    }
-    const commande = valeurs.slice(i + 1) // après la machine visée
-    return commande.length === 0 ? [] : analyserImbrique(commande.join(' '), 'bash', contexte)
-  }
-
   return null
 }
 
@@ -696,6 +667,60 @@ function decoderCommandeEncodee(base64: string | undefined): string | null {
   if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return null
   const texte = Buffer.from(base64, 'base64').toString('utf16le')
   return texte.trim() === '' ? null : texte
+}
+
+// ---------- Serveurs ----------
+
+/** Clients qui ouvrent une session, lancent une commande ou copient sur une autre machine. */
+const CLIENTS_DE_SERVEUR = new Set([
+  'ssh',
+  'scp',
+  'sftp',
+  'sshpass',
+  'autossh',
+  'mosh',
+  'plink',
+  'pscp',
+  'psftp',
+  'psexec',
+  'psexec64',
+  'winrs'
+])
+/** Accès à distance de PowerShell, avec ses alias. `Invoke-Command` peut viser ce poste, mais la
+ *  machine s'y écrit de trop de façons pour trancher : il demande toujours. */
+const CMDLETS_DE_SERVEUR = new Set([
+  'invoke-command',
+  'icm',
+  'enter-pssession',
+  'etsn',
+  'new-pssession',
+  'nsn',
+  'connect-pssession',
+  'cnsn',
+  'new-cimsession',
+  'ncms'
+])
+/** Un essai de connexion ne lance rien sur la machine visée. */
+const ESSAIS_DE_CONNEXION = new Set(['test-connection', 'test-netconnection', 'tnc'])
+/** `Restart-Computer -ComputerName x`, `Get-CimInstance -CimSession x`, noms abrégés compris
+ *  (mais pas `-Compress`). */
+const PARAMETRE_DE_MACHINE = /^-(?:cn|comp|compu\w*|cims\w*)(?::|$)/i
+/** `machine:chemin`, `compte@machine:chemin`, `rsync://` ; une seule lettre est un lecteur. */
+const CIBLE_RSYNC = /^[^-/\\:][^/\\:]+:/
+
+function constatServeur(moyen: string): Constat {
+  return { motif: 'serveur', resume: `Joindre une autre machine avec ${moyen}` }
+}
+
+function constatsDeServeur(nom: string, affiche: string, valeurs: string[]): Constat[] {
+  const joint =
+    CLIENTS_DE_SERVEUR.has(nom) ||
+    CMDLETS_DE_SERVEUR.has(nom) ||
+    (nom === 'rsync' && valeurs.some((v) => CIBLE_RSYNC.test(v))) ||
+    (/^[a-z]+-[a-z]\w*$/.test(nom) &&
+      !ESSAIS_DE_CONNEXION.has(nom) &&
+      valeurs.some((v) => PARAMETRE_DE_MACHINE.test(v)))
+  return joint ? [constatServeur(affiche)] : []
 }
 
 // ---------- Suppression ----------
@@ -1222,6 +1247,7 @@ function constatsDuCodeEnLigne(nom: string, affiche: string, valeurs: string[]):
 
 function familleDUnNomPresent(texte: string): Famille | null {
   const noms = texte.split(/[\s;|&()'"`{}<>=,]+/).map(nomDeCommande)
+  if (noms.some((n) => CLIENTS_DE_SERVEUR.has(n) || CMDLETS_DE_SERVEUR.has(n))) return 'serveur'
   const supprime = noms.some(
     (n) => SUPPRESSIONS.has(n) || (RE_VERBE_DE_SUPPRESSION.test(n) && !SESSION_SEULEMENT.has(n))
   )

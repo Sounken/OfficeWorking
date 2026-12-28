@@ -27,13 +27,11 @@ export function serveurServeurs(contexte: ContexteAccord): McpSdkServerConfigWit
     'lister_serveurs',
     "Liste les serveurs enregistrés dans l'application : leur nom et leurs comptes, à passer à l'outil executer.",
     {},
-    async () => {
-      const serveurs = listerServeurs()
-      if (serveurs.length === 0) {
-        return reponse("Aucun serveur n'est enregistré dans l'application.")
-      }
-      return reponse(
-        serveurs
+    () =>
+      repondre(async () => {
+        const serveurs = listerServeurs()
+        if (serveurs.length === 0) return "Aucun serveur n'est enregistré dans l'application."
+        return serveurs
           .map((s) => {
             const comptes = s.comptes.map((c) => c.utilisateur).join(', ')
             const reserve =
@@ -41,8 +39,7 @@ export function serveurServeurs(contexte: ContexteAccord): McpSdkServerConfigWit
             return `${s.nom} — comptes : ${comptes}${reserve}`
           })
           .join('\n')
-      )
-    },
+      }),
     { annotations: { readOnlyHint: true } }
   )
 
@@ -77,28 +74,19 @@ export function serveurServeurs(contexte: ContexteAccord): McpSdkServerConfigWit
           `Arrêt de la commande après ce délai : ${DELAI_COMMANDE_DEFAUT_S} par défaut, ${DELAI_COMMANDE_MAX_S} au plus.`
         )
     },
-    async ({ serveur, compte, commande, raison, delai_secondes }, extra) => {
-      try {
-        const resultat = await executerPourAgent(
-          contexte,
-          {
-            serveur,
-            compte: compte ?? null,
-            commande,
-            raison,
-            delaiMs: (delai_secondes ?? DELAI_COMMANDE_DEFAUT_S) * 1000
-          },
-          signalDeLAppel(extra)
+    ({ serveur, compte, commande, raison, delai_secondes }, extra) =>
+      repondre(async () => {
+        const demande = {
+          serveur,
+          compte: compte ?? null,
+          commande,
+          raison,
+          delaiMs: (delai_secondes ?? DELAI_COMMANDE_DEFAUT_S) * 1000
+        }
+        return mettreEnFormeCommande(
+          await executerPourAgent(contexte, demande, signalDeLAppel(extra))
         )
-        return reponse(mettreEnFormeCommande(resultat))
-      } catch (erreur) {
-        if (erreur instanceof ErreurServeur) return reponseEnErreur(erreur.message)
-        // Frontière avec l'agent, comme un intercepteur global : l'anomalie est consignée pour
-        // l'utilisateur, et l'agent ne reçoit pas son texte, qui peut citer l'adresse.
-        console.error('Commande sur un serveur : anomalie', erreur)
-        return reponseEnErreur("La commande a échoué sur une erreur inattendue de l'application.")
-      }
-    },
+      }),
     { annotations: { destructiveHint: true } }
   )
 
@@ -111,8 +99,16 @@ export function serveurServeurs(contexte: ContexteAccord): McpSdkServerConfigWit
   })
 }
 
-function reponse(texte: string): ReponseOutil {
-  return { content: [{ type: 'text', text: texte }] }
+/** Frontière avec l'agent, comme un intercepteur global : une anomalie est consignée pour
+ *  l'utilisateur, et l'agent ne reçoit pas son texte, qui peut citer l'adresse. */
+export async function repondre(action: () => Promise<string>): Promise<ReponseOutil> {
+  try {
+    return { content: [{ type: 'text', text: await action() }] }
+  } catch (erreur) {
+    if (erreur instanceof ErreurServeur) return reponseEnErreur(erreur.message)
+    console.error('Outil des serveurs : anomalie', erreur)
+    return reponseEnErreur("L'outil des serveurs a échoué sur une erreur inattendue.")
+  }
 }
 
 function reponseEnErreur(texte: string): ReponseOutil {

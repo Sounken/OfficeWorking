@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Serveur } from '@shared/contrat'
 
-vi.mock('../accords/accords', () => ({ demanderAccordToujours: vi.fn(), demanderAccord: vi.fn() }))
+vi.mock('../accords/accords', () => ({ demanderAccord: vi.fn() }))
 vi.mock('./coffre', () => ({ trouverServeurParNom: vi.fn(), dechiffrerMotDePasse: () => 'secret' }))
 vi.mock('./journal', () => ({ journalDesCommandes: { ajouter: vi.fn() } }))
 vi.mock('./ssh', () => ({ executerSurServeur: vi.fn() }))
 
-import { demanderAccordToujours } from '../accords/accords'
+import { demanderAccord } from '../accords/accords'
 import { trouverServeurParNom } from './coffre'
 import { executerPourAgent } from './execution'
 import { journalDesCommandes } from './journal'
@@ -34,7 +34,7 @@ const lancer = (changement = {}): ReturnType<typeof executerPourAgent> =>
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(trouverServeurParNom).mockReturnValue(serveur)
-  vi.mocked(demanderAccordToujours).mockResolvedValue('autoriser')
+  vi.mocked(demanderAccord).mockResolvedValue('autoriser')
   vi.mocked(executerSurServeur).mockResolvedValue({
     sortie: 'ok',
     erreurs: '',
@@ -46,7 +46,7 @@ beforeEach(() => {
 describe('commande d’un agent sur un serveur', () => {
   it('montre la commande exacte, attend l’accord, puis l’exécute et la consigne', async () => {
     await lancer()
-    const objet = vi.mocked(demanderAccordToujours).mock.calls[0][1]
+    const objet = vi.mocked(demanderAccord).mock.calls[0][1]
     expect(objet).toEqual({
       motif: 'serveur',
       resume: 'Sur « Essai », compte agent : Voir la charge.',
@@ -67,7 +67,7 @@ describe('commande d’un agent sur un serveur', () => {
   })
 
   it('un refus n’ouvre aucune session et se consigne', async () => {
-    vi.mocked(demanderAccordToujours).mockResolvedValue('refuser')
+    vi.mocked(demanderAccord).mockResolvedValue('refuser')
     await expect(lancer()).rejects.toThrow('a refusé')
     expect(executerSurServeur).not.toHaveBeenCalled()
     expect(journalDesCommandes.ajouter).toHaveBeenCalledWith(
@@ -76,7 +76,7 @@ describe('commande d’un agent sur un serveur', () => {
   })
 
   it('un appel annulé pendant l’attente n’est pas noté comme un refus', async () => {
-    vi.mocked(demanderAccordToujours).mockResolvedValue('refuser')
+    vi.mocked(demanderAccord).mockResolvedValue('refuser')
     const annule = executerPourAgent(contexte, demande, AbortSignal.abort())
     await expect(annule).rejects.toThrow('sans réponse')
     expect(executerSurServeur).not.toHaveBeenCalled()
@@ -100,7 +100,7 @@ describe('commande d’un agent sur un serveur', () => {
     await expect(lancer()).rejects.toThrow("n'existe pas")
     vi.mocked(trouverServeurParNom).mockReturnValue({ ...serveur, empreinte: null })
     await expect(lancer()).rejects.toThrow('reconnue')
-    expect(demanderAccordToujours).not.toHaveBeenCalled()
+    expect(demanderAccord).not.toHaveBeenCalled()
   })
 
   it('avec plusieurs comptes, l’agent doit dire lequel, et l’utilisateur le lit', async () => {
@@ -108,9 +108,9 @@ describe('commande d’un agent sur un serveur', () => {
     vi.mocked(trouverServeurParNom).mockReturnValue({ ...serveur, comptes })
     await expect(lancer()).rejects.toThrow('agent, service')
     await expect(lancer({ compte: 'root' })).rejects.toThrow('agent, service')
-    expect(demanderAccordToujours).not.toHaveBeenCalled()
+    expect(demanderAccord).not.toHaveBeenCalled()
     await lancer({ compte: 'service' })
-    expect(vi.mocked(demanderAccordToujours).mock.calls[0][1].resume).toContain('compte service')
+    expect(vi.mocked(demanderAccord).mock.calls[0][1].resume).toContain('compte service')
     expect(vi.mocked(executerSurServeur).mock.calls[0][1].utilisateur).toBe('service')
   })
 

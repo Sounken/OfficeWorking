@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { ShieldAlert } from 'lucide-react'
 import type { DemandeAccord, MotifAccord, ReponseAccord } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
@@ -17,6 +17,10 @@ const LIBELLES_MOTIF: Record<MotifAccord, string> = {
   equipe: "Changement de l'équipe",
   regle_du_poste: 'Règle du poste'
 }
+
+/** Une carte qui vient d'arriver sous le pointeur ne prend pas encore de clic : le second clic d'un
+ *  double-clic sur « Accorder » accorderait la demande suivante sans qu'elle ait été lue. */
+const DELAI_AVANT_CLIC_MS = 600
 
 /** Les demandes d'accord en attente, en tête du contenu : visibles depuis tous les écrans, et
  *  sans rien couvrir. Un agent reste bloqué tant que la demande n'a pas de réponse. Sans demande,
@@ -42,9 +46,9 @@ export function DemandesAccord(): React.JSX.Element | null {
         </span>
       </h2>
       <ul className="max-h-[42vh] space-y-2 overflow-y-auto px-4 py-2.5">
-        {accords.map((demande) => (
+        {accords.map((demande, position) => (
           <li key={demande.id}>
-            <CarteDemande demande={demande} />
+            <CarteDemande demande={demande} position={position} />
           </li>
         ))}
       </ul>
@@ -52,14 +56,25 @@ export function DemandesAccord(): React.JSX.Element | null {
   )
 }
 
-function CarteDemande({ demande }: { demande: DemandeAccord }): React.JSX.Element {
+function CarteDemande({
+  demande,
+  position
+}: {
+  demande: DemandeAccord
+  position: number
+}): React.JSX.Element {
   const { equipe, projets, actions } = useMoteur()
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
+  const placeeA = useRef(0)
+  useLayoutEffect(() => {
+    placeeA.current = performance.now()
+  }, [position])
   const agent = agentParId(equipe, demande.agentId)
   const projet = projets.find((p) => p.id === demande.projetId)
 
   async function repondre(reponse: ReponseAccord): Promise<void> {
+    if (performance.now() - placeeA.current < DELAI_AVANT_CLIC_MS) return
     setEnCours(true)
     setErreur(null)
     try {

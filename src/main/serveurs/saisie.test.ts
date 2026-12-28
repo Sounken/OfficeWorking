@@ -20,6 +20,13 @@ describe('commande soumise à l’accord', () => {
       'ls\u200B', // espace sans chasse
       'ls\u001B[2K', // séquence de terminal
       'ls\u3164',
+      'cat a\uFE0Fb', // sélecteur de variante : se lit « ab »
+      'cat a\uFE00b',
+      'cat a\u034Fb',
+      'cat a\u180Bb',
+      'cat a\u17B4b',
+      'cat a\u{E0100}b',
+      'cat a\u00A0b', // espace insécable : un seul nom de fichier, qui se lit comme deux
       `ls${' '.repeat(200)}; rm -rf x`,
       `ls${'\n'.repeat(60)}rm -rf x`,
       `ls${'\n '.repeat(60)}rm -rf x`,

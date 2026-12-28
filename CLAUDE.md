@@ -124,13 +124,15 @@ interface → passerelle → moteur.
   vraie garantie reste les droits du compte SQL saisi. Lire une base par l'outil ne demande
   jamais l'accord ; écrire est toujours refusé.
 - **Une commande sur un serveur attend toujours l'accord de Damien**, quel que soit le mode réglé
-  (`src/main/serveurs/`, `demanderAccordToujours`) : il lit la commande exacte, le serveur et le
+  (`src/main/serveurs/` ; le motif `serveur` l'impose dans `src/main/accords/mode.ts`) : il lit la commande exacte, le serveur et le
   compte. Ce qui ne se lirait pas (caractères invisibles, longs blancs, plus de 2 000 caractères)
   est refusé avant la demande. Un serveur a un ou plusieurs comptes, chacun avec son mot de passe,
   chiffré comme ceux des bases ; les agents voient le nom du serveur et des comptes, ni l'adresse ni
   les mots de passe. La clé du serveur se reconnaît une fois, dans la page Serveurs, et elle est
   exigée avant tout envoi de mot de passe. Pas d'outil pour un agent en lecture seule ni dans une
-  discussion. La vraie garantie reste les droits du compte saisi.
+  discussion. `ssh`, `scp`, `plink` et l'accès à distance de PowerShell lancés depuis un shell
+  prennent le même motif (`regles.ts`) ; un script qui ouvre lui-même une session n'est pas vu. La
+  vraie garantie reste les droits du compte saisi.
 - **Les règles du poste restent actives** : chaque séance de travail charge les réglages
   utilisateur de Claude Code (`CLAUDE.md`, hooks, skills). L'application n'en copie aucune.
 - **Garde-fous intégrés à l'application** (`src/main/accords/garde-fous.ts`, appelé par le hook

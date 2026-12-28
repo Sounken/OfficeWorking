@@ -1,5 +1,5 @@
 import type { CommandeServeur, CompteServeur, Serveur } from '@shared/contrat'
-import { demanderAccordToujours, type ContexteAccord } from '../accords/accords'
+import { demanderAccord, type ContexteAccord } from '../accords/accords'
 import { dechiffrerMotDePasse, trouverServeurParNom } from './coffre'
 import { ErreurServeur } from './erreurs'
 import { journalDesCommandes } from './journal'
@@ -39,7 +39,7 @@ export async function executerPourAgent(
       codeRetour
     })
 
-  const reponse = await demanderAccordToujours(
+  const reponse = await demanderAccord(
     contexte,
     {
       motif: 'serveur',

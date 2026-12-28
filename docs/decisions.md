@@ -367,7 +367,8 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
   sur un serveur par SSH. Damien a demandé plusieurs comptes par serveur, chacun avec son mot de
   passe.
 - **L'accord est demandé à chaque commande, même en mode automatique** : c'est la règle de Damien pour
-  toute commande sur un serveur. Pas d'accord « pour ce tour » non plus.
+  toute commande sur un serveur. Pas d'accord « pour ce tour » non plus. Elle vaut aussi pour `ssh`,
+  `scp`, `plink` et l'accès à distance de PowerShell lancés depuis un shell (relecture de sécurité).
 - **Pas de passage à root par `su`** : une commande n'a ni terminal ni saisie. Un compte limité, avec
   une courte liste de commandes permises côté serveur, vaut mieux.
 - **`ssh2` 1.17.0 et non 2.0.0** : la 2.0.0 datait de dix jours. À reprendre quand elle aura vécu.

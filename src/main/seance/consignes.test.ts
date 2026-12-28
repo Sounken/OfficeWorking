@@ -84,11 +84,13 @@ describe('règles de travail composées', () => {
     expect(texte).toContain('gros besoin ou un gros changement')
   })
 
-  it('ne parlent de l’outil des bases qu’à l’agent qui l’a', () => {
+  it('ne parlent des outils des bases et des serveurs qu’à l’agent qui les a', () => {
     expect(travail('automatique')).toContain('mcp__bases__lire')
+    expect(travail('automatique')).toContain('mcp__serveurs__executer')
     const lecteur = { ...equipe[0], lectureSeule: true }
     const texte = composerConsignes(lecteur, equipe, 'travail', null, [], 'automatique')
     expect(texte).not.toContain('mcp__bases__lire')
+    expect(texte).not.toContain('mcp__serveurs__executer')
     expect(texte).toContain('- Notes de suivi')
   })
 

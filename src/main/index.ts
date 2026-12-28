@@ -4,7 +4,7 @@ import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { api } from './api'
-import { purgerJournalLectures } from './connexions/journal'
+import { journalDesLectures } from './connexions/journal'
 import { synchroniserEquipeDeDepart } from './equipe/equipe'
 import { confirmerAvantDeFermer } from './fermeture'
 import { brancherApi } from './ipc'
@@ -12,6 +12,7 @@ import { demarrerMisesAJour } from './mise-a-jour/mise-a-jour'
 import { demarrerNotifications } from './notifications/notifications'
 import { lireReglages } from './reglages/reglages'
 import { appliquerTheme } from './reglages/theme'
+import { journalDesCommandes } from './serveurs/journal'
 import { fermerTousLesTerminaux, terminauxOuverts } from './terminal/terminal'
 import icone from '../../resources/icon.png?asset'
 
@@ -174,10 +175,11 @@ app.whenReady().then(() => {
     console.error("Mise à jour de l'équipe de départ impossible :", erreur)
   }
   try {
-    purgerJournalLectures()
+    journalDesLectures.purger()
+    journalDesCommandes.purger()
   } catch (erreur) {
-    // Le journal garde ses lignes : la purge est refaite à la prochaine lecture d'un agent.
-    console.error('Purge du journal des lectures impossible :', erreur)
+    // Le journal garde ses lignes : la purge est refaite à la prochaine entrée d'un agent.
+    console.error('Purge des journaux impossible :', erreur)
   }
   demarrerNotifications()
   appliquerTheme(lireReglages().theme)

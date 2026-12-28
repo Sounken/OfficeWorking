@@ -31,7 +31,7 @@ export interface AppelOutil {
 }
 
 export interface ActionSensible {
-  motif: Exclude<MotifAccord, 'regle_du_poste' | 'equipe'>
+  motif: Exclude<MotifAccord, 'regle_du_poste' | 'equipe' | 'serveur'>
   /** Ce que l'agent veut faire, en une phrase pour un lecteur pressé. */
   resume: string
   /** La commande ou le chemin exact. */
@@ -89,6 +89,8 @@ export const OUTILS_HORS_APPLICATION: readonly string[] = [
 ]
 /** Outil de lecture des bases de l'application : en lecture seule par construction. */
 const PREFIXE_OUTIL_BASES = 'mcp__bases__'
+/** Outil des serveurs de l'application : il demande lui-même l'accord, à chaque commande. */
+const PREFIXE_OUTIL_SERVEURS = 'mcp__serveurs__'
 /** Une commande imbriquée plus profondément n'a rien de courant : elle demande l'accord. */
 const PROFONDEUR_MAX = 6
 const LONGUEUR_MAX_DETAIL = 2000
@@ -223,7 +225,7 @@ function motsDeLIdentifiant(identifiant: string): string[] {
 
 /** Un outil MCP n'a pas de commande à lire : seul son nom dit ce qu'il fait. */
 function constatsOutilMcp(outil: string): Constat[] {
-  if (outil.startsWith(PREFIXE_OUTIL_BASES)) return []
+  if (outil.startsWith(PREFIXE_OUTIL_BASES) || outil.startsWith(PREFIXE_OUTIL_SERVEURS)) return []
   const [, serveur = '', nom = ''] = /^mcp__(.+?)__(.+)$/.exec(outil) ?? []
   const motsDuNom = motsDeLIdentifiant(nom)
   const constats: Constat[] = []

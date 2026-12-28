@@ -30,6 +30,16 @@ export async function demanderAccord(
   return registre.demander(contexte, objet, signal)
 }
 
+/** Comme `demanderAccord`, mais l'utilisateur répond toujours, même en mode automatique : une
+ *  commande sur un serveur ne part jamais sans lui. */
+export function demanderAccordToujours(
+  contexte: ContexteAccord,
+  objet: ObjetAccord,
+  signal: AbortSignal
+): Promise<ReponseAccord> {
+  return registre.demander(contexte, objet, signal)
+}
+
 export const serviceAccords: Api['accords'] = {
   enAttente: async () => registre.enAttente(),
   repondre: async (demandeId, reponse) => registre.repondre(demandeId, reponse)

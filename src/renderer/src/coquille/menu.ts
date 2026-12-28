@@ -3,6 +3,7 @@ import {
   Database,
   Gauge,
   House,
+  Server,
   Settings,
   UsersRound,
   type LucideIcon
@@ -23,5 +24,6 @@ export const MENU: EntreeMenu[] = [
   { chemin: '/equipe', libelle: 'Équipe', icone: UsersRound },
   { chemin: '/tableau-de-bord', libelle: 'Tableau de bord', icone: Gauge },
   { chemin: '/connexions', libelle: 'Bases de données', icone: Database },
+  { chemin: '/serveurs', libelle: 'Serveurs', icone: Server },
   { chemin: '/reglages', libelle: 'Réglages', icone: Settings }
 ]

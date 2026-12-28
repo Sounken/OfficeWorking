@@ -2,7 +2,8 @@ import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-
 import type { Agent } from '@shared/contrat'
 import { serveurBases } from '../connexions/outil'
 import { serveurEquipe, type ActionsEquipe, type ContexteEquipe } from '../equipe/outils-equipe'
-import { aLOutilDesBases } from './outils-integres'
+import { serveurServeurs } from '../serveurs/outil'
+import { aLOutilDesBases, aLOutilDesServeurs } from './outils-integres'
 
 type Outils = Record<string, McpSdkServerConfigWithInstance>
 
@@ -12,13 +13,20 @@ function basesDe(agent: Agent): Outils {
   return aLOutilDesBases(agent) ? { bases: serveurBases(agent.id) } : {}
 }
 
-/** Outils de l'application pour un tour de travail : lire une base (sauf en lecture seule),
- *  solliciter l'équipe.
+/** L'exécution sur un serveur, pour un tour de travail seulement : jamais dans une discussion. */
+function serveursDe({ agent, projet, filId, missionId }: ContexteEquipe): Outils {
+  if (!aLOutilDesServeurs(agent)) return {}
+  return { serveurs: serveurServeurs({ agentId: agent.id, projetId: projet.id, filId, missionId }) }
+}
+
+/** Outils de l'application pour un tour de travail : lire une base et lancer une commande sur un
+ *  serveur (sauf en lecture seule), solliciter l'équipe.
  *  `actions` vient de celui qui mène le tour : confier une mission, c'est lancer un autre
  *  tour, et seul le meneur des tours sait le faire. */
 export function outilsDeTravail(contexte: ContexteEquipe, actions: ActionsEquipe): Outils {
   return {
     ...basesDe(contexte.agent),
+    ...serveursDe(contexte),
     equipe: serveurEquipe(contexte, actions)
   }
 }

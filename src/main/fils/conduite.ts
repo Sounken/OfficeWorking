@@ -190,7 +190,7 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
       missionId: mission?.id ?? null,
       interfaceAutorisee: mission?.toucheInterface ?? false,
       outils: outilsDeTravail(
-        { agent, projet, filId },
+        { agent, projet, filId, missionId: mission?.id ?? null },
         actionsDuTour(tour, signal, () => redaction)
       ),
       consignesDuTour: null,

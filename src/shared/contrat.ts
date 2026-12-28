@@ -419,12 +419,18 @@ export interface PointDuJour {
 // ---------- Accords ----------
 
 /** Pourquoi une action attend l'accord de l'utilisateur. Les trois premiers motifs sont les
- *  familles qui ne partent jamais sans lui ; `equipe` couvre la création et la modification d'un
+ *  familles qui ne partent jamais sans lui ; `serveur` couvre une commande sur un serveur, qui
+ *  l'attend quel que soit le mode ; `equipe` couvre la création et la modification d'un
  *  agent par le chef d'équipe, dont les consignes vaudront pour toutes ses séances à venir ;
  *  `regle_du_poste` couvre ce qu'un garde-fou du poste soumet à accord, et toute écriture ou
  *  commande quand le mode d'accord est `demander`. */
 export type MotifAccord =
-  'suppression' | 'base_de_donnees' | 'interface_hors_mission' | 'equipe' | 'regle_du_poste'
+  | 'suppression'
+  | 'base_de_donnees'
+  | 'interface_hors_mission'
+  | 'serveur'
+  | 'equipe'
+  | 'regle_du_poste'
 
 export interface DemandeAccord {
   id: string
@@ -483,6 +489,64 @@ export interface LectureBase {
   connexion: string
   requete: string
   nombreLignes: number
+}
+
+// ---------- Serveurs (commandes par SSH) ----------
+
+/** Un compte du serveur : ce que l'interface en connaît, jamais le mot de passe. */
+export interface CompteServeur {
+  id: string
+  /** Les agents le voient : c'est par lui qu'ils désignent le compte. */
+  utilisateur: string
+}
+
+export interface Serveur {
+  id: string
+  /** Nom donné par l'utilisateur ; les agents le voient, jamais l'adresse. */
+  nom: string
+  hote: string
+  port: number
+  /** Empreinte de la clé du serveur, reconnue par l'utilisateur et exigée à chaque session.
+   *  `null` : pas encore reconnue, aucune commande ne part. */
+  empreinte: string | null
+  /** Au moins un, dans l'ordre de saisie. */
+  comptes: CompteServeur[]
+}
+
+export interface SaisieCompteServeur {
+  /** Identifiant d'un compte existant ; absent pour un nouveau. */
+  id?: string
+  utilisateur: string
+  /** Vide pour un compte existant : le mot de passe enregistré est conservé, si l'adresse du
+   *  serveur et le nom du compte n'ont pas changé. */
+  motDePasse: string
+}
+
+export interface SaisieServeur {
+  /** Identifiant d'un serveur existant à modifier ; absent pour une création. */
+  id?: string
+  nom: string
+  hote: string
+  port: number
+  comptes: SaisieCompteServeur[]
+}
+
+export interface ResultatTestServeur extends ResultatTest {
+  /** L'empreinte présentée par le serveur quand elle n'est pas celle qui est reconnue. */
+  empreinteAReconnaitre: string | null
+}
+
+export interface CommandeServeur {
+  date: string
+  agentId: string
+  serveur: string
+  compte: string
+  commande: string
+  /** `interrompue` : délai dépassé ou tour arrêté ; `echec` : la session n'a pas tenu ;
+   *  `sans_reponse` : l'attente de l'accord a pris fin sans l'utilisateur, rien n'a été lancé. */
+  issue: 'terminee' | 'interrompue' | 'echec' | 'refusee' | 'sans_reponse'
+  /** `null` si la commande n'a pas fini d'elle-même. */
+  codeRetour: number | null
 }
 
 // ---------- Tableau de bord ----------
@@ -985,6 +1049,16 @@ export interface Api {
     tester(connexionId: string): Promise<ResultatTest>
     journal(): Promise<LectureBase[]>
   }
+  serveurs: {
+    lister(): Promise<Serveur[]>
+    enregistrer(saisie: SaisieServeur): Promise<Serveur>
+    supprimer(serveurId: string): Promise<void>
+    /** Ouvre une session et la referme, sans rien lancer sur le serveur. */
+    tester(serveurId: string, compteId: string): Promise<ResultatTestServeur>
+    /** L'utilisateur a comparé l'empreinte et la reconnaît. */
+    reconnaitre(serveurId: string, empreinte: string): Promise<Serveur>
+    journal(): Promise<CommandeServeur[]>
+  }
   tableauDeBord: {
     consommation(): Promise<SyntheseConsommation>
     efficacite(): Promise<SyntheseEfficacite>
@@ -1089,6 +1163,7 @@ export const APPELS = {
   missions: ['lister', 'interrompre'],
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
+  serveurs: ['lister', 'enregistrer', 'supprimer', 'tester', 'reconnaitre', 'journal'],
   tableauDeBord: [
     'consommation',
     'efficacite',

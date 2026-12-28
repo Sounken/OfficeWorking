@@ -6,6 +6,7 @@ import { PageBureau } from './pages/PageBureau'
 import { PageConnexions } from './pages/connexions/PageConnexions'
 import { PageEquipe } from './pages/equipe/PageEquipe'
 import { PageReglages } from './pages/reglages/PageReglages'
+import { PageServeurs } from './pages/serveurs/PageServeurs'
 import { PageTableauDeBord } from './pages/tableau-de-bord/PageTableauDeBord'
 import { PageFil } from './pages/fil/PageFil'
 
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
       { path: 'equipe', element: <PageEquipe /> },
       { path: 'tableau-de-bord', element: <PageTableauDeBord /> },
       { path: 'connexions', element: <PageConnexions /> },
+      { path: 'serveurs', element: <PageServeurs /> },
       { path: 'reglages', element: <PageReglages /> },
       { path: '*', element: <Navigate to="/" replace /> }
     ]

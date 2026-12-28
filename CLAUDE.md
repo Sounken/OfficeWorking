@@ -88,7 +88,7 @@ interface → passerelle → moteur.
 - `src/main` : le moteur (processus principal), un dossier par domaine.
   - `noyau` : stockage en fichiers JSON dans le dossier de l'utilisateur, diffusion des événements.
   - `seance` : un tour d'un agent, par le Claude Agent SDK. Seul endroit qui appelle le SDK.
-  - `equipe`, `projets`, `fils`, `missions`, `salons`, `accords`, `connexions`,
+  - `equipe`, `projets`, `fils`, `missions`, `salons`, `accords`, `connexions`, `serveurs`,
     `tableau-de-bord`, `reglages`, `poste` (vérification du poste : Claude Code installé et
     connecté, règles du poste ; lecture seule, la connexion n'est vue que par la présence de son
     fichier, jamais lu).
@@ -123,6 +123,14 @@ interface → passerelle → moteur.
 - **Lecture seule sur les bases** : l'outil refuse tout ce qui n'est pas un `SELECT` unique. La
   vraie garantie reste les droits du compte SQL saisi. Lire une base par l'outil ne demande
   jamais l'accord ; écrire est toujours refusé.
+- **Une commande sur un serveur attend toujours l'accord de Damien**, quel que soit le mode réglé
+  (`src/main/serveurs/`, `demanderAccordToujours`) : il lit la commande exacte, le serveur et le
+  compte. Ce qui ne se lirait pas (caractères invisibles, longs blancs, plus de 2 000 caractères)
+  est refusé avant la demande. Un serveur a un ou plusieurs comptes, chacun avec son mot de passe,
+  chiffré comme ceux des bases ; les agents voient le nom du serveur et des comptes, ni l'adresse ni
+  les mots de passe. La clé du serveur se reconnaît une fois, dans la page Serveurs, et elle est
+  exigée avant tout envoi de mot de passe. Pas d'outil pour un agent en lecture seule ni dans une
+  discussion. La vraie garantie reste les droits du compte saisi.
 - **Les règles du poste restent actives** : chaque séance de travail charge les réglages
   utilisateur de Claude Code (`CLAUDE.md`, hooks, skills). L'application n'en copie aucune.
 - **Garde-fous intégrés à l'application** (`src/main/accords/garde-fous.ts`, appelé par le hook
@@ -137,7 +145,7 @@ interface → passerelle → moteur.
   poste tourne aussi, le refus l'emporte.
 - **Le dossier de données de l'application est protégé** (`src/main/accords/dossier-donnees.ts`).
   Les agents lisent tout le poste ; restent refusées l'écriture dans le dossier de données et la
-  lecture du fichier des connexions. Le dossier contient les fiches de l'équipe et les réglages
+  lecture des fichiers des connexions et des serveurs. Le dossier contient les fiches de l'équipe et les réglages
   des accords ; une commande qui le cite est refusée, car elle peut écrire. Le refus est net,
   sans demande d'accord. Une commande est aussi refusée quand elle contient une racine de type
   AppData (`appdata`, `roaming`, `GetFolderPath`, `SpecialFolder`, ou un dossier courant sous
@@ -181,12 +189,12 @@ figé (`snapshot`).
 
 | Mode | Ce qui attend l'accord de Damien |
 |---|---|
-| `automatique` (par défaut) | rien : supprimer, toucher à une base, modifier une interface, changer l'équipe et ce qu'une règle du poste soumettrait à accord partent sans question, comme le mode auto de Claude Code |
+| `automatique` (par défaut) | rien, sauf une commande sur un serveur : supprimer, toucher à une base, modifier une interface, changer l'équipe et ce qu'une règle du poste soumettrait à accord partent sans question, comme le mode auto de Claude Code |
 | `tout_sauf_sensible` | supprimer, toucher à une base, modifier une interface sans qu'il l'ait demandé ; créer ou modifier un agent (motif `equipe`) ; une mission qui modifie l'interface, confirmée au départ ; une commande que les règles ne savent pas lire (`src/main/accords/regles.ts`), traitée comme une suppression possible ; un outil que les règles ne connaissent pas |
 | `demander` | chaque action |
 
 Toujours refusé, quel que soit le mode, sans demande : l'écriture dans le dossier de données de
-l'application, la lecture du fichier des connexions, l'écriture dans la configuration de Claude
+l'application, la lecture des fichiers des connexions et des serveurs, l'écriture dans la configuration de Claude
 Code, toute écriture par l'outil de base, ce que les garde-fous intégrés et les hooks du poste
 bloquent. Accepter ou refuser une fiche de l'équipe de départ passe par l'interface, jamais par
 un outil d'agent.
@@ -241,7 +249,7 @@ un outil d'agent.
   maintenant » (Ctrl+Entrée), qui le remet à l'agent à sa prochaine étape, sans arrêter son
   travail (`src/main/seance/entree.ts`, fils directs). Arrêter un fil coupe net son tour et
   les missions qu'il a confiées ; le fil se reprend ensuite.
-- Bases : SQL Server, identifiant et mot de passe saisis dans l'application.
+- Bases (SQL Server) et serveurs (SSH) : comptes et mots de passe saisis dans l'application.
 
 ## Bureau et interface
 

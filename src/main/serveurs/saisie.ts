@@ -1,0 +1,48 @@
+import { ErreurServeur } from './erreurs'
+
+// Règles de saisie, sans Electron : testables seules.
+
+const HOTE = /^[\p{L}\p{N}][\p{L}\p{N}._:-]*$/u
+const PORT_MAX = 65_535
+/** Forme qu'affiche `ssh-keygen -lf` : SHA-256 en base64, sans remplissage. */
+const EMPREINTE = /^SHA256:[A-Za-z0-9+/]{43}$/
+/** Au-delà, l'utilisateur ne peut plus lire d'un coup d'œil ce qu'il accorde. */
+export const LONGUEUR_MAX_COMMANDE = 2000
+/** Caractères de contrôle (hors tabulation et saut de ligne), caractères invisibles et marques de
+ *  sens d'écriture : ils feraient lire à l'utilisateur autre chose que ce qui partirait. */
+const CARACTERES_TROMPEURS = /[^\P{C}\t\n]|[\u2028\u2029\u115F\u1160\u3164\uFFA0\u2800]/u
+/** Un long blanc, en largeur ou en hauteur, qui pousserait la suite de la commande hors de vue. */
+const LONG_BLANC = /[^\S\n]{20,}|(?:\n[^\S\n]*){4,}/
+
+export function verifierAdresse(hote: string, port: number): void {
+  if (hote === '') throw new ErreurServeur("L'adresse du serveur est obligatoire.")
+  if (!HOTE.test(hote)) {
+    throw new ErreurServeur(`L'adresse « ${hote} » n'est pas valide : écrivez un nom ou une IP.`)
+  }
+  if (!Number.isInteger(port) || port < 1 || port > PORT_MAX) {
+    throw new ErreurServeur(`Le port doit être un nombre entre 1 et ${PORT_MAX}.`)
+  }
+}
+
+export function estUneEmpreinte(texte: string): boolean {
+  return EMPREINTE.test(texte)
+}
+
+/** La commande exacte part au serveur telle que l'utilisateur la lit dans la demande d'accord :
+ *  ce qui ne se lirait pas est refusé avant de la lui montrer. */
+export function verifierCommande(commande: string): void {
+  if (commande.trim() === '') throw new ErreurServeur('La commande est vide.')
+  if (commande.length > LONGUEUR_MAX_COMMANDE) {
+    throw new ErreurServeur(
+      `La commande dépasse ${LONGUEUR_MAX_COMMANDE} caractères : l'utilisateur doit pouvoir la lire avant de l'accorder.`
+    )
+  }
+  if (CARACTERES_TROMPEURS.test(commande)) {
+    throw new ErreurServeur('La commande contient des caractères invisibles : retire-les.')
+  }
+  if (LONG_BLANC.test(commande)) {
+    throw new ErreurServeur(
+      "La commande contient un long blanc, qui en cacherait la suite à l'utilisateur : retire-le."
+    )
+  }
+}

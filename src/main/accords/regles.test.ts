@@ -576,6 +576,8 @@ describe('outils MCP', () => {
       motifSensible({ outil: 'mcp__bases__lire', entree: { requete: 'SELECT 1' } }, false)
     ).toBeNull()
     expect(motifMcp('mcp__bases__lister')).toBeNull()
+    // Il demande lui-même l'accord, à chaque commande : pas deux demandes pour une.
+    expect(motifMcp('mcp__serveurs__executer')).toBeNull()
   })
 
   it('le nom de l’outil dit s’il supprime ou parle à une base', () => {

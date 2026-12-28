@@ -5,6 +5,7 @@ import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { Button } from '@renderer/components/ui/button'
 import { compter } from '@renderer/lib/format'
 import { messageErreur } from '@renderer/lib/erreurs'
+import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
 
@@ -12,6 +13,7 @@ const LIBELLES_MOTIF: Record<MotifAccord, string> = {
   suppression: 'Suppression',
   base_de_donnees: 'Base de données',
   interface_hors_mission: "Modification d'écran non demandée",
+  serveur: 'Commande sur un serveur',
   equipe: "Changement de l'équipe",
   regle_du_poste: 'Règle du poste'
 }
@@ -89,7 +91,13 @@ function CarteDemande({ demande }: { demande: DemandeAccord }): React.JSX.Elemen
         </p>
         <p className="mt-0.5 text-libelle font-medium text-texte">{demande.resume}</p>
         {demande.detail.trim() !== '' && demande.detail !== demande.resume && (
-          <pre className="mt-1.5 max-h-20 overflow-auto rounded-md bg-fond-page px-2.5 py-1.5 font-mono text-petite break-all whitespace-pre-wrap text-texte-doux select-text">
+          <pre
+            className={cn(
+              'mt-1.5 overflow-auto rounded-md bg-fond-page px-2.5 py-1.5 font-mono text-petite break-all whitespace-pre-wrap select-text',
+              // Une commande sur un serveur se lit en entier avant d'être accordée.
+              demande.motif === 'serveur' ? 'text-texte' : 'max-h-20 text-texte-doux'
+            )}
+          >
             {demande.detail}
           </pre>
         )}

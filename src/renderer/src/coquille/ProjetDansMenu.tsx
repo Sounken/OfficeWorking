@@ -4,6 +4,7 @@ import { ChevronRight, Ellipsis, FolderMinus, MessageSquarePlus, Plus, Users } f
 import type { Fil, Projet } from '@shared/contrat'
 import { BarriereErreur } from '@renderer/components/BarriereErreur'
 import { Confirmation } from '@renderer/components/Confirmation'
+import { SIGNAUX } from '@renderer/components/signaux-fil'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -15,15 +16,10 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
-import { signalDuFil, signalDuProjet, useFilsLus, type SignalFil } from '@renderer/moteur/fils-lus'
+import { signalDuFil, signalDuProjet, useFilsLus } from '@renderer/moteur/fils-lus'
 import { LigneFil } from './LigneFil'
 import { useFilDuChef } from './useFilDuChef'
 import { useModales } from './useModales'
-
-const SIGNAUX: Record<SignalFil, { libelle: string; point: string }> = {
-  attend_accord: { libelle: 'Un agent attend votre accord', point: 'bg-attention-point' },
-  non_lu: { libelle: 'Réponse non lue', point: 'bg-information-point' }
-}
 
 interface ProprietesProjetDansMenu {
   projet: Projet

@@ -132,10 +132,8 @@ export function projetParDefaut({
   const existe = (id: string | undefined): id is string =>
     id !== undefined && projets.some((projet) => projet.id === id)
   const tacheAgent = agentId && etatAgent ? tacheDe(agentId, etatAgent, missions, fils) : undefined
-  const recent = fils.reduce<Fil | undefined>(
-    (dernier, fil) => (!dernier || fil.modifieLe > dernier.modifieLe ? fil : dernier),
-    undefined
-  )
+  // Le fil de tous les projets n'en désigne aucun : il ne cache pas le dernier projet utilisé.
+  const recent = filsRecents(fils).find((fil) => existe(fil.projetId))
   const candidats = [
     fils.find((fil) => fil.id === filOuvert)?.projetId,
     tacheAgent?.mission?.projetId ?? tacheAgent?.fil?.projetId,

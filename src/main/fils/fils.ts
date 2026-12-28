@@ -1,5 +1,13 @@
 import { getSessionInfo, getSessionMessages } from '@anthropic-ai/claude-agent-sdk'
-import type { Api, Auteur, Fil, Message, Projet } from '@shared/contrat'
+import {
+  AGENT_TRANSVERSE_ID,
+  PROJET_TRANSVERSE_ID,
+  type Api,
+  type Auteur,
+  type Fil,
+  type Message,
+  type Projet
+} from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
 import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
@@ -103,6 +111,20 @@ async function creerSalon(
   )
 }
 
+async function ouvrirTransverse(): Promise<Fil> {
+  const existant = listerFils().find((fil) => fil.projetId === PROJET_TRANSVERSE_ID)
+  if (existant) return existant
+  const agent = agentParId(AGENT_TRANSVERSE_ID)
+  if (!agent) {
+    throw new Error(
+      "L'agent de la vue d'ensemble n'est pas dans l'équipe : ajoutez-le page Équipe."
+    )
+  }
+  return enregistrerFil(
+    nouveauFil('direct', PROJET_TRANSVERSE_ID, 'Tous les projets', [agent.id], 0)
+  )
+}
+
 async function envoyer(
   filId: string,
   texte: unknown,
@@ -176,6 +198,7 @@ export const serviceFils: Api['fils'] = {
   },
   creerDirect,
   creerSalon,
+  ouvrirTransverse,
   async messages(filId): Promise<Message[]> {
     return messagesAAfficher(filExistant(filId).id)
   },

@@ -8,6 +8,7 @@ import {
   SquareTerminal
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { PROJET_TRANSVERSE_ID } from '@shared/contrat'
 import { Bureau } from '@renderer/bureau/Bureau'
 import { BarriereErreur } from '@renderer/components/BarriereErreur'
 import { useProprietesBureau } from '@renderer/coquille/useProprietesBureau'
@@ -69,7 +70,11 @@ export function PanneauFil({
   visible,
   classeBarre
 }: ProprietesPanneauFil): React.JSX.Element {
-  const { onglet, elargi } = usePanneau()
+  const { onglet: choisi, elargi } = usePanneau()
+  // Sans dépôt, le fil de tous les projets n'a ni changements ni terminal.
+  const transverse = projetId === PROJET_TRANSVERSE_ID
+  const onglets = transverse ? ONGLETS.filter(({ id }) => id === 'bureau') : ONGLETS
+  const onglet = transverse ? 'bureau' : choisi
   // Une fois ouvert, le terminal reste monté, masqué : changer d'onglet, fermer le panneau ou
   // passer à un autre fil du projet ne tue pas le PowerShell ni ce qui y tourne.
   const [terminalOuvert, setTerminalOuvert] = useState(false)
@@ -88,7 +93,7 @@ export function PanneauFil({
           aria-label="Contenu du panneau"
           className="flex min-w-0 flex-1 items-center gap-0.5 rounded-full bg-fond-page p-0.5"
         >
-          {ONGLETS.map(({ id, libelle, icone: Icone }) => (
+          {onglets.map(({ id, libelle, icone: Icone }) => (
             <button
               key={id}
               type="button"

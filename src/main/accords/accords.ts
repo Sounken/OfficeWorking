@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Api, ReponseAccord } from '@shared/contrat'
+import type { Api, DemandeAccord, ReponseAccord } from '@shared/contrat'
 import { occuper } from '../equipe/etats'
 import { diffuser } from '../noyau/diffusion'
 import { lireReglages } from '../reglages/reglages'
@@ -30,7 +30,11 @@ export async function demanderAccord(
   return registre.demander(contexte, objet, signal)
 }
 
+export function demandesEnAttente(): DemandeAccord[] {
+  return registre.enAttente()
+}
+
 export const serviceAccords: Api['accords'] = {
-  enAttente: async () => registre.enAttente(),
+  enAttente: async () => demandesEnAttente(),
   repondre: async (demandeId, reponse) => registre.repondre(demandeId, reponse)
 }

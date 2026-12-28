@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { describe, expect, it } from 'vitest'
-import { type Agent } from '@shared/contrat'
+import { AGENT_TRANSVERSE_ID, type Agent } from '@shared/contrat'
 import { ecrireFiche, lireFiche } from './fiche'
 
 const hugo: Agent = {
@@ -147,20 +147,20 @@ describe('équipe de départ', () => {
 
   // Chacun sa teinte, pour qu'aucune pastille ne se confonde.
   it('se lit sans erreur, avec un seul chef, des prénoms distincts et des pastilles distinctes', () => {
-    expect(equipe).toHaveLength(5)
+    expect(equipe).toHaveLength(6)
     expect(equipe.filter((agent) => agent.estChef).map((agent) => agent.id)).toEqual(['claude'])
     expect(new Set(equipe.map((agent) => agent.nom)).size).toBe(equipe.length)
     expect(new Set(equipe.map((agent) => agent.teinte)).size).toBe(equipe.length)
   })
 
-  it('donne des skills à chacun sauf au chef, à Jim et à Oscar', () => {
+  it('donne des skills à chacun sauf au chef, à Jim, à Oscar et à Pam', () => {
     const sans = equipe.filter((agent) => agent.skills.length === 0).map((agent) => agent.id)
-    expect(sans.sort()).toEqual(['claude', 'jim', 'oscar'])
+    expect(sans.sort()).toEqual(['accueil', 'claude', 'jim', 'oscar'])
   })
 
-  it('met Oscar en lecture seule, et lui seul', () => {
+  it('met Oscar et Pam en lecture seule, et eux seuls', () => {
     const lecteurs = equipe.filter((agent) => agent.lectureSeule).map((agent) => agent.id)
-    expect(lecteurs).toEqual(['oscar'])
+    expect(lecteurs.sort()).toEqual([AGENT_TRANSVERSE_ID, 'oscar'])
   })
 
   it('ne cite que des connaissances qui existent dans le dépôt', () => {

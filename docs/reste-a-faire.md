@@ -2,6 +2,16 @@
 
 Tenu à jour à chaque étape terminée. Dernière mise à jour : 28/12/2026.
 
+## Fil « Tous les projets » (28/12/2026)
+
+Fait : Pam, son fil unique, ses trois outils de lecture (`src/main/transverse/`).
+
+Reste, à décider à l'usage :
+
+- La laisser écrire un message dans un autre fil, avec accord.
+- Supprimer ce fil depuis l'interface (aujourd'hui, seul son contexte se vide).
+- `voir` relit le journal de chaque fil : à mesurer sur une installation chargée.
+
 ## Serveurs (28/12/2026)
 
 Fait : page Serveurs, plusieurs comptes par serveur, outil des agents avec accord à chaque commande.

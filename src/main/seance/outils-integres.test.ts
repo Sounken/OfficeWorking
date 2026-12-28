@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Agent } from '@shared/contrat'
-import { outilsDeTravailDe } from './outils-integres'
+import { outilsDeTravailDe, outilsDuProfil } from './outils-integres'
 
 const agent: Agent = {
   id: 'hugo',
@@ -18,6 +18,16 @@ const agent: Agent = {
 }
 
 const OUTILS_QUI_MODIFIENT = ['Edit', 'Write', 'Bash', 'PowerShell', 'Agent']
+
+describe('outils d’un tour selon son profil', () => {
+  it('ne donne que la lecture hors du travail, quelle que soit la fiche', () => {
+    const chef = { ...agent, estChef: true, skills: ['pdf'] }
+    expect(outilsDuProfil('transverse', chef)).toEqual(['Read', 'Grep', 'Glob'])
+    expect(outilsDuProfil('discussion', chef)).toEqual(['Read', 'Grep', 'Glob'])
+    expect(outilsDuProfil('moderation', chef)).toEqual([])
+    expect(outilsDuProfil('travail', chef)).toEqual(outilsDeTravailDe(chef))
+  })
+})
 
 describe('outils d’un agent au travail', () => {
   it('donne à un agent ordinaire de quoi lire, modifier et lancer des commandes', () => {

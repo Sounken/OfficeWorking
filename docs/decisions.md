@@ -22,6 +22,16 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
 
+## 28/12/2026 — un agent pour tous les projets
+
+Damien veut un agent avec qui parler de tout ce qui est ouvert dans l'application, sans choisir de
+projet. Pam revient pour cela, à l'accueil du bureau, où sa place et son personnage existaient déjà.
+Sa fiche s'appelle `accueil` : l'ancienne fiche `pam` a été supprimée sur les postes déjà
+installés, et un agent supprimé n'est plus proposé. Elle a un seul fil, « Tous les projets », en
+tête de la colonne. Elle lit et répond, sans agir ni écrire dans les autres fils : un agent qui
+voit tout et qui agirait partout serait la meilleure cible d'un texte piégé. Pour la même raison
+son fil n'a ni web, ni base, ni serveur. Sonnet 5.6 en effort moyen : elle résume, elle ne code pas.
+
 ## 23/12/2026 — une équipe de cinq agents
 
 Damien garde Claude, Jim, Léa, Ryan et Oscar. Sur 59 missions relevées, Jim et Léa en ont eu 46, Pam 9,

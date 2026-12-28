@@ -18,6 +18,7 @@ import './texte-riche.css'
 const VIGNETTES_MAX = 6
 
 const OuvrirImage = createContext<(chemin: string) => void>(() => {})
+const LiensLisibles = createContext(false)
 
 // Le HTML brut écrit dans le Markdown n'est pas interprété (pas de rehype-raw). Les liens
 // s'ouvrent hors de la fenêtre. Une image du disque s'affiche en vignette ; une image qui
@@ -73,7 +74,15 @@ function LienDuTexte({
   children: React.ReactNode
 }): React.JSX.Element {
   const ouvrir = useContext(OuvrirImage)
+  const lisible = useContext(LiensLisibles)
   const chemin = cheminDeLAdresse(href)
+  if (chemin === null && lisible) {
+    return (
+      <span>
+        {children} <span className="text-texte-doux">({href})</span>
+      </span>
+    )
+  }
   if (chemin === null) {
     return (
       <a href={href} title={title} target="_blank" rel="noreferrer">
@@ -106,10 +115,14 @@ const garderLesImages = (url: string): string =>
  *  écrite `![légende](chemin)` s'affiche à sa place ; un chemin seulement cité, sous le texte. */
 export function TexteRiche({
   texte,
-  className
+  className,
+  liensLisibles = false
 }: {
   texte: string
   className?: string
+  /** Un lien vers le web montre son adresse au lieu de s'ouvrir au clic : pour un agent qui lit des
+   *  données sensibles, une adresse piégée pourrait en emporter une. */
+  liensLisibles?: boolean
 }): React.JSX.Element {
   const [ouverte, setOuverte] = useState<number | null>(null)
   const [horsListe, setHorsListe] = useState<string | null>(null)
@@ -128,9 +141,15 @@ export function TexteRiche({
   return (
     <OuvrirImage value={ouvrir}>
       <div className={cn('texte-riche', className)}>
-        <Markdown remarkPlugins={extensions} components={composants} urlTransform={garderLesImages}>
-          {texte}
-        </Markdown>
+        <LiensLisibles value={liensLisibles}>
+          <Markdown
+            remarkPlugins={extensions}
+            components={composants}
+            urlTransform={garderLesImages}
+          >
+            {texte}
+          </Markdown>
+        </LiensLisibles>
       </div>
       {aMontrer.length > 0 && (
         <div

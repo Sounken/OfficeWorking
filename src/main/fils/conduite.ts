@@ -1,15 +1,18 @@
 import { randomUUID } from 'crypto'
-import type {
-  Agent,
-  DureeTour,
-  EtatMessage,
-  Fil,
-  FileDAttente,
-  Mission,
-  PieceAEnvoyer,
-  PieceJointe,
-  Projet,
-  ReponsesQuestionnaire
+import { existsSync } from 'fs'
+import {
+  AGENT_TRANSVERSE_ID,
+  PROJET_TRANSVERSE_ID,
+  type Agent,
+  type DureeTour,
+  type EtatMessage,
+  type Fil,
+  type FileDAttente,
+  type Mission,
+  type PieceAEnvoyer,
+  type PieceJointe,
+  type Projet,
+  type ReponsesQuestionnaire
 } from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
 import type { ActionsEquipe, DemandeMission } from '../equipe/outils-equipe'
@@ -17,14 +20,15 @@ import { creerMission, listerMissions, mettreAJourMission } from '../missions/re
 import { fichiersTouchesParLaMission } from '../missions/fichiers-touches-acces'
 import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
 import { diffuser } from '../noyau/diffusion'
-import { projetParId } from '../projets/registre'
+import { listerProjets, projetDuFil } from '../projets/registre'
 import { prevenirDesDurees } from '../tableau-de-bord/durees'
 import { conduireSalon } from '../salons/salons'
 import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
 import { texteAlerteBoucle, type Boucle } from '../seance/boucle'
 import { EntreeDuTour } from '../seance/entree'
 import { executerTour } from '../seance/seance'
-import type { ResultatTour } from '../seance/types'
+import type { DemandeTour, ResultatTour } from '../seance/types'
+import { CONSIGNES_TRANSVERSES, serveurApplication } from '../transverse/outil'
 import {
   FILE_VIDE,
   ajouter,
@@ -167,10 +171,10 @@ async function menerTour(tour: TourDeFil, controleur: AbortController): Promise<
 async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeTour> {
   const { filId, agent, projet, mission } = tour
   const auteur = { type: 'agent', agentId: agent.id } as const
-  const dossiersEnLecture = dossiersDePiecesDuTour(tour)
+  const dossiersDePieces = dossiersDePiecesDuTour(tour)
   const remises: RemisesDuTour = {
     entree: new EntreeDuTour(),
-    piecesLisibles: dossiersEnLecture.includes(dossierDesPieces(filId)),
+    piecesLisibles: dossiersDePieces.includes(dossierDesPieces(filId)),
     remis: new Map()
   }
   remisesEnCours.set(filId, remises)
@@ -182,18 +186,22 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
       agent,
       equipe: listerEquipe(),
       projet,
-      profil: 'travail',
       texte: tour.texte,
       sessionClaudeId: sessionDuFil(filId),
       filId,
-      dossiersEnLecture,
       missionId: mission?.id ?? null,
       interfaceAutorisee: mission?.toucheInterface ?? false,
-      outils: outilsDeTravail(
-        { agent, projet, filId, missionId: mission?.id ?? null },
-        actionsDuTour(tour, signal, () => redaction)
-      ),
-      consignesDuTour: null,
+      ...(projet.id === PROJET_TRANSVERSE_ID
+        ? moyensTransverses(dossiersDePieces)
+        : {
+            profil: 'travail',
+            dossiersEnLecture: dossiersDePieces,
+            outils: outilsDeTravail(
+              { agent, projet, filId, missionId: mission?.id ?? null },
+              actionsDuTour(tour, signal, () => redaction)
+            ),
+            consignesDuTour: null
+          }),
       ...(tour.enFileDepuis !== undefined ? { enFileDepuis: tour.enFileDepuis } : {}),
       signal,
       entree: remises.entree,
@@ -231,6 +239,30 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
     return { etat: 'erreur', texte, coutUsd: 0, duree: null }
   } finally {
     rendreLesMessagesNonLus(filId, remises)
+  }
+}
+
+/** Ce qu'a l'agent du fil transverse, quelle que soit sa fiche : la lecture de l'application et des
+ *  projets importés, et rien qui agisse ou qui sorte du poste. */
+function moyensTransverses(
+  dossiersDePieces: readonly string[]
+): Pick<DemandeTour, 'profil' | 'dossiersEnLecture' | 'outils' | 'consignesDuTour'> {
+  return {
+    profil: 'transverse',
+    dossiersEnLecture: [
+      ...dossiersDePieces,
+      ...listerProjets()
+        .map((projet) => projet.chemin)
+        .filter((chemin) => existsSync(chemin))
+    ],
+    outils: {
+      application: serveurApplication({
+        enTour: (filId) => toursEnCours.has(filId),
+        enFile: (filId) => fileDe(filId).messages.length,
+        reponseEnFile
+      })
+    },
+    consignesDuTour: CONSIGNES_TRANSVERSES
   }
 }
 
@@ -343,6 +375,11 @@ function confierMission(tour: TourDeFil, demande: DemandeMission): Mission {
       "Le chef d'équipe ne se confie pas de mission : confie-la au collègue dont c'est le métier."
     )
   }
+  if (agent.id === AGENT_TRANSVERSE_ID) {
+    throw new Error(
+      `${agent.nom} ne fait que répondre à l'utilisateur dans le fil « Tous les projets » : confie la mission à un autre collègue.`
+    )
+  }
   const titre = demande.titre.trim()
   const consigne = demande.consigne.trim()
   if (titre === '') throw new Error('La mission doit avoir un titre.')
@@ -434,7 +471,7 @@ function relancerSiAuRepos(filId: string): boolean {
   // dans le fil.
   if (fil?.type !== 'direct') return false
   const agent = agentParId(fil.participants[0] ?? '')
-  const projet = projetParId(fil.projetId)
+  const projet = projetDuFil(fil)
   if (!agent || !projet) return false
   lancerTour({
     filId,
@@ -738,8 +775,8 @@ function noterMessageDeLUtilisateur(
   return pieces
 }
 
-function projetExistant(projetId: string): Projet {
-  const projet = projetParId(projetId)
+function projetExistant(fil: Fil): Projet {
+  const projet = projetDuFil(fil)
   if (!projet) throw new Error("Ce projet n'est plus importé dans l'application.")
   return projet
 }
@@ -755,7 +792,7 @@ function demarrerDansUnFilDirect(
 ): void {
   const agent = agentParId(fil.participants[0] ?? '')
   if (!agent) throw new Error("L'agent de ce fil ne fait plus partie de l'équipe.")
-  const projet = projetExistant(fil.projetId)
+  const projet = projetExistant(fil)
   const pieces = noterMessageDeLUtilisateur(fil, texte, aRanger, reponses)
   lancerTour({
     filId: fil.id,
@@ -779,7 +816,7 @@ function demarrerDansUnSalon(
   aRanger: readonly PieceAEnvoyer[],
   reponses?: ReponsesQuestionnaire
 ): void {
-  const projet = projetExistant(fil.projetId)
+  const projet = projetExistant(fil)
   noterMessageDeLUtilisateur(fil, texte, aRanger, reponses)
   const controleur = new AbortController()
   toursEnCours.set(fil.id, controleur)

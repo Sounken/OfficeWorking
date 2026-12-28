@@ -15,14 +15,15 @@ import type { ConnexionBase, LectureBase } from '@shared/contrat'
 import { Confirmation } from '@renderer/components/Confirmation'
 import { EnTetePage } from '@renderer/components/EnTetePage'
 import { EtatVide } from '@renderer/components/EtatVide'
+import { JournalAgents } from '@renderer/components/JournalAgents'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { Button } from '@renderer/components/ui/button'
 import { messageErreur } from '@renderer/lib/erreurs'
+import { compter } from '@renderer/lib/format'
+import { useTests, type EtatTest } from '@renderer/lib/useTests'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
-import { JournalLectures } from './JournalLectures'
 import { ModaleConnexion } from './ModaleConnexion'
-import { useTestsConnexion, type EtatTest } from './useTestsConnexion'
 
 // La connexion ouverte vit dans l'adresse : `?connexion=<id>` pour la modifier, `?creer` pour
 // en créer une.
@@ -44,7 +45,7 @@ export function PageConnexions(): React.JSX.Element {
   const [journal, setJournal] = useState<Chargement<LectureBase[]>>({ etat: 'chargement' })
   const [aSupprimer, setASupprimer] = useState<ConnexionBase | null>(null)
   const [confirmationOuverte, setConfirmationOuverte] = useState(false)
-  const { tests, tester, oublier } = useTestsConnexion()
+  const { tests, tester, oublier } = useTests((id) => window.bureau.connexions.tester(id))
 
   useEffect(() => {
     let actif = true
@@ -202,7 +203,21 @@ export function PageConnexions(): React.JSX.Element {
           </p>
         )}
         {journal.etat === 'pret' && journal.valeur.length > 0 && (
-          <JournalLectures lectures={journal.valeur} equipe={equipe} rang={3} />
+          <JournalAgents
+            titre="Lectures des agents"
+            compte={compter(journal.valeur.length, 'lecture', 'lectures')}
+            colonnes={{ cible: 'Connexion', mesure: 'Lignes', texte: 'Requête' }}
+            libelleCopie="Copier la requête"
+            entrees={journal.valeur.map((lecture) => ({
+              date: lecture.date,
+              agentId: lecture.agentId,
+              cible: lecture.connexion,
+              mesure: lecture.nombreLignes,
+              texte: lecture.requete
+            }))}
+            equipe={equipe}
+            rang={3}
+          />
         )}
       </div>
 

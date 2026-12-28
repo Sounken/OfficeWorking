@@ -18,6 +18,7 @@ import {
 import { identifiantDepuisPrenom } from '@shared/identifiant-agent'
 import { demanderAccord } from '../accords/accords'
 import type { ObjetAccord } from '../accords/attente'
+import { signalDeLAppel } from '../accords/signal'
 import { enregistrerAgent, listerEquipe, supprimerAgent } from './equipe'
 import { etatDe } from './etats'
 import { designerAgent } from './prenoms'
@@ -32,6 +33,7 @@ export interface ContexteEquipe {
   agent: Agent
   projet: Projet
   filId: string | null
+  missionId: string | null
 }
 
 export interface DemandeMission {
@@ -81,20 +83,6 @@ async function repondre(action: () => Promise<string> | string): Promise<Reponse
     if (erreur instanceof Error) return reponseEnErreur(erreur.message)
     throw erreur
   }
-}
-
-/** Le SDK type `extra` en `unknown` ; à l'exécution, le serveur MCP y passe le `signal` de
- *  l'appel, annulé quand Claude Code annule l'appel ou que la séance se ferme. */
-function signalDeLAppel(extra: unknown): AbortSignal {
-  if (
-    typeof extra === 'object' &&
-    extra !== null &&
-    'signal' in extra &&
-    extra.signal instanceof AbortSignal
-  ) {
-    return extra.signal
-  }
-  return new AbortController().signal
 }
 
 /** Un champ facultatif non fourni ne doit pas écraser la valeur de la fiche par `undefined`. */

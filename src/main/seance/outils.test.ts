@@ -3,6 +3,7 @@ import type { Agent, Projet } from '@shared/contrat'
 
 // Les serveurs d'outils touchent à Electron et au disque : seul leur nom compte ici.
 vi.mock('../connexions/outil', () => ({ serveurBases: vi.fn(() => ({ name: 'bases' })) }))
+vi.mock('../serveurs/outil', () => ({ serveurServeurs: vi.fn(() => ({ name: 'serveurs' })) }))
 vi.mock('../equipe/outils-equipe', () => ({ serveurEquipe: vi.fn(() => ({ name: 'equipe' })) }))
 
 import { outilsDeDiscussion, outilsDeTravail } from './outils'
@@ -27,15 +28,19 @@ const projet = { id: 'p1', nom: 'Appli', chemin: 'C:\\Projets\\Appli' } as unkno
 const actions = {} as unknown as ActionsEquipe
 
 describe('serveurs d’outils d’un agent', () => {
-  it('un agent ordinaire reçoit le serveur de lecture des bases', () => {
-    expect(Object.keys(outilsDeTravail({ agent, projet, filId: 'f1' }, actions))).toContain('bases')
+  it('un agent ordinaire reçoit les bases et les serveurs, mais pas les serveurs en discussion', () => {
+    const travail = outilsDeTravail({ agent, projet, filId: 'f1', missionId: null }, actions)
+    expect(Object.keys(travail)).toEqual(['bases', 'serveurs', 'equipe'])
     expect(Object.keys(outilsDeDiscussion(agent))).toEqual(['bases'])
   })
 
-  it('un agent en lecture seule ne reçoit pas le serveur de lecture des bases', () => {
+  it('un agent en lecture seule ne reçoit ni les bases ni les serveurs', () => {
     vi.mocked(serveurBases).mockClear()
     const lecteur = { ...agent, lectureSeule: true }
-    const travail = outilsDeTravail({ agent: lecteur, projet, filId: 'f1' }, actions)
+    const travail = outilsDeTravail(
+      { agent: lecteur, projet, filId: 'f1', missionId: null },
+      actions
+    )
     expect(Object.keys(travail)).not.toContain('bases')
     expect(Object.keys(travail)).toEqual(['equipe'])
     expect(Object.keys(outilsDeDiscussion(lecteur))).toEqual([])

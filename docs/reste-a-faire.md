@@ -1,6 +1,16 @@
 # Reste à faire
 
-Tenu à jour à chaque étape terminée. Dernière mise à jour : 23/12/2026.
+Tenu à jour à chaque étape terminée. Dernière mise à jour : 28/12/2026.
+
+## Serveurs (28/12/2026)
+
+Fait : page Serveurs, plusieurs comptes par serveur, outil des agents avec accord à chaque commande.
+
+Reste :
+
+- Premier essai sur un vrai serveur, une fois validé par ceux qui gèrent la sécurité du serveur.
+- Connexion par clé plutôt que par mot de passe, si un serveur la demande.
+- Passer à `ssh2` 2 quand cette version aura quelques mois.
 
 ## Équipe sur Opus 5.6 et Sonnet 5.6 (22/12/2026)
 

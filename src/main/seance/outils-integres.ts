@@ -28,6 +28,11 @@ export function aLOutilDesBases(agent: Agent): boolean {
   return !agent.lectureSeule
 }
 
+/** Même raison, plus forte : une commande sur un serveur peut le modifier. */
+export function aLOutilDesServeurs(agent: Agent): boolean {
+  return !agent.lectureSeule
+}
+
 /** Qui peut lancer des sous-agents : la consigne qui en parle suit la même règle. */
 export function aLesSousAgents(agent: Agent): boolean {
   return outilsDeTravailDe(agent).includes('Agent')

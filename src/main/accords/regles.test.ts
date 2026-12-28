@@ -304,8 +304,7 @@ describe('suppression', () => {
           'foreach ($f in $fichiers) { Remove-Item $f }',
           'try { Remove-Item x } catch { Write-Error $_ }',
           '$null = Remove-Item x',
-          '[void](Remove-Item x)',
-          'Invoke-Command -ComputerName poste -ScriptBlock { Remove-Item C:\\x }'
+          '[void](Remove-Item x)'
         ),
         'suppression'
       )
@@ -395,7 +394,7 @@ describe('commandes enchaînées : chaque maillon compte', () => {
     ).toEqual([])
   })
 
-  it('Bash : cmd, PowerShell, ssh et wsl', () => {
+  it('Bash : cmd, PowerShell et wsl', () => {
     expect(
       ecarts(
         bash(
@@ -408,8 +407,6 @@ describe('commandes enchaînées : chaque maillon compte', () => {
           'pwsh -c "ri a"',
           'powershell.exe -ExecutionPolicy Bypass -Command Remove-Item a',
           'powershell "Remove-Item a"',
-          'ssh serveur "rm -rf /tmp/x"',
-          'ssh -p 2222 -i cle serveur rm a',
           'wsl rm -rf /mnt/c/x'
         ),
         'suppression'
@@ -576,6 +573,8 @@ describe('outils MCP', () => {
       motifSensible({ outil: 'mcp__bases__lire', entree: { requete: 'SELECT 1' } }, false)
     ).toBeNull()
     expect(motifMcp('mcp__bases__lister')).toBeNull()
+    // Il demande lui-même l'accord, à chaque commande : pas deux demandes pour une.
+    expect(motifMcp('mcp__serveurs__executer')).toBeNull()
   })
 
   it('le nom de l’outil dit s’il supprime ou parle à une base', () => {
@@ -815,5 +814,63 @@ describe('ordre des motifs', () => {
 
   it('suppression avant interface', () => {
     expect(motif('Bash', ': > src/App.tsx')).toBe('suppression')
+  })
+})
+
+describe('joindre un serveur : l’accord passe avant tout autre motif', () => {
+  it('par un client ou l’accès à distance de PowerShell, même imbriqué', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            'ssh serveur "systemctl restart x"',
+            'ssh serveur "rm -rf /tmp/x"',
+            'ssh -p 2222 -i cle serveur rm a',
+            'rm a && ssh serveur uptime',
+            '/c/Windows/System32/OpenSSH/ssh.exe serveur uptime',
+            'scp a.zip compte@serveur:/tmp',
+            'plink -batch serveur uptime',
+            'sshpass -e ssh serveur uptime',
+            'timeout 5 ssh serveur uptime',
+            'bash -c "ssh serveur uptime"',
+            'powershell -Command "Invoke-Command serveur { hostname }"',
+            'rsync -a dist/ compte@serveur:/srv',
+            "ssh serveur 'uptime"
+          ),
+          ...ps(
+            'ssh serveur uptime',
+            '& "C:\\Program Files\\PuTTY\\plink.exe" serveur uptime',
+            'Invoke-Command -ComputerName poste -ScriptBlock { Remove-Item C:\\x }',
+            'icm serveur { hostname }',
+            '$s = New-PSSession serveur',
+            'Restart-Computer -ComputerName serveur',
+            'Restart-Computer -Comp serveur'
+          )
+        ],
+        'serveur'
+      )
+    ).toEqual([])
+  })
+
+  it('laisse partir ce qui reste sur ce poste', () => {
+    expect(
+      ecarts(
+        [
+          ...bash(
+            'git log --grep ssh',
+            'echo ssh serveur',
+            'ls ~/projets/ssh',
+            'rsync -a C:/a/ D:/b/',
+            'rsync -a a/ b/'
+          ),
+          ...ps(
+            'Test-NetConnection -ComputerName serveur -Port 443',
+            'Get-Service -Name x',
+            'Get-Date | ConvertTo-Json -Compress'
+          )
+        ],
+        null
+      )
+    ).toEqual([])
   })
 })

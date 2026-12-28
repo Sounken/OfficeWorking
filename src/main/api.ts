@@ -11,6 +11,7 @@ import { serviceMissions } from './missions/missions'
 import { servicePoste } from './poste/poste'
 import { serviceProjets } from './projets/projets'
 import { serviceReglages } from './reglages/reglages'
+import { serviceServeurs } from './serveurs/serveurs'
 import { serviceTableauDeBord } from './tableau-de-bord/tableau-de-bord'
 import { serviceTerminal } from './terminal/terminal'
 
@@ -22,6 +23,7 @@ export const api: Api = {
   missions: serviceMissions,
   accords: serviceAccords,
   connexions: serviceConnexions,
+  serveurs: serviceServeurs,
   tableauDeBord: serviceTableauDeBord,
   poste: servicePoste,
   reglages: serviceReglages,

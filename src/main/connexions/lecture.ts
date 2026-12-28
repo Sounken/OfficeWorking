@@ -1,5 +1,5 @@
 import { ConnectionPool, type Request, type config as ConfigurationPilote } from 'mssql'
-import type { ConnexionBase, LectureBase } from '@shared/contrat'
+import type { ConnexionBase } from '@shared/contrat'
 import { lireReglages } from '../reglages/reglages'
 import { analyserAdresseServeur, type AdresseServeur } from './adresse'
 import { dechiffrerMotDePasse, trouverConnexionParNom } from './coffre'
@@ -10,7 +10,7 @@ import {
   traduireErreurPilote
 } from './erreurs'
 import { verifierLecture } from './filtre'
-import { enregistrerLecture } from './journal'
+import { journalDesLectures } from './journal'
 
 export interface ResultatLecture {
   colonnes: string[]
@@ -39,14 +39,13 @@ export async function lireBase(
   }
 
   const resultat = await executerLecture(connexion, requete, plafondDeLecture())
-  const lecture: LectureBase = {
+  journalDesLectures.ajouter({
     date: new Date().toISOString(),
     agentId,
     connexion: connexion.nom,
     requete,
     nombreLignes: resultat.lignes.length
-  }
-  enregistrerLecture(lecture)
+  })
   return resultat
 }
 

@@ -16,7 +16,7 @@ import {
 
 // Le dossier de données de l'application (fiches de l'équipe, connexions aux bases, fils,
 // réglages) est protégé contre les agents. Ils peuvent le lire (`Read`, `Glob`, `Grep`), pièces
-// jointes comprises, sauf le fichier des connexions aux bases. Ils ne peuvent rien y écrire ni
+// jointes comprises, sauf les fichiers des connexions aux bases et des serveurs. Ils ne peuvent rien y écrire ni
 // supprimer : une fiche réécrite ou un réglage changé leur donnerait des droits. Une commande
 // (Bash, PowerShell) qui le cite est refusée, car elle peut écrire. Refus net, sans demande
 // d'accord. Fonctions pures : le moteur passe les dossiers en paramètre.
@@ -54,11 +54,12 @@ export interface DossierDeDonnees {
 export const REFUS_DOSSIER_DE_DONNEES =
   "Le dossier de données d'OfficeWorking est interdit aux agents en écriture : tu peux le lire, pas le modifier."
 export const REFUS_CONNEXIONS =
-  "Le fichier des connexions aux bases d'OfficeWorking est interdit aux agents : passe par l'outil de lecture des bases."
+  "Les fichiers des connexions aux bases et des serveurs d'OfficeWorking sont interdits aux agents : passe par les outils de l'application."
 
-/** Le fichier des connexions, dans le dossier de données (`connexions/coffre.ts`). */
-const FICHIER_CONNEXIONS = 'donnees/connexions.json'
-const MOT_CONNEXIONS = /connexions\.json/
+/** Les fichiers qui portent un mot de passe chiffré, dans le dossier de données
+ *  (`connexions/coffre.ts`, `serveurs/coffre.ts`). */
+const FICHIERS_CONNEXIONS = ['donnees/connexions.json', 'donnees/serveurs.json']
+const MOT_CONNEXIONS = /(?:connexions|serveurs)\.json/
 /** Texte qu'un outil d'écriture met dans un fichier : du contenu, pas un chemin. */
 const CLES_DE_CONTENU = new Set(['content', 'old_string', 'new_string', 'new_source', 'edits'])
 /** Racines de type AppData : avec le nom du dossier de l'application, une commande qui en cite une
@@ -118,7 +119,6 @@ function refusSelonLesTextes(
       return null
     return MOT_CONNEXIONS.test(normaliser(commande)) ? REFUS_CONNEXIONS : REFUS_DOSSIER_DE_DONNEES
   }
-  const fichier = `${normaliserChemin(dossier.chemin)}/${FICHIER_CONNEXIONS}`
   const vise = textes.some(
     (texte) => citeLeDossier(texte, dossier) && MOT_CONNEXIONS.test(normaliser(texte))
   )
@@ -126,7 +126,14 @@ function refusSelonLesTextes(
   // refusé que s'il cherche le fichier.
   const parcourt =
     (appel.outil === 'Grep' || textes.some((texte) => MOT_CONNEXIONS.test(normaliser(texte)))) &&
-    chercheDepuisUnParent(appel, dossier, dossierCourant, fichier)
+    FICHIERS_CONNEXIONS.some((fichier) =>
+      chercheDepuisUnParent(
+        appel,
+        dossier,
+        dossierCourant,
+        `${normaliserChemin(dossier.chemin)}/${fichier}`
+      )
+    )
   return vise || parcourt ? REFUS_CONNEXIONS : null
 }
 

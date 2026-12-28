@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto'
 import { join } from 'path'
 import type { Action, ContexteFil, EtatAction } from '@shared/contrat'
 import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
+import { refusCheminReseau } from '../accords/chemin-reseau'
 import { refusConfigClaude, type ConfigClaude } from '../accords/config-claude'
 import { refusDossierDeDonnees, type DossierDeDonnees } from '../accords/dossier-donnees'
 import { refusGardeFous } from '../accords/garde-fous'
@@ -30,7 +31,7 @@ import { environnementDeSeance, fenetreDuModele, jetonsDeLAppel } from './contex
 import { partDuTour, type Cumul } from './cumul'
 import { identifiantsLus } from './entree'
 import { lignesChangees } from './lignes-changees'
-import { OUTILS_DE_LECTURE, outilsDeTravailDe } from './outils-integres'
+import { outilsDuProfil } from './outils-integres'
 import { detaillerAction, resumerAction } from './resume-action'
 import type { DemandeTour, ResultatTour } from './types'
 import { noterAppel, noterResultat, nouveauSuiviBoucle, type SuiviBoucle } from './boucle'
@@ -142,7 +143,7 @@ function dossierDeDonnees(): DossierDeDonnees {
  *  se place donc ici, avec celui de la configuration de Claude Code (`config-claude.ts`) et les
  *  garde-fous repris des hooks du poste (`garde-fous.ts`). Un hook du poste qui couvre la même
  *  action s'ajoute à celui-ci : Claude Code retient le refus s'il y en a un. */
-function garderLesActionsSensibles(suivi: SuiviTour): HookCallback {
+function garderLesActionsSensibles(demande: DemandeTour, suivi: SuiviTour): HookCallback {
   const dossier = dossierDeDonnees()
   const configClaude: ConfigClaude = {
     home: dossier.home,
@@ -150,10 +151,15 @@ function garderLesActionsSensibles(suivi: SuiviTour): HookCallback {
   }
   // Relue à chaque tour : une liste modifiée vaut dès le tour suivant.
   const gardeFous = lireGardeFousLocaux()
+  // Un agent au travail a le web et les commandes : lui fermer les partages n'empêcherait rien.
+  const lectureLocale = demande.profil !== 'travail'
+  const permis = [demande.projet.chemin, ...demande.dossiersEnLecture]
   return async (entree) => {
     if (entree.hook_event_name !== 'PreToolUse' || !estObjet(entree.tool_input)) return {}
     const appel = { outil: entree.tool_name, entree: entree.tool_input }
     const refus =
+      // En premier : les contrôles suivants résolvent le chemin, ce qui l'ouvrirait.
+      (lectureLocale ? refusCheminReseau(appel, permis) : null) ??
       refusDossierDeDonnees(appel, dossier, entree.cwd) ??
       refusConfigClaude(appel, configClaude, entree.cwd) ??
       (await refusGardeFous(appel, gardeFous, entree.cwd, ACCES_GARDE_FOUS))
@@ -229,10 +235,14 @@ function arbitrer(demande: DemandeTour, suivi: SuiviTour): CanUseTool {
   }
 }
 
-const refuserTout: CanUseTool = async () => ({
-  behavior: 'deny',
-  message: "Cet outil n'est pas disponible dans une discussion : réponds avec ce que tu sais."
-})
+const refuserAvec =
+  (message: string): CanUseTool =>
+  async () => ({ behavior: 'deny', message })
+
+const REFUS_DISCUSSION =
+  "Cet outil n'est pas disponible dans une discussion : réponds avec ce que tu sais."
+const REFUS_TRANSVERSE =
+  "Tu ne lis que dans les dossiers des projets importés : donne le chemin complet d'un fichier ou d'un dossier de l'un d'eux."
 
 /** Dans l'application installée, le code vit dans une archive d'où un exécutable ne se lance
  *  pas : celui de Claude Code en est sorti à l'empaquetage (`asarUnpack`), et on le désigne
@@ -270,18 +280,25 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
     // y reste soumise aux mêmes règles qu'ailleurs.
     additionalDirectories: [...demande.dossiersEnLecture],
     ...(executable ? { pathToClaudeCodeExecutable: executable } : {}),
+    tools: outilsDuProfil(demande.profil, demande.agent),
+    // Écrit pour chaque profil : un réglage du poste pourrait en fixer un plus large.
+    permissionMode: 'default',
     model: demande.agent.modele,
     effort: demande.agent.effort,
     includePartialMessages: true,
     abortController: arret,
-    // Compactage de la conversation vers 300 000 jetons, pour les trois profils.
+    // Compactage de la conversation vers 300 000 jetons, pour tous les profils.
     env: environnementDeSeance(process.env),
     // Seuls les outils de l'application : les connecteurs du compte n'ont rien à faire ici.
     strictMcpConfig: true,
     // Les skills du poste (plus de cinquante) pèsent près de 10 000 jetons à chaque séance neuve :
     // le chef d'équipe les garde toutes, car il relit et publie selon les règles du poste ; les
     // autres n'ont que celles de leur fiche.
-    ...(demande.agent.estChef ? {} : { skills: demande.agent.skills }),
+    ...(demande.profil === 'transverse'
+      ? { skills: [] }
+      : demande.agent.estChef
+        ? {}
+        : { skills: demande.agent.skills }),
     mcpServers: demande.outils,
     allowedTools: Object.keys(demande.outils).map((serveur) => `mcp__${serveur}__*`),
     // L'agent pose ses questions dans sa réponse : le fil est la seule fenêtre de dialogue.
@@ -304,29 +321,28 @@ function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortContr
         ...communes,
         settingSources: REGLAGES_DU_POSTE,
         systemPrompt: consignesClaudeCode,
-        tools: outilsDeTravailDe(demande.agent),
-        permissionMode: 'default',
-        hooks: { PreToolUse: [{ hooks: [garderLesActionsSensibles(suivi)] }] },
+        hooks: { PreToolUse: [{ hooks: [garderLesActionsSensibles(demande, suivi)] }] },
         canUseTool: arbitrer(demande, suivi)
       }
     case 'discussion':
+    case 'transverse':
       return {
         ...communes,
         settingSources: REGLAGES_DU_POSTE,
         systemPrompt: consignesClaudeCode,
-        tools: OUTILS_DE_LECTURE,
         // Les lectures partent sans `canUseTool` : seul le hook peut refuser le dossier de données.
-        hooks: { PreToolUse: [{ hooks: [garderLesActionsSensibles(suivi)] }] },
-        canUseTool: refuserTout
+        hooks: { PreToolUse: [{ hooks: [garderLesActionsSensibles(demande, suivi)] }] },
+        canUseTool: refuserAvec(
+          demande.profil === 'transverse' ? REFUS_TRANSVERSE : REFUS_DISCUSSION
+        )
       }
     case 'moderation':
       return {
         ...communes,
         settingSources: [],
         systemPrompt: consignes,
-        tools: [],
         maxTurns: ETAPES_MAX_MODERATION,
-        canUseTool: refuserTout
+        canUseTool: refuserAvec(REFUS_DISCUSSION)
       }
   }
 }
@@ -511,7 +527,8 @@ export async function executerTour(demande: DemandeTour): Promise<ResultatTour> 
 
   const occupation = occuper(
     demande.agent.id,
-    demande.profil === 'travail' ? 'travaille' : 'en_reunion',
+    // Le fil transverse est un tête-à-tête, pas une réunion.
+    demande.profil === 'travail' || demande.profil === 'transverse' ? 'travaille' : 'en_reunion',
     demande.filId
   )
   let fenetre: number | null = null

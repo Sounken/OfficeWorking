@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useMatch, useNavigate } from 'react-router'
 import { Check, ChevronRight, CircleAlert, FolderPlus } from 'lucide-react'
-import type { SessionClaude } from '@shared/contrat'
+import { AGENT_TRANSVERSE_ID, type SessionClaude } from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { Button } from '@renderer/components/ui/button'
@@ -130,6 +130,8 @@ function ContenuNouveauFil({
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState(erreurInitiale)
   const projet = projets.find((candidat) => candidat.id === projetId)
+  // L'agent de la vue d'ensemble a son fil à lui, hors de tout projet.
+  const agentsDeProjet = equipe.filter((agent) => agent.id !== AGENT_TRANSVERSE_ID)
 
   if (!projet) {
     return (
@@ -221,7 +223,7 @@ function ContenuNouveauFil({
         <fieldset>
           <legend className="mb-2 text-libelle font-medium text-texte">Agent</legend>
           <div className="grid grid-cols-2 gap-2">
-            {equipe.map((agent) => (
+            {agentsDeProjet.map((agent) => (
               <label key={agent.id} className={cn(CARTE_OPTION, 'items-start gap-3 p-3')}>
                 <input
                   type="radio"

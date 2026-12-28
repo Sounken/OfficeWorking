@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import type { Agent, AlerteBoucle, EtatAgent, Fil, Mission } from '@shared/contrat'
-import { alerteDuFil, filAOuvrirPour, filsDuChef, missionsAMontrer, tacheDe } from './selecteurs'
+import {
+  PROJET_TRANSVERSE_ID,
+  type Agent,
+  type AlerteBoucle,
+  type EtatAgent,
+  type Fil,
+  type Mission
+} from '@shared/contrat'
+import {
+  alerteDuFil,
+  filAOuvrirPour,
+  filsDuChef,
+  missionsAMontrer,
+  projetParDefaut,
+  tacheDe
+} from './selecteurs'
 
 function agent(id: string, estChef = false): Agent {
   return {
@@ -33,6 +47,26 @@ function fil(id: string, participant: string, type: Fil['type'] = 'direct'): Fil
 }
 
 const equipe = [agent('claude', true), agent('lea')]
+
+describe('projetParDefaut', () => {
+  it('garde le dernier projet utilisé quand le fil de tous les projets est plus récent', () => {
+    const projets = ['p0', 'p1'].map((id) => ({ id, nom: id, chemin: id, ajouteLe: '' }))
+    const transverse = {
+      ...fil('t', 'accueil'),
+      projetId: PROJET_TRANSVERSE_ID,
+      modifieLe: '2026-12-09T09:00:00.000Z'
+    }
+    const choix = projetParDefaut({
+      projets,
+      fils: [fil('f1', 'claude'), transverse],
+      missions: [],
+      filOuvert: 't',
+      agentId: null,
+      etatAgent: undefined
+    })
+    expect(choix).toBe('p1')
+  })
+})
 
 describe('filsDuChef', () => {
   it("ne garde que les fils directs avec le chef d'équipe", () => {

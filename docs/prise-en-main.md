@@ -4,7 +4,7 @@ Ce guide s'adresse à une personne qui installe OfficeWorking sur son poste Wind
 
 ## 1. À quoi sert l'application
 
-OfficeWorking réunit sur un seul écran une équipe d'assistants (appelés « agents »), chacun avec un rôle : un chef d'équipe, qui reçoit vos demandes et fait l'essentiel (rédiger, coder, lire une base de données), deux développeurs, un expert en sécurité et un partenaire de réflexion. Vous leur confiez du travail sur vos dossiers, en discutant comme dans une messagerie. Ils utilisent votre propre connexion Claude Code, donc votre abonnement.
+OfficeWorking réunit sur un seul écran une équipe d'assistants (appelés « agents »), chacun avec un rôle : un chef d'équipe, qui reçoit vos demandes et fait l'essentiel (rédiger, coder, lire une base de données), deux développeurs, un expert en sécurité, un partenaire de réflexion et Pam, qui garde la vue d'ensemble de tous vos projets. Vous leur confiez du travail sur vos dossiers, en discutant comme dans une messagerie. Ils utilisent votre propre connexion Claude Code, donc votre abonnement.
 
 ## 2. Avant de commencer
 
@@ -29,6 +29,7 @@ La colonne de gauche contient le menu : **Accueil**, **Bureau**, **Équipe**, **
 1. **Importer un projet.** Un projet est un dossier de votre poste sur lequel les agents travaillent. Depuis l'Accueil (« Importez un premier projet »), choisissez-le dans la liste. S'il n'y figure pas, utilisez le bouton qui permet de désigner le dossier à la main. Choisissez un dossier précis, pas tout votre disque.
 2. **Ouvrir un fil.** Un fil est une discussion avec un agent, rattachée à un projet. Cliquez sur « Nouveau fil » : le projet est proposé d'avance, vous pouvez en changer.
 3. **Parler au chef d'équipe.** C'est le choix par défaut, gardez-le. Écrivez votre besoin avec vos mots, par exemple : « Prépare une note de synthèse à partir du dossier X ». Le chef d'équipe décide qui fait quoi et vous rend compte. Vous pouvez parler directement à un autre agent, mais commencez par le chef.
+   Pour savoir où en sont tous vos projets à la fois, cliquez sur « Tous les projets », en haut de la liste des projets : Pam lit vos fils et vous dit ce qui vous attend. Elle ne modifie rien.
 4. **Ce que fait une mission.** Quand le chef confie une tâche à un agent, c'est une mission. L'agent travaille seul, sans vous poser de question en route, puis rend un compte rendu court : ce qui est fait, la preuve, ce qui n'est pas vérifié, ce que vous devez décider. Lisez toujours la partie « à décider ».
 5. **L'accueil, pour reprendre la main.** Quand vous revenez, la page **Accueil** vous résume la situation :
    - **« Point du jour »** : les missions finies depuis hier, ce qu'elles laissent « À décider » ou « Non vérifié », et la dépense d'hier (une estimation, voir § 8). Un clic sur une mission ouvre son fil.

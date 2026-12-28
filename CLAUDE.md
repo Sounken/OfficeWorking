@@ -89,7 +89,7 @@ interface → passerelle → moteur.
   - `noyau` : stockage en fichiers JSON dans le dossier de l'utilisateur, diffusion des événements.
   - `seance` : un tour d'un agent, par le Claude Agent SDK. Seul endroit qui appelle le SDK.
   - `equipe`, `projets`, `fils`, `missions`, `salons`, `accords`, `connexions`, `serveurs`,
-    `tableau-de-bord`, `reglages`, `poste` (vérification du poste : Claude Code installé et
+    `tableau-de-bord`, `transverse`, `reglages`, `poste` (vérification du poste : Claude Code installé et
     connecté, règles du poste ; lecture seule, la connexion n'est vue que par la présence de son
     fichier, jamais lu).
 - `src/preload` : la passerelle. La fenêtre ne reçoit que les appels du contrat, sous
@@ -169,6 +169,13 @@ interface → passerelle → moteur.
   (`src/main/seance/outils-integres.ts`), pas seulement sa consigne. Il n'a pas le serveur
   `bases` (`src/main/seance/outils.ts`) : il garde `WebSearch` et `WebFetch`, par lesquels une
   page piégée aurait pu faire sortir le résultat d'une requête.
+- **Le fil « Tous les projets » n'a rien qui sorte du poste** : lecture de fichiers et de
+  l'application, sans web, ni base, ni serveur, ni outil d'équipe, quelle que soit la fiche de
+  l'agent (profil `transverse`, `seance.ts`, `moyensTransverses` dans `conduite.ts`). Les fils
+  qu'il lit peuvent contenir le résultat d'une requête ou une consigne piégée. Un chemin réseau y
+  est refusé sur son texte, avant toute résolution (`accords/chemin-reseau.ts`, comme dans un
+  salon), sauf un projet importé depuis un partage ; un lien vers le web y montre son adresse sans
+  s'ouvrir au clic. Importer un dossier trop large (le profil Windows) l'ouvrirait à cet agent.
 - **Les outils qui agissent hors de l'application** (tâches planifiées, déclencheurs distants)
   sont retirés aux agents.
 - **Un agent ne se donne pas de connaissances** : le chef d'équipe crée un agent sans ; elles se
@@ -205,10 +212,11 @@ un outil d'agent.
 
 - Application de bureau, ce poste seulement. L'équipe est globale et s'affecte aux projets. Les
   agents n'ont pas de mémoire : un rôle et une manière de réagir fixes.
-- Cinq agents de départ (décision du 23/12/2026) : Claude (chef d'équipe), Jim et Léa (développeurs
+- Six agents de départ (décisions des 23 et 28/12/2026) : Claude (chef d'équipe), Jim et Léa (développeurs
   généralistes), Ryan (sécurité : failles et CVE vérifiées dans les sources à jour, jamais de
   mémoire ; avis sur le risque et la conformité ; reçoit `equipe/connaissances/clinique.md`), Oscar
-  (partenaire de réflexion, en lecture seule). Le chef fait lui-même l'interface, les bases, la
+  (partenaire de réflexion, en lecture seule), Pam (vue d'ensemble de tous les projets, en lecture
+  seule ; fiche `equipe/accueil.md`). Le chef fait lui-même l'interface, les bases, la
   rédaction et les tests, avec ses skills.
 - La sécurité du code se relit avec Ryan, qui donne aussi l'avis de gouvernance avant une mise en
   production à la clinique. C'est un contrôle de sécurité : il reste, quel que soit le
@@ -223,6 +231,10 @@ un outil d'agent.
   et en rendu d'interface, pour moins de la moitié du coût. Les autres valeurs viennent d'un
   comparatif de séances seules du 07/12 (`docs/decisions.md`). Elles valent pour les agents de
   l'application, pas pour les sous-agents qui développent OfficeWorking.
+- Le fil « Tous les projets » (`src/main/transverse/`, ligne en tête des projets) est unique et
+  tenu par Pam : elle y lit les fils, les missions et l'état de tous les projets, et les fichiers des
+  projets importés. Elle ne fait que discuter : elle n'écrit pas dans les autres fils. Son projet
+  (`PROJET_TRANSVERSE_ID`) n'est pas dans la liste des projets, donc ni terminal ni Changes.
 - On parle au chef d'équipe par défaut : ouvrir un projet ou un nouveau fil ne demande pas avec
   quel agent. Parler directement à un autre agent reste possible, en second choix.
 - Délégation au cas par cas : le chef fait lui-même le travail courant. Une mission coûte cher
@@ -266,8 +278,8 @@ un outil d'agent.
   de trois bureaux et un comptoir d'accueil en quart de cercle. Ni le nom ni le logo de la série
   ou de son entreprise dans l'application ; les plans montrés par Damien, qui ont des auteurs,
   ne vont pas dans le dépôt.
-- Le bureau garde ses onze personnages : les cinq agents, et six figurants (Andy, Dwight, Kelly,
-  Kevin, Pam, Tom : `bureau/figurants.ts`), anciens agents devenus décor. Un figurant bavarde et se
+- Le bureau garde ses onze personnages : les six agents, et cinq figurants (Andy, Dwight, Kelly,
+  Kevin, Tom ; Pam aussi tant qu'elle n'est pas dans l'équipe : `bureau/figurants.ts`), anciens agents devenus décor. Un figurant bavarde et se
   promène, sans pastille ni clic, et s'efface si un agent porte son prénom. Neuf prénoms de la série
   ont leur personnage en pixel et leur place (`bureau/figures.ts`). Le personnage
   de Damien lui ressemble : homme brun, coupe dégradée très courte.

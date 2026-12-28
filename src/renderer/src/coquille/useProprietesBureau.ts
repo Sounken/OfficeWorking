@@ -1,5 +1,6 @@
 import { useContext, useMemo } from 'react'
 import { useNavigate } from 'react-router'
+import { AGENT_TRANSVERSE_ID } from '@shared/contrat'
 import type { BureauProps } from '@renderer/bureau/Bureau'
 import {
   echangesDesMessages,
@@ -11,6 +12,7 @@ import {
 import { useMoteur } from '@renderer/moteur/contexte'
 import { filAOuvrirPour } from '@renderer/moteur/selecteurs'
 import { ContexteMondeBureau } from './contexte-monde-bureau'
+import { useFilTransverse } from './useFilTransverse'
 import { useModales } from './useModales'
 
 /** Les missions d'avant le lancement ne se rejouent pas dans le bureau. */
@@ -25,6 +27,7 @@ export function useProprietesBureau(): Omit<BureauProps, 'presentation'> {
   const { equipe, etats, accords, reglages, fils, missions, messages } = useMoteur()
   const navigate = useNavigate()
   const modales = useModales()
+  const transverse = useFilTransverse()
   const questions = useMemo(() => questionsEnCours(etats, fils), [etats, fils])
   const etatsAffiches = useMemo(
     () => etatsPourLeBureau(etats, questions, equipe),
@@ -40,6 +43,10 @@ export function useProprietesBureau(): Omit<BureauProps, 'presentation'> {
   )
 
   function ouvrirFilDe(agentId: string): void {
+    if (agentId === AGENT_TRANSVERSE_ID) {
+      void transverse.ouvrir()
+      return
+    }
     const filId = filAOuvrirPour(etats, fils, agentId)
     if (filId) navigate(`/fil/${filId}`)
     // Sans fil : la modale s'ouvre avec l'agent cliqué coché ; le projet de l'écran courant (ou,

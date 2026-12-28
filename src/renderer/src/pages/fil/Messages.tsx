@@ -1,6 +1,12 @@
 import { useId, useState } from 'react'
 import { Timer } from 'lucide-react'
-import type { Agent, EtatAgent, Message, ReponsesQuestionnaire } from '@shared/contrat'
+import {
+  AGENT_TRANSVERSE_ID,
+  type Agent,
+  type EtatAgent,
+  type Message,
+  type ReponsesQuestionnaire
+} from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { FichiersTouches } from '@renderer/components/FichiersTouches'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
@@ -167,7 +173,13 @@ export function MessageAgent({
         {message.actions.length > 0 && (
           <JournalActions actions={message.actions} enCours={enCours} />
         )}
-        {message.texte && <TexteRiche texte={message.texte} className="mt-1" />}
+        {message.texte && (
+          <TexteRiche
+            texte={message.texte}
+            className="mt-1"
+            liensLisibles={agent?.id === AGENT_TRANSVERSE_ID}
+          />
+        )}
         {!enCours && <CarteChanges fichiers={changementsDuTour(message.actions)} />}
         {message.questionnaire && (
           <BlocQuestionnaire

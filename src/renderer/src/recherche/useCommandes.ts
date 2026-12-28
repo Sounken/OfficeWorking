@@ -4,6 +4,7 @@ import {
   Code2,
   FolderPlus,
   Gauge,
+  Layers,
   MessageSquarePlus,
   PanelLeft,
   PanelRight,
@@ -14,6 +15,7 @@ import { basculerColonne } from '@renderer/coquille/etat-colonne'
 import { MENU } from '@renderer/coquille/menu'
 import { LIBELLES_RACCOURCIS } from '@renderer/coquille/raccourcis'
 import { useFilDuChef } from '@renderer/coquille/useFilDuChef'
+import { useFilTransverse } from '@renderer/coquille/useFilTransverse'
 import { useModales } from '@renderer/coquille/useModales'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { actionsPanneau, type OngletPanneau } from '@renderer/panneau/etat-panneau'
@@ -25,6 +27,7 @@ export function useCommandes(): Commande[] {
   const navigate = useNavigate()
   const modales = useModales()
   const ouvrirFilDuChef = useFilDuChef()
+  const transverse = useFilTransverse()
   const filId = useMatch('/fil/:filId')?.params.filId
   const fil = fils.find((candidat) => candidat.id === filId)
   const projet = projets.find((candidat) => candidat.id === fil?.projetId)
@@ -57,7 +60,18 @@ export function useCommandes(): Commande[] {
       raccourci: LIBELLES_RACCOURCIS.nouveau_fil,
       lancer: () => modales.ouvrirNouveauFil()
     },
-    ...(fil
+    ...(transverse.agent && projets.length > 0
+      ? [
+          {
+            id: 'transverse',
+            libelle: `Parler de tous les projets avec ${transverse.agent.nom}`,
+            motsCles: 'transverse vue ensemble ouvert accueil',
+            icone: Layers,
+            lancer: () => void transverse.ouvrir()
+          }
+        ]
+      : []),
+    ...(projet
       ? [
           {
             id: 'changes',
@@ -72,7 +86,11 @@ export function useCommandes(): Commande[] {
             motsCles: 'powershell console panneau',
             icone: SquareTerminal,
             lancer: montrer('terminal')
-          },
+          }
+        ]
+      : []),
+    ...(fil
+      ? [
           {
             id: 'bureau-panneau',
             libelle: 'Voir le bureau à côté du fil',

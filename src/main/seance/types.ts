@@ -6,9 +6,11 @@ import type { EntreeDuTour } from './entree'
 /** Ce qu'un agent a sous la main pendant un tour, du plus large au plus léger.
  *  `travail` : tous les outils de Claude Code, avec les règles et les hooks du poste.
  *  `discussion` : lecture seule du projet, pour en parler dans un salon.
+ *  `transverse` : lecture seule de tous les projets et de l'application, seul avec l'utilisateur ;
+ *  rien qui sorte du poste, car les fils peuvent contenir des données lues dans une base.
  *  `moderation` : aucun outil hors ceux de l'application, contexte minimal : une décision
  *  de modérateur coûte ainsi cent fois moins de contexte qu'un tour de travail. */
-export type ProfilTour = 'travail' | 'discussion' | 'moderation'
+export type ProfilTour = 'travail' | 'discussion' | 'transverse' | 'moderation'
 
 export interface DemandeTour {
   agent: Agent

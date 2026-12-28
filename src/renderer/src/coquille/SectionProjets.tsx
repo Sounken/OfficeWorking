@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui
 import { useMaintenant } from '@renderer/lib/dates'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { filsDuChef, filsRecents } from '@renderer/moteur/selecteurs'
+import { EntreeTransverse } from './EntreeTransverse'
 import { ProjetDansMenu } from './ProjetDansMenu'
 import { useModales } from './useModales'
 
@@ -46,16 +47,21 @@ export function SectionProjets(): React.JSX.Element {
           </Button>
         </div>
       ) : (
-        <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-          {projets.map((projet) => (
-            <ProjetDansMenu
-              key={projet.id}
-              projet={projet}
-              fils={recents.filter((fil) => fil.projetId === projet.id)}
-              maintenant={maintenant}
-            />
-          ))}
-        </ul>
+        <>
+          <div className="shrink-0 px-3">
+            <EntreeTransverse />
+          </div>
+          <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+            {projets.map((projet) => (
+              <ProjetDansMenu
+                key={projet.id}
+                projet={projet}
+                fils={recents.filter((fil) => fil.projetId === projet.id)}
+                maintenant={maintenant}
+              />
+            ))}
+          </ul>
+        </>
       )}
     </section>
   )

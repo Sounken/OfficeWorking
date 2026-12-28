@@ -23,6 +23,8 @@ export interface ActionsMoteur {
   importerProjet(chemin?: string): Promise<Projet | null>
   retirerProjet(projetId: string): Promise<void>
   creerFilDirect(projetId: string, agentId: string, sessionClaudeId?: string): Promise<Fil>
+  /** Le fil de tous les projets, créé à la première ouverture. */
+  ouvrirFilTransverse(): Promise<Fil>
   creerSalon(
     projetId: string,
     titre: string,
@@ -100,6 +102,12 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
 
     async creerFilDirect(projetId, agentId, sessionClaudeId) {
       const fil = await window.bureau.fils.creerDirect(projetId, agentId, sessionClaudeId)
+      envoyer({ type: 'fil_enregistre', fil })
+      return fil
+    },
+
+    async ouvrirFilTransverse() {
+      const fil = await window.bureau.fils.ouvrirTransverse()
       envoyer({ type: 'fil_enregistre', fil })
       return fil
     },

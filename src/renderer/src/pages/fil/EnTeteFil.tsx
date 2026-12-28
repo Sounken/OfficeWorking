@@ -9,7 +9,13 @@ import {
   Pencil
 } from 'lucide-react'
 import { Link } from 'react-router'
-import type { Agent, EtatAgent, Fil, Projet } from '@shared/contrat'
+import {
+  PROJET_TRANSVERSE_ID,
+  type Agent,
+  type EtatAgent,
+  type Fil,
+  type Projet
+} from '@shared/contrat'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { ChampTitreFil } from '@renderer/components/ChampTitreFil'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
@@ -139,7 +145,8 @@ export function EnTeteFil({
         </span>
       </div>
       <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-bordure p-0.5">
-        <MenuFil fil={fil} projet={projet} />
+        {/* Branches et missions : le fil de tous les projets n'en a pas. */}
+        {fil.projetId !== PROJET_TRANSVERSE_ID && <MenuFil fil={fil} projet={projet} />}
         <button
           type="button"
           onClick={modales.ouvrirRecherche}
@@ -157,7 +164,7 @@ export function EnTeteFil({
           title={
             panneau.ouvert
               ? `Fermer le panneau (${LIBELLES_RACCOURCIS.panneau})`
-              : `Ouvrir le panneau : changements, terminal, bureau (${LIBELLES_RACCOURCIS.panneau})`
+              : `Ouvrir le panneau (${LIBELLES_RACCOURCIS.panneau})`
           }
           className="inline-flex size-7 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
         >

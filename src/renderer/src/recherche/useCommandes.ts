@@ -20,6 +20,7 @@ import { useModales } from '@renderer/coquille/useModales'
 import { useSessions } from '@renderer/coquille/useSessions'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { actionsPanneau, type OngletPanneau } from '@renderer/panneau/etat-panneau'
+import { OUTILS } from '@renderer/panneau/outils'
 import type { Commande } from './commandes'
 
 /** Les commandes de la palette, d'après l'écran ouvert : celles du fil d'abord. */
@@ -83,11 +84,32 @@ export function useCommandes(): Commande[] {
             motsCles: 'powershell console panneau',
             icone: SquareTerminal,
             lancer: montrer('terminal')
+          },
+          {
+            id: 'fichiers',
+            libelle: 'Voir les fichiers du projet',
+            motsCles: 'arborescence dossier panneau',
+            icone: OUTILS.fichiers.icone,
+            lancer: montrer('fichiers')
+          },
+          {
+            id: 'page',
+            libelle: "Voir la page montrée par l'agent",
+            motsCles: 'maquette design proposition panneau',
+            icone: OUTILS.page.icone,
+            lancer: montrer('page')
           }
         ]
       : []),
     ...(fil
       ? [
+          {
+            id: 'navigateur',
+            libelle: 'Ouvrir le navigateur',
+            motsCles: 'site web localhost mobile panneau',
+            icone: OUTILS.navigateur.icone,
+            lancer: montrer('navigateur')
+          },
           {
             id: 'bureau-panneau',
             libelle: 'Voir le bureau à côté du fil',

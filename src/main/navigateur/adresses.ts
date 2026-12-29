@@ -94,8 +94,7 @@ export const REGLES_DE_LA_PAGE = [
   "frame-src 'none'",
   "object-src 'none'",
   "worker-src 'none'",
-  "form-action 'none'",
-  "webrtc 'block'"
+  "form-action 'none'"
 ].join('; ')
 
 export function estUneRecherche(adresse: string): boolean {

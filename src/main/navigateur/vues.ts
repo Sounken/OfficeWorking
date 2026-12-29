@@ -172,6 +172,8 @@ export function ouvrirVue(projetId: string, vue: VueWeb): VueVivante {
   laFenetre().contentView.addChildView(view)
 
   const { webContents } = view
+  // Une maquette n'a pas le réseau par script : les règles de la page ne couvrent pas WebRTC.
+  if (vue === 'page') webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
   const garder = (evenement: { preventDefault(): void; url: string }): void => {
     if (!permise(vue, evenement.url)) evenement.preventDefault()
   }

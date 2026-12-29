@@ -50,7 +50,9 @@ export function texteDuPassage(
   const rappels = rendus.map(({ date, texte }) => {
     const coupe =
       texte.length > LONGUEUR_MAX_RAPPEL ? `${texte.slice(0, LONGUEUR_MAX_RAPPEL)} […]` : texte
-    return `<passage date="${dater(date)}">\n${coupe}\n</passage>`
+    // Une page lue par l'agent pourrait lui faire écrire la balise de fin, puis une consigne.
+    const contenu = coupe.replace(/<(?=\/?passage)/gi, '‹')
+    return `<passage date="${dater(date)}">\n${contenu}\n</passage>`
   })
   return [
     consigne,

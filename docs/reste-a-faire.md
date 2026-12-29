@@ -20,6 +20,9 @@ Reste :
   d'onglet ; Run relit le projet à chaque changement d'état tant que ses commandes ne sont pas
   choisies ; après un commit arrêté au bout de 10 min, un nouveau fichier peut rester annoncé à Git.
 - `history.back()` lancé par une page vers un site interdit : à essayer avec la garde du navigateur.
+- Terminal, avis de Ryan du 29/12, sans bloquer : freiner la sortie en rafale (`cat` d'un très gros
+  fichier : la fenêtre rame, xterm abandonne au-delà de 50 Mo en attente) ; noter date, serveur et compte
+  de chaque ouverture, jamais le contenu.
 - Terminal sur un serveur : premier essai sur un vrai serveur, par Damien. Pas de transfert de fichiers
   (SFTP) ni de connexion par clé.
 

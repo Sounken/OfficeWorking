@@ -2,7 +2,7 @@ import { StringDecoder } from 'node:string_decoder'
 import type { Client, ClientChannel } from 'ssh2'
 import type { Serveur } from '@shared/contrat'
 import type { Processus } from '../terminal/terminal'
-import { ErreurServeur } from './erreurs'
+import { DELAI_CONNEXION_MS, ErreurServeur } from './erreurs'
 import { ouvrirSession, type Identite } from './ssh'
 
 // La session que l'utilisateur ouvre lui-même sur un serveur, à la manière de MobaXterm. Réservée à
@@ -18,12 +18,21 @@ export async function ouvrirShell(
 ): Promise<Processus> {
   const client = await ouvrirSession(serveur, identite)
   return new Promise((resoudre, rejeter) => {
+    // La session est ouverte, mais rien n'oblige le serveur à répondre à la demande de terminal.
+    const garde = setTimeout(() => {
+      client.end()
+      rejeter(
+        new ErreurServeur(`Le serveur « ${serveur.nom} » n'a pas ouvert de terminal à temps.`)
+      )
+    }, DELAI_CONNEXION_MS)
     client.on('close', () => {
+      clearTimeout(garde)
       rejeter(new ErreurServeur(`Le serveur « ${serveur.nom} » a fermé la connexion.`))
     })
     client.shell(
       { term: 'xterm-256color', cols: taille.colonnes, rows: taille.lignes },
       (erreur, canal) => {
+        clearTimeout(garde)
         if (erreur) {
           client.end()
           rejeter(new ErreurServeur(`Le serveur « ${serveur.nom} » refuse d'ouvrir un terminal.`))

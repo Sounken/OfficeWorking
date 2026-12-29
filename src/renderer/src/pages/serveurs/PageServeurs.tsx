@@ -13,7 +13,7 @@ import { useTests } from '@renderer/lib/useTests'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { LigneServeur } from './LigneServeur'
 import { ModaleServeur } from './ModaleServeur'
-import { adresseDuTerminal, useTerminauxDistants } from './terminaux'
+import { adresseDuTerminal, useEcranAffiche, useTerminauxDistants } from './terminaux'
 
 // Le serveur ouvert vit dans l'adresse : `?serveur=<id>` pour le modifier, `?creer` pour en
 // ajouter un.
@@ -40,6 +40,7 @@ export function PageServeurs(): React.JSX.Element {
   const [parametres, setParametres] = useSearchParams()
   const naviguer = useNavigate()
   const { terminaux } = useTerminauxDistants()
+  const ecranAffiche = useEcranAffiche()
   const [liste, setListe] = useState<Chargement<Serveur[]>>({ etat: 'chargement' })
   const [tentative, setTentative] = useState(0)
   const [journal, setJournal] = useState<Chargement<CommandeServeur[]>>({ etat: 'chargement' })
@@ -105,7 +106,7 @@ export function PageServeurs(): React.JSX.Element {
     void tester(compteId, async () => {
       const ouverture = await window.bureau.serveurs.ouvrirTerminal(serveurId, compteId)
       if (ouverture.terminal === null) return { reussi: false, ...ouverture }
-      naviguer(adresseDuTerminal(ouverture.terminal.id))
+      if (ecranAffiche()) naviguer(adresseDuTerminal(ouverture.terminal.id))
       return { reussi: true, message: 'Terminal ouvert.' }
     })
   }

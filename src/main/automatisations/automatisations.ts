@@ -12,7 +12,7 @@ import { agentParId, listerEquipe } from '../equipe/equipe'
 import { filAuRepos, lancerPassage, observerFinsDeTour, type FinObservee } from '../fils/conduite'
 import { messagesDuFil, retirerMessages } from '../fils/messages'
 import { supprimerPieces } from '../fils/pieces'
-import { enregistrerFil, filParId, nouveauFil, renommerFil } from '../fils/registre'
+import { enregistrerFil, filParId, limiterFil, nouveauFil, renommerFil } from '../fils/registre'
 import { listerMissions } from '../missions/registre'
 import { diffuser, observerEvenements } from '../noyau/diffusion'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
@@ -100,10 +100,20 @@ const formatPassage = new Intl.DateTimeFormat('fr-FR', {
   minute: '2-digit'
 })
 
+function limitesDuFil({
+  peutModifier,
+  accesWeb
+}: Automatisation): Pick<Fil, 'lectureSeule' | 'sansWeb'> {
+  return {
+    lectureSeule: peutModifier ? undefined : true,
+    sansWeb: peutModifier ? undefined : !accesWeb
+  }
+}
+
 /** Le fil de l'automatisation, au nouveau réglage : elle a pu changer d'agent, de projet ou de
  *  droits depuis le dernier passage. */
 function filDuPassage(automatisation: Automatisation): Fil {
-  const { nom, projetId, agentId, peutModifier, accesWeb } = automatisation
+  const { nom, projetId, agentId } = automatisation
   const existant = automatisation.filId ? filParId(automatisation.filId) : undefined
   const fil = existant ?? nouveauFil('direct', projetId, nom, [agentId], 0)
   return enregistrerFil({
@@ -112,8 +122,7 @@ function filDuPassage(automatisation: Automatisation): Fil {
     participants: [agentId],
     espaceId: fil.projetId === projetId ? fil.espaceId : undefined,
     automatisationId: automatisation.id,
-    lectureSeule: peutModifier ? undefined : true,
-    sansWeb: peutModifier ? undefined : !accesWeb
+    ...limitesDuFil(automatisation)
   })
 }
 
@@ -337,8 +346,10 @@ export const serviceAutomatisations: Api['automatisations'] = {
         ? donnees.automatisations.map((a) => (a.id === avant.id ? automatisation : a))
         : [...donnees.automatisations, automatisation]
     })
-    // Le fil suit le nom, sauf s'il en a reçu un autre de l'utilisateur.
     const fil = avant?.filId ? filParId(avant.filId) : undefined
+    // Un droit retiré vaut aussitôt : l'utilisateur peut écrire dans le fil avant le prochain passage.
+    if (fil) limiterFil(fil.id, limitesDuFil(automatisation))
+    // Le fil suit le nom, sauf s'il en a reçu un autre de l'utilisateur.
     if (fil && fil.titre === avant?.nom && fil.titre !== automatisation.nom) {
       renommerFil(fil.id, automatisation.nom)
     }

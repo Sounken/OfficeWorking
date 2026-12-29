@@ -13,13 +13,14 @@ import {
 import { messageErreur } from '@renderer/lib/erreurs'
 import { cn } from '@renderer/lib/utils'
 import { Terminal } from '@renderer/terminal/Terminal'
-import { PARAMETRE_TERMINAL, useTerminauxDistants } from './terminaux'
+import { PARAMETRE_TERMINAL, useEcranAffiche, useTerminauxDistants } from './terminaux'
 
 /** Les terminaux que l'utilisateur a ouverts sur ses serveurs, un onglet chacun. */
 export function PageTerminaux(): React.JSX.Element {
   const [parametres, setParametres] = useSearchParams()
   const { terminaux, lus, erreur: erreurDeLecture } = useTerminauxDistants()
   const [serveurs, setServeurs] = useState<Serveur[]>([])
+  const ecranAffiche = useEcranAffiche()
   const [ouverture, setOuverture] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
 
@@ -54,7 +55,7 @@ export function PageTerminaux(): React.JSX.Element {
         setErreur(resultat.message)
         return
       }
-      montrer(resultat.terminal.id)
+      if (ecranAffiche()) montrer(resultat.terminal.id)
       if (remplace) await window.bureau.serveurs.fermerTerminal(remplace.id)
     } catch (e) {
       setErreur(messageErreur(e))

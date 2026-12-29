@@ -239,6 +239,12 @@ describe('un seul passage à la fois', () => {
   it('fait attendre les autres pendant qu’un passage tourne', () => {
     expect(passageADemarrer([passage({ etat: 'en_cours' }), premier])).toBeUndefined()
   })
+
+  it('laisse passer une autre automatisation quand le fil de la première sert', () => {
+    const autre = { ...second, automatisationId: 'a2' }
+    expect(passageADemarrer([premier, autre], new Set(['a1']))?.id).toBe('p2')
+    expect(passageADemarrer([premier], new Set(['a1']))).toBeUndefined()
+  })
 })
 
 describe('après un redémarrage', () => {

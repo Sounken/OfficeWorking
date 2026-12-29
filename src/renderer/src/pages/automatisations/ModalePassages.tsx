@@ -45,7 +45,7 @@ export function ModalePassages({
                 <LienDuFil filId={automatisation.filId} />
               </span>
             </DialogHeader>
-            <ListePassages key={automatisation.id} automatisationId={automatisation.id} />
+            <ListePassages key={automatisation.id} automatisation={automatisation} />
           </>
         )}
       </DialogContent>
@@ -53,7 +53,11 @@ export function ModalePassages({
   )
 }
 
-function ListePassages({ automatisationId }: { automatisationId: string }): React.JSX.Element {
+function ListePassages({
+  automatisation: { id: automatisationId, filId }
+}: {
+  automatisation: Automatisation
+}): React.JSX.Element {
   const { versionAutomatisations } = useMoteur()
   const [lecture, setLecture] = useState<Lecture>({ etat: 'chargement' })
 
@@ -88,16 +92,18 @@ function ListePassages({ automatisationId }: { automatisationId: string }): Reac
   return (
     <ul className="-mx-2 max-h-[460px] min-h-0 divide-y divide-bordure-ligne overflow-y-auto px-2">
       {lignesHistorique(lecture.passages).map((ligne) => (
-        <Passage key={ligne.passage.id} ligne={ligne} />
+        <Passage key={ligne.passage.id} ligne={ligne} filActuel={filId} />
       ))}
     </ul>
   )
 }
 
 function Passage({
-  ligne: { passage, nombre, depuis }
+  ligne: { passage, nombre, depuis },
+  filActuel
 }: {
   ligne: LigneHistorique
+  filActuel: string | undefined
 }): React.JSX.Element {
   const maintenant = useMaintenant()
   const quand = horodatage(passage.prevuLe, maintenant)
@@ -120,6 +126,8 @@ function Passage({
       <span className="shrink-0 text-petite leading-5 text-texte-doux tabular-nums">
         {mesuresDe(passage)}
       </span>
+      {/* Un passage d'avant le fil unique a gardé le sien. */}
+      {passage.filId && passage.filId !== filActuel && <LienDuFil filId={passage.filId} />}
     </li>
   )
 }

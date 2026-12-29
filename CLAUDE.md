@@ -208,7 +208,8 @@ interface → passerelle → moteur.
   `terminal-distant.ts`) : il l'ouvre depuis la page Serveurs, avec un compte enregistré, en onglets, à
   la manière de MobaXterm ; il reste ouvert quand on change d'écran, et fermer l'application demande
   confirmation. La clé du serveur est exigée comme pour une commande, le mot de passe ne va pas à la
-  fenêtre. Aucun outil d'agent n'y mène, n'en lit la sortie ni ne sait qu'il existe.
+  fenêtre. Un collage de plusieurs lignes se lit et se confirme (`terminal/collage.ts`) : un agent peut
+  écrire dans le presse-papiers. Aucun outil d'agent n'y mène, n'en lit la sortie ni ne sait qu'il existe.
 - **Une automatisation a un seul fil**, qui garde ses dix derniers passages
   (`src/main/automatisations/fil.ts`) ; chaque passage part d'une session neuve et reçoit les comptes
   rendus précédents comme des données. Un passage attend si Damien discute dans le fil.

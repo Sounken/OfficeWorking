@@ -882,7 +882,10 @@ export function lancerPassage(fil: Fil, texte: string): void {
   arretsNonTransmis.delete(fil.id)
   retoursEnAttente.delete(fil.id)
   retoursDepuis.delete(fil.id)
-  enregistrerFil({ ...fil, contexte: undefined, attendReponse: undefined })
+  // Une question posée au passage précédent attend toujours ; un échec, lui, est relayé par ce passage.
+  const echec = messagesDuFil(fil.id).at(-1)?.etat === 'erreur'
+  const attendReponse = echec ? undefined : fil.attendReponse
+  enregistrerFil({ ...fil, contexte: undefined, attendReponse })
   publierDebutDePassage(fil.id)
   lancerTour({ filId: fil.id, agent, projet, texte, mission: null })
 }

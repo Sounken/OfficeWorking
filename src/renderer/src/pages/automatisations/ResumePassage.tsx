@@ -18,7 +18,11 @@ export function PastillePassage({
 }
 
 /** Le lien vers le fil de l'automatisation ; rien avant le premier passage, ou s'il a été supprimé. */
-export function LienDuFil({ filId }: { filId: string | undefined }): React.JSX.Element | null {
+export function LienDuFil({
+  filId
+}: {
+  filId: string | null | undefined
+}): React.JSX.Element | null {
   const { fils } = useMoteur()
   const fil = fils.find((candidat) => candidat.id === filId)
   if (!fil) return null

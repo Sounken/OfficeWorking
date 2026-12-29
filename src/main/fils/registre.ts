@@ -79,6 +79,11 @@ export function renommerFil(filId: string, titre: string): Fil {
   return changerSansDater(filId, { titre })
 }
 
+/** Un tour déjà parti garde les droits de son départ. */
+export function limiterFil(filId: string, limites: Pick<Fil, 'lectureSeule' | 'sansWeb'>): Fil {
+  return changerSansDater(filId, limites)
+}
+
 export function rangerFil(filId: string, espaceId: string | undefined): Fil {
   return changerSansDater(filId, { espaceId })
 }

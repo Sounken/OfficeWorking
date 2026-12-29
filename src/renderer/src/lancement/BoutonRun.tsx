@@ -20,9 +20,12 @@ const PARTIE =
 /** Lance le projet sur ce poste, montre ce qu'il écrit, puis sa page dès qu'elle répond. */
 export function BoutonRun({
   projetId,
+  filId,
   nomProjet
 }: {
   projetId: string
+  /** Le fil où il est montré : c'est lui que la colonne marque tant que le projet tourne. */
+  filId: string
   nomProjet: string
 }): React.JSX.Element {
   const { etat, erreur: erreurLecture } = useLancement(projetId)
@@ -50,7 +53,7 @@ export function BoutonRun({
     try {
       if (tourne) await window.bureau.lancement.arreter(projetId)
       else {
-        await window.bureau.lancement.demarrer(projetId)
+        await window.bureau.lancement.demarrer(projetId, filId)
         actionsPanneau.montrer('terminal')
       }
     } catch (e) {

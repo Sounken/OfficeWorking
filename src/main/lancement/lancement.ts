@@ -141,7 +141,8 @@ function valider(projet: Projet, recues: unknown): CommandeLancement[] {
 
 async function lancer(
   projet: Projet,
-  { nom, dossier, commande }: CommandeLancement
+  { nom, dossier, commande }: CommandeLancement,
+  filId: string
 ): Promise<void> {
   let ecoute = ''
   let adresse: string | null = null
@@ -168,7 +169,7 @@ async function lancer(
       if (adresse !== null || ecoute.length > SORTIE_ECOUTEE_MAX) return
       ecoute += donnees
       adresse = adresseAnnoncee(ecoute)
-      if (adresse !== null && id !== null) remplacer({ nom, terminalId: id, adresse })
+      if (adresse !== null && id !== null) remplacer({ nom, terminalId: id, adresse, filId })
     },
     surFin() {
       fini = true
@@ -177,7 +178,10 @@ async function lancer(
   })
   id = terminal.id
   if (fini) return
-  changerEnCours(projet, [...(enCours.get(projet.id) ?? []), { nom, terminalId: id, adresse }])
+  changerEnCours(projet, [
+    ...(enCours.get(projet.id) ?? []),
+    { nom, terminalId: id, adresse, filId }
+  ])
 }
 
 export const serviceLancement: Api['lancement'] = {
@@ -197,14 +201,16 @@ export const serviceLancement: Api['lancement'] = {
     return etat
   },
 
-  async demarrer(projetId) {
+  async demarrer(projetId, filId) {
     const projet = projetExistant(projetId)
+    if (typeof filId !== 'string') throw new Error('Fil inconnu.')
     const { commandes, enCours: dejaLancees } = etatDe(projet)
     if (commandes.length === 0) {
       throw new Error('Aucune commande de lancement trouvée : écrivez celle du projet.')
     }
     for (const commande of commandes) {
-      if (!dejaLancees.some(({ nom }) => nom === commande.nom)) await lancer(projet, commande)
+      if (!dejaLancees.some(({ nom }) => nom === commande.nom))
+        await lancer(projet, commande, filId)
     }
     return etatDe(projet)
   },

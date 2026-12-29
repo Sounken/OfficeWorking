@@ -107,6 +107,17 @@ export function extraireFait(compteRendu: string | null | undefined): string | n
   return lireRubriques(compteRendu).fait
 }
 
+/** Vrai si l'agent a fini son tour en laissant la main à l'utilisateur : un questionnaire, une
+ *  rubrique « À décider », ou un échec. Une question en texte libre n'est pas repérée. */
+export function attendUneReponse(
+  message: Pick<Message, 'auteur' | 'etat' | 'texte' | 'questionnaire'>
+): boolean {
+  if (message.auteur.type !== 'agent') return false
+  if (message.etat === 'erreur') return true
+  if (message.etat !== 'termine') return false
+  return Boolean(message.questionnaire) || extraireRubriques(message.texte).aDecider !== null
+}
+
 /** Les questionnaires d'un fil auxquels personne n'a répondu : ni par un message du fil, ni par
  *  une réponse qui attend son départ dans la file. Un message encore en rédaction n'en fait pas
  *  partie. */

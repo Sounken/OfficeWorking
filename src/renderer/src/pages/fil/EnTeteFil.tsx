@@ -168,7 +168,9 @@ export function EnTeteFil({
           {etat.filId !== fil.id && ' ailleurs'}
         </PastilleStatut>
       )}
-      {projet && <BoutonRun key={projet.id} projetId={projet.id} nomProjet={projet.nom} />}
+      {projet && (
+        <BoutonRun key={projet.id} projetId={projet.id} filId={fil.id} nomProjet={projet.nom} />
+      )}
       <div className="flex shrink-0 items-center gap-0.5 rounded-md border border-bordure p-px">
         {/* Branches et missions : le fil de tous les projets n'en a pas. */}
         {fil.projetId !== PROJET_TRANSVERSE_ID && <MenuFil fil={fil} projet={projet} />}

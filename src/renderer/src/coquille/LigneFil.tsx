@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router'
 import {
+  CalendarClock,
   Ellipsis,
   FolderInput,
   FolderOutput,
@@ -8,14 +9,17 @@ import {
   Pencil,
   Plus,
   RefreshCcw,
-  Trash2
+  SquareTerminal,
+  Trash2,
+  type LucideIcon
 } from 'lucide-react'
-import { PROJET_TRANSVERSE_ID, type ActiviteAgent, type Fil } from '@shared/contrat'
+import { PROJET_TRANSVERSE_ID, type Fil, type LancementEnCours } from '@shared/contrat'
 import { COULEURS_TEINTE } from '@shared/teintes'
-import { AnimationTravail } from '@renderer/components/AnimationTravail'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { ChampTitreFil } from '@renderer/components/ChampTitreFil'
 import { Confirmation } from '@renderer/components/Confirmation'
+import { SigneFil } from '@renderer/components/SigneFil'
+import { SIGNAUX } from '@renderer/components/signaux-fil'
 import { Button } from '@renderer/components/ui/button'
 import {
   DropdownMenu,
@@ -30,21 +34,22 @@ import { signalDuFil, useFilsLus } from '@renderer/moteur/fils-lus'
 import { dateRelative } from '@renderer/lib/dates'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
-import {
-  agentDuFil,
-  agentParId,
-  alerteDuFil,
-  etatDe,
-  missionsAMontrer,
-  occupeDansLeFil
-} from '@renderer/moteur/selecteurs'
+import { agentDuFil, agentParId, alerteDuFil, missionsAMontrer } from '@renderer/moteur/selecteurs'
 import { ModaleEspace } from './ModaleEspace'
 import { SousFils } from './SousFils'
 
-const ACTIVITE_DANS_LE_FIL: Record<Exclude<ActiviteAgent, 'libre'>, string> = {
-  travaille: 'travaille…',
-  en_reunion: 'en réunion',
-  attend_accord: 'attend votre accord'
+/** Ce qu'est le fil, quand ce n'est pas une simple discussion : une icône à la place du point. */
+function natureDuFil(
+  fil: Fil,
+  lances: readonly LancementEnCours[]
+): { icone: LucideIcon; libelle: string } | null {
+  if (lances.length > 0) {
+    const noms = lances.map(({ nom }) => nom).join(', ')
+    return { icone: SquareTerminal, libelle: `terminal en cours : ${noms}` }
+  }
+  if (fil.automatisationId) return { icone: CalendarClock, libelle: 'automatisation' }
+  if (fil.projetId === PROJET_TRANSVERSE_ID) return { icone: MessagesSquare, libelle: 'session' }
+  return null
 }
 
 interface ProprietesLigneFil {
@@ -61,7 +66,7 @@ export function LigneFil({
   ouvert,
   filOuvert
 }: ProprietesLigneFil): React.JSX.Element {
-  const { equipe, etats, fils, espaces, alertesBoucle, missions, actions } = useMoteur()
+  const { equipe, etats, fils, espaces, alertesBoucle, lancements, missions, actions } = useMoteur()
   const lus = useFilsLus()
   const alerte = alerteDuFil(fil.id, alertesBoucle, missions)
   const navigate = useNavigate()
@@ -70,11 +75,12 @@ export function LigneFil({
   const [nouvelEspace, setNouvelEspace] = useState(false)
   const renommageDemande = useRef(false)
   const agent = agentDuFil(equipe, fil)
-  const etat = etatDe(etats, agent?.id)
-  // Ce que l'agent fait dans ce fil ; occupé ailleurs, il y est libre.
-  const activiteIci = occupeDansLeFil(etat, fil.id) ? etat.activite : 'libre'
-
-  const nonLu = signalDuFil(fil, etats, lus, filOuvert) === 'non_lu'
+  const signal = signalDuFil(fil, etats, missions, lus, filOuvert)
+  const attend = signal === 'attend_accord' || signal === 'attend_reponse'
+  const nature = natureDuFil(
+    fil,
+    (lancements[fil.projetId] ?? []).filter(({ filId }) => filId === fil.id)
+  )
 
   async function supprimer(): Promise<void> {
     await actions.supprimerFil(fil.id)
@@ -86,25 +92,20 @@ export function LigneFil({
     await window.bureau.fils.deplacer(fil.id, espaceId)
   }
 
-  const descriptionActivite =
-    activiteIci === 'libre'
-      ? `${agent?.nom ?? 'Agent retiré'} · ${dateRelative(fil.modifieLe, maintenant)}`
-      : `${agent?.nom ?? 'Agent retiré'} ${ACTIVITE_DANS_LE_FIL[activiteIci]}`
+  const description = [
+    agent?.nom ?? 'Agent retiré',
+    dateRelative(fil.modifieLe, maintenant),
+    SIGNAUX[signal].libelle,
+    nature?.libelle
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
-  // Une ligne, comme dans Raycast Agents : le titre, puis l'agent à droite. Ce qu'il fait se
-  // lit à la grille animée devant le titre et au survol ; une demande d'accord reste écrite en clair.
-  const auTravail = activiteIci === 'travaille' || activiteIci === 'en_reunion'
+  // Une ligne : le signe du fil, son titre, puis l'agent à droite. Ce qui attend l'utilisateur est
+  // aussi écrit en clair.
   const contenu = (
     <>
-      {auTravail && <AnimationTravail className="fondu -ml-5" />}
-      {/* Une session n'est rangée sous aucun projet : son icône la place au premier niveau. */}
-      {!auTravail && fil.projetId === PROJET_TRANSVERSE_ID && (
-        <MessagesSquare
-          aria-hidden="true"
-          className="-ml-6 size-4 shrink-0 text-texte-doux"
-          strokeWidth={1.75}
-        />
-      )}
+      <SigneFil signal={signal} icone={nature?.icone} />
       <span className="min-w-0 flex-1">
         {renommage ? (
           <ChampTitreFil
@@ -114,27 +115,23 @@ export function LigneFil({
             className="-ml-2 text-libelle"
           />
         ) : (
-          <span className={cn('block truncate text-libelle text-texte', nonLu && 'font-medium')}>
+          <span
+            className={cn(
+              'block truncate text-libelle',
+              signal === 'calme' && !ouvert ? 'text-texte-doux' : 'text-texte',
+              signal === 'non_lu' && 'font-medium'
+            )}
+          >
             {fil.titre}
           </span>
         )}
-        {activiteIci === 'attend_accord' && (
-          <span className="block truncate text-petite font-medium text-attention-texte">
-            {ACTIVITE_DANS_LE_FIL.attend_accord}
+        {attend && (
+          <span aria-hidden="true" className="block truncate text-petite text-danger-texte">
+            {SIGNAUX[signal].libelle}
           </span>
         )}
-        <span className="sr-only">
-          , {descriptionActivite}
-          {nonLu && ', non lu'}
-        </span>
+        <span className="sr-only">, {description}</span>
       </span>
-      {nonLu && (
-        <span
-          aria-hidden="true"
-          title="Non lu"
-          className="size-2 shrink-0 rounded-full bg-information-point"
-        />
-      )}
       {alerte && (
         <span
           title={`${agentParId(equipe, alerte.agentId)?.nom ?? "L'agent"} relance la même commande en échec (${alerte.echecs} fois)`}
@@ -146,17 +143,15 @@ export function LigneFil({
       )}
       {agent && (
         <span className="shrink-0 transition-opacity duration-(--duree-etat) group-hover/fil:opacity-0 group-focus-within/fil:opacity-0">
-          <AvatarAgent
-            agent={agent}
-            taille={20}
-            activite={activiteIci === 'attend_accord' ? activiteIci : undefined}
-          />
+          <AvatarAgent agent={agent} taille={20} />
         </span>
       )}
     </>
   )
   const classesLigne = cn(
-    'flex min-h-8 items-center gap-2 rounded-md py-1 pr-2 pl-8 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
+    'flex min-h-8 items-center gap-2 rounded-md py-1 pr-2 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
+    // Une session n'est rangée sous aucun projet : elle reste au premier niveau.
+    fil.projetId === PROJET_TRANSVERSE_ID ? 'pl-2' : 'pl-6',
     ouvert || renommage ? 'bg-vert-voile' : 'hover:bg-fond-survol-page'
   )
 
@@ -170,7 +165,7 @@ export function LigneFil({
           <NavLink
             to={`/fil/${fil.id}`}
             draggable={false}
-            title={descriptionActivite}
+            title={description}
             onDoubleClick={() => setRenommage(true)}
             className={classesLigne}
           >

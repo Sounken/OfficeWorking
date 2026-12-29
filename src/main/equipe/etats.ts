@@ -1,8 +1,8 @@
 import type { ActiviteAgent, EtatAgent } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
 
-// Un agent peut être pris à deux endroits à la fois (un fil direct et une mission) : son
-// état affiché est celui de sa dernière occupation encore en cours.
+// Un agent peut être pris à plusieurs endroits à la fois (deux fils, un fil et une mission) : son
+// état affiché est celui de sa dernière occupation encore en cours, les autres suivent à part.
 
 interface Occupation {
   activite: Exclude<ActiviteAgent, 'libre'>
@@ -14,8 +14,13 @@ const LIBRE: EtatAgent = { activite: 'libre', filId: null, detail: null }
 const occupations = new Map<string, Occupation[]>()
 
 export function etatDe(agentId: string): EtatAgent {
-  const enCours = occupations.get(agentId)?.at(-1)
-  return enCours ? { ...enCours } : LIBRE
+  const toutes = occupations.get(agentId) ?? []
+  const enCours = toutes.at(-1)
+  if (!enCours) return LIBRE
+  const ailleurs = toutes
+    .slice(0, -1)
+    .flatMap(({ filId, activite }) => (filId === null ? [] : [{ filId, activite }]))
+  return { ...enCours, ...(ailleurs.length > 0 ? { ailleurs } : {}) }
 }
 
 export function etatsDesAgents(agentIds: string[]): Record<string, EtatAgent> {

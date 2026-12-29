@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger
 } from '@renderer/components/ui/dropdown-menu'
 import { useMoteur } from '@renderer/moteur/contexte'
-import { signalDuFil, signalDuProjet, useFilsLus } from '@renderer/moteur/fils-lus'
+import { signalDuFil, signalDuGroupe, useFilsLus } from '@renderer/moteur/fils-lus'
 import { EnTeteRepliable } from './EnTeteRepliable'
 import { ListeFils } from './ListeFils'
 import { ModaleEspace } from './ModaleEspace'
@@ -28,7 +28,7 @@ export function EspaceDansMenu({
   fils: Fil[]
   maintenant: number
 }): React.JSX.Element {
-  const { etats } = useMoteur()
+  const { etats, missions } = useMoteur()
   const lus = useFilsLus()
   const ouvrirFilDuChef = useFilDuChef()
   const filOuvert = useMatch('/fil/:filId')?.params.filId
@@ -52,7 +52,9 @@ export function EspaceDansMenu({
         onBasculer={() => setDeplie(!deplie)}
         idListe={idListe}
         signal={
-          deplie ? null : signalDuProjet(fils.map((fil) => signalDuFil(fil, etats, lus, filOuvert)))
+          deplie
+            ? 'calme'
+            : signalDuGroupe(fils.map((fil) => signalDuFil(fil, etats, missions, lus, filOuvert)))
         }
         discret
       >

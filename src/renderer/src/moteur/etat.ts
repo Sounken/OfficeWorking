@@ -8,6 +8,7 @@ import type {
   Evenement,
   Fil,
   FileDAttente,
+  LancementEnCours,
   Message,
   Mission,
   Projet,
@@ -46,6 +47,8 @@ export interface EtatMoteur {
   /** Dernière alerte de boucle de chaque fil, tant que l'utilisateur ne l'a pas écartée. Gardée
    *  en mémoire seulement : le message de l'application dans le fil reste, lui. */
   alertesBoucle: Record<string, AlerteBoucle>
+  /** Ce que « Run » fait tourner, par projet, depuis l'ouverture de la fenêtre. */
+  lancements: Record<string, LancementEnCours[]>
 }
 
 export const ETAT_INITIAL: EtatMoteur = {
@@ -76,7 +79,8 @@ export const ETAT_INITIAL: EtatMoteur = {
   versionConsommation: 0,
   versionDurees: 0,
   versionAutomatisations: 0,
-  alertesBoucle: {}
+  alertesBoucle: {},
+  lancements: {}
 }
 
 export type ActionMoteur =
@@ -227,10 +231,13 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, versionAutomatisations: etat.versionAutomatisations + 1 }
     case 'mise_a_jour_modifiee':
       return { ...etat, miseAJour: evenement.situation }
+    case 'lancement_modifie': {
+      const { projetId, enCours } = evenement.etat
+      return { ...etat, lancements: { ...etat.lancements, [projetId]: enCours } }
+    }
     // Lus par les composants concernés ; l'état rendu tel quel ne fait rien redessiner.
     case 'terminal_sortie':
     case 'terminal_termine':
-    case 'lancement_modifie':
     case 'vue_web_modifiee':
     case 'vue_web_a_montrer':
       return etat

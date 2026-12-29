@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { SIGNAUX } from '@renderer/components/signaux-fil'
+import { SigneFil } from '@renderer/components/SigneFil'
+import type { SignalFil } from '@renderer/moteur/fils-lus'
 import { cn } from '@renderer/lib/utils'
 
 interface ProprietesEnTeteRepliable {
@@ -10,7 +11,7 @@ interface ProprietesEnTeteRepliable {
   onBasculer(): void
   idListe: string
   /** Ce que signalent les fils cachés d'un groupe replié. */
-  signal: keyof typeof SIGNAUX | null
+  signal: SignalFil
   /** Un groupe rangé dans un autre s'écrit plus doucement. */
   discret?: boolean
   /** Les boutons de droite ; ceux qui portent `opacity-0` se montrent au survol (`group/entete`). */
@@ -50,14 +51,7 @@ export function EnTeteRepliable({
           strokeWidth={1.75}
         />
         <span className="truncate">{nom}</span>
-        {signal && (
-          <span
-            title={SIGNAUX[signal].libelle}
-            className={cn('fondu mr-1 ml-auto size-2 shrink-0 rounded-full', SIGNAUX[signal].point)}
-          >
-            <span className="sr-only">, {SIGNAUX[signal].libelle}</span>
-          </span>
-        )}
+        {signal !== 'calme' && <SigneFil signal={signal} className="fondu mr-1 ml-auto" />}
       </button>
       <div className="flex items-center gap-0.5 pr-1">{children}</div>
     </div>

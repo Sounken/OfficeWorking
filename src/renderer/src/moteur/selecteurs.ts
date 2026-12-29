@@ -1,4 +1,13 @@
-import type { Agent, AlerteBoucle, EtatAgent, Fil, Message, Mission, Projet } from '@shared/contrat'
+import type {
+  ActiviteAgent,
+  Agent,
+  AlerteBoucle,
+  EtatAgent,
+  Fil,
+  Message,
+  Mission,
+  Projet
+} from '@shared/contrat'
 
 const LIBRE: EtatAgent = { activite: 'libre', filId: null, detail: null }
 
@@ -18,6 +27,15 @@ export function etatDe(etats: Record<string, EtatAgent>, agentId: string | undef
 /** Vrai si l'agent est occupé dans ce fil précis (il peut l'être ailleurs). */
 export function occupeDansLeFil(etat: EtatAgent, filId: string): boolean {
   return etat.activite !== 'libre' && etat.filId === filId
+}
+
+/** Ce que l'agent fait dans ce fil, même s'il est aussi pris ailleurs ; un accord attendu passe
+ *  avant le reste. */
+export function activiteDansLeFil(etat: EtatAgent, filId: string): ActiviteAgent {
+  const ici = [etat, ...(etat.ailleurs ?? [])]
+    .filter((occupation) => occupation.filId === filId)
+    .map(({ activite }) => activite)
+  return ici.includes('attend_accord') ? 'attend_accord' : (ici[0] ?? 'libre')
 }
 
 /** Un tour est en cours tant qu'une réponse s'écrit ou que l'agent est occupé dans le fil. */

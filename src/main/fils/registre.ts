@@ -83,6 +83,13 @@ export function rangerFil(filId: string, espaceId: string | undefined): Fil {
   return changerSansDater(filId, { espaceId })
 }
 
+/** Note que le fil attend l'utilisateur, ou qu'il a répondu. Sans effet sur un fil supprimé. */
+export function noterAttente(filId: string, attend: boolean): void {
+  const fil = filParId(filId)
+  if (!fil || Boolean(fil.attendReponse) === attend) return
+  changerSansDater(filId, { attendReponse: attend || undefined })
+}
+
 /** L'espace disparaît : ses fils reviennent à la racine du projet. */
 export function sortirLesFilsDe(espaceId: string): void {
   for (const fil of listerFils()) {

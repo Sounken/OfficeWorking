@@ -422,3 +422,6 @@ applications.
 - **SF Pro n'est pas livrée avec l'application** : la licence d'Apple l'interdit et le dépôt est public.
   Elle s'installe sur le poste ; sinon, Inter. Le lot fourni n'a pas de Semibold droit : le
   demi-gras y sort en Bold.
+- **Un signe devant chaque fil** (Damien repérait mal les discussions dans la colonne), d'après Paradev :
+  rouge, vert, gris, grille animée ou icône. Le rouge reste jusqu'à la réponse de Damien, pas jusqu'à la
+  lecture ; une question posée en texte libre n'est pas repérée, comme pour les notifications.

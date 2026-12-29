@@ -10,8 +10,8 @@ const etat = (api: string | null, web: string | null): Parameters<typeof pageAOu
   commandes: COMMANDES,
   choisies: false,
   enCours: [
-    { nom: 'api', terminalId: '1', adresse: api },
-    { nom: 'web', terminalId: '2', adresse: web }
+    { nom: 'api', terminalId: '1', adresse: api, filId: 'f' },
+    { nom: 'web', terminalId: '2', adresse: web, filId: 'f' }
   ]
 })
 

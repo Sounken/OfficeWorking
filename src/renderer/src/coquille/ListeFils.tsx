@@ -36,9 +36,9 @@ export function ListeFils({
         <button
           type="button"
           onClick={onPremier}
-          className="mt-px flex h-8 w-full items-center gap-2 rounded-md pl-8 text-left text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol-page hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+          className="mt-px flex h-8 w-full items-center gap-2 rounded-md pl-6 text-left text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol-page hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
         >
-          <Plus aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+          <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
           Ouvrir un premier fil
         </button>
       )}

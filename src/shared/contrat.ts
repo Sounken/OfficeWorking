@@ -76,6 +76,8 @@ export interface EtatAgent {
   filId: string | null
   /** Ce qu'il fait, en quelques mots, pour la bulle du bureau : « lit Chat.tsx ». */
   detail: string | null
+  /** Les autres fils où il est pris en même temps ; absent s'il n'est qu'à un endroit. */
+  ailleurs?: { filId: string; activite: Exclude<ActiviteAgent, 'libre'> }[]
 }
 
 // ---------- Projets ----------
@@ -140,6 +142,9 @@ export interface Fil {
   sansWeb?: boolean
   /** L'espace du projet où il est rangé ; absent, il est à la racine du projet. */
   espaceId?: string
+  /** Un tour s'est fini sur une question, une décision à prendre ou un échec, et l'utilisateur n'a
+   *  rien écrit depuis. */
+  attendReponse?: boolean
 }
 
 export interface ContexteFil {
@@ -1019,6 +1024,8 @@ export interface LancementEnCours {
   terminalId: string
   /** L'adresse locale que la commande a annoncée ; `null` tant qu'elle n'en a pas dit. */
   adresse: string | null
+  /** Le fil d'où l'utilisateur a cliqué sur « Run ». */
+  filId: string
 }
 
 export interface EtatLancement {
@@ -1546,7 +1553,7 @@ export interface Api {
     /** Garde les commandes choisies ; une liste vide revient à celles trouvées dans le projet. */
     choisir(projetId: string, commandes: CommandeLancement[]): Promise<EtatLancement>
     /** Lance les commandes qui ne tournent pas déjà ; la suite arrive par `lancement_modifie`. */
-    demarrer(projetId: string): Promise<EtatLancement>
+    demarrer(projetId: string, filId: string): Promise<EtatLancement>
     arreter(projetId: string): Promise<void>
   }
   /** Les pages affichées dans le panneau de droite. Elles vivent dans le moteur, à part de la

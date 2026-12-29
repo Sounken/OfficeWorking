@@ -348,8 +348,11 @@ un outil d'agent.
   missions en cours et celle qu'on lit ; le menu du fil (`pages/fil/MenuFil.tsx`) mène à toutes,
   aux branches et au panneau.
 - Colonne de gauche : ni Accueil ni Bureau dans le menu (la route `/` reste l'écran d'ouverture) ;
-  Automatisations, Sessions, puis Projets avec une loupe pour chercher et trier. Une grille de
-  points animée devant un fil dit que l'agent travaille.
+  Automatisations, Sessions, puis Projets avec une loupe pour chercher et trier. Devant chaque
+  fil, un signe dit son état (`moteur/fils-lus.ts`, `components/SigneFil.tsx`), à la manière de
+  Paradev : rouge, il attend Damien (accord, questionnaire, « À décider », échec) jusqu'à sa réponse ;
+  grille animée, un agent y travaille, missions comprises ; vert, fini et pas lu ; gris, lu et rien en
+  cours. Le point devient une icône pour un fil dont le Run tourne, une automatisation ou une session.
 - **Espaces d'un projet** (`src/main/espaces/`) : un groupe de fils avec sa couleur, en barre à
   gauche de ses lignes, et l'outil que le panneau ouvre avec eux. Dans un espace « Page », l'agent
   montre ses propositions de design à droite au lieu de les décrire (`consigneDeLEspace`) ; comme

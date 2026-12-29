@@ -21,6 +21,7 @@ import { fichiersTouchesParLaMission } from '../missions/fichiers-touches-acces'
 import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
 import { diffuser } from '../noyau/diffusion'
 import { listerProjets, projetDuFil } from '../projets/registre'
+import { attendUneReponse } from '../tableau-de-bord/point-du-jour'
 import { prevenirDesDurees } from '../tableau-de-bord/durees'
 import { consigneDeLEspace } from '../espaces/espaces'
 import { conduireSalon } from '../salons/salons'
@@ -58,6 +59,7 @@ import {
   definirSessionDuFil,
   enregistrerFil,
   filParId,
+  noterAttente,
   nouveauFil,
   oublierSessionDuFil,
   sessionDuFil
@@ -263,6 +265,7 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
         ? (resultat.erreur ?? `Le tour de ${agent.nom} a échoué sans explication.`)
         : resultat.texte
     redaction.terminer(resultat.etat, texte, resultat.coutUsd, resultat.duree)
+    signalerAttente(filId, redaction.messageId)
     // Lus sans que la réponse dise où : ils s'inscrivent après elle.
     for (const remiseId of remises.entree.lusApresLaReponse()) {
       const lu = remises.remis.get(remiseId)
@@ -276,9 +279,21 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
     console.error(erreur)
     const texte = `Le tour de ${agent.nom} s'est arrêté sur une erreur inattendue.`
     redaction.terminer('erreur', texte, null)
+    signalerAttente(filId, redaction.messageId)
     return { etat: 'erreur', texte, coutUsd: 0, duree: null }
   } finally {
     rendreLesMessagesNonLus(filId, remises)
+  }
+}
+
+/** Signale dans la colonne un tour qui finit sur quelque chose à trancher. Un tour qui ne demande
+ *  rien n'efface pas la question d'avant : seul un message de l'utilisateur y répond. */
+function signalerAttente(filId: string, messageId: string): void {
+  try {
+    const message = messagesDuFil(filId).find(({ id }) => id === messageId)
+    if (message && attendUneReponse(message)) noterAttente(filId, true)
+  } catch (erreur) {
+    console.error('Attente du fil non enregistrée', erreur)
   }
 }
 
@@ -329,6 +344,7 @@ function inscrireMessageRemis(
 ): void {
   if (!filParId(filId)) return
   publierMessage(filId, { type: 'utilisateur' }, lu.message.texte, lu.pieces, lu.message.reponses)
+  noterAttente(filId, false)
 }
 
 /** Fin du tour : les messages remis que l'agent n'a pas lus (tour arrêté, en erreur, ou fini
@@ -811,7 +827,7 @@ function noterMessageDeLUtilisateur(
     estLePremier && fil.titre === TITRE_NOUVEAU_FIL
       ? titreDepuisTexte(texte || (pieces[0]?.nom ?? '')) || TITRE_NOUVEAU_FIL
       : fil.titre
-  enregistrerFil({ ...fil, titre })
+  enregistrerFil({ ...fil, titre, attendReponse: undefined })
   void nommerLeFil(fil.id)
   return pieces
 }

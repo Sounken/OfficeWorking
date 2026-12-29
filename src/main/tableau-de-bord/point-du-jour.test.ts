@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { Fil, Message, Mission } from '@shared/contrat'
-import { composerPointDuJour, extraireRubriques, questionnairesSansReponse } from './point-du-jour'
+import {
+  attendUneReponse,
+  composerPointDuJour,
+  extraireRubriques,
+  questionnairesSansReponse
+} from './point-du-jour'
 import type { TourConsomme } from './synthese'
 
 describe('rubriques d’un compte rendu', () => {
@@ -84,6 +89,26 @@ function mission(changement: Partial<Mission>): Mission {
 function tour(date: string, coutUsd: number): TourConsomme {
   return { date, agentId: 'lea', projetId: 'p1', filId: null, coutUsd, modeles: [] }
 }
+
+describe('tour qui laisse la main à l’utilisateur', () => {
+  const agent = { type: 'agent', agentId: 'claude' } as const
+  const fini = { auteur: agent, etat: 'termine', texte: 'Fait : le bouton.' } as const
+
+  it('repère un questionnaire, une décision à prendre ou un échec', () => {
+    expect(attendUneReponse({ ...fini, questionnaire: { questions: [] } })).toBe(true)
+    expect(attendUneReponse({ ...fini, texte: '**À décider** : fusionner ?' })).toBe(true)
+    expect(attendUneReponse({ ...fini, etat: 'erreur' })).toBe(true)
+  })
+
+  it('se tait sur un compte rendu sans décision, un tour arrêté ou un autre auteur', () => {
+    expect(attendUneReponse(fini)).toBe(false)
+    expect(attendUneReponse({ ...fini, texte: 'À décider : rien.' })).toBe(false)
+    expect(attendUneReponse({ ...fini, etat: 'interrompu', texte: 'À décider : A ?' })).toBe(false)
+    expect(
+      attendUneReponse({ ...fini, auteur: { type: 'utilisateur' }, texte: 'À décider : A ?' })
+    ).toBe(false)
+  })
+})
 
 describe('point du jour', () => {
   // Dates sans fuseau : heure locale du poste, comme `jourLocal`.

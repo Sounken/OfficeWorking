@@ -13,7 +13,7 @@ import {
 } from '@renderer/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 import { useMoteur } from '@renderer/moteur/contexte'
-import { signalDuFil, signalDuProjet, useFilsLus } from '@renderer/moteur/fils-lus'
+import { signalDuFil, signalDuGroupe, useFilsLus } from '@renderer/moteur/fils-lus'
 import { EnTeteRepliable } from './EnTeteRepliable'
 import { EspaceDansMenu } from './EspaceDansMenu'
 import { ListeFils } from './ListeFils'
@@ -33,7 +33,7 @@ export function ProjetDansMenu({
   fils,
   maintenant
 }: ProprietesProjetDansMenu): React.JSX.Element {
-  const { actions, espaces, etats, fils: tousLesFils } = useMoteur()
+  const { actions, espaces, etats, missions, fils: tousLesFils } = useMoteur()
   const lus = useFilsLus()
   const modales = useModales()
   const ouvrirFilDuChef = useFilDuChef()
@@ -45,10 +45,10 @@ export function ProjetDansMenu({
   const siens = espaces.filter((espace) => espace.projetId === projet.id)
   const horsEspace = fils.filter((fil) => !siens.some((espace) => espace.id === fil.espaceId))
   const idListe = `fils-${projet.id}`
-  // Déplié, chaque fil porte sa propre pastille.
+  // Déplié, chaque fil porte son propre signe.
   const signal = deplie
-    ? null
-    : signalDuProjet(fils.map((fil) => signalDuFil(fil, etats, lus, filOuvert)))
+    ? 'calme'
+    : signalDuGroupe(fils.map((fil) => signalDuFil(fil, etats, missions, lus, filOuvert)))
 
   async function retirer(): Promise<void> {
     // Le fil ouvert peut être un fil de mission, que la liste ne montre pas.

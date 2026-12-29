@@ -1,9 +1,9 @@
-import type { EtatAgent, Fil } from '@shared/contrat'
+import type { EtatAgent, Fil, Mission } from '@shared/contrat'
 import { creerMagasin, texteGarde } from '@renderer/lib/magasin'
-import { etatDe, occupeDansLeFil } from './selecteurs'
+import { activiteDansLeFil, etatDe } from './selecteurs'
 
-// Les fils qui ont bougé depuis qu'on les a ouverts, comme la pastille bleue de Raycast Agents.
-// Gardé par la fenêtre seulement : c'est un repère d'affichage, le moteur n'en a pas l'usage.
+// Ce que chaque fil signale dans la colonne, et ceux qui ont bougé depuis qu'on les a ouverts.
+// Les fils lus sont gardés par la fenêtre seulement : c'est un repère d'affichage, le moteur n'en a pas l'usage.
 
 export interface FilsLus {
   /** Première utilisation : un fil plus ancien, jamais ouvert depuis, ne compte pas comme non lu. */
@@ -32,28 +32,41 @@ export function estNonLu(fil: Pick<Fil, 'id' | 'modifieLe'>, lus: FilsLus): bool
   return fil.modifieLe > (lus.vus[fil.id] ?? lus.depuis)
 }
 
-/** Ce qu'un fil a à dire à qui ne le regarde pas. */
-export type SignalFil = 'attend_accord' | 'non_lu'
+/** L'état d'un fil, du plus pressant au plus calme : un accord à donner, une réponse à donner, une
+ *  réponse à lire, un travail en cours, plus rien. */
+const SIGNAUX_PAR_URGENCE = [
+  'attend_accord',
+  'attend_reponse',
+  'non_lu',
+  'travaille',
+  'calme'
+] as const
+export type SignalFil = (typeof SIGNAUX_PAR_URGENCE)[number]
 
-/** Rien pour le fil ouvert, ni pendant que l'agent y travaille : rien n'est encore à lire. */
+/** Les missions en cours parties du fil comptent comme lui : la colonne peut les cacher. */
 export function signalDuFil(
-  fil: Pick<Fil, 'id' | 'modifieLe' | 'participants'>,
+  fil: Pick<Fil, 'id' | 'modifieLe' | 'participants' | 'attendReponse'>,
   etats: Record<string, EtatAgent>,
+  missions: readonly Pick<Mission, 'filOrigineId' | 'filId' | 'agentId' | 'etat'>[],
   lus: FilsLus,
   filOuvert: string | undefined
-): SignalFil | null {
-  if (fil.id === filOuvert) return null
-  const etat = etatDe(etats, fil.participants[0])
-  if (occupeDansLeFil(etat, fil.id)) {
-    return etat.activite === 'attend_accord' ? 'attend_accord' : null
-  }
-  return estNonLu(fil, lus) ? 'non_lu' : null
+): SignalFil {
+  const enMission = missions.filter(
+    (mission) => mission.filOrigineId === fil.id && mission.etat === 'en_cours'
+  )
+  const activites = [
+    activiteDansLeFil(etatDe(etats, fil.participants[0]), fil.id),
+    ...enMission.map((mission) => activiteDansLeFil(etatDe(etats, mission.agentId), mission.filId))
+  ]
+  if (activites.includes('attend_accord')) return 'attend_accord'
+  if (fil.attendReponse) return 'attend_reponse'
+  if (enMission.length > 0 || activites.some((activite) => activite !== 'libre')) return 'travaille'
+  return fil.id !== filOuvert && estNonLu(fil, lus) ? 'non_lu' : 'calme'
 }
 
-/** Le signal d'un projet replié, qui cache ses fils : un accord attendu passe avant un fil non lu. */
-export function signalDuProjet(signaux: (SignalFil | null)[]): SignalFil | null {
-  if (signaux.includes('attend_accord')) return 'attend_accord'
-  return signaux.includes('non_lu') ? 'non_lu' : null
+/** Le signal d'un groupe replié, qui cache ses fils : le plus pressant des leurs. */
+export function signalDuGroupe(signaux: readonly SignalFil[]): SignalFil {
+  return SIGNAUX_PAR_URGENCE.find((signal) => signaux.includes(signal)) ?? 'calme'
 }
 
 /** Note le fil comme lu jusqu'à cette date ; rend le même objet s'il l'était déjà. */

@@ -56,8 +56,6 @@ export function SousFils({
                   : 'text-texte-doux hover:bg-fond-survol-page hover:text-texte'
               )}
             >
-              <span className="min-w-0 flex-1 truncate">{mission.titre}</span>
-              <span className="sr-only">, {description}</span>
               {Icone ? (
                 <Icone
                   aria-hidden="true"
@@ -67,6 +65,8 @@ export function SousFils({
               ) : (
                 <AnimationTravail />
               )}
+              <span className="min-w-0 flex-1 truncate">{mission.titre}</span>
+              <span className="sr-only">, {description}</span>
               {agent && <AvatarAgent agent={agent} taille={16} />}
             </NavLink>
           </li>

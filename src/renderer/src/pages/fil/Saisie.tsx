@@ -14,6 +14,7 @@ import { commandeDuMessage, commandesSuggerees } from '@shared/commandes-saisie'
 import { ArrowUp, CircleAlert, Plus, Shield, ShieldAlert, ShieldCheck, Square } from 'lucide-react'
 import { BoutonRond } from '@renderer/components/BoutonRond'
 import { useModales } from '@renderer/coquille/useModales'
+import { recevoirAjouts } from '@renderer/lib/ajout-saisie'
 import { ecrireBrouillon, lireBrouillon } from '@renderer/lib/brouillons'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { formaterJetons, formaterPourcentage } from '@renderer/lib/format'
@@ -100,6 +101,21 @@ export function Saisie({
     setPieces(resultat.enAttente)
     setErreur(resultat.erreur)
   }
+
+  // Un élément montré dans le navigateur du panneau rejoint le message ; la fonction lue est la
+  // dernière, l'abonnement est posé une fois.
+  const derniereJointure = useRef(joindre)
+  useEffect(() => {
+    derniereJointure.current = joindre
+  })
+  useEffect(
+    () =>
+      recevoirAjouts(filId, (fichiers) => {
+        derniereJointure.current(fichiers)
+        champ.current?.focus()
+      }),
+    [filId]
+  )
 
   function retirer(cle: string): void {
     setPieces((actuelles) => actuelles.filter((piece) => piece.cle !== cle))

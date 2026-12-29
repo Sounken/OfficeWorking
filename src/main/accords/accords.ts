@@ -20,7 +20,7 @@ const registre = creerRegistreAccords({
 
 /** Crée la demande, la diffuse (`accord_demande`), met l'agent en `attend_accord` le temps de
  *  l'attente, et rend la réponse. Un signal annulé vaut refus. En mode automatique, l'action
- *  part sans demande, sauf une commande sur un serveur (`mode.ts`). */
+ *  part sans demande, sauf une commande sur un serveur et un site à visiter (`mode.ts`). */
 export async function demanderAccord(
   contexte: ContexteAccord,
   objet: ObjetAccord,

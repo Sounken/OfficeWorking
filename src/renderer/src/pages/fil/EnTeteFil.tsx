@@ -16,13 +16,13 @@ import {
   type Fil,
   type Projet
 } from '@shared/contrat'
-import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { ChampTitreFil } from '@renderer/components/ChampTitreFil'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { LIBELLES_ACTIVITE, TON_ACTIVITE } from '@renderer/components/statuts'
 import { Button } from '@renderer/components/ui/button'
 import { LIBELLES_RACCOURCIS } from '@renderer/coquille/raccourcis'
 import { useModales } from '@renderer/coquille/useModales'
+import { BoutonRun } from '@renderer/lancement/BoutonRun'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { actionsPanneau, usePanneau } from '@renderer/panneau/etat-panneau'
@@ -36,8 +36,8 @@ interface ProprietesEnTeteFil {
   className?: string
 }
 
-/** En-tête d'un fil, à la manière de Raycast Agents : « Projet › Fil » à gauche, l'agent et le
- *  bouton du panneau de droite à droite. */
+/** En-tête d'un fil, à la manière de Raycast Agents : « Projet › Fil » à gauche ; à droite, de quoi
+ *  lancer le projet et ouvrir le panneau. */
 export function EnTeteFil({
   fil,
   agent,
@@ -135,15 +135,7 @@ export function EnTeteFil({
           {etat.filId !== fil.id && ' ailleurs'}
         </PastilleStatut>
       )}
-      <div className="flex shrink-0 items-center gap-1 rounded-full border border-bordure p-0.5">
-        <span
-          className="flex h-7 items-center gap-1.5 rounded-full pr-2.5 pl-0.5 text-libelle"
-          title={agent ? `${agent.nom}, ${agent.role}` : undefined}
-        >
-          {agent && <AvatarAgent agent={agent} taille={24} />}
-          <span className="font-medium text-texte">{agent?.nom ?? 'Agent retiré'}</span>
-        </span>
-      </div>
+      {projet && <BoutonRun key={projet.id} projetId={projet.id} nomProjet={projet.nom} />}
       <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-bordure p-0.5">
         {/* Branches et missions : le fil de tous les projets n'en a pas. */}
         {fil.projetId !== PROJET_TRANSVERSE_ID && <MenuFil fil={fil} projet={projet} />}

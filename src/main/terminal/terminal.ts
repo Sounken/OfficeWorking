@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto'
 import { statSync } from 'fs'
 import type { IPty } from 'node-pty'
-import { TERMINAUX_OUVERTS_MAX, type Api } from '@shared/contrat'
+import { TERMINAUX_OUVERTS_MAX, type Api, type TerminalOuvert } from '@shared/contrat'
 import { copiesDeTravailDu } from '../missions/fichiers-touches-acces'
 import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
@@ -27,6 +27,9 @@ import {
 
 interface TerminalVivant {
   pty: IPty
+  dossier: string
+  /** Les derniers caractères affichés, pour qui rejoint le terminal en route (`rejoindre`). */
+  memoire: string
   /** Sortie pas encore envoyée : regroupée sur quelques millisecondes pour ne pas envoyer un
    *  message par caractère. */
   tampon: string
@@ -35,6 +38,7 @@ interface TerminalVivant {
 
 const DELAI_REGROUPEMENT_MS = 8
 const TAMPON_MAX = 64 * 1024
+const MEMOIRE_MAX = 200 * 1024
 
 const terminaux = new Map<string, TerminalVivant>()
 
@@ -44,6 +48,7 @@ function envoyerSortie(id: string, terminal: TerminalVivant): void {
   if (!terminal.tampon) return
   const donnees = terminal.tampon
   terminal.tampon = ''
+  terminal.memoire = (terminal.memoire + donnees).slice(-MEMOIRE_MAX)
   diffuser({ type: 'terminal_sortie', terminalId: id, donnees })
 }
 
@@ -57,47 +62,70 @@ function dossierExistant(dossier: string): void {
   if (!estDossier) throw new Error('Le dossier de départ du terminal est introuvable.')
 }
 
+interface DemandeTerminal {
+  executable: string
+  /** Une chaîne est passée telle quelle, sans que node-pty ne remette de guillemets. */
+  args: string[] | string
+  dossier: string
+  colonnes: number
+  lignes: number
+  surSortie?: (donnees: string) => void
+  surFin?: () => void
+}
+
+/** Lance un terminal. Réservé au moteur : la fenêtre ne choisit ni l'exécutable ni ses arguments,
+ *  sauf par les commandes que l'utilisateur règle pour le bouton « Run » (`lancement/`). */
+export async function lancerTerminal(demande: DemandeTerminal): Promise<TerminalOuvert> {
+  if (process.platform !== 'win32') throw new Error("Le terminal n'existe que sous Windows.")
+  if (terminaux.size >= TERMINAUX_OUVERTS_MAX) {
+    throw new Error("Trop de terminaux ouverts : fermez-en un avant d'en ouvrir un autre.")
+  }
+  const { dossier } = demande
+  dossierExistant(dossier)
+  // Chargé au premier terminal : un module natif absent ou cassé ne casse que le terminal.
+  const { spawn } = await import('node-pty')
+  const pty = spawn(demande.executable, demande.args, {
+    name: 'xterm-256color',
+    cols: demande.colonnes,
+    rows: demande.lignes,
+    cwd: dossier,
+    env: environnementDuTerminal(process.env)
+  })
+  const id = randomUUID()
+  const terminal: TerminalVivant = { pty, dossier, memoire: '', tampon: '', minuteur: null }
+  terminaux.set(id, terminal)
+
+  pty.onData((donnees) => {
+    terminal.tampon += donnees
+    demande.surSortie?.(donnees)
+    if (terminal.tampon.length >= TAMPON_MAX) envoyerSortie(id, terminal)
+    else if (!terminal.minuteur) {
+      terminal.minuteur = setTimeout(() => envoyerSortie(id, terminal), DELAI_REGROUPEMENT_MS)
+    }
+  })
+  pty.onExit(({ exitCode }) => {
+    envoyerSortie(id, terminal)
+    terminaux.delete(id)
+    diffuser({ type: 'terminal_termine', terminalId: id, code: exitCode })
+    demande.surFin?.()
+  })
+  return { id, dossier }
+}
+
 export const serviceTerminal: Api['terminal'] = {
   async ouvrir(projetId, options) {
-    if (process.platform !== 'win32') throw new Error("Le terminal n'existe que sous Windows.")
-    if (terminaux.size >= TERMINAUX_OUVERTS_MAX) {
-      throw new Error("Trop de terminaux ouverts : fermez-en un avant d'en ouvrir un autre.")
-    }
     const projet = typeof projetId === 'string' ? projetParId(projetId) : undefined
     if (!projet) throw new Error('Projet inconnu.')
     const copieDemandee = options?.copieDeTravail
     // Git n'est lancé que si une copie de travail est demandée ; hors Git, seul le projet passe.
     const copies = copieDemandee ? await copiesDeTravailDu(projet.chemin).catch(() => []) : []
     const dossier = dossierDeDepart(projet.chemin, copies, copieDemandee)
-    dossierExistant(dossier)
-    const { colonnes, lignes } = tailleDuTerminal(options?.colonnes, options?.lignes)
-
-    // Chargé au premier terminal : un module natif absent ou cassé ne casse que le terminal.
-    const { spawn } = await import('node-pty')
-    const pty = spawn(executablePowerShell(process.env), [...ARGUMENTS_POWERSHELL], {
-      name: 'xterm-256color',
-      cols: colonnes,
-      rows: lignes,
-      cwd: dossier,
-      env: environnementDuTerminal(process.env)
+    return lancerTerminal({
+      executable: executablePowerShell(process.env),
+      args: [...ARGUMENTS_POWERSHELL],
+      dossier,
+      ...tailleDuTerminal(options?.colonnes, options?.lignes)
     })
-    const id = randomUUID()
-    const terminal: TerminalVivant = { pty, tampon: '', minuteur: null }
-    terminaux.set(id, terminal)
-
-    pty.onData((donnees) => {
-      terminal.tampon += donnees
-      if (terminal.tampon.length >= TAMPON_MAX) envoyerSortie(id, terminal)
-      else if (!terminal.minuteur) {
-        terminal.minuteur = setTimeout(() => envoyerSortie(id, terminal), DELAI_REGROUPEMENT_MS)
-      }
-    })
-    pty.onExit(({ exitCode }) => {
-      envoyerSortie(id, terminal)
-      terminaux.delete(id)
-      diffuser({ type: 'terminal_termine', terminalId: id, code: exitCode })
-    })
-    return { id, dossier }
   },
 
   async ecrire(terminalId, donnees) {
@@ -114,6 +142,15 @@ export const serviceTerminal: Api['terminal'] = {
 
   async fermer(terminalId) {
     terminaux.get(terminalId)?.pty.kill()
+  },
+
+  async rejoindre(terminalId) {
+    const terminal = terminaux.get(terminalId)
+    if (!terminal) return null
+    // Ce qui attendait part d'abord : la mémoire est complète, et la fenêtre ignore ce qu'elle a
+    // reçu avant cette réponse.
+    envoyerSortie(terminalId, terminal)
+    return { id: terminalId, dossier: terminal.dossier, sortie: terminal.memoire }
   }
 }
 

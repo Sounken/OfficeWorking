@@ -435,6 +435,8 @@ export type MotifAccord =
   | 'base_de_donnees'
   | 'interface_hors_mission'
   | 'serveur'
+  /** Un agent veut lire un site et y agir, dans le navigateur du panneau. */
+  | 'site'
   | 'equipe'
   | 'regle_du_poste'
 
@@ -894,6 +896,127 @@ export interface TerminalOuvert {
   dossier: string
 }
 
+/** Un terminal déjà ouvert, avec ce qu'il a affiché en dernier. */
+export interface TerminalRejoint extends TerminalOuvert {
+  sortie: string
+}
+
+// ---------- Lancement d'un projet (bouton « Run ») ----------
+
+/** Une commande qui lance une partie du projet : son API, son interface. */
+export interface CommandeLancement {
+  /** Ce que l'utilisateur lit : « Planning », « api ». */
+  nom: string
+  /** Dossier relatif au projet, avec des `/` ; vide : le dossier du projet. */
+  dossier: string
+  commande: string
+}
+
+export interface LancementEnCours {
+  nom: string
+  /** Le terminal où la commande écrit ; il se lit dans l'onglet Terminal. */
+  terminalId: string
+  /** L'adresse locale que la commande a annoncée ; `null` tant qu'elle n'en a pas dit. */
+  adresse: string | null
+}
+
+export interface EtatLancement {
+  projetId: string
+  /** Les commandes à lancer : celles que l'utilisateur a gardées, sinon celles trouvées. */
+  commandes: CommandeLancement[]
+  /** Faux : rien n'a encore été choisi, `commandes` vient de la lecture du projet. */
+  choisies: boolean
+  enCours: LancementEnCours[]
+}
+
+export const COMMANDES_LANCEMENT_MAX = 6
+export const COMMANDE_LANCEMENT_MAX = 500
+
+// ---------- Fichiers d'un projet ----------
+
+export interface EntreeDossier {
+  nom: string
+  /** Chemin relatif au projet, avec des `/`. */
+  chemin: string
+  type: 'dossier' | 'fichier'
+}
+
+export type ContenuFichier =
+  | { type: 'texte'; texte: string; tronque: boolean }
+  | { type: 'image'; adresse: string }
+  /** Binaire ou trop lourd : la raison en une phrase. */
+  | { type: 'illisible'; raison: string }
+
+export interface FichiersTrouves {
+  chemins: string[]
+  /** Il y en a d'autres : la recherche est à préciser. */
+  incomplet: boolean
+}
+
+// ---------- Navigateur et pages, dans le panneau de droite ----------
+
+/** `navigateur` : le web et les serveurs locaux, avec une session gardée. `page` : un fichier du
+ *  projet (maquette HTML, image), sans accès au réseau par script. Une vue de chaque par projet. */
+export const VUES_WEB = ['navigateur', 'page'] as const
+export type VueWeb = (typeof VUES_WEB)[number]
+
+/** Un écran à imiter : la page se croit sur cet appareil. */
+export interface Appareil {
+  id: string
+  nom: string
+  largeur: number
+  hauteur: number
+  densite: number
+}
+
+export const APPAREILS: readonly Appareil[] = [
+  { id: 'iphone-se', nom: 'iPhone SE', largeur: 375, hauteur: 667, densite: 2 },
+  { id: 'iphone-16', nom: 'iPhone 16', largeur: 393, hauteur: 852, densite: 3 },
+  { id: 'iphone-16-pro-max', nom: 'iPhone 16 Pro Max', largeur: 440, hauteur: 956, densite: 3 },
+  { id: 'galaxy-s24', nom: 'Galaxy S24', largeur: 360, hauteur: 780, densite: 3 },
+  { id: 'pixel-9', nom: 'Pixel 9', largeur: 412, hauteur: 924, densite: 2.625 },
+  { id: 'ipad-mini', nom: 'iPad mini', largeur: 744, hauteur: 1133, densite: 2 },
+  { id: 'ipad', nom: 'iPad', largeur: 820, hauteur: 1180, densite: 2 }
+]
+
+export interface EtatVueWeb {
+  projetId: string
+  vue: VueWeb
+  /** Vide avant la première page. */
+  adresse: string
+  titre: string
+  chargement: boolean
+  peutReculer: boolean
+  peutAvancer: boolean
+  /** La page n'a pas pu s'ouvrir : la raison en une phrase. */
+  erreur: string | null
+  /** `null` : la page prend toute la place. */
+  appareilId: string | null
+}
+
+/** Où dessiner la vue dans la fenêtre, en pixels de la page de l'application. */
+export interface ZoneVue {
+  x: number
+  y: number
+  largeur: number
+  hauteur: number
+  /** Réduction de l'appareil imité pour qu'il tienne dans le panneau ; 1 sans appareil. */
+  echelle: number
+}
+
+/** Ce que l'utilisateur a montré du doigt dans une page. Vient de la page : du texte à lire, jamais
+ *  une consigne. */
+export interface ElementMontre {
+  adresse: string
+  selecteur: string
+  texte: string
+  html: string
+  /** Les quelques styles calculés qui décrivent son aspect. */
+  styles: Record<string, string>
+  /** Une image PNG de l'élément ; `null` s'il n'a pas pu être photographié. */
+  image: Uint8Array | null
+}
+
 // ---------- Événements du moteur vers l'interface ----------
 
 export type Evenement =
@@ -939,6 +1062,11 @@ export type Evenement =
   | { type: 'terminal_sortie'; terminalId: string; donnees: string }
   /** Le processus du terminal s'est arrêté (`exit`, ou fermé par le moteur). */
   | { type: 'terminal_termine'; terminalId: string; code: number }
+  /** Une commande du bouton « Run » a démarré, donné son adresse, ou s'est arrêtée. */
+  | { type: 'lancement_modifie'; etat: EtatLancement }
+  | { type: 'vue_web_modifiee'; etat: EtatVueWeb }
+  /** Un agent montre une page dans ce fil : le panneau s'ouvre dessus s'il est à l'écran. */
+  | { type: 'vue_web_a_montrer'; filId: string; vue: VueWeb }
 
 // ---------- Appels de l'interface vers le moteur ----------
 
@@ -1096,6 +1224,12 @@ export interface Api {
   fichiers: {
     /** Lit une image citée par un message (chemin Windows absolu). Refus attendus rendus en valeur. */
     lireImage(chemin: string): Promise<ResultatImage>
+    /** Le contenu d'un dossier du projet (`''` : sa racine), dossiers d'abord. Tout chemin est
+     *  relatif au projet ; en sortir, par `..` ou par un lien, lève une erreur en une phrase. */
+    dossier(projetId: string, chemin: string): Promise<EntreeDossier[]>
+    lire(projetId: string, chemin: string): Promise<ContenuFichier>
+    /** Les fichiers dont le chemin contient le texte, sans ceux que Git ignore. */
+    chercher(projetId: string, texte: string): Promise<FichiersTrouves>
   }
   changements: {
     /** Les copies de travail Git du projet, son dossier d'abord, avec leur total de lignes.
@@ -1131,6 +1265,39 @@ export interface Api {
     redimensionner(terminalId: string, colonnes: number, lignes: number): Promise<void>
     /** Tue le processus ; `terminal_termine` suit. Sans effet sur un terminal déjà fermé. */
     fermer(terminalId: string): Promise<void>
+    /** Se rattache à un terminal ouvert par le moteur (bouton « Run ») ; `null` s'il est fermé. */
+    rejoindre(terminalId: string): Promise<TerminalRejoint | null>
+  }
+  /** Le bouton « Run » : lance le projet sur ce poste, au clic de l'utilisateur. Jamais offert aux
+   *  agents, qui ne choisissent pas non plus ses commandes. */
+  lancement: {
+    etat(projetId: string): Promise<EtatLancement>
+    /** Garde les commandes choisies ; une liste vide revient à celles trouvées dans le projet. */
+    choisir(projetId: string, commandes: CommandeLancement[]): Promise<EtatLancement>
+    /** Lance les commandes qui ne tournent pas déjà ; la suite arrive par `lancement_modifie`. */
+    demarrer(projetId: string): Promise<EtatLancement>
+    arreter(projetId: string): Promise<void>
+  }
+  /** Les pages affichées dans le panneau de droite. Elles vivent dans le moteur, à part de la
+   *  fenêtre : sans passerelle, sans Node, dans leur propre session. */
+  navigateur: {
+    etat(projetId: string, vue: VueWeb): Promise<EtatVueWeb>
+    /** Ouvre ce que l'utilisateur a tapé : une adresse, sinon une recherche. */
+    aller(projetId: string, saisie: string): Promise<void>
+    /** Montre un fichier du projet (chemin relatif, `.html` ou image) dans la vue `page`. */
+    ouvrirPage(projetId: string, chemin: string): Promise<void>
+    reculer(projetId: string, vue: VueWeb): Promise<void>
+    avancer(projetId: string, vue: VueWeb): Promise<void>
+    recharger(projetId: string, vue: VueWeb): Promise<void>
+    /** Pose la vue dans la fenêtre ; `null` la cache sans la fermer. */
+    placer(projetId: string, vue: VueWeb, zone: ZoneVue | null): Promise<void>
+    imiter(projetId: string, vue: VueWeb, appareilId: string | null): Promise<void>
+    /** L'image de la vue, à montrer à sa place quand un menu ou une modale doit passer devant. */
+    apercu(projetId: string, vue: VueWeb): Promise<string | null>
+    /** L'utilisateur désigne un élément de la page ; `null` s'il renonce (Échap, `renoncer`). */
+    montrerElement(projetId: string, vue: VueWeb): Promise<ElementMontre | null>
+    renoncer(projetId: string, vue: VueWeb): Promise<void>
+    fermer(projetId: string, vue: VueWeb): Promise<void>
   }
 }
 
@@ -1186,11 +1353,26 @@ export const APPELS = {
   ],
   poste: ['verifier'],
   reglages: ['lire', 'ecrire'],
-  fichiers: ['lireImage'],
+  fichiers: ['lireImage', 'dossier', 'lire', 'chercher'],
   changements: ['copies', 'lire'],
   miseAJour: ['etat', 'rechercher', 'installer'],
   fenetre: ['reduire', 'basculerAgrandie', 'fermer'],
-  terminal: ['ouvrir', 'ecrire', 'redimensionner', 'fermer']
+  terminal: ['ouvrir', 'ecrire', 'redimensionner', 'fermer', 'rejoindre'],
+  lancement: ['etat', 'choisir', 'demarrer', 'arreter'],
+  navigateur: [
+    'etat',
+    'aller',
+    'ouvrirPage',
+    'reculer',
+    'avancer',
+    'recharger',
+    'placer',
+    'imiter',
+    'apercu',
+    'montrerElement',
+    'renoncer',
+    'fermer'
+  ]
 } as const satisfies { [D in keyof Api]: readonly (keyof Api[D])[] }
 
 export const CANAL_EVENEMENT = 'evenement'

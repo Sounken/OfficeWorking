@@ -9,6 +9,7 @@ import { synchroniserEquipeDeDepart } from './equipe/equipe'
 import { confirmerAvantDeFermer } from './fermeture'
 import { brancherApi } from './ipc'
 import { demarrerMisesAJour } from './mise-a-jour/mise-a-jour'
+import { cacherLesVues, declarerLesPages } from './navigateur/vues'
 import { demarrerNotifications } from './notifications/notifications'
 import { lireReglages } from './reglages/reglages'
 import { appliquerTheme } from './reglages/theme'
@@ -72,6 +73,9 @@ app.on('second-instance', () => {
   fenetre.show()
   fenetre.focus()
 })
+
+// À déclarer avant que l'application soit prête.
+declarerLesPages()
 
 /** La page de l'application : le serveur de développement, sinon le fichier construit. */
 const FICHIER_PAGE = join(__dirname, '../renderer/index.html')
@@ -149,7 +153,10 @@ function ouvrirFenetre(): void {
   })
   fenetre.webContents.on('will-navigate', (evenement) => evenement.preventDefault())
   // Une fenêtre rechargée ou tombée ne lit plus ses terminaux et ne les fermera pas.
-  fenetre.webContents.on('did-navigate', () => void fermerTousLesTerminaux())
+  fenetre.webContents.on('did-navigate', () => {
+    void fermerTousLesTerminaux()
+    cacherLesVues()
+  })
   fenetre.webContents.on('render-process-gone', () => void fermerTousLesTerminaux())
 
   if (fichierScenario) jouerScenario(fenetre, fichierScenario)

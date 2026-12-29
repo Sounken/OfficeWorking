@@ -215,9 +215,12 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, versionDurees: etat.versionDurees + 1 }
     case 'mise_a_jour_modifiee':
       return { ...etat, miseAJour: evenement.situation }
-    // Lus par le composant du terminal lui-même ; l'état rendu tel quel ne fait rien redessiner.
+    // Lus par les composants concernés ; l'état rendu tel quel ne fait rien redessiner.
     case 'terminal_sortie':
     case 'terminal_termine':
+    case 'lancement_modifie':
+    case 'vue_web_modifiee':
+    case 'vue_web_a_montrer':
       return etat
   }
 }

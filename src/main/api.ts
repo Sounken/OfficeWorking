@@ -7,7 +7,9 @@ import { serviceFenetre } from './fenetre/fenetre'
 import { serviceFichiers } from './fichiers/fichiers'
 import { serviceFils } from './fils/fils'
 import { serviceMiseAJour } from './mise-a-jour/mise-a-jour'
+import { serviceLancement } from './lancement/lancement'
 import { serviceMissions } from './missions/missions'
+import { serviceNavigateur } from './navigateur/navigateur'
 import { servicePoste } from './poste/poste'
 import { serviceProjets } from './projets/projets'
 import { serviceReglages } from './reglages/reglages'
@@ -31,5 +33,7 @@ export const api: Api = {
   changements: serviceChangements,
   miseAJour: serviceMiseAJour,
   fenetre: serviceFenetre,
-  terminal: serviceTerminal
+  terminal: serviceTerminal,
+  lancement: serviceLancement,
+  navigateur: serviceNavigateur
 }

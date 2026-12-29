@@ -47,7 +47,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
   const repliee = useColonneRepliee()
   const filOuvertId = useMatch('/fil/:filId')?.params.filId
   const filOuvert = fils.find((fil) => fil.id === filOuvertId)
-  // Sur un fil, le panneau de droite (Changes, Terminal, Bureau) remplace l'aperçu flottant.
+  // Sur un fil, le panneau de droite remplace l'aperçu flottant.
   const filDuPanneau = chargement === 'pret' ? filOuvert : undefined
   const panneauDuFil = Boolean(filDuPanneau) && panneauOuvertSur(panneau, filOuvertId)
   const elargi = panneauDuFil && panneau.elargi
@@ -169,6 +169,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
             <BarriereErreur zone="Le panneau du fil" className="flex min-h-0 flex-1 flex-col">
               <PanneauFil
                 projetId={filDuPanneau.projetId}
+                filId={filDuPanneau.id}
                 visible={panneauDuFil}
                 classeBarre={cn(
                   'pr-(--largeur-boutons-fenetre)',

@@ -32,7 +32,7 @@ export interface AppelOutil {
 }
 
 export interface ActionSensible {
-  motif: Exclude<MotifAccord, 'regle_du_poste' | 'equipe'>
+  motif: Exclude<MotifAccord, 'regle_du_poste' | 'equipe' | 'site'>
   /** Ce que l'agent veut faire, en une phrase pour un lecteur pressé. */
   resume: string
   /** La commande ou le chemin exact. */

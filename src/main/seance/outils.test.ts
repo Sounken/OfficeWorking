@@ -28,9 +28,9 @@ const projet = { id: 'p1', nom: 'Appli', chemin: 'C:\\Projets\\Appli' } as unkno
 const actions = {} as unknown as ActionsEquipe
 
 describe('serveurs d’outils d’un agent', () => {
-  it('un agent ordinaire reçoit les bases et les serveurs, mais pas les serveurs en discussion', () => {
+  it('un agent ordinaire reçoit les bases, les serveurs et le navigateur, mais les bases seules en discussion', () => {
     const travail = outilsDeTravail({ agent, projet, filId: 'f1', missionId: null }, actions)
-    expect(Object.keys(travail)).toEqual(['bases', 'serveurs', 'equipe'])
+    expect(Object.keys(travail)).toEqual(['bases', 'serveurs', 'navigateur', 'equipe'])
     expect(Object.keys(outilsDeDiscussion(agent))).toEqual(['bases'])
   })
 

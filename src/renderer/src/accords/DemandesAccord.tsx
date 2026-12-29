@@ -14,6 +14,7 @@ const LIBELLES_MOTIF: Record<MotifAccord, string> = {
   base_de_donnees: 'Base de données',
   interface_hors_mission: "Modification d'écran non demandée",
   serveur: 'Commande sur un serveur',
+  site: 'Navigation sur un site',
   equipe: "Changement de l'équipe",
   regle_du_poste: 'Règle du poste'
 }
@@ -110,7 +111,9 @@ function CarteDemande({
             className={cn(
               'mt-1.5 overflow-auto rounded-md bg-fond-page px-2.5 py-1.5 font-mono text-petite break-all whitespace-pre-wrap select-text',
               // Une commande sur un serveur se lit en entier avant d'être accordée.
-              demande.motif === 'serveur' ? 'text-texte' : 'max-h-20 text-texte-doux'
+              demande.motif === 'serveur' || demande.motif === 'site'
+                ? 'text-texte'
+                : 'max-h-20 text-texte-doux'
             )}
           >
             {demande.detail}

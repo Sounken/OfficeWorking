@@ -3,7 +3,8 @@ import type { FichierModifie, MorceauDiff } from '@shared/contrat'
 import { DeltaLignes } from '@renderer/components/DeltaLignes'
 import { compter } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
-import { colorer, familleDe, type GenreJeton } from './coloration'
+import { familleDe } from './coloration'
+import { LigneColoree } from './LigneColoree'
 
 function nomEtDossier(chemin: string): { nom: string; dossier: string } {
   const coupure = chemin.lastIndexOf('/')
@@ -24,13 +25,6 @@ function IconeFichier({ fichier }: { fichier: FichierModifie }): React.JSX.Eleme
   return (
     <Icone aria-hidden="true" className="size-3.5 shrink-0 text-texte-doux" strokeWidth={1.75} />
   )
-}
-
-const CLASSES_JETON: Record<GenreJeton, string> = {
-  mot_cle: 'text-(--terminal-magenta-vif)',
-  chaine: 'text-(--terminal-cyan-vif)',
-  nombre: 'text-(--terminal-bleu-vif)',
-  commentaire: 'text-texte-doux'
 }
 
 function Morceau({
@@ -76,17 +70,7 @@ function Morceau({
                   ? 'Supprimée : '
                   : ''}
             </span>
-            {ligne.texte
-              ? colorer(ligne.texte, famille).map(({ texte, genre }, rang) =>
-                  genre ? (
-                    <span key={rang} className={CLASSES_JETON[genre]}>
-                      {texte}
-                    </span>
-                  ) : (
-                    texte
-                  )
-                )
-              : ' '}
+            <LigneColoree texte={ligne.texte} famille={famille} />
           </span>
         </div>
       ))}

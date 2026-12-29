@@ -44,9 +44,20 @@ export function PageFil(): React.JSX.Element {
 
   // Fermé aussi en quittant : revenir au même fil depuis l'accueil l'ouvre panneau fermé.
   useLayoutEffect(() => {
-    actionsPanneau.entrerDans(filId)
+    actionsPanneau.entrerDans(filId, null)
     return actionsPanneau.fermer
   }, [filId])
+
+  // L'agent montre une page dans ce fil : le panneau s'ouvre dessus.
+  useEffect(
+    () =>
+      window.bureau.surEvenement((evenement) => {
+        if (evenement.type === 'vue_web_a_montrer' && evenement.filId === filId) {
+          actionsPanneau.montrer(evenement.vue)
+        }
+      }),
+    [filId]
+  )
 
   const fil = fils.find((candidat) => candidat.id === filId)
   // Lu quand la fenêtre a le focus : une réponse arrivée pendant qu'on est ailleurs reste signalée.

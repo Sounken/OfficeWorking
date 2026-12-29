@@ -23,8 +23,8 @@ export interface ActionsMoteur {
   importerProjet(chemin?: string): Promise<Projet | null>
   retirerProjet(projetId: string): Promise<void>
   creerFilDirect(projetId: string, agentId: string, sessionClaudeId?: string): Promise<Fil>
-  /** Le fil de tous les projets, créé à la première ouverture. */
-  ouvrirFilTransverse(): Promise<Fil>
+  /** Une session : un fil où l'on parle de tous les projets. */
+  creerSession(): Promise<Fil>
   creerSalon(
     projetId: string,
     titre: string,
@@ -106,8 +106,8 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
       return fil
     },
 
-    async ouvrirFilTransverse() {
-      const fil = await window.bureau.fils.ouvrirTransverse()
+    async creerSession() {
+      const fil = await window.bureau.fils.creerSession()
       envoyer({ type: 'fil_enregistre', fil })
       return fil
     },

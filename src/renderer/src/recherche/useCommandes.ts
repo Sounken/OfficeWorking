@@ -4,6 +4,7 @@ import {
   Code2,
   FolderPlus,
   Gauge,
+  House,
   Layers,
   MessageSquarePlus,
   PanelLeft,
@@ -15,8 +16,8 @@ import { basculerColonne } from '@renderer/coquille/etat-colonne'
 import { MENU } from '@renderer/coquille/menu'
 import { LIBELLES_RACCOURCIS } from '@renderer/coquille/raccourcis'
 import { useFilDuChef } from '@renderer/coquille/useFilDuChef'
-import { useFilTransverse } from '@renderer/coquille/useFilTransverse'
 import { useModales } from '@renderer/coquille/useModales'
+import { useSessions } from '@renderer/coquille/useSessions'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { actionsPanneau, type OngletPanneau } from '@renderer/panneau/etat-panneau'
 import type { Commande } from './commandes'
@@ -27,7 +28,7 @@ export function useCommandes(): Commande[] {
   const navigate = useNavigate()
   const modales = useModales()
   const ouvrirFilDuChef = useFilDuChef()
-  const transverse = useFilTransverse()
+  const sessions = useSessions()
   const filId = useMatch('/fil/:filId')?.params.filId
   const fil = fils.find((candidat) => candidat.id === filId)
   const projet = projets.find((candidat) => candidat.id === fil?.projetId)
@@ -60,17 +61,13 @@ export function useCommandes(): Commande[] {
       raccourci: LIBELLES_RACCOURCIS.nouveau_fil,
       lancer: () => modales.ouvrirNouveauFil()
     },
-    ...(transverse.agent && projets.length > 0
-      ? [
-          {
-            id: 'transverse',
-            libelle: `Parler de tous les projets avec ${transverse.agent.nom}`,
-            motsCles: 'transverse vue ensemble ouvert accueil',
-            icone: Layers,
-            lancer: () => void transverse.ouvrir()
-          }
-        ]
-      : []),
+    {
+      id: 'session',
+      libelle: 'Nouvelle session, sur tous les projets',
+      motsCles: 'transverse global vue ensemble ouvert discussion',
+      icone: Layers,
+      lancer: () => void sessions.nouvelle()
+    },
     ...(projet
       ? [
           {
@@ -114,6 +111,20 @@ export function useCommandes(): Commande[] {
       icone: PanelLeft,
       raccourci: LIBELLES_RACCOURCIS.colonne,
       lancer: surPlace(basculerColonne)
+    },
+    {
+      id: 'page-accueil',
+      libelle: 'Aller à : Accueil',
+      motsCles: 'ouvrir page point du jour recents',
+      icone: House,
+      lancer: () => void navigate('/')
+    },
+    {
+      id: 'page-bureau',
+      libelle: 'Aller à : Bureau',
+      motsCles: 'ouvrir page pixel personnages',
+      icone: Armchair,
+      lancer: () => void navigate('/bureau')
     },
     ...MENU.map(({ chemin, libelle, icone }) => ({
       id: `page-${chemin}`,

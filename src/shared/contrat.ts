@@ -88,10 +88,10 @@ export interface Projet {
   ajouteLe: string
 }
 
-/** Le « projet » du fil transverse, qui parle de tous les projets : il n'est pas dans la liste des
- *  projets et n'a ni dépôt ni terminal. */
+/** Le « projet » des sessions, ces fils qui parlent de tous les projets : il n'est pas dans la
+ *  liste des projets et n'a ni dépôt ni terminal. */
 export const PROJET_TRANSVERSE_ID = 'tous-les-projets'
-/** L'agent de départ qui tient ce fil. */
+/** L'agent de départ qui tient ces fils ; absent de l'équipe, le chef le remplace. */
 export const AGENT_TRANSVERSE_ID = 'accueil'
 
 /** Dossier où Claude Code a déjà travaillé, proposé à l'import. */
@@ -992,9 +992,9 @@ export interface Api {
       participants: string[],
       budgetTours: number
     ): Promise<Fil>
-    /** Le fil unique où l'on parle de tous les projets : rend celui qui existe, ou le crée. Une
-     *  erreur en une phrase si l'agent transverse n'est pas dans l'équipe. */
-    ouvrirTransverse(): Promise<Fil>
+    /** Une session : un fil où l'on parle de tous les projets, en lecture seule. Rend une session
+     *  restée vide s'il y en a une, plutôt que d'en empiler. */
+    creerSession(): Promise<Fil>
     messages(filId: string): Promise<Message[]>
     /** Le texte peut être vide si au moins une pièce est jointe. Pendant un tour, le message
      *  entre dans la file d'attente du fil ; avec `maintenant`, il est remis à l'agent pendant
@@ -1155,7 +1155,7 @@ export const APPELS = {
     'lister',
     'creerDirect',
     'creerSalon',
-    'ouvrirTransverse',
+    'creerSession',
     'messages',
     'envoyer',
     'repondreQuestionnaire',

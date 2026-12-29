@@ -1,40 +1,55 @@
-import { FolderPlus } from 'lucide-react'
+import { useState } from 'react'
+import { FolderPlus, Search } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 import { useMaintenant } from '@renderer/lib/dates'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { filsDuChef, filsRecents } from '@renderer/moteur/selecteurs'
-import { EntreeTransverse } from './EntreeTransverse'
+import { FiltreProjets } from './FiltreProjets'
 import { ProjetDansMenu } from './ProjetDansMenu'
+import { BoutonSection, TitreSection } from './TitreSection'
+import { magasinTri, projetsAffiches } from './tri-projets'
 import { useModales } from './useModales'
 
 export function SectionProjets(): React.JSX.Element {
   const { projets, fils, equipe } = useMoteur()
   const modales = useModales()
   const maintenant = useMaintenant()
+  const tri = magasinTri.utiliser()
+  const [filtre, setFiltre] = useState(false)
+  const [recherche, setRecherche] = useState('')
   const recents = filsRecents(filsDuChef(fils, equipe))
+  const affiches = projetsAffiches(projets, fils, recherche, tri)
+
+  // Refermée, la loupe ne laisse pas une recherche cachée retirer des projets de la liste.
+  function basculerFiltre(ouvert: boolean): void {
+    setFiltre(ouvert)
+    if (!ouvert) setRecherche('')
+  }
 
   return (
-    <section aria-labelledby="titre-projets" className="mt-6 flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center justify-between pr-3 pb-1 pl-5">
-        <h2 id="titre-projets" className="text-petite font-medium text-texte-pale">
-          Projets
-        </h2>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              className="hover:bg-surface"
-              aria-label="Importer un projet"
-              onClick={modales.ouvrirImport}
-            >
-              <FolderPlus strokeWidth={1.75} />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Importer un projet</TooltipContent>
-        </Tooltip>
-      </div>
+    <section aria-labelledby="titre-projets" className="mt-5 flex min-h-0 flex-1 flex-col">
+      <TitreSection id="titre-projets" titre="Projets">
+        {projets.length > 0 && (
+          <BoutonSection
+            libelle="Chercher et trier les projets"
+            icone={Search}
+            enfonce={filtre}
+            onClick={() => basculerFiltre(!filtre)}
+          />
+        )}
+        <BoutonSection
+          libelle="Importer un projet"
+          icone={FolderPlus}
+          onClick={modales.ouvrirImport}
+        />
+      </TitreSection>
+      {filtre && (
+        <FiltreProjets
+          recherche={recherche}
+          onRecherche={setRecherche}
+          onFermer={() => basculerFiltre(false)}
+        />
+      )}
 
       {projets.length === 0 ? (
         <div className="mx-3 rounded-lg border border-dashed border-bordure-forte px-4 py-4">
@@ -47,21 +62,21 @@ export function SectionProjets(): React.JSX.Element {
           </Button>
         </div>
       ) : (
-        <>
-          <div className="shrink-0 px-3">
-            <EntreeTransverse />
-          </div>
-          <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-            {projets.map((projet) => (
-              <ProjetDansMenu
-                key={projet.id}
-                projet={projet}
-                fils={recents.filter((fil) => fil.projetId === projet.id)}
-                maintenant={maintenant}
-              />
-            ))}
-          </ul>
-        </>
+        <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+          {affiches.map((projet) => (
+            <ProjetDansMenu
+              key={projet.id}
+              projet={projet}
+              fils={recents.filter((fil) => fil.projetId === projet.id)}
+              maintenant={maintenant}
+            />
+          ))}
+          {affiches.length === 0 && (
+            <li className="px-2 py-1.5 text-petite text-texte-doux">
+              Aucun projet ne porte ce nom.
+            </li>
+          )}
+        </ul>
       )}
     </section>
   )

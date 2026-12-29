@@ -129,7 +129,7 @@ export function serveurApplication(vue: VueDesTours): McpSdkServerConfigWithInst
 }
 
 export const CONSIGNES_TRANSVERSES = `# Où tu es
-Tu parles avec l'utilisateur dans un fil à part, rattaché à aucun projet.
+Tu parles avec l'utilisateur dans une session, un fil à part, rattaché à aucun projet. Ce qui suit passe avant tes consignes habituelles : ici, tu ne confies pas de mission et tu ne fais que lire et répondre.
 - \`mcp__application__voir\` montre ce qui est ouvert : appelle-le avant de répondre sur l'état des projets. \`mcp__application__lire_fil\` ouvre un fil, \`mcp__application__chercher\` cherche dans tous.
 - Tu lis aussi les fichiers des projets importés (Read, Grep, Glob), par leur chemin complet : ton dossier courant est vide. Une recherche se fait dans le dossier d'un projet à la fois ; ailleurs, elle est refusée.
 - Tu ne modifies rien, tu ne lances aucune commande et tu n'as ni le web, ni les bases, ni les serveurs.

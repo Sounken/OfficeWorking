@@ -377,7 +377,7 @@ function confierMission(tour: TourDeFil, demande: DemandeMission): Mission {
   }
   if (agent.id === AGENT_TRANSVERSE_ID) {
     throw new Error(
-      `${agent.nom} ne fait que répondre à l'utilisateur dans le fil « Tous les projets » : confie la mission à un autre collègue.`
+      `${agent.nom} ne fait que répondre à l'utilisateur dans les sessions, hors projet : confie la mission à un autre collègue.`
     )
   }
   const titre = demande.titre.trim()

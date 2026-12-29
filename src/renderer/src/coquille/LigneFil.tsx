@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router'
 import { Ellipsis, Pencil, RefreshCcw, Trash2 } from 'lucide-react'
 import type { ActiviteAgent, Fil } from '@shared/contrat'
+import { AnimationTravail } from '@renderer/components/AnimationTravail'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { ChampTitreFil } from '@renderer/components/ChampTitreFil'
 import { Confirmation } from '@renderer/components/Confirmation'
@@ -71,9 +72,12 @@ export function LigneFil({
       : `${agent?.nom ?? 'Agent retiré'} ${ACTIVITE_DANS_LE_FIL[activiteIci]}`
 
   // Une ligne, comme dans Raycast Agents : le titre, puis l'agent à droite. Ce qu'il fait se
-  // lit à sa pastille et au survol ; une demande d'accord reste écrite en clair.
+  // lit à la grille animée devant le titre et au survol ; une demande d'accord reste écrite en clair.
   const contenu = (
     <>
+      {(activiteIci === 'travaille' || activiteIci === 'en_reunion') && (
+        <AnimationTravail className="fondu -ml-[18px]" />
+      )}
       <span className="min-w-0 flex-1">
         {renommage ? (
           <ChampTitreFil
@@ -118,7 +122,7 @@ export function LigneFil({
           <AvatarAgent
             agent={agent}
             taille={20}
-            activite={activiteIci === 'libre' ? undefined : activiteIci}
+            activite={activiteIci === 'attend_accord' ? activiteIci : undefined}
           />
         </span>
       )}

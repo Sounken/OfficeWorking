@@ -1,9 +1,15 @@
 import { dialog, type BrowserWindow } from 'electron'
 import { travauxEnCours } from './fils/conduite'
 import { phraseDeFermeture } from './fermeture-regles'
+import { terminauxDistants } from './serveurs/terminaux'
 
-// Fermer l'application coupe les tours des agents et perd les messages en file, gardés en
-// mémoire : l'utilisateur confirme quand il y en a.
+// Fermer l'application coupe les tours des agents et les terminaux ouverts sur un serveur, et perd
+// les messages en file, gardés en mémoire : l'utilisateur confirme quand il y en a.
+
+function ceQuiSeraitPerdu(): string | null {
+  const ouverts = terminauxDistants().filter(({ termine }) => !termine)
+  return phraseDeFermeture({ ...travauxEnCours(), terminauxDistants: ouverts.length })
+}
 
 /** L'utilisateur a déjà dit oui : la fermeture en cours ne redemande rien. */
 let confirmee = false
@@ -13,7 +19,7 @@ export async function fermetureAcceptee(
   fenetre: BrowserWindow | null,
   action: 'Fermer' | 'Redémarrer'
 ): Promise<boolean> {
-  const detail = phraseDeFermeture(travauxEnCours())
+  const detail = ceQuiSeraitPerdu()
   if (confirmee || detail === null) return true
   const options = {
     type: 'warning' as const,
@@ -36,7 +42,7 @@ export async function fermetureAcceptee(
 export function confirmerAvantDeFermer(fenetre: BrowserWindow): void {
   let demandeOuverte = false
   fenetre.on('close', (evenement) => {
-    if (confirmee || phraseDeFermeture(travauxEnCours()) === null) return
+    if (confirmee || ceQuiSeraitPerdu() === null) return
     evenement.preventDefault()
     if (demandeOuverte) return
     demandeOuverte = true

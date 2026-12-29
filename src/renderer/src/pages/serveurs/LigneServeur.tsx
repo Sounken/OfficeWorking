@@ -5,6 +5,7 @@ import {
   LoaderCircle,
   Pencil,
   Server,
+  SquareTerminal,
   Trash2,
   UserRound
 } from 'lucide-react'
@@ -20,6 +21,7 @@ interface ProprietesLigneServeur {
   /** Dernier test de chaque compte, par identifiant de compte. */
   tests: Record<string, EtatTest>
   onTester(compteId: string): void
+  onOuvrirTerminal(compteId: string): void
   /** Reconnaît l'empreinte présentée, puis reprend le test du compte. */
   onReconnaitre(empreinte: string, compteId: string): Promise<void>
   onModifier(): void
@@ -30,6 +32,7 @@ export function LigneServeur({
   serveur,
   tests,
   onTester,
+  onOuvrirTerminal,
   onReconnaitre,
   onModifier,
   onSupprimer
@@ -86,6 +89,7 @@ export function LigneServeur({
             compte={compte}
             test={tests[compte.id]}
             onTester={() => onTester(compte.id)}
+            onOuvrirTerminal={() => onOuvrirTerminal(compte.id)}
           />
         ))}
       </ul>
@@ -109,11 +113,13 @@ function empreinteVue(test: EtatTest | undefined): string | null {
 function LigneCompte({
   compte,
   test,
-  onTester
+  onTester,
+  onOuvrirTerminal
 }: {
   compte: CompteServeur
   test: EtatTest | undefined
   onTester(): void
+  onOuvrirTerminal(): void
 }): React.JSX.Element {
   const enCours = test?.etat === 'en_cours'
 
@@ -125,7 +131,12 @@ function LigneCompte({
         strokeWidth={1.75}
       />
       <span className="font-mono text-code text-texte">{compte.utilisateur}</span>
-      <Button variant="outline" size="sm" onClick={onTester} disabled={enCours}>
+      <Button variant="outline" size="sm" onClick={onOuvrirTerminal} disabled={enCours}>
+        <SquareTerminal strokeWidth={1.75} />
+        Terminal
+        <span className="sr-only"> avec le compte {compte.utilisateur}</span>
+      </Button>
+      <Button variant="ghost" size="sm" onClick={onTester} disabled={enCours}>
         {enCours && (
           <LoaderCircle
             aria-hidden="true"
@@ -138,7 +149,7 @@ function LigneCompte({
       </Button>
       {/* Toujours présent, même vide : le lecteur d'écran annonce le résultat quand il arrive. */}
       <div role="status" className="min-w-0 flex-1 text-libelle">
-        {enCours && <p className="fondu text-texte-doux">Test de la connexion…</p>}
+        {enCours && <p className="fondu text-texte-doux">Connexion…</p>}
         {test?.etat === 'fini' && empreinteVue(test) === null && (
           <p
             className={cn(

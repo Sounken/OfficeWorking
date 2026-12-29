@@ -7,6 +7,7 @@ import { PageConnexions } from './pages/connexions/PageConnexions'
 import { PageEquipe } from './pages/equipe/PageEquipe'
 import { PageReglages } from './pages/reglages/PageReglages'
 import { PageServeurs } from './pages/serveurs/PageServeurs'
+import { PageTerminaux } from './pages/serveurs/PageTerminaux'
 import { PageTableauDeBord } from './pages/tableau-de-bord/PageTableauDeBord'
 import { PageFil } from './pages/fil/PageFil'
 
@@ -25,6 +26,7 @@ export const routes: RouteObject[] = [
       { path: 'automatisations', element: <PageAutomatisations /> },
       { path: 'connexions', element: <PageConnexions /> },
       { path: 'serveurs', element: <PageServeurs /> },
+      { path: 'serveurs/terminaux', element: <PageTerminaux /> },
       { path: 'reglages', element: <PageReglages /> },
       { path: '*', element: <Navigate to="/" replace /> }
     ]

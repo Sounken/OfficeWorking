@@ -1,5 +1,9 @@
 /** Ce que fermer l'application ferait perdre, en une ou deux phrases ; `null` si rien. */
-export function phraseDeFermeture(travaux: { tours: number; messages: number }): string | null {
+export function phraseDeFermeture(travaux: {
+  tours: number
+  messages: number
+  terminauxDistants: number
+}): string | null {
   const phrases: string[] = []
   if (travaux.tours === 1) {
     phrases.push('Un agent travaille encore : son travail sera interrompu.')
@@ -11,6 +15,13 @@ export function phraseDeFermeture(travaux: { tours: number; messages: number }):
   } else if (travaux.messages > 1) {
     phrases.push(
       `${travaux.messages} messages en file ne sont pas encore partis : ils seront perdus.`
+    )
+  }
+  if (travaux.terminauxDistants === 1) {
+    phrases.push('Un terminal est ouvert sur un serveur : ce qui y tourne peut être coupé.')
+  } else if (travaux.terminauxDistants > 1) {
+    phrases.push(
+      `${travaux.terminauxDistants} terminaux sont ouverts sur des serveurs : ce qui y tourne peut être coupé.`
     )
   }
   return phrases.length > 0 ? phrases.join('\n') : null

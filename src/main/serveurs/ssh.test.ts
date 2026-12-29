@@ -5,6 +5,7 @@ import { Server, utils } from 'ssh2'
 import type { Serveur } from '@shared/contrat'
 import { ErreurEmpreinte, ErreurServeur } from './erreurs'
 import { essayerSession, executerSurServeur, type OptionsCommande } from './ssh'
+import { ouvrirShell } from './terminal-distant'
 
 // Un vrai serveur SSH sur ce poste, avec un compte et des commandes factices.
 
@@ -21,11 +22,13 @@ let serveur: Serveur
 let motsDePasseRecus: string[]
 let commandesRecues: string[]
 let signauxRecus: string[]
+let taillesRecues: string[]
 
 beforeEach(async () => {
   motsDePasseRecus = []
   commandesRecues = []
   signauxRecus = []
+  taillesRecues = []
   distant = new Server({ hostKeys: [cle.private] }, (client) => {
     client.on('error', () => undefined)
     client.on('authentication', (essai) => {
@@ -37,6 +40,27 @@ beforeEach(async () => {
     client.on('session', (accepter) => {
       const session = accepter()
       session.on('signal', (_accepter, _refuser, info) => signauxRecus.push(info.name))
+      session.on('pty', (accepterPty, _refuser, { cols, rows }) => {
+        taillesRecues.push(`${cols}x${rows}`)
+        accepterPty()
+      })
+      session.on('window-change', (_accepter, _refuser, { cols, rows }) => {
+        taillesRecues.push(`${cols}x${rows}`)
+      })
+      session.on('shell', (accepterShell) => {
+        const flux = accepterShell()
+        // « é » coupé entre deux paquets.
+        flux.write(Buffer.from([0x70, 0x72, 0xc3]))
+        setTimeout(() => flux.write(Buffer.from([0xa9, 0x74])), 20)
+        flux.on('data', (donnees: Buffer) => {
+          const texte = donnees.toString()
+          if (texte === 'exit\r') {
+            flux.exit(4)
+            flux.end()
+          } else if (texte === 'couper\r') client.end()
+          else flux.write(`[${texte}]`)
+        })
+      })
       session.on('exec', (accepterExec, _refuser, info) => {
         commandesRecues.push(info.command)
         const flux = accepterExec()
@@ -139,6 +163,50 @@ describe('session SSH', () => {
     )
     expect(resultat.arret).toBe('annulation')
     expect(commandesRecues).toEqual([])
+  })
+
+  it('ouvre un shell : sortie entière, saisie, taille et code de fin', async () => {
+    const shell = await ouvrirShell(serveur, COMPTE, { colonnes: 80, lignes: 24 })
+    let sortie = ''
+    shell.surSortie((donnees) => (sortie += donnees))
+    const fin = new Promise<number>((fini) => shell.surFin(fini))
+    await expect.poll(() => sortie).toBe('prét')
+    shell.redimensionner(120, 40)
+    await expect.poll(() => taillesRecues).toEqual(['80x24', '120x40'])
+    shell.ecrire('ls')
+    await expect.poll(() => sortie).toBe('prét[ls]')
+    shell.ecrire('exit\r')
+    expect(await fin).toBe(4)
+    expect(sortie).toBe('prét[ls]')
+    // Sans effet sur une session finie, et sans erreur.
+    shell.ecrire('trop tard')
+    shell.redimensionner(80, 24)
+  })
+
+  it('un shell coupé par le serveur le dit ; fermé par l’utilisateur, il finit sans message', async () => {
+    const coupe = await ouvrirShell(serveur, COMPTE, { colonnes: 80, lignes: 24 })
+    let sortie = ''
+    coupe.surSortie((donnees) => (sortie += donnees))
+    const finCoupee = new Promise<number>((fini) => coupe.surFin(fini))
+    coupe.ecrire('couper\r')
+    expect(await finCoupee).toBe(1)
+    expect(sortie).toContain('a été coupée')
+
+    const ferme = await ouvrirShell(serveur, COMPTE, { colonnes: 80, lignes: 24 })
+    let sortieFermee = ''
+    ferme.surSortie((donnees) => (sortieFermee += donnees))
+    const finDemandee = new Promise<number>((fini) => ferme.surFin(fini))
+    ferme.arreter()
+    expect(await finDemandee).toBe(0)
+    expect(sortieFermee).not.toContain('coupée')
+  })
+
+  it('un shell n’envoie pas le mot de passe à un serveur dont la clé a changé', async () => {
+    const autre = { ...serveur, empreinte: `SHA256:${'a'.repeat(43)}` }
+    await expect(ouvrirShell(autre, COMPTE, { colonnes: 80, lignes: 24 })).rejects.toBeInstanceOf(
+      ErreurEmpreinte
+    )
+    expect(motsDePasseRecus).toEqual([])
   })
 
   it('une liaison coupée en cours de commande est un échec, pas un succès', async () => {

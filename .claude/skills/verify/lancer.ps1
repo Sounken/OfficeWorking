@@ -1,6 +1,6 @@
 ﻿# Lance l'application construite sur des données d'essai, cachée, avec une capture ou un scénario,
 # puis rend la main. Voir SKILL.md à côté.
-#   powershell -File .claude\skills\verify\lancer.ps1 -Route /bureau -Capture C:\chemin\ecran.png
+#   powershell -File .claude\skills\verify\lancer.ps1 -Route /equipe -Capture C:\chemin\ecran.png
 #   powershell -File .claude\skills\verify\lancer.ps1 -Scenario C:\chemin\scenario.js -DelaiMax 300
 param(
   [string]$Route = '',

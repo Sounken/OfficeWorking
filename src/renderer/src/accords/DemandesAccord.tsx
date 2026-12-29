@@ -124,8 +124,6 @@ function CarteDemande({
             {erreur}
           </p>
         )}
-        {/* Sous le texte et non à droite : l'incrustation du bureau, que l'on déplace, peut
-          recouvrir le bord droit du contenu. */}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <Button size="sm" disabled={enCours} onClick={() => void repondre('autoriser')}>
             Accorder

@@ -40,11 +40,9 @@ export function ChoixOutil({
         Outils
       </h2>
       <div className="grid gap-2 @min-[340px]:grid-cols-2">
-        {outils
-          .filter((outil) => outil !== 'bureau')
-          .map((outil) => (
-            <Tuile key={outil} {...OUTILS[outil]} onClick={() => actionsPanneau.montrer(outil)} />
-          ))}
+        {outils.map((outil) => (
+          <Tuile key={outil} {...OUTILS[outil]} onClick={() => actionsPanneau.montrer(outil)} />
+        ))}
         {outils.includes('navigateur') && (
           <Tuile
             {...MOBILE}
@@ -53,9 +51,6 @@ export function ChoixOutil({
               actionsPanneau.montrer('navigateur')
             }}
           />
-        )}
-        {outils.includes('bureau') && (
-          <Tuile {...OUTILS.bureau} onClick={() => actionsPanneau.montrer('bureau')} />
         )}
       </div>
     </section>

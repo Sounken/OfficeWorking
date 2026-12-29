@@ -10,7 +10,7 @@ import { dateRelative, useMaintenant } from '@renderer/lib/dates'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
-import { etatDe, tacheDe } from '@renderer/moteur/selecteurs'
+import { etatDe, filAOuvrirPour, tacheDe } from '@renderer/moteur/selecteurs'
 import { useSessions } from './useSessions'
 import { useModales } from './useModales'
 
@@ -35,12 +35,14 @@ export function PanneauAgent({
   const etat = etatDe(etats, agent.id)
   const { mission, fil } = tacheDe(agent.id, etat, missions, fils)
   const projet = projets.find((candidat) => candidat.id === (mission?.projetId ?? fil?.projetId))
+  // La colonne ne liste que les fils du chef : celui d'un autre agent se retrouve ici.
+  const filAOuvrir =
+    agent.id === AGENT_TRANSVERSE_ID ? fil?.id : (fil?.id ?? filAOuvrirPour(etats, fils, agent.id))
   const ton = CLASSES_TON[TON_ACTIVITE[etat.activite]]
 
   function ouvrirLeFil(): void {
-    if (!fil) return
     onFermer()
-    navigate(`/fil/${fil.id}`)
+    navigate(`/fil/${filAOuvrir}`)
   }
 
   function ouvrirNouveauFil(): void {
@@ -147,10 +149,18 @@ export function PanneauAgent({
           </form>
         </>
       ) : (
-        <Button variant="outline" size="sm" onClick={ouvrirNouveauFil} className="self-start">
-          <MessageSquarePlus aria-hidden="true" />
-          Lui écrire
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {filAOuvrir && (
+            <Button variant="outline" size="sm" onClick={ouvrirLeFil}>
+              Ouvrir son dernier fil
+              <ArrowRight aria-hidden="true" />
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={ouvrirNouveauFil}>
+            <MessageSquarePlus aria-hidden="true" />
+            {filAOuvrir ? 'Nouveau fil' : 'Lui écrire'}
+          </Button>
+        </div>
       )}
     </div>
   )

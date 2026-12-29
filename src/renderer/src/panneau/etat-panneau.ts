@@ -5,14 +5,7 @@ import { useSyncExternalStore } from 'react'
 // pose). Une discussion s'ouvre toujours panneau fermé, sauf dans un espace qui a son outil
 // (demandes des 23 et 29/12/2026) : seuls les onglets sont gardés d'une session à l'autre.
 
-export const ONGLETS_PANNEAU = [
-  'terminal',
-  'navigateur',
-  'changes',
-  'fichiers',
-  'page',
-  'bureau'
-] as const
+export const ONGLETS_PANNEAU = ['terminal', 'navigateur', 'changes', 'fichiers', 'page'] as const
 export type OngletPanneau = (typeof ONGLETS_PANNEAU)[number]
 
 export interface EtatPanneau {

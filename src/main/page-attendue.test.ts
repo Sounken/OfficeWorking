@@ -17,7 +17,7 @@ describe('memePage', () => {
   })
 
   it('en développement, s’en tient à l’origine', () => {
-    expect(memePage('http://localhost:5173/#/bureau', 'http://localhost:5173')).toBe(true)
+    expect(memePage('http://localhost:5173/#/equipe', 'http://localhost:5173')).toBe(true)
     expect(memePage('http://localhost:5174/', 'http://localhost:5173')).toBe(false)
   })
 })

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import {
-  Armchair,
   Code2,
   ExternalLink,
   GitBranch,
@@ -141,14 +140,6 @@ export function MenuFil({
           >
             <Icone de={SquareTerminal} />
             Terminal
-          </button>
-          <button
-            type="button"
-            onClick={puis(() => actionsPanneau.montrer('bureau'))}
-            className={LIGNE}
-          >
-            <Icone de={Armchair} />
-            Bureau
           </button>
         </Groupe>
         {aOuvrir.length > 0 && (

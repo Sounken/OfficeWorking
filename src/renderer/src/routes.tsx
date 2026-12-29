@@ -2,7 +2,6 @@ import { Navigate, type RouteObject } from 'react-router'
 import { Coquille } from './coquille/Coquille'
 import { ErreurDeRoute } from './coquille/ErreurDeRoute'
 import { Accueil } from './pages/Accueil'
-import { PageBureau } from './pages/PageBureau'
 import { PageAutomatisations } from './pages/automatisations/PageAutomatisations'
 import { PageConnexions } from './pages/connexions/PageConnexions'
 import { PageEquipe } from './pages/equipe/PageEquipe'
@@ -21,7 +20,6 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Accueil /> },
       { path: 'fil/:filId', element: <PageFil /> },
-      { path: 'bureau', element: <PageBureau /> },
       { path: 'equipe', element: <PageEquipe /> },
       { path: 'tableau-de-bord', element: <PageTableauDeBord /> },
       { path: 'automatisations', element: <PageAutomatisations /> },

@@ -20,7 +20,7 @@ import icone from '../../resources/icon.png?asset'
 
 // Hors version installée, quelques variables servent à vérifier l'application sans toucher
 // aux vraies données : OFFICEWORKING_DONNEES (dossier de données de remplacement),
-// OFFICEWORKING_ROUTE (écran à ouvrir, par exemple « /bureau »), OFFICEWORKING_CAPTURE
+// OFFICEWORKING_ROUTE (écran à ouvrir, par exemple « /equipe »), OFFICEWORKING_CAPTURE
 // (fichier PNG à écrire, puis l'application se ferme) et OFFICEWORKING_SCENARIO (script
 // joué dans la fenêtre pour rejouer un cas réel ; ce qu'il écrit dans la console ressort
 // dans le terminal).

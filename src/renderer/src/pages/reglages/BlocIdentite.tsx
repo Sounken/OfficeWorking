@@ -7,7 +7,7 @@ import { BlocFormulaire } from './BlocFormulaire'
 // qu'à guider la saisie, le moteur la revérifie à l'enregistrement.
 const LONGUEUR_NOM_MAX = 30
 
-/** Le nom affiché sous le personnage de l'utilisateur dans la vue du bureau. */
+/** Le nom sous lequel les agents désignent l'utilisateur dans un salon. */
 export function BlocIdentite({ rang }: { rang: number }): React.JSX.Element {
   const { reglages, actions } = useMoteur()
   const [nom, setNom] = useState(reglages.nomUtilisateur)
@@ -36,8 +36,7 @@ export function BlocIdentite({ rang }: { rang: number }): React.JSX.Element {
           aria-describedby={`${id}-aide-nom`}
         />
         <AideChamp id={`${id}-aide-nom`}>
-          Affiché sous votre personnage, dans la vue du bureau. De 1 à {LONGUEUR_NOM_MAX}{' '}
-          caractères.
+          Le nom que les agents vous donnent dans un salon. De 1 à {LONGUEUR_NOM_MAX} caractères.
         </AideChamp>
       </div>
     </BlocFormulaire>

@@ -21,7 +21,7 @@ export type EffortAgent = (typeof EFFORTS_AGENT)[number]
 /** Effort d'une fiche qui n'en dit rien (écrite avant ce réglage). */
 export const EFFORT_PAR_DEFAUT: EffortAgent = 'high'
 
-/** Teinte du personnage dans le bureau et de son avatar dans les listes. */
+/** Teinte de l'avatar d'un agent. */
 export const TEINTES_AGENT = [
   'vert',
   'bleu',
@@ -74,7 +74,7 @@ export interface EtatAgent {
   activite: ActiviteAgent
   /** Fil où il intervient en ce moment, s'il y en a un. */
   filId: string | null
-  /** Ce qu'il fait, en quelques mots, pour la bulle du bureau : « lit Chat.tsx ». */
+  /** Ce qu'il fait, en quelques mots : « lit Chat.tsx ». */
   detail: string | null
   /** Les autres fils où il est pris en même temps ; absent s'il n'est qu'à un endroit. */
   ailleurs?: { filId: string; activite: Exclude<ActiviteAgent, 'libre'> }[]
@@ -778,7 +778,7 @@ export type Theme = (typeof THEMES)[number]
 
 export interface Reglages {
   theme: Theme
-  /** Nom affiché de l'utilisateur, sous son personnage dans le bureau. */
+  /** Le nom que les agents donnent à l'utilisateur dans un salon. */
   nomUtilisateur: string
   modeAccord: ModeAccord
   /** Nombre de prises de parole proposé à la création d'un salon. */

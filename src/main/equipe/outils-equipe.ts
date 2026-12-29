@@ -135,7 +135,7 @@ const EFFORT = z
   .describe(
     `Niveau de réflexion, du plus léger au plus poussé. Plus d'effort réfléchit mieux sur une tâche difficile, mais répond plus lentement et consomme plus. ${EFFORT_PAR_DEFAUT} si l'utilisateur n'en dit rien.`
   )
-const TEINTE = z.enum(TEINTES_AGENT).describe('Couleur du personnage dans le bureau.')
+const TEINTE = z.enum(TEINTES_AGENT).describe("Couleur de l'avatar de l'agent.")
 
 const CONSEIL_CONSIGNES =
   "Les consignes décrivent un fonctionnement et une manière de réagir (méthode, exigences, ton, forme du compte rendu), en Markdown. Un agent n'a aucune mémoire : n'y mets ni historique, ni état d'un projet, ni tâche en cours."

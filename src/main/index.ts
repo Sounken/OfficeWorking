@@ -10,6 +10,7 @@ import { synchroniserEquipeDeDepart } from './equipe/equipe'
 import { confirmerAvantDeFermer } from './fermeture'
 import { brancherApi } from './ipc'
 import { demarrerMisesAJour } from './mise-a-jour/mise-a-jour'
+import { effacerLesVieillesImages } from './seance/images-vues'
 import { cacherLesVues, declarerLesPages } from './navigateur/vues'
 import { demarrerNotifications } from './notifications/notifications'
 import { lireReglages } from './reglages/reglages'
@@ -189,6 +190,7 @@ app.whenReady().then(() => {
     // Le journal garde ses lignes : la purge est refaite à la prochaine entrée d'un agent.
     console.error('Purge des journaux impossible :', erreur)
   }
+  effacerLesVieillesImages()
   demarrerNotifications()
   demarrerAutomatisations()
   appliquerTheme(lireReglages().theme)

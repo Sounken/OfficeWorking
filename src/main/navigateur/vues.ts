@@ -6,9 +6,16 @@ import {
   protocol,
   session,
   type NativeImage,
+  type Rectangle,
   type Session
 } from 'electron'
-import { APPAREILS, type EtatVueWeb, type VueWeb, type ZoneVue } from '@shared/contrat'
+import {
+  APPAREILS,
+  type Appareil,
+  type EtatVueWeb,
+  type VueWeb,
+  type ZoneVue
+} from '@shared/contrat'
 import { cheminDansLeProjet } from '../fichiers/arborescence'
 import { diffuser } from '../noyau/diffusion'
 import { REGLES_DE_LA_PAGE, estOuvrable, typeServi } from './adresses'
@@ -24,7 +31,10 @@ const PARTITION_PAGES = 'pages'
 
 /** Avant d'avoir sa place dans la fenêtre, une vue conduite par un agent a déjà un écran. */
 const TAILLE_CACHEE = { x: 0, y: 0, width: 1280, height: 800 }
-const RAYON_APPAREIL = 28
+/** Une page finit souvent de se dessiner un peu après son chargement. */
+const DELAI_COULEUR_MS = 400
+/** La courbe d'un écran déborde un peu sur la page ; au-delà, l'arrondi mordrait sur son texte. */
+const ARRONDI_MAX = 16
 const ERREURS_CONSOLE_MAX = 20
 const DELAI_PHOTO_MS = 5000
 /** Plus longue qu'une ouverture de page : au-delà, l'action d'avant est bloquée. */
@@ -36,6 +46,9 @@ export interface VueVivante {
   readonly view: WebContentsView
   erreur: string | null
   appareilId: string | null
+  couleurHaut: string | null
+  couleurBas: string | null
+  minuterieCouleur: NodeJS.Timeout | undefined
   /** Vrai quand la page a reçu les mesures d'un appareil : il faudra les lui retirer. */
   imitee: boolean
   /** Réduction de l'appareil imité : un point de la page est à `echelle` fois sa place. */
@@ -134,7 +147,15 @@ function permise(vue: VueWeb, adresse: string): boolean {
   return URL.canParse(adresse) && new URL(adresse).protocol === `${PROTOCOLE}:`
 }
 
-export function etatDe({ projetId, vue, view, erreur, appareilId }: VueVivante): EtatVueWeb {
+export function etatDe({
+  projetId,
+  vue,
+  view,
+  erreur,
+  appareilId,
+  couleurHaut,
+  couleurBas
+}: VueVivante): EtatVueWeb {
   const { webContents } = view
   const { navigationHistory } = webContents
   return {
@@ -146,7 +167,9 @@ export function etatDe({ projetId, vue, view, erreur, appareilId }: VueVivante):
     peutReculer: navigationHistory.canGoBack(),
     peutAvancer: navigationHistory.canGoForward(),
     erreur,
-    appareilId
+    appareilId,
+    couleurHaut,
+    couleurBas
   }
 }
 
@@ -181,6 +204,9 @@ export function ouvrirVue(projetId: string, vue: VueWeb): VueVivante {
     view,
     erreur: null,
     appareilId: null,
+    couleurHaut: null,
+    couleurBas: null,
+    minuterieCouleur: undefined,
     imitee: false,
     echelle: 1,
     erreursConsole: [],
@@ -247,9 +273,16 @@ export function ouvrirVue(projetId: string, vue: VueWeb): VueVivante {
     annoncer(vivante)
   })
   webContents.on('did-start-loading', () => annoncer(vivante))
-  webContents.on('did-stop-loading', () => annoncer(vivante))
+  webContents.on('did-stop-loading', () => {
+    annoncer(vivante)
+    releverLaCouleur(vivante)
+  })
+  webContents.on('did-change-theme-color', () => releverLaCouleur(vivante))
   webContents.on('did-navigate', () => annoncer(vivante))
-  webContents.on('did-navigate-in-page', () => annoncer(vivante))
+  webContents.on('did-navigate-in-page', () => {
+    annoncer(vivante)
+    releverLaCouleur(vivante)
+  })
   webContents.on('page-title-updated', () => annoncer(vivante))
   return vivante
 }
@@ -344,24 +377,34 @@ export function adresseDePage(racine: string, relatif: string): string {
   return `${PROTOCOLE}://${hote}/${chemin}`
 }
 
+function appareilDe({ appareilId }: VueVivante): Appareil | undefined {
+  return APPAREILS.find(({ id }) => id === appareilId)
+}
+
 export function placerVue(vivante: VueVivante, zone: ZoneVue | null): void {
-  const { view, appareilId } = vivante
+  const { view } = vivante
   if (!zone) {
     view.setVisible(false)
     return
   }
+  const appareil = appareilDe(vivante)
+  const { barre, bas, rayon } = appareil ?? { barre: 0, bas: 0, rayon: 0 }
   // La fenêtre peut être agrandie (Ctrl+molette) : ses pixels ne sont plus ceux de l'écran.
   const zoom = laFenetre().webContents.getZoomFactor()
   const entier = (valeur: number): number => Math.round(valeur * zoom)
-  view.setBounds({
-    x: entier(zone.x),
-    y: entier(zone.y),
-    width: entier(zone.largeur),
-    height: entier(zone.hauteur)
-  })
-  view.setBorderRadius(appareilId ? entier(RAYON_APPAREIL * zone.echelle) : 0)
-  imiterAppareil(vivante, zone.echelle * zoom)
+  const y = entier(zone.y + barre * zone.echelle)
+  const width = entier(zone.largeur)
+  const height = entier(zone.y + zone.hauteur - bas * zone.echelle) - y
+  view.setBounds({ x: entier(zone.x), y, width, height })
+  view.setBorderRadius(entier(Math.min(rayon, ARRONDI_MAX) * zone.echelle))
+  // La place est en pixels entiers : la page la couvre toute, sans liseré au bord.
+  const echelle = appareil
+    ? Math.max(width / appareil.largeur, height / (appareil.hauteur - barre - bas))
+    : 1
+  imiterAppareil(vivante, echelle)
   view.setVisible(true)
+  // Le bas de la page dépend de sa taille, que seule sa place lui donne.
+  releverLaCouleur(vivante)
 }
 
 const AGENT_MOBILE = {
@@ -385,14 +428,14 @@ export async function ordonner(
 /** Par le protocole, comme les outils de développement : `enableDeviceEmulation` ignore la largeur
  *  que la page demande (elle se met en page sur 980 px) et se perd au rechargement. */
 function imiterAppareil(vivante: VueVivante, echelle: number): void {
-  const appareil = APPAREILS.find(({ id }) => id === vivante.appareilId)
+  const appareil = appareilDe(vivante)
   if (!appareil && !vivante.imitee) return
   vivante.imitee = Boolean(appareil)
   vivante.echelle = appareil ? echelle : 1
   const ordre = appareil
     ? ordonner(vivante, 'Emulation.setDeviceMetricsOverride', {
         width: appareil.largeur,
-        height: appareil.hauteur,
+        height: appareil.hauteur - appareil.barre - appareil.bas,
         screenWidth: appareil.largeur,
         screenHeight: appareil.hauteur,
         // Zéro garde la densité du poste : celle du téléphone, réduite ici, ne se verrait pas.
@@ -405,11 +448,40 @@ function imiterAppareil(vivante: VueVivante, echelle: number): void {
 }
 
 /** Une photo de la vue, même cachée derrière un menu ou un autre onglet. `null` : rien à montrer. */
-export async function photographier({ view }: VueVivante): Promise<NativeImage | null> {
+export async function photographier(
+  { view }: VueVivante,
+  partie?: Rectangle
+): Promise<NativeImage | null> {
   const tropLong = new Promise<null>((rendre) => setTimeout(() => rendre(null), DELAI_PHOTO_MS))
-  const photo = view.webContents.capturePage(undefined, { stayHidden: true }).catch(() => null)
+  const photo = view.webContents.capturePage(partie, { stayHidden: true }).catch(() => null)
   const image = await Promise.race([photo, tropLong])
   return image && !image.isEmpty() ? image : null
+}
+
+/** La couleur du bord gauche de la page, à cette hauteur. */
+async function couleurA(vivante: VueVivante, y: number): Promise<string | null> {
+  const point = await photographier(vivante, { x: 1, y, width: 1, height: 1 })
+  if (!point) return null
+  const [bleu, vert, rouge] = point.toBitmap()
+  return `rgb(${rouge}, ${vert}, ${bleu})`
+}
+
+/** Les bandes du haut et du bas prennent la couleur de la page, comme sur un téléphone.
+ *  Elle se lit sur l'image : rien ne s'exécute dans la page, et ce qu'elle déclare peut mentir. */
+function releverLaCouleur(vivante: VueVivante): void {
+  clearTimeout(vivante.minuterieCouleur)
+  if (!vivante.appareilId) return
+  vivante.minuterieCouleur = setTimeout(async () => {
+    if (vivante.view.webContents.isDestroyed()) return
+    const { height } = vivante.view.getBounds()
+    const [haut, bas] = await Promise.all([couleurA(vivante, 1), couleurA(vivante, height - 2)])
+    // La vue a pu se fermer pendant la photo.
+    if (!haut || !bas || vueOuverte(vivante.projetId, vivante.vue) !== vivante) return
+    if (haut === vivante.couleurHaut && bas === vivante.couleurBas) return
+    vivante.couleurHaut = haut
+    vivante.couleurBas = bas
+    annoncer(vivante)
+  }, DELAI_COULEUR_MS)
 }
 
 /** Change l'appareil imité. Un site choisit sa version d'après l'agent utilisateur : la page se
@@ -421,6 +493,8 @@ export function choisirAppareil(
 ): void {
   const appareil = APPAREILS.find(({ id }) => id === appareilId)
   if (appareilId !== null && !appareil) throw new Error('Appareil inconnu.')
+  // La page garde sa place et son échelle : rien ne la replacerait dans son cadre.
+  if (appareilId === vivante.appareilId) return
   vivante.appareilId = appareilId
   const { webContents } = vivante.view
   const agent = appareil
@@ -432,10 +506,12 @@ export function choisirAppareil(
   }
   imiterAppareil(vivante, 1)
   annoncer(vivante)
+  releverLaCouleur(vivante)
 }
 
 export function fermerVue(vivante: VueVivante): void {
   vues.delete(cle(vivante.projetId, vivante.vue))
+  clearTimeout(vivante.minuterieCouleur)
   laFenetre().contentView.removeChildView(vivante.view)
   vivante.view.webContents.close()
 }

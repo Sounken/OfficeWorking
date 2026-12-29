@@ -239,7 +239,15 @@ export function OngletWeb({
         </p>
       )}
       {vide && <VueVide projetId={projetId} vue={vue} />}
-      {etat && !vide && <ZoneWeb projetId={projetId} vue={vue} appareilId={etat.appareilId} />}
+      {etat && !vide && (
+        <ZoneWeb
+          projetId={projetId}
+          vue={vue}
+          appareilId={etat.appareilId}
+          couleurHaut={etat.couleurHaut}
+          couleurBas={etat.couleurBas}
+        />
+      )}
     </div>
   )
 }

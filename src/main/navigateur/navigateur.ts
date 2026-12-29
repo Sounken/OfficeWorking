@@ -133,7 +133,9 @@ export const serviceNavigateur: Api['navigateur'] = {
       peutReculer: false,
       peutAvancer: false,
       erreur: null,
-      appareilId: null
+      appareilId: null,
+      couleurHaut: null,
+      couleurBas: null
     }
   },
 

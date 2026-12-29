@@ -363,6 +363,13 @@ un outil d'agent.
   sert à déplacer la fenêtre : ce qui s'y clique doit s'en exclure (`theme.css`).
 - Saisie d'un fil : le texte sur toute la largeur, les réglages et les boutons dessous, comme dans
   l'extension Claude Code de VS Code.
+- Appareils imités (`panneau/cadres/`, `ZoneWeb.tsx`) : la page s'affiche dans la coque de l'appareil,
+  entre une barre d'état et une bande de retour à l'accueil, de la couleur de la page. Images tirées
+  de `device_frame` (MIT, `resources/licences/`) ; en ajouter une demande une licence qui permet de la
+  distribuer, car l'installeur est public.
+- Images vues par un agent (`src/main/seance/images-vues.ts`) : toute image qu'un outil lui montre
+  (fichier lu, photo d'une page) est copiée dans le dossier temporaire, 7 jours ou jusqu'à la suppression du fil ; sa ligne du journal
+  s'ouvre au clic, avec une vignette pendant le travail, pour que Damien l'arrête à temps.
 - Images dans un fil (`components/TexteRiche.tsx`, `VignetteImage.tsx`) : vignette pour une image
   du disque citée par son chemin complet, agrandie au clic ; lue par le moteur
   (`src/main/fichiers/image.ts`), jamais depuis le web ni le dossier de données.

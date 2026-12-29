@@ -16,12 +16,20 @@ interface Proprietes {
   /** Position dans `chemins` de l'image ouverte, `null` quand la visionneuse est fermée. */
   ouverte: number | null
   onChanger: (position: number | null) => void
+  /** À la place du nom du fichier. */
+  titre?: string
 }
 
 /** Visionneuse d'images du disque, lues par le moteur (la fenêtre n'a pas accès aux fichiers). */
-export function VisionneuseImages({ chemins, ouverte, onChanger }: Proprietes): React.JSX.Element {
+export function VisionneuseImages({
+  chemins,
+  ouverte,
+  onChanger,
+  titre
+}: Proprietes): React.JSX.Element {
   const chemin = ouverte === null ? null : (chemins[ouverte] ?? null)
   const resultat = useImageLocale(chemin)
+  const nom = titre ?? (chemin ? nomDuFichier(chemin) : '')
   const position = ouverte ?? 0
   const aller = (pas: number): void => onChanger((position + pas + chemins.length) % chemins.length)
 
@@ -36,8 +44,8 @@ export function VisionneuseImages({ chemins, ouverte, onChanger }: Proprietes): 
           if (evenement.key === 'ArrowRight') aller(1)
         }}
       >
-        <DialogTitle className="truncate pr-10" title={chemin ?? undefined}>
-          {chemin ? nomDuFichier(chemin) : ''}
+        <DialogTitle className="truncate pr-10" title={titre ?? chemin ?? undefined}>
+          {nom}
         </DialogTitle>
         <DialogDescription className="sr-only">
           Image {position + 1} sur {chemins.length}.
@@ -55,7 +63,7 @@ export function VisionneuseImages({ chemins, ouverte, onChanger }: Proprietes): 
           {resultat?.reussi === true && (
             <img
               src={resultat.adresse}
-              alt={chemin ? nomDuFichier(chemin) : ''}
+              alt={nom}
               className="max-h-[calc(100vh-10rem)] max-w-full rounded-md object-contain"
             />
           )}

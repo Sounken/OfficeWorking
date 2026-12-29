@@ -15,7 +15,7 @@ function Tuile({
     <button
       type="button"
       onClick={onClick}
-      className="flex h-11 min-w-0 items-center gap-3 rounded-lg border border-bordure-ligne bg-fond-page px-3.5 text-left text-libelle text-texte-doux transition-colors duration-(--duree-etat) hover:border-bordure hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+      className="flex h-11 min-w-0 items-center gap-3 rounded-lg border border-bordure-ligne bg-fond-page px-3 text-left text-libelle text-texte-doux transition-colors duration-(--duree-etat) hover:border-bordure hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
     >
       <Icone aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
       <span className="truncate">{libelle}</span>
@@ -36,7 +36,7 @@ export function ChoixOutil({
       aria-labelledby="titre-outils"
       className="@container min-h-0 flex-1 overflow-y-auto p-4"
     >
-      <h2 id="titre-outils" className="pb-2.5 text-petite font-medium text-texte-pale">
+      <h2 id="titre-outils" className="pb-2 text-petite font-medium text-texte-pale">
         Outils
       </h2>
       <div className="grid gap-2 @min-[340px]:grid-cols-2">

@@ -23,7 +23,7 @@ import { ApercuFichier } from './ApercuFichier'
 import { useArborescence, useRechercheFichiers, type Arborescence } from './useArborescence'
 
 const LIGNE =
-  'flex h-7 w-full min-w-0 items-center gap-1.5 rounded-md pr-2 text-left text-petite text-texte transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vert aria-[current=true]:bg-vert-voile aria-[current=true]:font-medium'
+  'flex h-7 w-full min-w-0 items-center gap-2 rounded-md pr-2 text-left text-petite text-texte transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vert aria-[current=true]:bg-vert-voile aria-[current=true]:font-medium'
 const RETRAIT_PX = 14
 
 /** L'icône et sa teinte, par type de fichier. */
@@ -113,7 +113,7 @@ function Entree({
             'size-3 shrink-0 text-texte-pale transition-transform duration-(--duree-etat)',
             ouvert && 'rotate-90'
           )}
-          strokeWidth={2}
+          strokeWidth={1.75}
         />
         <Icone
           aria-hidden="true"
@@ -157,7 +157,7 @@ export function OngletFichiers({ projetId }: { projetId: string }): React.JSX.El
           choisi ? 'hidden' : 'flex'
         )}
       >
-        <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-bordure-ligne pr-1.5 pl-3">
+        <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-bordure-ligne pr-2 pl-3">
           <Search
             aria-hidden="true"
             className="size-3.5 shrink-0 text-texte-pale"
@@ -172,7 +172,7 @@ export function OngletFichiers({ projetId }: { projetId: string }): React.JSX.El
             onKeyDown={(evenement) => {
               if (evenement.key === 'Escape') setTexte('')
             }}
-            className="h-full min-w-0 flex-1 bg-transparent px-1.5 text-petite text-texte outline-none placeholder:text-texte-pale"
+            className="h-full min-w-0 flex-1 bg-transparent px-2 text-petite text-texte outline-none placeholder:text-texte-pale"
           />
           <Button
             variant="ghost"
@@ -194,8 +194,8 @@ export function OngletFichiers({ projetId }: { projetId: string }): React.JSX.El
             <ChevronsDownUp strokeWidth={1.75} />
           </Button>
         </div>
-        {probleme && <MessageErreur className="px-3 py-2.5">{probleme}</MessageErreur>}
-        <nav aria-label="Fichiers du projet" className="min-h-0 flex-1 overflow-y-auto p-1.5">
+        {probleme && <MessageErreur className="px-3 py-2">{probleme}</MessageErreur>}
+        <nav aria-label="Fichiers du projet" className="min-h-0 flex-1 overflow-y-auto p-2">
           {!cherche && <Dossier chemin="" niveau={0} arbre={arbre} />}
           {cherche && recherche.trouves && (
             <Trouves {...recherche.trouves} choisi={choisi} onChoisir={arbre.choisir} />
@@ -218,7 +218,7 @@ function Trouves({
   onChoisir(chemin: string): void
 }): React.JSX.Element {
   if (chemins.length === 0) {
-    return <p className="px-2 py-1.5 text-petite text-texte-doux">Aucun fichier ne correspond.</p>
+    return <p className="px-2 py-2 text-petite text-texte-doux">Aucun fichier ne correspond.</p>
   }
   return (
     <>
@@ -232,7 +232,7 @@ function Trouves({
                 aria-current={choisi === chemin}
                 title={chemin}
                 onClick={() => onChoisir(chemin)}
-                className={cn(LIGNE, 'pl-1.5')}
+                className={cn(LIGNE, 'pl-2')}
               >
                 <IconeFichier nom={chemin.slice(coupure)} />
                 <span className="max-w-[70%] shrink-0 truncate">{chemin.slice(coupure)}</span>
@@ -243,7 +243,7 @@ function Trouves({
         })}
       </ul>
       {incomplet && (
-        <p className="px-2 py-1.5 text-petite text-texte-doux">
+        <p className="px-2 py-2 text-petite text-texte-doux">
           D&apos;autres fichiers correspondent : précisez la recherche.
         </p>
       )}

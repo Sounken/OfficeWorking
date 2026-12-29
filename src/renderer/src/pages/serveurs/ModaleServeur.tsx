@@ -112,7 +112,7 @@ function ContenuServeur({
   return (
     <form
       onSubmit={enregistrer}
-      className="flex min-h-0 flex-col gap-5"
+      className="flex min-h-0 flex-col gap-6"
       aria-describedby={erreur ? `${id}-erreur` : undefined}
     >
       <DialogHeader>
@@ -124,7 +124,7 @@ function ContenuServeur({
       </DialogHeader>
 
       <div className="cascade-champs -mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 py-0.5">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-nom`}>Nom</Label>
           <Input
             id={`${id}-nom`}
@@ -141,7 +141,7 @@ function ContenuServeur({
         </div>
 
         <div className="grid grid-cols-[1fr_120px] gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-hote`}>Adresse</Label>
             <Input
               id={`${id}-hote`}
@@ -155,7 +155,7 @@ function ContenuServeur({
             />
             <AideChamp id={`${id}-aide-hote`}>Nom du serveur ou adresse IP.</AideChamp>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-port`}>Port</Label>
             <Input
               id={`${id}-port`}
@@ -169,11 +169,11 @@ function ContenuServeur({
           </div>
         </div>
 
-        <fieldset className="space-y-3 rounded-lg bg-fond-page px-4 py-3.5">
+        <fieldset className="space-y-3 rounded-lg bg-fond-page px-4 py-3">
           <legend className="sr-only">Comptes</legend>
           {comptes.map((compte, rang) => (
             <div key={compte.cle} className="grid grid-cols-[1fr_1fr_auto] items-end gap-3">
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor={`${id}-utilisateur-${compte.cle}`}>
                   Compte{comptes.length > 1 && ` ${rang + 1}`}
                 </Label>
@@ -193,7 +193,7 @@ function ContenuServeur({
                   aria-describedby={`${id}-aide-comptes`}
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor={`${id}-${compte.cle}`}>Mot de passe</Label>
                 <Input
                   id={`${id}-${compte.cle}`}

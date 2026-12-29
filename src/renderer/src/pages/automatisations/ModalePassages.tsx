@@ -92,7 +92,7 @@ function Passage({
   const maintenant = useMaintenant()
   const quand = horodatage(passage.prevuLe, maintenant)
   return (
-    <li className="flex items-start gap-4 py-2.5">
+    <li className="flex items-start gap-4 py-2">
       <span className="w-[104px] shrink-0">
         <PastillePassage passage={passage} />
       </span>

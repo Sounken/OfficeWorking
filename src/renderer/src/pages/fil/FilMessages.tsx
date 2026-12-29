@@ -125,7 +125,7 @@ export function FilMessages({
       >
         <div
           ref={contenu}
-          className="mx-auto flex min-h-full max-w-[800px] flex-col gap-7 px-10 pt-8 pb-6"
+          className="mx-auto flex min-h-full max-w-[800px] flex-col gap-6 px-8 pt-8 pb-6"
         >
           {messages === undefined && erreur && (
             <p role="alert" className="m-auto flex items-center gap-2 text-danger-texte">
@@ -136,7 +136,7 @@ export function FilMessages({
           {messages?.length === 0 && !etatDansLeFil && agent && (
             <EtatVide
               className="my-auto"
-              visuel={<AvatarAgent agent={agent} taille={44} className="mb-4" />}
+              visuel={<AvatarAgent agent={agent} taille={48} className="mb-4" />}
               titre={`Début du fil avec ${agent.nom}`}
               description={`${presentationAgent(agent)} Écrivez votre demande ci-dessous.`}
             />
@@ -196,7 +196,7 @@ export function FilMessages({
           {/* L'agent est au travail mais sa réponse n'a pas encore commencé. */}
           {messages && etatDansLeFil && !reponseEnCours && agent && (
             <div className="flex items-center gap-3">
-              <AvatarAgent agent={agent} taille={28} />
+              <AvatarAgent agent={agent} taille={24} />
               <LigneTravail nom={agent.nom} etat={etatDansLeFil} />
             </div>
           )}
@@ -217,7 +217,7 @@ export function FilMessages({
               window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
             )
           }
-          className="fondu absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-1.5 rounded-full border border-bordure bg-surface pr-3.5 pl-3 text-libelle text-texte shadow-calque transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+          className="fondu absolute bottom-3 left-1/2 inline-flex h-8 -translate-x-1/2 items-center gap-2 rounded-md border border-bordure bg-surface pr-3 pl-3 text-libelle text-texte shadow-calque transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
         >
           <ArrowDown aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
           Dernier message

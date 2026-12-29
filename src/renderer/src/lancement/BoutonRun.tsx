@@ -15,7 +15,7 @@ import { pageAOuvrir } from './page-a-ouvrir'
 import { useLancement } from './useLancement'
 
 const PARTIE =
-  'inline-flex h-7 items-center rounded-full transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:outline-vert disabled:opacity-50'
+  'inline-flex h-7 items-center rounded-sm transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:outline-vert disabled:opacity-50'
 
 /** Lance le projet sur ce poste, montre ce qu'il écrit, puis sa page dès qu'elle répond. */
 export function BoutonRun({
@@ -73,14 +73,14 @@ export function BoutonRun({
           {probleme}
         </span>
       )}
-      <div className="flex shrink-0 items-center rounded-full border border-bordure p-0.5">
+      <div className="flex shrink-0 items-center rounded-md border border-bordure p-px">
         <button
           type="button"
           aria-label={libelle}
           title={libelle}
           disabled={!etat || enAction}
           onClick={() => void basculer()}
-          className={cn(PARTIE, 'gap-1.5 pr-2 pl-2.5 text-libelle font-medium text-texte')}
+          className={cn(PARTIE, 'gap-2 px-2 text-libelle font-medium text-texte')}
         >
           {tourne ? (
             <Square
@@ -105,7 +105,7 @@ export function BoutonRun({
               title="Ce que lance Run"
               className={cn(PARTIE, 'w-6 justify-center text-texte-doux')}
             >
-              <ChevronDown aria-hidden="true" className="size-3.5" strokeWidth={2} />
+              <ChevronDown aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-72">

@@ -24,7 +24,7 @@ export function BlocIdentite({ rang }: { rang: number }): React.JSX.Element {
         setNom(retenus.nomUtilisateur)
       }}
     >
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${id}-nom`}>Nom affiché</Label>
         <Input
           id={`${id}-nom`}

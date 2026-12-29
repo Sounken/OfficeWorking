@@ -121,10 +121,10 @@ function FichierJoint({
 }): React.JSX.Element {
   return (
     <span
-      className="flex max-w-[260px] items-center gap-2.5 rounded-lg border border-bordure bg-surface py-1.5 pr-3 pl-1.5"
+      className="flex max-w-[260px] items-center gap-2 rounded-lg border border-bordure bg-surface p-1 pr-3"
       title={erreur ?? piece.nom}
     >
-      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm bg-fond-page text-texte-doux">
+      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-fond-page text-texte-doux">
         <FileText aria-hidden="true" className="size-4" strokeWidth={1.75} />
       </span>
       <span className="min-w-0">

@@ -36,13 +36,17 @@
   --font-heading: var(--police);
   --font-mono: var(--police-code);
 
-  /* Tailles du thème en utilitaires : text-libelle, text-petite, text-entete, text-titre,
-     text-code. Déclarées aussi dans lib/utils.ts pour que `cn` ne les prenne pas pour des
+  /* Tailles du thème en utilitaires : text-petite, text-libelle, text-sous-titre, text-titre,
+     text-valeur, text-code. Déclarées aussi dans lib/utils.ts pour que `cn` ne les prenne pas pour des
      couleurs. */
   --text-libelle: var(--taille-libelle);
   --text-petite: var(--taille-petite);
-  --text-entete: var(--taille-entete-colonne);
+  --text-sous-titre: var(--taille-sous-titre);
+  --text-sous-titre--letter-spacing: 0;
   --text-titre: var(--taille-titre);
+  --text-titre--letter-spacing: 0;
+  --text-valeur: var(--taille-valeur);
+  --text-valeur--letter-spacing: 0;
   --text-code: var(--taille-code);
 
   --shadow-calque: var(--ombre-calque);
@@ -131,12 +135,12 @@
 
   /* ---------- Rayons ----------
      shadcn dérive normalement ses rayons de --radius par multiplication, ce qui donne
-     6,4 px aux boutons et jusqu'à 20 px aux grands blocs. On fixe les paliers sur les deux
-     rayons du thème : 8 px pour les contrôles, 12 px pour tout ce qui est une carte, et
-     jamais au-delà. */
-  --radius-sm: calc(var(--rayon-petit) - 2px);
+     6,4 px aux boutons et jusqu'à 20 px aux grands blocs. On fixe les paliers sur ceux du
+     thème : 4, 6, 8, 12 et 16 px, jamais au-delà. */
+  --radius-xs: var(--rayon-infime);
+  --radius-sm: var(--rayon-etiquette);
   --radius-md: var(--rayon-petit);
-  --radius-lg: var(--rayon);
+  --radius-lg: var(--rayon-carte);
   --radius-xl: var(--rayon);
   --radius-2xl: var(--rayon);
   --radius-3xl: var(--rayon);
@@ -161,9 +165,16 @@
     @apply bg-background text-foreground antialiased;
     font-size: var(--taille-texte);
     line-height: var(--interligne);
+    letter-spacing: var(--approche-texte);
     /* Chiffres de même largeur : les colonnes de nombres s'alignent et un compteur qui
        change ne fait pas bouger son voisin. */
     font-variant-numeric: tabular-nums;
+  }
+  code,
+  pre,
+  .font-mono,
+  .xterm {
+    letter-spacing: normal;
   }
   button:not(:disabled),
   [role='button']:not([aria-disabled='true']) {
@@ -180,14 +191,32 @@
   [data-radix-popper-content-wrapper] {
     app-region: no-drag;
   }
-  /* Barre de défilement du fil : 3 px, discrète au repos, plus nette au survol. Chromium seul
-     (Electron) : `scrollbar-width` n'en règle pas l'épaisseur. Limitée au fil : à 3 px, une
-     liste de modale serait difficile à saisir. */
+  /* Barres de défilement, sans rail ni flèches. Chromium seul (Electron) : `scrollbar-width`
+     n'en règle pas l'épaisseur. */
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    /* La bordure transparente garde une prise de 10 px pour un trait de 4 px. */
+    background: var(--bordure-forte) content-box;
+    border: 3px solid transparent;
+    border-radius: 5px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--texte-pale);
+  }
+  /* Celle du fil : 3 px, plus nette au survol. Limitée au fil : à 3 px, une liste de modale
+     serait difficile à saisir. */
   .barre-fine::-webkit-scrollbar {
     width: 3px;
   }
   .barre-fine::-webkit-scrollbar-thumb {
     background: var(--bordure-forte);
+    border: 0;
     border-radius: 3px;
   }
   .barre-fine:hover::-webkit-scrollbar-thumb {

@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import type { ConsommationJour, SyntheseConsommation } from '@shared/contrat'
 import { formaterCout, formaterMontant } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
@@ -29,7 +29,7 @@ export function BlocSeptJours({
       >
         {({ septDerniersJours }) =>
           total === 0 ? (
-            <p className="flex flex-1 items-center px-5 pb-5 text-texte-doux">
+            <p className="flex flex-1 items-center px-4 pb-4 text-texte-doux">
               Aucune consommation sur les sept derniers jours.
             </p>
           ) : (
@@ -53,8 +53,6 @@ function Courbe({ jours }: { jours: ConsommationJour[] }): React.JSX.Element {
   const [choisi, setChoisi] = useState(dernier)
   const [survole, setSurvole] = useState<number | null>(null)
   const boutons = useRef<(HTMLButtonElement | null)[]>([])
-  // Un identifiant de React contient des caractères qu'une référence `url(#…)` refuse.
-  const idDegrade = `degrade-${useId().replace(/[^\w-]/g, '')}`
 
   const lu = Math.min(survole ?? choisi, dernier)
   const plafond = Math.max(...jours.map((jour) => jour.coutUsd)) * MARGE_HAUTE
@@ -80,10 +78,10 @@ function Courbe({ jours }: { jours: ConsommationJour[] }): React.JSX.Element {
   }
 
   return (
-    <div className="flex flex-1 flex-col px-5 pb-3">
+    <div className="flex flex-1 flex-col px-4 pb-3">
       {/* La valeur lue : le jour survolé ou choisi au clavier, aujourd'hui par défaut. */}
       <p className="flex items-baseline gap-2">
-        <span className="text-[18px] font-semibold text-texte tabular-nums">
+        <span className="text-sous-titre font-semibold text-texte tabular-nums">
           {formaterMontant(jours[lu].coutUsd)}
           <span className="ml-1 text-libelle font-medium text-texte-doux">$</span>
         </span>
@@ -99,12 +97,6 @@ function Courbe({ jours }: { jours: ConsommationJour[] }): React.JSX.Element {
           preserveAspectRatio="none"
           className="absolute inset-0 size-full overflow-visible"
         >
-          <defs>
-            <linearGradient id={idDegrade} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--anis)" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="var(--anis)" stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
           <line
             x1={0}
             x2={LARGEUR}
@@ -113,7 +105,7 @@ function Courbe({ jours }: { jours: ConsommationJour[] }): React.JSX.Element {
             stroke="var(--bordure)"
             vectorEffect="non-scaling-stroke"
           />
-          <path d={aire} fill={`url(#${idDegrade})`} />
+          <path d={aire} fill="var(--anis)" fillOpacity={0.12} />
           <path
             d={ligne}
             fill="none"
@@ -169,13 +161,13 @@ function Courbe({ jours }: { jours: ConsommationJour[] }): React.JSX.Element {
         </div>
       </div>
 
-      <ol aria-hidden="true" className="mt-1.5 flex">
+      <ol aria-hidden="true" className="mt-2 flex">
         {jours.map((jour, rang) => (
           <li
             key={jour.jour}
             className={cn(
-              'flex-1 text-center text-[11.5px] transition-colors duration-(--duree-etat)',
-              rang === dernier ? 'font-semibold text-texte' : 'text-texte-pale',
+              'flex-1 text-center text-petite transition-colors duration-(--duree-etat)',
+              rang === dernier ? 'font-medium text-texte' : 'text-texte-pale',
               rang === lu && rang !== dernier && 'text-texte'
             )}
           >

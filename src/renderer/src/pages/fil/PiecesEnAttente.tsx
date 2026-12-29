@@ -18,7 +18,7 @@ export function PiecesEnAttente({
       {pieces.map(({ cle, fichier }) => (
         <li
           key={cle}
-          className="fondu flex max-w-[260px] items-center gap-2.5 rounded-md border border-bordure bg-fond-page py-1.5 pr-1 pl-1.5"
+          className="fondu flex max-w-[260px] items-center gap-2 rounded-md border border-bordure bg-fond-page p-1"
         >
           <Apercu fichier={fichier} />
           <span className="min-w-0 flex-1">
@@ -63,12 +63,12 @@ function Apercu({ fichier }: { fichier: File }): React.JSX.Element {
       <img
         ref={brancherImage}
         alt=""
-        className="size-9 shrink-0 rounded-sm border border-bordure object-cover"
+        className="size-9 shrink-0 rounded-xs border border-bordure object-cover"
       />
     )
   }
   return (
-    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm bg-surface text-texte-doux">
+    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xs bg-surface text-texte-doux">
       <FileText aria-hidden="true" className="size-4" strokeWidth={1.75} />
     </span>
   )

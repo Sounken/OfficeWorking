@@ -178,7 +178,7 @@ function ContenuNouveauFil({
   }
 
   return (
-    <form onSubmit={creer} className="flex min-h-0 flex-col gap-5">
+    <form onSubmit={creer} className="flex min-h-0 flex-col gap-6">
       <DialogHeader>
         <DialogTitle>{projetImpose ? 'Parler à un autre agent' : 'Nouveau fil'}</DialogTitle>
         <DialogDescription>
@@ -194,17 +194,17 @@ function ContenuNouveauFil({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="cascade-champs -mx-1 flex min-h-0 flex-col gap-5 overflow-y-auto px-1 py-0.5">
+      <div className="cascade-champs -mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 py-0.5">
         {!projetImpose && projets.length > 1 && (
           <fieldset>
             <legend className="mb-2 text-libelle font-medium text-texte">Projet</legend>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {projets.map((candidat) => (
                 <label
                   key={candidat.id}
                   className={cn(
                     CARTE_OPTION,
-                    'h-8 items-center gap-2 rounded-md pr-3 pl-2.5 text-libelle'
+                    'h-8 items-center gap-2 rounded-md pr-3 pl-3 text-libelle'
                   )}
                 >
                   <input
@@ -234,7 +234,7 @@ function ContenuNouveauFil({
                   checked={agent.id === agentId}
                   onChange={() => setAgentId(agent.id)}
                 />
-                <AvatarAgent agent={agent} taille={34} />
+                <AvatarAgent agent={agent} taille={32} />
                 <span className="min-w-0 flex-1 leading-snug">
                   <span className="block font-medium text-texte">{agent.nom}</span>
                   <span className="mt-0.5 line-clamp-3 text-petite text-texte-doux">
@@ -253,7 +253,7 @@ function ContenuNouveauFil({
             aria-expanded={reprise}
             aria-controls="sessions-claude"
             onClick={basculerReprise}
-            className="flex items-center gap-1.5 rounded-md text-libelle text-texte-doux transition-colors duration-(--duree-etat) hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+            className="flex items-center gap-2 rounded-md text-libelle text-texte-doux transition-colors duration-(--duree-etat) hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
           >
             <ChevronRight
               aria-hidden="true"
@@ -329,7 +329,7 @@ function ListeSessions({
   }, [projetId])
 
   return (
-    <div id="sessions-claude" className="fondu mt-2.5">
+    <div id="sessions-claude" className="fondu mt-2">
       {sessions.etat === 'chargement' && (
         <p className="text-libelle text-texte-pale">Recherche des conversations…</p>
       )}
@@ -349,7 +349,7 @@ function ListeSessions({
             {[null, ...sessions.sessions].map((session) => (
               <label
                 key={session?.id ?? 'nouvelle'}
-                className="flex h-11 cursor-pointer items-center gap-3 px-3.5 transition-colors duration-(--duree-etat) hover:bg-fond-survol has-checked:bg-vert-voile has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-vert"
+                className="flex h-11 cursor-pointer items-center gap-3 px-3 transition-colors duration-(--duree-etat) hover:bg-fond-survol has-checked:bg-vert-voile has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-vert"
               >
                 <input
                   type="radio"

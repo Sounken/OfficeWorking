@@ -46,7 +46,7 @@ export function BlocParAgent({ synthese, rang }: ProprietesBloc): React.JSX.Elem
     const agent = agentParId(equipe, conso.agentId)
     return {
       cle: conso.agentId,
-      visuel: agent ? <AvatarAgent agent={agent} taille={26} /> : <AvatarSupprime />,
+      visuel: agent ? <AvatarAgent agent={agent} taille={24} /> : <AvatarSupprime />,
       libelle: agent ? (
         <span className="block truncate font-medium text-texte" title={agent.nom}>
           {agent.nom}
@@ -55,7 +55,7 @@ export function BlocParAgent({ synthese, rang }: ProprietesBloc): React.JSX.Elem
         // Agent supprimé depuis : son identifiant reste lisible.
         <span className="block truncate">
           <span className="font-mono text-code text-texte">{conso.agentId}</span>
-          <span className="ml-1.5 text-petite text-texte-pale">supprimé</span>
+          <span className="ml-2 text-petite text-texte-pale">supprimé</span>
         </span>
       ),
       couleur: agent ? COULEURS_TEINTE[agent.teinte].point : 'var(--neutre-point)',
@@ -100,14 +100,14 @@ function AvatarSupprime(): React.JSX.Element {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex size-[26px] shrink-0 items-center justify-center rounded-md border border-dashed border-bordure-forte text-petite text-texte-pale"
+      className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border border-dashed border-bordure-forte text-petite text-texte-pale"
     >
       ?
     </span>
   )
 }
 
-const ENTETE = 'sticky top-0 z-10 bg-surface py-1.5 font-semibold'
+const ENTETE = 'sticky top-0 z-10 bg-surface py-2 font-medium'
 
 /** Tableau commun aux deux répartitions. Cinq lignes visibles, les suivantes défilent dans
  *  le bloc sous un en-tête qui reste en place. */
@@ -119,10 +119,10 @@ function TableauRepartition({
   lignes: LigneRepartition[]
 }): React.JSX.Element {
   return (
-    <div className="max-h-[252px] flex-1 overflow-y-auto px-5 pb-3">
+    <div className="max-h-[252px] flex-1 overflow-y-auto px-4 pb-3">
       <table className="w-full table-fixed border-separate border-spacing-0 tabular-nums">
         <thead>
-          <tr className="text-entete tracking-[0.06em] text-texte-pale uppercase">
+          <tr className="text-petite text-texte-doux">
             <th scope="col" className={`${ENTETE} text-left`}>
               {colonne}
             </th>
@@ -144,7 +144,7 @@ function TableauRepartition({
                 scope="row"
                 className="h-10 border-t border-bordure-ligne pr-3 text-left font-normal"
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex items-center gap-2">
                   {ligne.visuel}
                   <span className="min-w-0 flex-1 leading-tight">
                     {ligne.libelle}

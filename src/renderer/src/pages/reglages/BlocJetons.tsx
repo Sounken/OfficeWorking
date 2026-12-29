@@ -61,14 +61,11 @@ export function BlocJetons({ rang }: { rang: number }): React.JSX.Element {
   return (
     <section
       aria-labelledby={`${id}-bloc`}
-      className="cascade-page space-y-5 rounded-lg border border-bordure bg-surface px-5 pt-4 pb-5"
+      className="cascade-page space-y-4"
       style={{ '--rang': rang } as CSSProperties}
     >
       <div>
-        <h2
-          id={`${id}-bloc`}
-          className="mb-3 text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase"
-        >
+        <h2 id={`${id}-bloc`} className="mb-2 text-sous-titre font-semibold text-texte">
           Jetons d&apos;accès
         </h2>
         <p className="text-libelle text-texte-doux">
@@ -119,7 +116,7 @@ export function BlocJetons({ rang }: { rang: number }): React.JSX.Element {
         noValidate
         className="space-y-4"
       >
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-adresse`}>Adresse du site</Label>
           <Input
             id={`${id}-adresse`}
@@ -138,7 +135,7 @@ export function BlocJetons({ rang }: { rang: number }): React.JSX.Element {
               ' En http, le jeton circule en clair sur le réseau : à réserver à un site interne.'}
           </AideChamp>
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-jeton`}>Jeton</Label>
           <Input
             id={`${id}-jeton`}

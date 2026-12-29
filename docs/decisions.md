@@ -400,3 +400,19 @@ Demandes de Damien après la comparaison avec Paradev.
 - **Titres de fils explicites** : le début du premier message ne disait pas le sujet.
 - **`ssh2` se charge à la première connexion** : ses fichiers manquaient sur le poste de Damien (depuis
   le 28/12, cause non prouvée) et l'application s'arrêtait au démarrage sur cette erreur.
+
+## Règles de design (29/12/2026)
+
+Demande de Damien : 25 règles de design appliquées à toute l'interface, et SF Pro sur toutes ses
+applications.
+
+- **Rayon selon la taille du composant** : 4 (case), 6 (étiquette), 8 (bouton, champ, ligne), 12 (carte,
+  menu), 16 (fenêtre, modale, saisie). Restent ronds : Envoyer, points, radios, barres, pastilles de
+  la fenêtre. Remplace les « arrondis larges, boutons ronds » du 18/12.
+- **Moins de cadres** : Accueil et Réglages en sections à plat, séparées par un filet ; seul le point du
+  jour garde une carte. Usage et Équipe sans cadre dans la colonne.
+- **Titres en casse normale**, plus de petites capitales ; le gras est réservé aux titres et aux
+  chiffres clés.
+- **SF Pro n'est pas livrée avec l'application** : la licence d'Apple l'interdit et le dépôt est public.
+  Elle s'installe sur le poste ; sinon, Inter. Le lot fourni n'a pas de Semibold droit : le
+  demi-gras y sort en Bold.

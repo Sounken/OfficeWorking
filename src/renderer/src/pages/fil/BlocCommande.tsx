@@ -42,19 +42,17 @@ export function BlocCommande({ action }: { action: ActionCommande }): React.JSX.
       {deplie && (
         <div
           id={idDetail}
-          className="deplier barre-fine mt-1 mb-1.5 max-h-[240px] overflow-y-auto rounded-md border border-bordure-ligne bg-fond-page"
+          className="deplier barre-fine mt-1 mb-2 max-h-[240px] overflow-y-auto rounded-md border border-bordure-ligne bg-fond-page"
         >
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] font-mono text-code leading-relaxed">
-            <dt className="px-2.5 pt-1.5 text-entete font-semibold tracking-[0.06em] text-texte-pale">
-              IN
-            </dt>
-            <dd className="pt-1.5 pr-2.5 pb-1.5 break-all whitespace-pre-wrap text-texte select-text">
+            <dt className="px-3 pt-2 text-petite font-medium text-texte-doux">IN</dt>
+            <dd className="pt-2 pr-3 pb-2 break-all whitespace-pre-wrap text-texte select-text">
               {commande.entree}
             </dd>
-            <dt className="border-t border-bordure-ligne px-2.5 pt-1.5 text-entete font-semibold tracking-[0.06em] text-texte-pale">
+            <dt className="border-t border-bordure-ligne px-3 pt-2 text-petite font-medium text-texte-doux">
               OUT
             </dt>
-            <dd className="border-t border-bordure-ligne pt-1.5 pr-2.5 pb-1.5 break-all whitespace-pre-wrap text-texte-doux select-text">
+            <dd className="border-t border-bordure-ligne pt-2 pr-3 pb-2 break-all whitespace-pre-wrap text-texte-doux select-text">
               {commande.sortie === null ? (
                 <span className="font-sans italic">En cours…</span>
               ) : commande.sortie === '' ? (
@@ -65,7 +63,7 @@ export function BlocCommande({ action }: { action: ActionCommande }): React.JSX.
             </dd>
           </dl>
           {commande.tronquee && (
-            <p className="border-t border-bordure-ligne px-2.5 py-1 text-petite text-texte-pale">
+            <p className="border-t border-bordure-ligne px-3 py-1 text-petite text-texte-pale">
               Trop long pour être gardé en entier : le début et la fin restent, le milieu est
               masqué.
             </p>

@@ -31,7 +31,7 @@ export function BlocLimites({
         lecture={lecture}
         objet="L'état des limites"
         squelette={
-          <div className="space-y-5 pt-1">
+          <div className="space-y-4 pt-1">
             <Squelette className="h-11 w-full" />
             <Squelette className="h-11 w-full" />
           </div>
@@ -39,13 +39,13 @@ export function BlocLimites({
       >
         {(quotas) =>
           quotas.length === 0 ? (
-            <p className="px-5 pb-5 text-pretty text-texte-doux">
+            <p className="px-4 pb-4 text-pretty text-texte-doux">
               Claude Code les communique pendant un tour : elles apparaîtront après le prochain
               échange avec un agent.
             </p>
           ) : (
             // Les jauges se rangent côte à côte dès qu'il y a la place (carte en pleine largeur).
-            <ul className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(220px,1fr))] content-start gap-x-8 gap-y-4 overflow-y-auto px-5 pb-4">
+            <ul className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(220px,1fr))] content-start gap-x-8 gap-y-4 overflow-y-auto px-4 pb-4">
               {quotas.map((quota) => (
                 <JaugeLimite key={quota.cle} quota={quota} />
               ))}
@@ -69,14 +69,14 @@ function JaugeLimite({ quota }: { quota: Quota }): React.JSX.Element {
         </span>
         <span
           className={cn(
-            'shrink-0 text-[15px] font-semibold tabular-nums',
+            'shrink-0 text-sous-titre font-semibold tabular-nums',
             TEXTE_DU_TON[tonQuota(quota.pourcentage)]
           )}
         >
           {formaterPourcentage(quota.pourcentage)}
         </span>
       </div>
-      <BarreQuota quota={quota} className="mt-1.5" />
+      <BarreQuota quota={quota} className="mt-2" />
       {quota.remiseAZero && (
         <p className="mt-1 text-petite text-texte-doux" title={dateComplete(quota.remiseAZero)}>
           Remise à zéro {echeance(quota.remiseAZero, maintenant)}

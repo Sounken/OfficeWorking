@@ -37,7 +37,7 @@ export function BlocAlertes({ rang }: { rang: number }): React.JSX.Element {
       }}
     >
       <div className="space-y-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <Checkbox
             id={`${id}-alerte`}
             checked={alerteActive}
@@ -48,7 +48,7 @@ export function BlocAlertes({ rang }: { rang: number }): React.JSX.Element {
             Me prévenir quand la limite des 5 heures se remplit
           </Label>
         </div>
-        <div className="flex items-center gap-2 pl-[28px]">
+        <div className="flex items-center gap-2 pl-6">
           <Label htmlFor={`${id}-seuil`} className="font-normal text-texte-doux">
             À partir de
           </Label>
@@ -66,7 +66,7 @@ export function BlocAlertes({ rang }: { rang: number }): React.JSX.Element {
           />
           <span className="text-libelle text-texte-doux">%</span>
         </div>
-        <AideChamp id={`${id}-alerte-aide`} className="pl-[28px]">
+        <AideChamp id={`${id}-alerte-aide`} className="pl-6">
           Un bandeau s&apos;affiche en haut de l&apos;écran tant que le seuil est dépassé. De{' '}
           {SEUIL_ALERTE_MIN} à {SEUIL_ALERTE_MAX} %. L&apos;abonnement ne communique cette part
           qu&apos;au fil des tours.
@@ -74,7 +74,7 @@ export function BlocAlertes({ rang }: { rang: number }): React.JSX.Element {
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <Checkbox
             id={`${id}-notifications`}
             checked={notifications}
@@ -83,7 +83,7 @@ export function BlocAlertes({ rang }: { rang: number }): React.JSX.Element {
           />
           <Label htmlFor={`${id}-notifications`}>Notifications Windows</Label>
         </div>
-        <AideChamp id={`${id}-notifications-aide`} className="pl-[28px]">
+        <AideChamp id={`${id}-notifications-aide`} className="pl-6">
           Une notification quand le chef d&apos;équipe a besoin de vous ou a tout terminé,
           qu&apos;un agent attend votre accord, ou que le seuil ci-dessus est franchi. Elle ne dit
           jamais ce qui s&apos;est dit, et n&apos;apparaît pas quand cette fenêtre est au premier

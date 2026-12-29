@@ -9,8 +9,8 @@ import { agentParId } from '@renderer/moteur/selecteurs'
 const AGENT_RETIRE: Pick<Agent, 'nom' | 'teinte'> = { nom: 'Agent retiré', teinte: 'ardoise' }
 
 const ENTETE_COLONNE =
-  'h-9 px-4 text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase shadow-[inset_0_-1px_0_var(--bordure-ligne)]'
-const CELLULE = 'border-b border-bordure-ligne px-4 py-2.5 align-top group-last:border-b-0'
+  'h-9 px-4 text-petite font-medium text-texte-doux shadow-[inset_0_-1px_0_var(--bordure-ligne)]'
+const CELLULE = 'border-b border-bordure-ligne px-4 py-3 align-top group-last:border-b-0'
 
 export interface EntreeJournal {
   date: string
@@ -55,11 +55,8 @@ export function JournalAgents({
       className="cascade-page flex min-w-0 flex-col overflow-hidden rounded-lg border border-bordure bg-surface"
       style={{ '--rang': rang } as CSSProperties}
     >
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-5 pt-4 pb-2">
-        <h2
-          id={idTitre}
-          className="text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase"
-        >
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 pt-4 pb-2">
+        <h2 id={idTitre} className="font-medium text-texte">
           {titre}
         </h2>
         <p className="text-petite text-texte-doux">{compte}, les plus récentes d&apos;abord</p>
@@ -125,7 +122,7 @@ export function JournalAgents({
           </tbody>
         </table>
       </div>
-      <p className="border-t border-bordure-ligne px-5 py-2 text-petite text-texte-pale">
+      <p className="border-t border-bordure-ligne px-4 py-2 text-petite text-texte-pale">
         Les entrées de plus de 30 jours sont effacées automatiquement.
       </p>
     </section>
@@ -137,7 +134,7 @@ function AgentDuJournal({ agent }: { agent: Pick<Agent, 'nom' | 'teinte'> }): Re
     <span className="flex min-w-0 items-center gap-2">
       {/* Le prénom suit en clair : l'avatar n'a pas besoin d'être lu une seconde fois. */}
       <span aria-hidden="true" className="contents">
-        <AvatarAgent agent={agent} taille={22} />
+        <AvatarAgent agent={agent} taille={24} />
       </span>
       <span className="truncate text-libelle text-texte" title={agent.nom}>
         {agent.nom}

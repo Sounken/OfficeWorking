@@ -22,13 +22,13 @@ export function FormulairePr({
   const id = useId()
   return (
     <form
-      className="space-y-2.5"
+      className="space-y-2"
       onSubmit={(evenement) => {
         evenement.preventDefault()
         if (!occupe) void onOuvrir(titre, description)
       }}
     >
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${id}-titre`}>Titre de la PR</Label>
         <Input
           id={`${id}-titre`}
@@ -37,10 +37,10 @@ export function FormulairePr({
           maxLength={TITRE_PR_MAX}
           autoComplete="off"
           autoFocus
-          className="h-8 px-2.5 text-libelle"
+          className="h-8 px-3 text-libelle"
         />
       </div>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <Label htmlFor={`${id}-description`}>Description (facultative)</Label>
         <Textarea
           id={`${id}-description`}
@@ -48,7 +48,7 @@ export function FormulairePr({
           onChange={(e) => setDescription(e.target.value)}
           maxLength={DESCRIPTION_PR_MAX}
           rows={3}
-          className="min-h-16 px-2.5 py-1.5 text-libelle"
+          className="min-h-16 px-3 py-2 text-libelle"
         />
       </div>
       <div className="flex gap-2">

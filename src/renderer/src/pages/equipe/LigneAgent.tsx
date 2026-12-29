@@ -77,7 +77,7 @@ export function LigneAgent({
           <div className="flex min-w-0 items-center gap-3">
             <AvatarAgent
               agent={agent}
-              taille={34}
+              taille={32}
               activite={etat.activite === 'libre' ? undefined : etat.activite}
             />
             <div className="min-w-0 leading-tight">
@@ -88,7 +88,7 @@ export function LigneAgent({
                 {agent.estChef && (
                   <span
                     title="Chef d'équipe"
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-neutre-fond px-2 py-px text-petite font-medium text-neutre-texte"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-xs bg-neutre-fond px-2 py-px text-petite font-medium text-neutre-texte"
                   >
                     <Crown aria-hidden="true" className="size-3" strokeWidth={1.75} />
                     Chef
@@ -236,7 +236,7 @@ function DescriptionAgent({
       {avertissements.length > 0 && (
         <ul className="mt-1 space-y-0.5">
           {avertissements.map((phrase) => (
-            <li key={phrase} className="flex items-start gap-1.5 text-petite text-attention-texte">
+            <li key={phrase} className="flex items-start gap-2 text-petite text-attention-texte">
               <TriangleAlert
                 aria-hidden="true"
                 className="mt-0.5 size-3.5 shrink-0"

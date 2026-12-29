@@ -221,7 +221,7 @@ export function Saisie({
   }
 
   return (
-    <form onSubmit={soumettre} className="shrink-0 px-10 pt-1 pb-4">
+    <form onSubmit={soumettre} className="shrink-0 px-8 pt-1 pb-4">
       <div className="mx-auto max-w-[800px]">
         {erreur && (
           <p
@@ -238,7 +238,7 @@ export function Saisie({
           onDragLeave={surSortieDepot}
           onDrop={surDepot}
           className={cn(
-            '@container rounded-lg border border-bordure bg-surface transition-[border-color,box-shadow,background-color] duration-(--duree-etat) focus-within:border-bordure-forte focus-within:shadow-[var(--anneau-saisie)]',
+            '@container rounded-xl border border-bordure bg-surface transition-[border-color,box-shadow,background-color] duration-(--duree-etat) focus-within:border-bordure-forte focus-within:shadow-[var(--anneau-saisie)]',
             depotEnCours && 'border-vert bg-vert-voile focus-within:border-vert'
           )}
         >
@@ -258,7 +258,7 @@ export function Saisie({
             onKeyDown={surTouche}
             onPaste={surCollage}
             placeholder={`Écrire à ${nomAgent}…`}
-            className="barre-fine block max-h-[calc(10lh+1.25rem)] min-h-[calc(1lh+1.25rem)] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1.5 leading-normal text-texte outline-none field-sizing-content placeholder:text-texte-pale"
+            className="barre-fine block max-h-[calc(10lh+1.25rem)] min-h-[calc(1lh+1.25rem)] w-full resize-none overflow-y-auto bg-transparent px-4 pt-3 pb-2 leading-normal text-texte outline-none field-sizing-content placeholder:text-texte-pale"
           />
           <div className="flex items-center gap-1 px-2 pb-2">
             <button
@@ -266,13 +266,13 @@ export function Saisie({
               aria-label="Joindre des fichiers"
               title="Joindre des fichiers"
               onClick={() => choixFichiers.current?.click()}
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
             >
               <Plus aria-hidden="true" className="size-4.5" strokeWidth={1.75} />
             </button>
             <RoueCinqHeures onOuvrirLeDetail={ouvrirUsage} />
             {agent && <ModeleDuTour agent={agent} />}
-            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               {agent && <ModeDAccord mode={reglages.modeAccord} />}
               <input
                 ref={choixFichiers}
@@ -304,7 +304,7 @@ export function Saisie({
                 type="submit"
                 disabled={!peutEnvoyer}
               >
-                <ArrowUp aria-hidden="true" className="size-4" strokeWidth={2} />
+                <ArrowUp aria-hidden="true" className="size-4" strokeWidth={1.75} />
               </BoutonRond>
             </div>
           </div>
@@ -317,7 +317,7 @@ export function Saisie({
               changer(commande.syntaxe)
               champ.current?.focus()
             }}
-            className="mt-1.5 block px-1 text-libelle text-texte-pale hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+            className="mt-2 block px-1 text-libelle text-texte-pale hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
           >
             <span className="font-medium text-texte-doux">{commande.syntaxe}</span> —{' '}
             {commande.description}
@@ -340,7 +340,7 @@ const MODES: Record<ModeAccord, { libelle: string; court: string; icone: typeof 
 }
 
 const CLASSES_REGLAGE =
-  'inline-flex h-8 min-w-0 items-center gap-1.5 rounded-full px-2 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert'
+  'inline-flex h-8 min-w-0 items-center gap-2 rounded-md px-2 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert'
 
 /** Le modèle et l'effort de l'agent. Un clic mène à la page Équipe, où ils se règlent. */
 function ModeleDuTour({
@@ -383,7 +383,7 @@ function IndicateurContexte({ contexte }: { contexte: ContexteFil }): React.JSX.
   return (
     <p
       title="Ce que l'agent a en mémoire dans ce fil. Plus il grossit, plus l'agent coûte et se perd : un nouveau fil repart de zéro."
-      className="mt-1.5 px-1 text-right text-libelle text-texte-pale"
+      className="mt-2 px-1 text-right text-libelle text-texte-pale"
     >
       Contexte : {formaterJetons(contexte.jetons)}
       {part && ` · ${part} de la fenêtre`}

@@ -23,7 +23,7 @@ const TONS: Record<EtatSuivi, TonStatut> = {
 const ANIMES: ReadonlySet<EtatSuivi> = new Set(['attend_accord', 'en_cours'])
 
 const LIGNE =
-  'flex h-12 items-center gap-3 px-5 transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vert'
+  '-mx-2 flex h-12 items-center gap-3 rounded-md px-2 transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vert'
 
 /** Qui fait quoi : les missions qui courent (les finies sont dans le point du jour). Une ligne
  *  ouvre le fil de la mission. L'accueil ne montre pas le bloc quand aucune ne court. */
@@ -33,7 +33,7 @@ export function BlocMissions({ suivies }: { suivies: MissionSuivie[] }): React.J
 
   return (
     // Cinq lignes visibles, les suivantes défilent dans le bloc.
-    <ul className="max-h-[248px] overflow-y-auto pb-2">
+    <ul className="-mx-2 max-h-[240px] overflow-y-auto px-2">
       {suivies.map(({ mission, etat, depuis }) => {
         const agent = agentParId(equipe, mission.agentId)
         const projet = projets.find((candidat) => candidat.id === mission.projetId)
@@ -45,7 +45,7 @@ export function BlocMissions({ suivies }: { suivies: MissionSuivie[] }): React.J
               className={LIGNE}
               title={mission.titre}
             >
-              {agent && <AvatarAgent agent={agent} taille={26} />}
+              {agent && <AvatarAgent agent={agent} taille={24} />}
               <span className="w-16 shrink-0 truncate font-medium text-texte">
                 {agent?.nom ?? 'Agent retiré'}
               </span>

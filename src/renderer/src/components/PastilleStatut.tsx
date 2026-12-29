@@ -21,7 +21,7 @@ export function PastilleStatut({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-0.5 text-petite leading-5 font-medium whitespace-nowrap',
+        'inline-flex shrink-0 items-center gap-2 rounded-sm px-2 py-0.5 text-petite leading-5 font-medium whitespace-nowrap',
         classes.pastille,
         className
       )}

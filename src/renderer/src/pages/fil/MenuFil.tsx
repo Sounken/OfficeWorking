@@ -21,7 +21,7 @@ import { agentParId, missionsDuFil } from '@renderer/moteur/selecteurs'
 import { actionsPanneau } from '@renderer/panneau/etat-panneau'
 
 const LIGNE =
-  'flex h-8 w-full min-w-0 items-center gap-2.5 rounded-md px-2 text-left text-libelle text-texte transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:outline-vert'
+  'flex h-8 w-full min-w-0 items-center gap-2 rounded-md px-2 text-left text-libelle text-texte transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:outline-vert'
 /** Missions montrées d'abord, les plus récentes ; un bouton montre les autres. */
 const MISSIONS_MONTREES = 5
 
@@ -92,18 +92,18 @@ export function MenuFil({
           type="button"
           aria-label="Branches, changements et missions du fil"
           title="Branches, changements et missions du fil"
-          className="inline-flex size-7 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert data-[state=open]:bg-fond-survol data-[state=open]:text-texte"
+          className="inline-flex size-7 items-center justify-center rounded-sm text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert data-[state=open]:bg-fond-survol data-[state=open]:text-texte"
         >
           <List aria-hidden="true" className="size-4" strokeWidth={1.75} />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="max-h-[70vh] w-[340px] overflow-y-auto p-1.5">
+      <PopoverContent align="end" className="max-h-[70vh] w-[340px] overflow-y-auto p-1">
         <Groupe titre={projet ? `Sur ${projet.nom}` : 'Projet'}>
           {lecture.etat === 'en_cours' && (
-            <p className="px-2 py-1.5 text-petite text-texte-pale">Lecture des branches…</p>
+            <p className="px-2 py-2 text-petite text-texte-pale">Lecture des branches…</p>
           )}
           {lecture.etat === 'erreur' && (
-            <p role="alert" className="px-2 py-1.5 text-petite text-danger-texte">
+            <p role="alert" className="px-2 py-2 text-petite text-danger-texte">
               {lecture.message}
             </p>
           )}

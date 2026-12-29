@@ -77,7 +77,7 @@ function ChampNombre({
   max
 }: ProprietesChampNombre): React.JSX.Element {
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       <Label htmlFor={id}>{libelle}</Label>
       <Input
         id={id}

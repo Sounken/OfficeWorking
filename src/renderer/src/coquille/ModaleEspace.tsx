@@ -98,8 +98,8 @@ export function ModaleEspace({
               bon outil.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-5 py-4">
-            <div className="space-y-1.5">
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
               <p id={`${id}-outil`} className="text-libelle font-medium text-texte">
                 À droite du fil
               </p>
@@ -129,7 +129,7 @@ export function ModaleEspace({
                 })}
               </RadioGroup>
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-nom`}>Nom</Label>
               <Input
                 id={`${id}-nom`}
@@ -138,7 +138,7 @@ export function ModaleEspace({
                 onChange={(evenement) => setNomSaisi(evenement.target.value)}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <p id={`${id}-couleur`} className="text-libelle font-medium text-texte">
                 Couleur
               </p>
@@ -148,7 +148,7 @@ export function ModaleEspace({
                   setTeinteChoisie(TEINTES_AGENT.find((connue) => connue === valeur) ?? teinte)
                 }
                 aria-labelledby={`${id}-couleur`}
-                className="flex flex-wrap gap-2.5"
+                className="flex flex-wrap gap-2"
               >
                 {TEINTES_AGENT.map((option) => (
                   <RadioGroupOption

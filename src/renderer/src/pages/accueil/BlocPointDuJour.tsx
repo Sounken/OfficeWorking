@@ -28,7 +28,7 @@ type Lecture =
 
 const SOUS_TITRE = 'mb-1 text-petite font-medium text-texte-doux'
 const LIGNE =
-  'flex min-h-9 items-center gap-2.5 rounded-md px-2 -mx-2 transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vert'
+  'flex min-h-9 items-center gap-2 rounded-md px-2 -mx-2 transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vert'
 
 /** Ce qui s'est passé depuis hier : missions finies, ce qu'elles laissent à trancher ou à
  *  vérifier, questionnaires sans réponse, dépense de la veille. Relu quand une mission change ou
@@ -52,17 +52,17 @@ export function BlocPointDuJour(): React.JSX.Element {
   }, [finies, versionConsommation])
 
   if (lecture.etat === 'chargement') {
-    return <div aria-hidden="true" className="mx-5 mb-4 h-5 w-64 rounded-sm bg-fond-page" />
+    return <div aria-hidden="true" className="mx-4 mb-4 h-5 w-64 rounded-sm bg-fond-page" />
   }
   if (lecture.etat === 'erreur') {
     return (
-      <p role="alert" className="px-5 pb-4 text-danger-texte">
+      <p role="alert" className="px-4 pb-4 text-danger-texte">
         Le point du jour n&apos;a pas pu être lu : {lecture.message}
       </p>
     )
   }
   if (pointVide(lecture.point)) {
-    return <p className="px-5 pb-4 text-texte-doux">Rien de neuf depuis hier.</p>
+    return <p className="px-4 pb-4 text-texte-doux">Rien de neuf depuis hier.</p>
   }
   const { point } = lecture
   return (
@@ -84,7 +84,7 @@ function ContenuPoint({
 }): React.JSX.Element {
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-x-8 gap-y-4 px-5 pb-4">
+      <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-x-8 gap-y-4 px-4 pb-4">
         <div className="flex min-w-0 flex-col gap-4">
           <section aria-label="Missions finies depuis hier">
             <h3 className={SOUS_TITRE}>Missions finies</h3>
@@ -104,7 +104,7 @@ function ContenuPoint({
         </div>
         <PointsASuivre point={point} onClasses={onClasses} />
       </div>
-      <p className="border-t border-bordure-ligne px-5 py-2 text-petite text-texte-doux">
+      <p className="border-t border-bordure-ligne px-4 py-2 text-petite text-texte-doux">
         Dépense d&apos;hier :{' '}
         <span className="font-medium text-texte tabular-nums">
           {formaterCout(point.coutHierUsd)}
@@ -133,10 +133,10 @@ function LigneMission({ mission }: { mission: MissionDuPoint }): React.JSX.Eleme
   // de longueur connue, passent dessous, comme dans les fils récents.
   const contenu = (
     <>
-      {agent && <AvatarAgent agent={agent} taille={22} />}
+      {agent && <AvatarAgent agent={agent} taille={24} />}
       <span className="min-w-0 flex-1 py-1 leading-tight">
         <span className="block truncate text-texte">{mission.titre}</span>
-        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-petite text-texte-doux">
+        <span className="mt-0.5 flex min-w-0 items-center gap-2 text-petite text-texte-doux">
           <span className="min-w-0 truncate">{agent?.nom ?? 'Agent retiré'}</span>
           {mission.etat !== 'livree' && (
             <PastilleStatut ton={ETATS_FIN[mission.etat].ton} className="py-0 leading-4">
@@ -214,7 +214,7 @@ function PointsASuivre({
       {aSuivre.length === 0 ? (
         <p className="text-libelle text-texte-pale">Rien de laissé en suspens.</p>
       ) : (
-        <ul className="flex max-h-[240px] flex-col gap-2.5 overflow-y-auto">
+        <ul className="flex max-h-[240px] flex-col gap-2 overflow-y-auto">
           {aSuivre.map((element) => (
             <ElementASuivre
               key={element.cle}
@@ -225,7 +225,7 @@ function PointsASuivre({
         </ul>
       )}
       {erreur && (
-        <p role="alert" className="mt-1.5 text-petite text-danger-texte">
+        <p role="alert" className="mt-2 text-petite text-danger-texte">
           Le classement n&apos;a pas pu être enregistré : {erreur}
         </p>
       )}
@@ -240,7 +240,7 @@ function PointsASuivre({
         </button>
       )}
       {montrerClasses && (
-        <ul className="mt-1.5 flex max-h-[160px] flex-col gap-2 overflow-y-auto">
+        <ul className="mt-2 flex max-h-[160px] flex-col gap-2 overflow-y-auto">
           {classes.map((element) => (
             <ElementASuivre
               key={element.cle}
@@ -273,7 +273,7 @@ function ElementASuivre({
     <li className={cn('text-libelle leading-snug text-texte', classe && 'text-texte-doux')}>
       <PastilleStatut
         ton={element.sorte === 'aDecider' ? 'attention' : 'information'}
-        className="mr-1.5 align-[1px]"
+        className="mr-2 align-[1px]"
       >
         {element.sorte === 'aDecider' ? 'À décider' : 'Non vérifié'}
       </PastilleStatut>

@@ -65,7 +65,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100vh-4rem)] w-full grid-cols-1 max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5 rounded-lg border border-bordure bg-surface p-6 normal-nums shadow-calque outline-none data-[state=open]:animate-ouverture-modale data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-150 sm:max-w-lg',
+          'fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100vh-4rem)] w-full grid-cols-1 max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border border-bordure bg-surface p-6 normal-nums shadow-calque outline-none data-[state=open]:animate-ouverture-modale data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-150 sm:max-w-lg',
           className
         )}
         onPointerDownOutside={(evenement) => {
@@ -97,7 +97,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>): Rea
   return (
     <div
       data-slot="dialog-header"
-      className={cn('flex flex-col gap-1.5 pr-8 text-left', className)}
+      className={cn('flex flex-col gap-2 pr-8 text-left', className)}
       {...props}
     />
   )
@@ -120,7 +120,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn('text-[17px] leading-snug font-semibold text-texte', className)}
+      className={cn('text-sous-titre leading-snug font-semibold text-texte', className)}
       {...props}
     />
   )

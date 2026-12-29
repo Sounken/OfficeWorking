@@ -26,18 +26,12 @@ export function BlocApparence(): React.JSX.Element {
   }
 
   return (
-    <section
-      aria-labelledby="titre-apparence"
-      className="cascade-page flex flex-col gap-3 rounded-lg border border-bordure bg-surface px-5 pt-4 pb-5"
-    >
-      <h2
-        id="titre-apparence"
-        className="text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase"
-      >
+    <section aria-labelledby="titre-apparence" className="cascade-page flex flex-col gap-2">
+      <h2 id="titre-apparence" className="text-sous-titre font-semibold text-texte">
         Apparence
       </h2>
       <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-texte-doux">
+        <legend className="mb-3 text-texte-doux">
           Thème de l&apos;application. « Comme Windows » suit le mode clair ou sombre du système.
         </legend>
         <div className="inline-flex w-fit gap-0.5 rounded-md border border-bordure bg-fond-page p-0.5">
@@ -47,9 +41,9 @@ export function BlocApparence(): React.JSX.Element {
               <label
                 key={valeur}
                 className={cn(
-                  'flex h-8 items-center gap-2 rounded-[6px] px-3 text-libelle font-medium transition-colors duration-(--duree-etat) has-focus-visible:outline-2 has-focus-visible:outline-vert',
+                  'flex h-8 items-center gap-2 rounded-sm px-3 text-libelle font-medium transition-colors duration-(--duree-etat) has-focus-visible:outline-2 has-focus-visible:outline-vert',
                   choisi
-                    ? 'bg-vert-voile text-vert-fonce'
+                    ? 'bg-surface text-texte shadow-[0_0_0_1px_var(--bordure-forte)]'
                     : 'cursor-pointer text-texte-doux hover:bg-fond-survol-page hover:text-texte'
                 )}
               >

@@ -37,17 +37,17 @@ export function EnTeteRepliable({
         onClick={onBasculer}
         title={infobulle}
         className={cn(
-          'flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md pl-1.5 text-left text-libelle text-texte focus-visible:outline-2 focus-visible:outline-vert',
+          'flex h-full min-w-0 flex-1 items-center gap-2 rounded-md pl-2 text-left text-libelle text-texte focus-visible:outline-2 focus-visible:outline-vert',
           !discret && 'font-medium'
         )}
       >
         <ChevronRight
           aria-hidden="true"
           className={cn(
-            'size-3.5 shrink-0 text-texte-doux transition-transform duration-(--duree-etat) ease-out',
+            'size-4 shrink-0 text-texte-doux transition-transform duration-(--duree-etat) ease-out',
             deplie && 'rotate-90'
           )}
-          strokeWidth={2}
+          strokeWidth={1.75}
         />
         <span className="truncate">{nom}</span>
         {signal && (

@@ -62,7 +62,7 @@ export function MessagesEnAttente({
   }
 
   return (
-    <section aria-label="Messages en attente" className="fondu shrink-0 px-10 pt-2">
+    <section aria-label="Messages en attente" className="fondu shrink-0 px-8 pt-2">
       <div className="mx-auto max-w-[800px]">
         {file.enPause && (
           <div
@@ -79,13 +79,13 @@ export function MessagesEnAttente({
             </Button>
           </div>
         )}
-        <ul className="flex max-h-40 flex-col gap-1.5 overflow-y-auto">
+        <ul className="flex max-h-40 flex-col gap-2 overflow-y-auto">
           {file.messages.map((message) => {
             const immediat = envoiImmediat(message, tourEnCours)
             return (
               <li
                 key={message.id}
-                className="fondu flex items-start gap-2.5 rounded-lg border border-bordure bg-fond-page py-2 pr-1.5 pl-3"
+                className="fondu flex items-start gap-2 rounded-lg border border-bordure bg-fond-page py-2 pr-2 pl-3"
               >
                 <Clock
                   aria-hidden="true"
@@ -96,7 +96,7 @@ export function MessagesEnAttente({
                   <p className="line-clamp-2 leading-snug whitespace-pre-wrap text-texte [overflow-wrap:anywhere]">
                     {message.texte || 'Pièces jointes'}
                   </p>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-petite text-texte-pale">
+                  <p className="mt-0.5 flex items-center gap-2 text-petite text-texte-pale">
                     {file.enPause ? 'Pas encore envoyé' : 'En attente'}
                     {message.nomsPieces.length > 0 && (
                       <span className="flex min-w-0 items-center gap-1">
@@ -136,7 +136,7 @@ export function MessagesEnAttente({
           })}
         </ul>
         {erreur && (
-          <p role="alert" className="mt-1.5 px-1 text-libelle text-danger-texte">
+          <p role="alert" className="mt-2 px-1 text-libelle text-danger-texte">
             {erreur}
           </p>
         )}

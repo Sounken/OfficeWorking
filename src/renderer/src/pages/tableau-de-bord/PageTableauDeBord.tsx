@@ -28,7 +28,7 @@ export function PageTableauDeBord(): React.JSX.Element {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="@container mx-auto flex max-w-[1440px] flex-col gap-4 px-10 py-8">
+      <div className="@container mx-auto flex max-w-[1440px] flex-col gap-4 px-8 pt-4 pb-8">
         <EnTetePage
           className="cascade-page flex-wrap gap-y-3"
           titre="Tableau de bord"

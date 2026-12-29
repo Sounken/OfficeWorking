@@ -23,7 +23,7 @@ export function BandeauMiseAJour(): React.JSX.Element | null {
   return (
     <div
       role="status"
-      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-bordure bg-vert-voile px-4 py-1.5 text-libelle text-vert-fonce"
+      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-bordure bg-vert-voile px-4 py-2 text-libelle text-vert-fonce"
     >
       <p>
         La version {miseAJour.etat.version} est prête. Elle s&apos;installe aussi à la fermeture.

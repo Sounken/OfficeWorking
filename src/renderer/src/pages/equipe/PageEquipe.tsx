@@ -19,7 +19,7 @@ const PARAMETRE_AGENT = 'agent'
 const PARAMETRE_CREATION = 'creer'
 
 const ENTETE_COLONNE =
-  'h-10 px-4 text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase shadow-[inset_0_-1px_0_var(--bordure-ligne)]'
+  'h-10 px-4 text-petite font-medium text-texte-doux shadow-[inset_0_-1px_0_var(--bordure-ligne)]'
 
 export function PageEquipe(): React.JSX.Element {
   const { equipe, actions } = useMoteur()
@@ -39,7 +39,7 @@ export function PageEquipe(): React.JSX.Element {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="@container mx-auto flex max-w-[1440px] flex-col gap-6 px-10 py-9">
+      <div className="@container mx-auto flex max-w-[1440px] flex-col gap-6 px-8 pt-4 pb-8">
         <EnTetePage
           className="cascade-page"
           titre="Équipe"
@@ -111,7 +111,7 @@ export function PageEquipe(): React.JSX.Element {
         </section>
 
         <div
-          className="cascade-page flex flex-col gap-1.5 text-libelle text-texte-doux"
+          className="cascade-page flex flex-col gap-2 text-libelle text-texte-doux"
           style={{ '--rang': 2 } as CSSProperties}
         >
           <p className="flex items-start gap-2">

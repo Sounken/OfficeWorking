@@ -155,7 +155,7 @@ export function TexteRiche({
         <div
           role="group"
           aria-label="Images citées"
-          className="mt-2.5 flex flex-wrap items-center gap-2 empty:hidden"
+          className="mt-2 flex flex-wrap items-center gap-2 empty:hidden"
         >
           {aMontrer.slice(0, VIGNETTES_MAX).map((chemin) => (
             <VignetteImage key={chemin} chemin={chemin} onAgrandir={() => ouvrir(chemin)} />
@@ -165,7 +165,7 @@ export function TexteRiche({
               type="button"
               onClick={() => ouvrir(enPlus[0])}
               aria-label={`Voir les autres images (${enPlus.length})`}
-              className="rounded-full border border-bordure bg-surface px-3 py-1 text-libelle text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+              className="rounded-md border border-bordure bg-surface px-3 py-1 text-libelle text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
             >
               + {enPlus.length}
             </button>

@@ -34,13 +34,10 @@ export function BlocEquipe(): React.JSX.Element | null {
   return (
     <section
       aria-labelledby="titre-equipe"
-      className="m-3 mt-2 shrink-0 rounded-lg border border-bordure bg-surface px-3.5 py-3"
+      className="mx-2 shrink-0 border-t border-bordure px-2 pt-3 pb-4"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h2
-          id="titre-equipe"
-          className="text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase"
-        >
+        <h2 id="titre-equipe" className="text-petite font-medium text-texte-doux">
           Équipe
         </h2>
         <p className="text-petite text-texte-doux">
@@ -51,7 +48,7 @@ export function BlocEquipe(): React.JSX.Element | null {
       </div>
       <ul
         ref={setListe}
-        className="mt-2.5 grid justify-between gap-y-2"
+        className="mt-2 grid justify-between gap-y-2"
         style={{ gridTemplateColumns: `repeat(${parLigne}, ${taille}px)` }}
       >
         {equipe.map((agent) => (

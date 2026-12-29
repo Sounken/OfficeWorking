@@ -319,8 +319,13 @@ un outil d'agent.
   un O bleu et un W en quatre capsules colorées qui se superposent, avec un contour blanc, à la
   manière du navigateur Cra. Verre discret, comme l'icône Photos d'Apple : couleurs presque planes, liseré
   fin, pas de reflet brillant. Pas de carré derrière. Cela vaut pour le logo, pas pour l'interface.
+- Police : **SF Pro Display**, installée sur le poste. Sa licence interdit de la distribuer : jamais
+  dans le dépôt ni dans l'installeur, publics ; sans elle, Inter prend le relais. Formes, espacements
+  et graisses : règles de design de Damien du 29/12/2026 (`docs/decisions.md`), portées par
+  `styles/jetons.css` : rayon 4, 6, 8, 12 ou 16 selon la taille du composant, espacements 4, 8, 12,
+  16, 24, 32, 48, icônes au trait de 1.75, pas de pilule.
 - L'interface s'inspire de Raycast Agents (décision du 18/12/2026), avec la palette de la
-  clinique : arrondis larges, boutons ronds, fil d'Ariane « Projet › Fil », bulle pour les
+  clinique : fil d'Ariane « Projet › Fil », bulle pour les
   messages de l'utilisateur, une phrase par tour d'agent (`pages/fil/resume-tour.ts`) et la
   carte des fichiers modifiés. Le panneau de droite d'un fil (`src/renderer/src/panneau/`),
   fermé à l'ouverture d'une discussion sauf dans un espace qui a son outil, s'ouvre en outils, à la

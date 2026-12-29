@@ -11,13 +11,10 @@ export function RepereMachine({ lecture }: { lecture: Lecture<EtatMachine> }): R
 
   return (
     <section aria-labelledby={idTitre} className="text-right">
-      <h2
-        id={idTitre}
-        className="text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase"
-      >
+      <h2 id={idTitre} className="text-petite font-medium text-texte">
         Ce poste
         {machine && (
-          <span className="tracking-normal normal-case">
+          <span className="font-normal text-texte-doux">
             <span aria-hidden="true"> · </span>
             {machine.nom}
           </span>
@@ -66,7 +63,7 @@ function Mesure({
   valeur: string | null
 }): React.JSX.Element {
   return (
-    <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+    <div className="flex items-baseline gap-2 whitespace-nowrap">
       <dt className="text-texte-doux">{libelle}</dt>
       {/* Tiret pendant la première lecture : la ligne garde sa place. */}
       <dd className="font-medium text-texte tabular-nums">{valeur ?? '–'}</dd>

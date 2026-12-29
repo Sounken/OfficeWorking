@@ -17,15 +17,20 @@ export function BlocAujourdhui({
         lecture={lecture}
         objet="Le coût du jour"
         squelette={
-          <div className="space-y-5 pt-1">
+          <div className="space-y-4 pt-1">
             <Squelette className="h-[52px] w-32" />
             <Squelette className="h-[52px] w-28" />
           </div>
         }
       >
         {({ aujourdhui }) => (
-          <div className="flex flex-1 flex-col gap-3 px-5 pb-4">
-            <ValeurForte libelle="Coût" valeur={formaterMontant(aujourdhui.coutUsd)} unite="$" />
+          <div className="flex flex-1 flex-col gap-4 px-4 pb-4">
+            <ValeurForte
+              principale
+              libelle="Coût"
+              valeur={formaterMontant(aujourdhui.coutUsd)}
+              unite="$"
+            />
             <ValeurForte
               libelle="Jetons"
               valeur={formaterNombreJetons(aujourdhui.jetons)}

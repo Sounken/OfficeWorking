@@ -78,8 +78,8 @@ export function BlocQuestionnaire({
       aria-label={donnees ? 'Questionnaire répondu' : 'Questionnaire à remplir'}
       className="mt-3 overflow-hidden rounded-lg border border-bordure bg-surface"
     >
-      <header className="flex items-center justify-between gap-3 border-b border-bordure-ligne bg-fond-page px-4 py-2.5">
-        <h3 className="text-libelle font-semibold text-texte">
+      <header className="flex items-center justify-between gap-3 border-b border-bordure-ligne bg-fond-page px-4 py-2">
+        <h3 className="text-libelle font-medium text-texte">
           {nombre > 1 ? `${nombre} décisions à prendre` : 'Une décision à prendre'}
         </h3>
         {donnees ? (
@@ -93,7 +93,7 @@ export function BlocQuestionnaire({
 
       <ol className="divide-y divide-bordure-ligne">
         {questionnaire.questions.map((question, rang) => (
-          <li key={rang} className="px-4 py-3.5">
+          <li key={rang} className="px-4 py-3">
             {donnees ? (
               <QuestionRepondue
                 numero={rang + 1}
@@ -139,7 +139,7 @@ function EnTeteQuestion({
     <div className="flex items-start gap-3">
       <span
         aria-hidden="true"
-        className="mt-px inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-vert-voile text-petite font-semibold text-vert-fonce tabular-nums"
+        className="mt-px inline-flex size-6 shrink-0 items-center justify-center rounded-sm bg-vert-voile text-petite font-medium text-vert-fonce tabular-nums"
       >
         {numero}
       </span>
@@ -178,7 +178,7 @@ function QuestionAFaire({
     <div>
       <EnTeteQuestion numero={numero} intitule={question.intitule} id={idIntitule} />
 
-      <div className="mt-2.5 pl-9">
+      <div className="mt-2 pl-9">
         {question.choixMultiple ? (
           <div role="group" aria-labelledby={idIntitule} className="grid gap-2">
             {question.options.map((option, rang) => (
@@ -203,7 +203,7 @@ function QuestionAFaire({
               <label key={rang} className={LIGNE_OPTION}>
                 <RadioGroupOption
                   value={String(rang)}
-                  className="group inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border border-bordure-forte bg-surface data-[state=checked]:border-vert"
+                  className="group inline-flex size-4 shrink-0 items-center justify-center rounded-full border border-bordure-forte bg-surface data-[state=checked]:border-vert"
                 >
                   <span
                     aria-hidden="true"
@@ -224,7 +224,7 @@ function QuestionAFaire({
           disabled={desactivee}
           value={reponse.commentaire}
           onChange={(e) => surChangement({ commentaire: e.target.value })}
-          className="mt-2.5 min-h-0"
+          className="mt-2 min-h-0"
         />
       </div>
     </div>
@@ -268,7 +268,7 @@ function QuestionRepondue({
         {choisies.length === 0 ? (
           <p className="text-libelle text-texte-pale">Aucun choix</p>
         ) : (
-          <ul aria-labelledby={id} className="grid gap-1.5">
+          <ul aria-labelledby={id} className="grid gap-2">
             {choisies.map((option) => (
               <li key={option.libelle} className="flex items-start gap-2 text-texte">
                 <Check

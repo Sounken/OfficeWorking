@@ -72,7 +72,7 @@ export function PageAutomatisations(): React.JSX.Element {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-10 py-9">
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-8 pt-4 pb-8">
         <EnTetePage
           className="cascade-page"
           titre="Automatisations"
@@ -116,7 +116,7 @@ export function PageAutomatisations(): React.JSX.Element {
 
         {vide && (
           <EtatVide
-            className="rounded-lg border border-bordure py-12"
+            className="py-12"
             icone={CalendarClock}
             titre="Aucune automatisation"
             description="Par exemple, un point sur un projet chaque matin à 8 h : la demande part toute seule, et la réponse vous attend dans un fil. Par défaut, l'agent ne fait que lire."
@@ -186,7 +186,7 @@ function Chiffres({
 }): React.JSX.Element {
   return (
     <Carte titre={`${AUTOMATISATION_JOURS_SUIVIS} derniers jours`} rang={1}>
-      <div className="grid grid-cols-4 gap-6 px-5 pt-1 pb-5">
+      <div className="grid grid-cols-4 gap-6 px-4 pt-1 pb-4">
         <ValeurForte libelle="Passages" valeur={String(chiffres.total)} unite="" />
         <ValeurForte libelle="Réussis" valeur={String(chiffres.reussis)} unite="" />
         <ValeurForte libelle="En erreur" valeur={String(chiffres.enErreur)} unite="" />

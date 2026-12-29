@@ -108,7 +108,7 @@ function ContenuConnexion({
   return (
     <form
       onSubmit={enregistrer}
-      className="flex min-h-0 flex-col gap-5"
+      className="flex min-h-0 flex-col gap-6"
       aria-describedby={erreur ? `${id}-erreur` : undefined}
     >
       <DialogHeader>
@@ -122,7 +122,7 @@ function ContenuConnexion({
       </DialogHeader>
 
       <div className="cascade-champs -mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 py-0.5">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-nom`}>Nom</Label>
           <Input
             id={`${id}-nom`}
@@ -139,7 +139,7 @@ function ContenuConnexion({
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-serveur`}>Serveur</Label>
             <Input
               id={`${id}-serveur`}
@@ -157,7 +157,7 @@ function ContenuConnexion({
               <code className="font-mono">hote,port</code>
             </AideChamp>
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-base`}>
               Base <span className="font-normal text-texte-doux">(facultative)</span>
             </Label>
@@ -175,7 +175,7 @@ function ContenuConnexion({
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-utilisateur`}>Utilisateur</Label>
             <Input
               id={`${id}-utilisateur`}
@@ -186,7 +186,7 @@ function ContenuConnexion({
               spellCheck={false}
             />
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-mot-de-passe`}>Mot de passe</Label>
             <Input
               id={`${id}-mot-de-passe`}
@@ -205,8 +205,8 @@ function ContenuConnexion({
           </div>
         </div>
 
-        <div className="space-y-3 rounded-lg bg-fond-page px-4 py-3.5">
-          <div className="flex items-start gap-2.5">
+        <div className="space-y-3 rounded-lg bg-fond-page px-4 py-3">
+          <div className="flex items-start gap-2">
             <Checkbox
               id={`${id}-chiffrer`}
               checked={champs.chiffrerEchange}
@@ -221,7 +221,7 @@ function ContenuConnexion({
               </AideChamp>
             </div>
           </div>
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-2">
             <Checkbox
               id={`${id}-certificat`}
               checked={champs.accepterCertificatInconnu}

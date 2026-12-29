@@ -66,16 +66,16 @@ export function PanneauAgent({
   }
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <AvatarAgent agent={agent} taille={36} />
+        <AvatarAgent agent={agent} taille={32} />
         <div className="min-w-0">
-          <p className="truncate text-[15px] leading-tight font-semibold">{agent.nom}</p>
+          <p className="truncate text-sous-titre leading-tight font-semibold">{agent.nom}</p>
           <p className="truncate text-petite text-texte-doux">{agent.role}</p>
         </div>
         <p
           className={cn(
-            'ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-petite font-medium',
+            'ml-auto inline-flex shrink-0 items-center gap-2 rounded-sm px-2 py-0.5 text-petite font-medium',
             ton.pastille
           )}
         >
@@ -84,11 +84,9 @@ export function PanneauAgent({
         </p>
       </div>
 
-      <dl className="flex flex-col gap-2.5 text-libelle">
+      <dl className="flex flex-col gap-3 text-libelle">
         <div>
-          <dt className="text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase">
-            Sa tâche
-          </dt>
+          <dt className="text-petite font-medium text-texte-doux">Sa tâche</dt>
           <dd className="mt-0.5">
             {mission ? (
               <>
@@ -110,9 +108,7 @@ export function PanneauAgent({
         </div>
         {etat.detail && (
           <div>
-            <dt className="text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase">
-              En ce moment
-            </dt>
+            <dt className="text-petite font-medium text-texte-doux">En ce moment</dt>
             <dd className="mt-0.5 break-words">{etat.detail}</dd>
           </div>
         )}
@@ -124,7 +120,7 @@ export function PanneauAgent({
             Ouvrir son fil
             <ArrowRight aria-hidden="true" />
           </Button>
-          <form onSubmit={envoyer} className="flex flex-col gap-1.5">
+          <form onSubmit={envoyer} className="flex flex-col gap-2">
             <div className="flex gap-2">
               <Input
                 aria-label={`Écrire à ${agent.nom}`}

@@ -118,8 +118,8 @@ function Calendrier({ calendrier }: { calendrier: CalendrierContributions }): Re
   const dessous = lue !== null && lue.rang % 7 <= 2
 
   return (
-    <div className="flex flex-col gap-3 px-5 pb-4">
-      <p className="text-[15px] font-semibold text-texte tabular-nums">
+    <div className="flex flex-col gap-3 px-4 pb-4">
+      <p className="text-sous-titre font-semibold text-texte tabular-nums">
         {totalDesContributions(total)}
       </p>
 
@@ -133,7 +133,7 @@ function Calendrier({ calendrier }: { calendrier: CalendrierContributions }): Re
               <span
                 key={colonne}
                 aria-hidden="true"
-                className="pb-0.5 text-[11px] leading-none whitespace-nowrap text-texte-pale"
+                className="pb-0.5 text-petite leading-none whitespace-nowrap text-texte-pale"
                 style={{ gridRow: 1, gridColumn: `${colonne + 2} / span 3` }}
               >
                 {libelle}
@@ -143,7 +143,7 @@ function Calendrier({ calendrier }: { calendrier: CalendrierContributions }): Re
               <span
                 key={libelle}
                 aria-hidden="true"
-                className="flex items-center pr-1.5 text-[11px] leading-none text-texte-pale"
+                className="flex items-center pr-2 text-petite leading-none text-texte-pale"
                 style={{ gridRow: ligne + 2, gridColumn: 1 }}
               >
                 {libelle}
@@ -167,7 +167,7 @@ function Calendrier({ calendrier }: { calendrier: CalendrierContributions }): Re
                   tabIndex={rang === choisi ? 0 : -1}
                   aria-label={`${libelleDeCase(jour)}${rang === dernier ? ', aujourd’hui' : ''}`}
                   className={cn(
-                    'aspect-square w-full cursor-default rounded-[3px] outline-offset-1 transition-[outline-color] duration-(--duree-etat)',
+                    'aspect-square w-full cursor-default rounded-[2px] outline-offset-1 transition-[outline-color] duration-(--duree-etat)',
                     'focus-visible:outline-2 focus-visible:outline-vert',
                     lue?.rang === rang && 'outline-1 outline-texte-doux'
                   )}
@@ -191,7 +191,7 @@ function Calendrier({ calendrier }: { calendrier: CalendrierContributions }): Re
             <div
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute z-10 rounded-md bg-texte px-2.5 py-1.5 text-petite whitespace-nowrap text-surface',
+                'pointer-events-none absolute z-10 rounded-sm bg-texte px-2 py-1 text-petite whitespace-nowrap text-surface',
                 colonneLue < 5
                   ? '-translate-x-3'
                   : colonneLue > semaines.length - 6
@@ -201,7 +201,7 @@ function Calendrier({ calendrier }: { calendrier: CalendrierContributions }): Re
               )}
               style={{ left: lue.x, top: dessous ? lue.bas : lue.haut }}
             >
-              <p className="font-semibold tabular-nums">{detailDuJour(jourLu)}</p>
+              <p className="font-medium tabular-nums">{detailDuJour(jourLu)}</p>
               <p className="opacity-80 first-letter:uppercase">
                 {dateEnToutesLettres(jourLu.jour)}
               </p>
@@ -216,12 +216,12 @@ function Calendrier({ calendrier }: { calendrier: CalendrierContributions }): Re
           {calendrier.projetsIgnores.length > 0 &&
             ` Non lus, hors Git ou Git en échec : ${calendrier.projetsIgnores.join(', ')}.`}
         </p>
-        <div aria-hidden="true" className="flex items-center gap-[3px] text-[11px] text-texte-pale">
+        <div aria-hidden="true" className="flex items-center gap-[3px] text-petite text-texte-pale">
           <span className="mr-1">Moins</span>
           {NIVEAUX.map((niveau) => (
             <span
               key={niveau}
-              className="size-[11px] rounded-[3px]"
+              className="size-[11px] rounded-[2px]"
               style={{ background: TEINTES[niveau] }}
             />
           ))}

@@ -90,7 +90,7 @@ function ContenuImport(): React.JSX.Element {
               {[0, 1, 2].map((rang) => (
                 <li key={rang} className="flex h-[60px] items-center gap-3 px-4">
                   <span className="size-4 rounded bg-fond-page" />
-                  <span className="flex-1 space-y-1.5">
+                  <span className="flex-1 space-y-2">
                     <span className="block h-3 w-32 rounded bg-fond-page motion-safe:animate-pulse" />
                     <span className="block h-2.5 w-56 rounded bg-fond-page motion-safe:animate-pulse" />
                   </span>
@@ -109,7 +109,7 @@ function ContenuImport(): React.JSX.Element {
             </p>
           )}
           {detection.etat === 'pret' && detection.dossiers.length === 0 && (
-            <p className="px-4 py-5 text-center text-libelle text-texte-doux">
+            <p className="px-4 py-4 text-center text-libelle text-texte-doux">
               Aucun nouveau dossier détecté. Choisissez-en un ci-dessous.
             </p>
           )}
@@ -129,7 +129,7 @@ function ContenuImport(): React.JSX.Element {
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-texte">{dossier.nom}</p>
                     <p
-                      className="truncate font-mono text-[12px] text-texte-pale"
+                      className="truncate font-mono text-petite text-texte-pale"
                       title={dossier.chemin}
                     >
                       {dossier.chemin}

@@ -14,8 +14,8 @@ export function TitreSection({
   children: ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex shrink-0 items-center justify-between pr-3 pb-1 pl-5">
-      <h2 id={id} className="text-petite font-medium text-texte-pale">
+    <div className="flex shrink-0 items-center justify-between pr-3 pb-1 pl-4">
+      <h2 id={id} className="text-petite font-medium text-texte-doux">
         {titre}
       </h2>
       <div className="flex items-center gap-0.5">{children}</div>
@@ -41,7 +41,7 @@ export function BoutonSection({
         <Button
           variant="ghost"
           size="icon-xs"
-          className="hover:bg-surface aria-pressed:bg-surface aria-pressed:text-texte"
+          className="size-7 hover:bg-surface aria-pressed:bg-surface aria-pressed:text-texte"
           aria-label={libelle}
           aria-pressed={enfonce}
           onClick={onClick}

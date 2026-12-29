@@ -37,7 +37,7 @@ export function OngletTerminal({ projetId }: { projetId: string }): React.JSX.El
               aria-pressed={montre === id}
               onClick={() => setChoisi(id)}
               className={cn(
-                'flex h-7 min-w-0 items-center gap-1.5 rounded-md px-2.5 text-petite focus-visible:outline-2 focus-visible:outline-vert',
+                'flex h-7 min-w-0 items-center gap-2 rounded-md px-3 text-petite focus-visible:outline-2 focus-visible:outline-vert',
                 montre === id
                   ? 'bg-fond-page font-medium text-texte'
                   : 'text-texte-doux hover:text-texte'

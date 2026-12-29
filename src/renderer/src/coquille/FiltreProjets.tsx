@@ -21,7 +21,7 @@ export function FiltreProjets({
 }): React.JSX.Element {
   const tri = magasinTri.utiliser()
   return (
-    <div className="fondu flex shrink-0 items-center gap-1 px-3 pb-1.5">
+    <div className="fondu flex shrink-0 items-center gap-1 pr-3 pb-2 pl-2">
       <Input
         autoFocus
         type="search"

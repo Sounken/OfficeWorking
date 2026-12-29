@@ -7,7 +7,7 @@ import { extendTailwindMerge } from 'tailwind-merge'
 const fusionner = extendTailwindMerge({
   extend: {
     theme: {
-      text: ['libelle', 'petite', 'entete', 'titre', 'code'],
+      text: ['petite', 'libelle', 'sous-titre', 'titre', 'valeur', 'code'],
       shadow: ['calque']
     }
   }

@@ -38,14 +38,8 @@ export function BlocMiseAJour(): React.JSX.Element {
   }
 
   return (
-    <section
-      aria-labelledby="titre-mise-a-jour"
-      className="cascade-page flex flex-col gap-3 rounded-lg border border-bordure bg-surface px-5 pt-4 pb-5"
-    >
-      <h2
-        id="titre-mise-a-jour"
-        className="text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase"
-      >
+    <section aria-labelledby="titre-mise-a-jour" className="cascade-page flex flex-col gap-2">
+      <h2 id="titre-mise-a-jour" className="text-sous-titre font-semibold text-texte">
         Mises à jour
       </h2>
       <div className="flex items-center justify-between gap-4">

@@ -57,13 +57,13 @@ function Checkbox({
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        'inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border border-bordure-forte bg-surface text-sur-vert transition-[background-color,border-color] duration-(--duree-etat) hover:border-texte-pale focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-vert data-[state=checked]:bg-vert',
+        'inline-flex size-4 shrink-0 items-center justify-center rounded-xs border border-bordure-forte bg-surface text-sur-vert transition-[background-color,border-color] duration-(--duree-etat) hover:border-texte-pale focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-vert data-[state=checked]:bg-vert',
         className
       )}
       {...props}
     >
       <CheckboxPrimitive.Indicator>
-        <Check aria-hidden="true" className="size-3.5" strokeWidth={2.5} />
+        <Check aria-hidden="true" className="size-3" strokeWidth={3} />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   )

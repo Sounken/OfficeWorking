@@ -127,7 +127,7 @@ function Contenu({ onReporter, onTermine }: Omit<ProprietesDialogue, 'ouvert'>):
         </DialogDescription>
       </DialogHeader>
 
-      <div className="-mx-1 flex min-h-0 flex-col gap-5 overflow-y-auto px-1 pb-1">
+      <div className="-mx-1 flex min-h-0 flex-col gap-6 overflow-y-auto px-1 pb-1">
         <BandeauPoste poste={poste} />
 
         {departs.etat === 'en_cours' && (
@@ -254,11 +254,11 @@ function BandeauPoste({ poste }: { poste: EtatPoste }): React.JSX.Element {
     return (
       <p
         className={cn(
-          'flex items-center gap-2 rounded-lg px-4 py-2.5 text-libelle font-medium',
+          'flex items-center gap-2 rounded-lg px-4 py-2 text-libelle font-medium',
           CLASSES_TON.succes.pastille
         )}
       >
-        <CircleCheck aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} />
+        <CircleCheck aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
         Claude Code est prêt sur cet ordinateur.
       </p>
     )
@@ -269,8 +269,8 @@ function BandeauPoste({ poste }: { poste: EtatPoste }): React.JSX.Element {
       role="alert"
       className={cn('flex flex-col gap-2 rounded-lg px-4 py-3', CLASSES_TON.danger.pastille)}
     >
-      <p className="flex items-start gap-2 font-semibold">
-        <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={2} />
+      <p className="flex items-start gap-2 font-medium">
+        <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
         Claude Code n&apos;est pas prêt : la discussion avec le chef ne marchera pas.
       </p>
       <ul className="flex flex-col gap-1 pl-6 text-libelle">
@@ -324,7 +324,7 @@ function SectionDiscussion({
       className="flex flex-col gap-3 rounded-lg border border-bordure bg-fond-page px-4 py-4"
     >
       <div>
-        <h3 id="titre-decrire-metier" className="font-semibold text-texte">
+        <h3 id="titre-decrire-metier" className="font-medium text-texte">
           Décrire mon métier
         </h3>
         <p className="mt-0.5 text-libelle text-texte-doux">
@@ -368,7 +368,7 @@ function SectionDiscussion({
             CLASSES_TON.information.pastille
           )}
         >
-          <CircleCheck aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} />
+          <CircleCheck aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
           La liste ci-dessous est cochée d&apos;après la proposition du chef : ajustez-la avant de
           valider.
         </p>
@@ -431,7 +431,7 @@ function Bulle({
 }): React.JSX.Element {
   return (
     <div className={cn('flex items-start gap-2', deLUtilisateur && 'justify-end')}>
-      {!deLUtilisateur && chef && <AvatarAgent agent={chef} taille={28} />}
+      {!deLUtilisateur && chef && <AvatarAgent agent={chef} taille={24} />}
       <p
         className={cn(
           'max-w-[85%] rounded-lg px-3 py-2 whitespace-pre-wrap',
@@ -461,7 +461,7 @@ function SectionListe({
 }): React.JSX.Element {
   return (
     <section aria-labelledby="titre-liste-agents" className="flex flex-col gap-2">
-      <h3 id="titre-liste-agents" className="font-semibold text-texte">
+      <h3 id="titre-liste-agents" className="font-medium text-texte">
         Choisir dans la liste
       </h3>
       {departs.length === 0 ? (
@@ -491,7 +491,7 @@ function SectionListe({
                 <AvatarAgent agent={agent} taille={32} />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-semibold">{agent.nom}</span>
+                    <span className="font-medium">{agent.nom}</span>
                     <span className="text-libelle font-normal text-texte-doux">{agent.role}</span>
                     {agent.estChef && (
                       <span className="text-petite font-normal text-texte-pale">

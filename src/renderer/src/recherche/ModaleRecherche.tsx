@@ -203,12 +203,12 @@ function ContenuRecherche(): React.JSX.Element {
         <Touche>Échap</Touche>
       </div>
       <div ref={liste} className="max-h-[min(460px,60vh)] min-h-0 overflow-y-auto">
-        <div id="resultats-recherche" role="listbox" aria-label="Résultats" className="py-1.5">
+        <div id="resultats-recherche" role="listbox" aria-label="Résultats" className="py-2">
           {sections.map((section) => (
             <div key={section.titre} role="group" aria-label={section.titre} className="pb-1">
               <p
                 aria-hidden="true"
-                className="px-4 pt-1.5 pb-1 text-petite font-medium text-texte-pale"
+                className="px-4 pt-2 pb-1 text-petite font-medium text-texte-pale"
               >
                 {section.titre}
               </p>
@@ -231,7 +231,7 @@ function ContenuRecherche(): React.JSX.Element {
         </div>
         <EtatRecherche lecture={affichee} aucuneEntree={entrees.length === 0} />
         {affichee.etat === 'pret' && affichee.recherche.incomplete && (
-          <p className="border-t border-bordure-ligne px-4 py-2.5 text-petite text-texte-pale">
+          <p className="border-t border-bordure-ligne px-4 py-2 text-petite text-texte-pale">
             Recherche arrêtée avant d&apos;avoir tout lu : précisez le texte pour trouver les autres
             messages.
           </p>
@@ -243,7 +243,7 @@ function ContenuRecherche(): React.JSX.Element {
 
 function Touche({ children }: { children: string }): React.JSX.Element {
   return (
-    <kbd className="shrink-0 rounded border border-bordure px-1.5 py-0.5 font-sans text-[11px] text-texte-pale">
+    <kbd className="shrink-0 rounded border border-bordure px-1 py-0.5 font-sans text-petite text-texte-pale">
       {children}
     </kbd>
   )
@@ -270,7 +270,7 @@ function LigneEntree({
       onMouseMove={onSurvol}
       onClick={onOuvrir}
       className={cn(
-        'mx-1.5 flex min-h-9 cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5',
+        'mx-2 flex min-h-9 cursor-pointer items-center gap-3 rounded-md px-3 py-2',
         choisi && 'bg-fond-survol'
       )}
     >
@@ -335,7 +335,7 @@ function EtatRecherche({
   lecture: Lecture
   aucuneEntree: boolean
 }): React.JSX.Element | null {
-  const texte = 'px-4 pt-2 pb-5 text-center text-libelle text-texte-doux'
+  const texte = 'px-4 pt-2 pb-4 text-center text-libelle text-texte-doux'
   if (lecture.etat === 'erreur') {
     return (
       <p
@@ -410,7 +410,7 @@ function Extrait({ resultat }: { resultat: ResultatRecherche }): React.JSX.Eleme
   for (const { debut, fin } of resultat.surlignages) {
     if (debut > position) morceaux.push(resultat.extrait.slice(position, debut))
     morceaux.push(
-      <mark key={debut} className="rounded-[2px] bg-attention-fond text-attention-texte">
+      <mark key={debut} className="rounded-xs bg-attention-fond text-attention-texte">
         {resultat.extrait.slice(debut, fin)}
       </mark>
     )

@@ -38,7 +38,7 @@ export function FichiersTouches({
       {deplie && (
         <pre
           id={idResume}
-          className="deplier barre-fine mt-1.5 max-h-60 overflow-auto rounded-md border border-bordure-ligne bg-fond-page px-3 py-2 text-left font-mono text-[12px] leading-relaxed text-texte-doux"
+          className="deplier barre-fine mt-2 max-h-60 overflow-auto rounded-md border border-bordure-ligne bg-fond-page px-3 py-2 text-left font-mono text-petite leading-relaxed text-texte-doux"
         >
           {resume}
         </pre>

@@ -41,7 +41,7 @@ export function SousFils({
               className={cn(
                 'absolute left-0 w-2.5 border-l border-bordure-forte',
                 rang === missions.length - 1
-                  ? 'top-0 h-1/2 rounded-bl-md border-b'
+                  ? 'top-0 h-1/2 rounded-bl-xs border-b'
                   : 'inset-y-0 after:absolute after:top-1/2 after:left-0 after:w-2.5 after:border-b after:border-bordure-forte'
               )}
             />
@@ -62,7 +62,7 @@ export function SousFils({
                 <Icone
                   aria-hidden="true"
                   className={cn('size-3.5 shrink-0', classes)}
-                  strokeWidth={2}
+                  strokeWidth={1.75}
                 />
               ) : (
                 <AnimationTravail />

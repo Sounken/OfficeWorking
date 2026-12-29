@@ -53,11 +53,11 @@ function ContenuUsage(): React.JSX.Element | null {
   return <DetailUsage usage={lecture.usage} />
 }
 
-const TITRE_SECTION = 'text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase'
+const TITRE_SECTION = 'font-medium text-texte'
 /** Cinq lignes, puis la liste défile dans son bloc ; la marge de droite garde les montants hors
  *  de la barre de défilement. */
-const LISTE = 'mt-2 max-h-[16.25rem] space-y-px overflow-y-auto pr-1.5'
-const LIGNE = 'flex items-center gap-2.5 rounded-md py-1.5 text-libelle'
+const LISTE = 'mt-2 max-h-[16.25rem] space-y-px overflow-y-auto pr-2'
+const LIGNE = 'flex items-center gap-2 rounded-md py-2 text-libelle'
 
 function DetailUsage({ usage }: { usage: Usage }): React.JSX.Element {
   const { equipe } = useMoteur()
@@ -69,10 +69,10 @@ function DetailUsage({ usage }: { usage: Usage }): React.JSX.Element {
       <div className="flex items-end justify-between gap-6">
         <div>
           <p className="text-libelle text-texte-doux">Aujourd&apos;hui</p>
-          <p className="mt-0.5 text-[30px] leading-none font-semibold tracking-[-0.02em] tabular-nums">
+          <p className="mt-0.5 text-valeur leading-none font-semibold tabular-nums">
             {formaterCout(aujourdhui.coutUsd)}
           </p>
-          <p className="mt-1.5 text-petite text-texte-pale">{formaterJetons(aujourdhui.jetons)}</p>
+          <p className="mt-2 text-petite text-texte-pale">{formaterJetons(aujourdhui.jetons)}</p>
         </div>
         <SemaineEcoulee jours={septDerniersJours} />
       </div>
@@ -115,7 +115,7 @@ function DetailUsage({ usage }: { usage: Usage }): React.JSX.Element {
                 const agent = agentParId(equipe, agentId)
                 return (
                   <li key={agentId} className={LIGNE}>
-                    {agent && <AvatarAgent agent={agent} taille={26} />}
+                    {agent && <AvatarAgent agent={agent} taille={24} />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium text-texte">
                         {agent?.nom ?? 'Agent retiré'}
@@ -142,7 +142,7 @@ function DetailUsage({ usage }: { usage: Usage }): React.JSX.Element {
             Claude Code les communique pendant un tour : elles s&apos;afficheront au prochain.
           </p>
         ) : (
-          <ul className="mt-2.5 grid grid-cols-2 gap-x-8 gap-y-4">
+          <ul className="mt-2 grid grid-cols-2 gap-x-8 gap-y-4">
             {quotas.map((quota) => (
               <LigneQuota key={quota.cle} quota={quota} />
             ))}
@@ -167,7 +167,7 @@ function LigneQuota({ quota }: { quota: Quota }): React.JSX.Element {
           {formaterPourcentage(quota.pourcentage)} utilisés
         </span>
       </p>
-      <BarreQuota quota={quota} className="mt-1.5" />
+      <BarreQuota quota={quota} className="mt-2" />
       {quota.remiseAZero && (
         <p className="mt-1 text-petite text-texte-pale">
           Remise à zéro {echeance(quota.remiseAZero, maintenant)}
@@ -204,15 +204,15 @@ function SemaineEcoulee({ jours }: { jours: ConsommationJour[] }): React.JSX.Ele
             </span>
             <span
               aria-hidden="true"
-              className={cn('w-full rounded-[3px]', coutUsd > 0 ? 'bg-anis' : 'bg-bordure')}
+              className={cn('w-full rounded-xs', coutUsd > 0 ? 'bg-anis' : 'bg-bordure')}
               // Un jour sans dépense garde un trait : la colonne ne disparaît pas.
               style={{ height: maximum > 0 ? `max(2px, ${(coutUsd / maximum) * 100}%)` : 2 }}
             />
             <span
               aria-hidden="true"
               className={cn(
-                'text-[10.5px] leading-none uppercase',
-                dernier ? 'font-semibold text-texte' : 'text-texte-pale'
+                'text-petite leading-none uppercase',
+                dernier ? 'font-medium text-texte' : 'text-texte-pale'
               )}
             >
               {formatJourCourt.format(date)}

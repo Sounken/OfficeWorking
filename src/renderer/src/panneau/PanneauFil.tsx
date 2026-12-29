@@ -35,7 +35,7 @@ function BoutonPanneau({
       title={libelle}
       aria-pressed={enfonce}
       onClick={onClick}
-      className="inline-flex size-7 shrink-0 aria-pressed:bg-fond-page aria-pressed:text-texte items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+      className="inline-flex size-7 shrink-0 aria-pressed:bg-fond-page aria-pressed:text-texte items-center justify-center rounded-md text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
     >
       <Icone aria-hidden="true" className="size-4" strokeWidth={1.75} />
     </button>
@@ -98,7 +98,7 @@ export function PanneauFil({
               <div
                 key={id}
                 className={cn(
-                  'group/onglet flex h-8 min-w-0 items-center rounded-full transition-colors duration-(--duree-etat)',
+                  'group/onglet flex h-8 min-w-0 items-center rounded-md transition-colors duration-(--duree-etat)',
                   actif ? 'bg-fond-page text-texte' : 'text-texte-doux hover:text-texte'
                 )}
               >
@@ -110,7 +110,7 @@ export function PanneauFil({
                   aria-controls="contenu-panneau"
                   title={libelle}
                   onClick={() => actionsPanneau.montrer(id)}
-                  className="flex h-full min-w-0 items-center gap-1.5 rounded-full pl-2.5 text-libelle focus-visible:outline-2 focus-visible:outline-vert"
+                  className="flex h-full min-w-0 items-center gap-2 rounded-md pl-3 text-libelle focus-visible:outline-2 focus-visible:outline-vert"
                 >
                   <Icone aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.75} />
                   {/* À l'étroit, seul l'onglet affiché garde son nom ; les autres, leur icône. */}
@@ -126,11 +126,11 @@ export function PanneauFil({
                   title="Fermer l'onglet"
                   onClick={() => actionsPanneau.fermerOnglet(id)}
                   className={cn(
-                    'mx-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-texte-pale transition-opacity duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-vert',
+                    'mx-1 inline-flex size-5 shrink-0 items-center justify-center rounded-xs text-texte-pale transition-opacity duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-vert',
                     !actif && 'opacity-0 group-hover/onglet:opacity-100'
                   )}
                 >
-                  <X aria-hidden="true" className="size-3" strokeWidth={2} />
+                  <X aria-hidden="true" className="size-3" strokeWidth={1.75} />
                 </button>
               </div>
             )

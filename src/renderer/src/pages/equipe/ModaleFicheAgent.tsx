@@ -166,7 +166,7 @@ function ContenuFiche({
   return (
     <form
       onSubmit={enregistrer}
-      className="flex min-h-0 flex-col gap-5"
+      className="flex min-h-0 flex-col gap-6"
       aria-describedby={erreur ? ids.erreur : undefined}
     >
       <DialogHeader>
@@ -180,9 +180,9 @@ function ContenuFiche({
 
       <div className="cascade-champs -mx-1 grid min-h-0 grid-cols-[300px_minmax(0,1fr)] gap-6 overflow-y-auto px-1 py-0.5">
         <div className="flex flex-col gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={ids.prenom}>Prénom</Label>
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <AvatarAgent agent={apercu} taille={36} />
               {/* En lecture seule plutôt que désactivé : le prénom reste sélectionnable. */}
               <Input
@@ -204,7 +204,7 @@ function ContenuFiche({
             </AideChamp>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={ids.role}>Rôle</Label>
             <Input
               id={ids.role}
@@ -216,7 +216,7 @@ function ContenuFiche({
             />
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={ids.description}>Quand faire appel à lui</Label>
             <Textarea
               id={ids.description}
@@ -238,7 +238,7 @@ function ContenuFiche({
               onValueChange={(valeur: string) =>
                 changer('teinte', TEINTES_AGENT.find((t) => t === valeur) ?? saisie.teinte)
               }
-              className="flex flex-wrap gap-2.5"
+              className="flex flex-wrap gap-2"
               aria-labelledby={ids.libelleTeinte}
             >
               {TEINTES_AGENT.map((teinte) => (
@@ -265,7 +265,7 @@ function ContenuFiche({
             </RadioGroup>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={ids.skills}>Skills</Label>
             <Textarea
               id={ids.skills}
@@ -285,7 +285,7 @@ function ContenuFiche({
             </AideChamp>
           </div>
 
-          <div className="flex items-start gap-2.5">
+          <div className="flex items-start gap-2">
             <Checkbox
               id={ids.lectureSeule}
               checked={saisie.lectureSeule}
@@ -315,7 +315,7 @@ function ContenuFiche({
           )}
         </div>
 
-        <div className="flex min-h-0 flex-col gap-1.5">
+        <div className="flex min-h-0 flex-col gap-2">
           <Label htmlFor={ids.consignes}>Consignes</Label>
           <Textarea
             id={ids.consignes}

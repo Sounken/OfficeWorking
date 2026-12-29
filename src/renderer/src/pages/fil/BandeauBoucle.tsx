@@ -42,7 +42,7 @@ export function BandeauBoucle({
   return (
     <div
       role="status"
-      className="flex shrink-0 items-center gap-3 border-b border-bordure bg-attention-fond px-6 py-1.5 text-libelle text-attention-texte"
+      className="flex shrink-0 items-center gap-3 border-b border-bordure bg-attention-fond px-6 py-2 text-libelle text-attention-texte"
     >
       <RefreshCcw aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
       <p className="flex min-w-0 flex-1 items-baseline gap-2" title={dateComplete(alerte.date)}>
@@ -51,7 +51,7 @@ export function BandeauBoucle({
           {ailleurs && ', dans sa mission'}
         </span>
         <code
-          className="min-w-0 truncate rounded-sm bg-surface/60 px-1.5 font-mono text-[12px]"
+          className="min-w-0 truncate rounded-sm bg-surface/60 px-2 font-mono text-petite"
           title={alerte.commande}
         >
           {commandeAbregee(alerte.commande)}

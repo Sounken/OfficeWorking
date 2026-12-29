@@ -223,7 +223,7 @@ export function Terminal({
         <div
           role="status"
           className={cn(
-            'flex items-center justify-between gap-3 border-t border-bordure px-3 py-1.5 text-petite',
+            'flex items-center justify-between gap-3 border-t border-bordure px-3 py-2 text-petite',
             situation.type === 'erreur' ? 'text-danger-texte' : 'text-texte-doux'
           )}
         >

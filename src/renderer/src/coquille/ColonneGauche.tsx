@@ -22,20 +22,20 @@ export function ColonneGauche(): React.JSX.Element {
       className={cn('w-[288px] shrink-0 flex-col', repliee ? 'hidden' : 'flex')}
     >
       {/* À la hauteur de la barre du contenu (`BarreDuHaut`) ; on y tire aussi la fenêtre. */}
-      <div className="zone-tirable mt-2 flex h-12 shrink-0 items-center gap-2.5 pr-3 pl-4">
+      <div className="zone-tirable mt-2 flex h-12 shrink-0 items-center gap-2 pr-3 pl-4">
         <Link
           to="/"
           draggable={false}
           title="Accueil"
-          className="flex items-center gap-2.5 rounded-md [app-region:no-drag] focus-visible:outline-2 focus-visible:outline-vert"
+          className="flex items-center gap-2 rounded-md [app-region:no-drag] focus-visible:outline-2 focus-visible:outline-vert"
         >
           <img src={logo} alt="" draggable={false} className="size-8" />
-          <span className="text-[15px] font-semibold tracking-[-0.01em]">OfficeWorking</span>
+          <span className="text-sous-titre font-semibold">OfficeWorking</span>
         </Link>
         {chargement === 'pret' && <BoutonsColonne className="ml-auto" />}
       </div>
 
-      <ul className="shrink-0 space-y-px px-3">
+      <ul className="shrink-0 space-y-px px-2">
         {MENU.map(({ chemin, libelle, icone: Icone }) => (
           <li key={chemin}>
             <NavLink
@@ -43,7 +43,7 @@ export function ColonneGauche(): React.JSX.Element {
               draggable={false}
               className={({ isActive }) =>
                 cn(
-                  'flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-libelle font-medium transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
+                  'flex h-8 items-center gap-2 rounded-md px-2 text-libelle font-medium transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
                   isActive
                     ? 'bg-vert-voile text-vert-fonce'
                     : 'text-texte-doux hover:bg-fond-survol-page hover:text-texte'

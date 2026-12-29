@@ -58,15 +58,15 @@ export function EnTeteFil({
   return (
     <header
       className={cn(
-        'zone-tirable flex h-12 shrink-0 items-center gap-3 border-b border-bordure-ligne pr-2 pl-5',
+        'zone-tirable flex h-12 shrink-0 items-center gap-3 border-b border-bordure-ligne pr-2 pl-4',
         className
       )}
     >
-      <nav aria-label="Emplacement du fil" className="flex min-w-0 flex-1 items-center gap-1.5">
+      <nav aria-label="Emplacement du fil" className="flex min-w-0 flex-1 items-center gap-2">
         {projet && (
           <>
             <span
-              className="flex max-w-[180px] min-w-0 shrink-0 items-center gap-1.5 text-libelle text-texte-doux"
+              className="flex max-w-[180px] min-w-0 shrink-0 items-center gap-2 text-libelle text-texte-doux"
               title={projet.chemin}
             >
               <FolderGit2 aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
@@ -78,14 +78,14 @@ export function EnTeteFil({
             <ChevronRight
               aria-hidden="true"
               className="size-3.5 shrink-0 text-texte-pale"
-              strokeWidth={2}
+              strokeWidth={1.75}
             />
           </>
         )}
         {espace && (
           <>
             <span
-              className="flex max-w-[140px] min-w-0 shrink-0 items-center gap-1.5 text-libelle text-texte-doux"
+              className="flex max-w-[140px] min-w-0 shrink-0 items-center gap-2 text-libelle text-texte-doux"
               title={`Espace ${espace.nom}`}
             >
               <span
@@ -101,7 +101,7 @@ export function EnTeteFil({
             <ChevronRight
               aria-hidden="true"
               className="size-3.5 shrink-0 text-texte-pale"
-              strokeWidth={2}
+              strokeWidth={1.75}
             />
           </>
         )}
@@ -118,7 +118,7 @@ export function EnTeteFil({
             <ChevronRight
               aria-hidden="true"
               className="size-3.5 shrink-0 text-texte-pale"
-              strokeWidth={2}
+              strokeWidth={1.75}
             />
           </>
         )}
@@ -129,7 +129,7 @@ export function EnTeteFil({
             filId={fil.id}
             titre={fil.titre}
             onFin={() => setRenommage(false)}
-            className="-ml-1.5 max-w-[480px] text-libelle font-medium"
+            className="-ml-2 max-w-[480px] text-libelle font-medium"
           />
         ) : (
           <div className="group/titre flex min-w-0 items-center gap-1">
@@ -169,7 +169,7 @@ export function EnTeteFil({
         </PastilleStatut>
       )}
       {projet && <BoutonRun key={projet.id} projetId={projet.id} nomProjet={projet.nom} />}
-      <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-bordure p-0.5">
+      <div className="flex shrink-0 items-center gap-0.5 rounded-md border border-bordure p-px">
         {/* Branches et missions : le fil de tous les projets n'en a pas. */}
         {fil.projetId !== PROJET_TRANSVERSE_ID && <MenuFil fil={fil} projet={projet} />}
         <button
@@ -177,7 +177,7 @@ export function EnTeteFil({
           onClick={modales.ouvrirRecherche}
           aria-label={`Commandes et recherche (${LIBELLES_RACCOURCIS.palette})`}
           title={`Commandes et recherche (${LIBELLES_RACCOURCIS.palette})`}
-          className="inline-flex size-7 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+          className="inline-flex size-7 items-center justify-center rounded-sm text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
         >
           <Command aria-hidden="true" className="size-4" strokeWidth={1.75} />
         </button>
@@ -191,7 +191,7 @@ export function EnTeteFil({
               ? `Fermer le panneau (${LIBELLES_RACCOURCIS.panneau})`
               : `Ouvrir le panneau (${LIBELLES_RACCOURCIS.panneau})`
           }
-          className="inline-flex size-7 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+          className="inline-flex size-7 items-center justify-center rounded-sm text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
         >
           {panneau.ouvert ? (
             <PanelRightClose aria-hidden="true" className="size-4" strokeWidth={1.75} />

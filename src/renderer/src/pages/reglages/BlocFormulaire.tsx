@@ -50,22 +50,19 @@ export function BlocFormulaire({
   return (
     <section
       aria-labelledby={idTitre}
-      className="cascade-page rounded-lg border border-bordure bg-surface px-5 pt-4 pb-5"
+      className="cascade-page"
       style={{ '--rang': rang } as CSSProperties}
     >
-      <h2
-        id={idTitre}
-        className="mb-3 text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase"
-      >
+      <h2 id={idTitre} className="mb-2 text-sous-titre font-semibold text-texte">
         {titre}
       </h2>
       {/* Sans validation native : la bulle du navigateur céderait la place au message du moteur. */}
-      <form onSubmit={soumettre} onChange={() => setErreur(null)} noValidate className="space-y-5">
+      <form onSubmit={soumettre} onChange={() => setErreur(null)} noValidate className="space-y-4">
         {children}
         <div className="flex items-center justify-end gap-4">
           <div role="status" className="min-w-0 flex-1 text-libelle">
             {confirmation && (
-              <p className="fondu flex items-center gap-1.5 text-succes-texte">
+              <p className="fondu flex items-center gap-2 text-succes-texte">
                 <CircleCheck aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
                 Enregistré.
               </p>

@@ -160,7 +160,7 @@ function Formulaire({
   return (
     <form
       onSubmit={enregistrer}
-      className="flex min-h-0 flex-col gap-5"
+      className="flex min-h-0 flex-col gap-6"
       aria-describedby={erreur ? `${id}-erreur` : undefined}
     >
       <DialogHeader>
@@ -174,7 +174,7 @@ function Formulaire({
       </DialogHeader>
 
       <div className="cascade-champs -mx-1 flex min-h-0 flex-col gap-4 overflow-y-auto px-1 py-0.5">
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-nom`}>Nom</Label>
           <Input
             id={`${id}-nom`}
@@ -188,7 +188,7 @@ function Formulaire({
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-projet`}>Projet</Label>
             <Select
               value={champs.projetId}
@@ -215,7 +215,7 @@ function Formulaire({
               </AideChamp>
             )}
           </div>
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <Label htmlFor={`${id}-agent`}>Agent</Label>
             <Select
               value={agentId}
@@ -238,7 +238,7 @@ function Formulaire({
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <Label htmlFor={`${id}-consigne`}>Demande</Label>
           <Textarea
             id={`${id}-consigne`}
@@ -253,10 +253,10 @@ function Formulaire({
           </AideChamp>
         </div>
 
-        <fieldset className="space-y-3 rounded-lg bg-fond-page px-4 py-3.5">
+        <fieldset className="space-y-3 rounded-lg bg-fond-page px-4 py-3">
           <legend className="sr-only">Horaire</legend>
           <div className="grid grid-cols-[1fr_140px] gap-4">
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor={`${id}-horaire`}>Horaire</Label>
               <Select
                 value={horaire.type}
@@ -278,7 +278,7 @@ function Formulaire({
               </Select>
             </div>
             {horaire.type === 'intervalle' ? (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor={`${id}-heures`}>Heures</Label>
                 <Input
                   id={`${id}-heures`}
@@ -293,7 +293,7 @@ function Formulaire({
                 />
               </div>
             ) : (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor={`${id}-heure`}>Heure</Label>
                 <Input
                   id={`${id}-heure`}
@@ -307,7 +307,7 @@ function Formulaire({
             )}
           </div>
           {horaire.type === 'jours' && (
-            <div role="group" aria-label="Jours de la semaine" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Jours de la semaine" className="flex flex-wrap gap-2">
               {JOURS_SEMAINE.map(({ numero, nom }) => {
                 const choisi = horaire.jours.includes(numero)
                 return (
@@ -323,7 +323,7 @@ function Formulaire({
                       })
                     }
                     className={cn(
-                      'h-8 rounded-full border px-3 text-libelle transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert',
+                      'h-8 rounded-md border px-3 text-libelle transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert',
                       choisi
                         ? 'border-vert bg-vert text-sur-vert'
                         : 'border-bordure bg-surface text-texte hover:border-bordure-forte'

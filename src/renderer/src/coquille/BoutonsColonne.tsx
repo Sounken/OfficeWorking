@@ -19,7 +19,7 @@ function Bouton({
       onClick={onClick}
       aria-label={libelle}
       title={libelle}
-      className="inline-flex size-7 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol-page hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+      className="inline-flex size-7 items-center justify-center rounded-md text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol-page hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
     >
       <Icone aria-hidden="true" className="size-4" strokeWidth={1.75} />
     </button>

@@ -257,7 +257,7 @@ export function Incrustation({
         if (evenement.animationName === 'fermeture-calque') setEtat('fermee')
       }}
       className={cn(
-        'group/incrustation fixed z-40 cursor-grab touch-none overflow-hidden rounded-lg border border-bordure bg-fond-page shadow-calque select-none [app-region:no-drag] active:cursor-grabbing',
+        'group/incrustation fixed z-40 cursor-grab touch-none overflow-hidden rounded-xl border border-bordure bg-fond-page shadow-calque select-none [app-region:no-drag] active:cursor-grabbing',
         placement(coin),
         etat === 'en_fermeture' ? 'fermeture-calque pointer-events-none' : 'apparition-calque'
       )}
@@ -294,7 +294,7 @@ export function Incrustation({
 const APPARITION_AU_SURVOL =
   'opacity-0 transition-opacity duration-(--duree-etat) group-focus-within/incrustation:opacity-100 group-hover/incrustation:opacity-100'
 const PASTILLE =
-  'inline-flex size-7 items-center justify-center rounded-full border border-bordure bg-surface/90 text-texte-doux transition-colors duration-(--duree-etat) hover:bg-surface hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert'
+  'inline-flex size-7 items-center justify-center rounded-md border border-bordure bg-surface/90 text-texte-doux transition-colors duration-(--duree-etat) hover:bg-surface hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert'
 
 interface ProprietesPoignee {
   coin: Coin

@@ -120,7 +120,7 @@ export function PageReglages(): React.JSX.Element {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="@container mx-auto flex max-w-[1080px] flex-col gap-6 px-10 py-9">
+      <div className="@container mx-auto flex max-w-[1080px] flex-col gap-6 px-8 pt-4 pb-8">
         <EnTetePage
           className="cascade-page"
           titre="Réglages"
@@ -146,7 +146,7 @@ export function PageReglages(): React.JSX.Element {
                     onClick={() => choisir(id)}
                     onKeyDown={(evenement) => deplacer(evenement, rang)}
                     className={cn(
-                      'flex min-h-9 items-center gap-2.5 rounded-md px-3 py-1.5 text-left text-libelle font-medium transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert',
+                      'flex min-h-8 items-center gap-2 rounded-md px-2 py-1 text-left text-libelle font-medium transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert',
                       choisie
                         ? 'bg-vert-voile text-vert-fonce'
                         : 'text-texte-doux hover:bg-fond-survol-page hover:text-texte'
@@ -168,7 +168,7 @@ export function PageReglages(): React.JSX.Element {
               id={idPanneau(id)}
               aria-labelledby={idOnglet(id)}
               hidden={id !== active.id}
-              className="flex max-w-[760px] min-w-0 flex-col gap-6 @2xl:col-start-2 @2xl:row-start-1"
+              className="flex max-w-[720px] min-w-0 flex-col gap-8 [&>*+*]:border-t [&>*+*]:border-bordure [&>*+*]:pt-8 @2xl:col-start-2 @2xl:row-start-1"
             >
               {blocs}
             </section>

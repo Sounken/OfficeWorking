@@ -28,7 +28,7 @@ function SelectTrigger({
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       className={cn(
-        'flex h-8 w-full items-center justify-between gap-2 rounded-md border border-bordure bg-surface px-2.5 text-libelle whitespace-nowrap text-texte transition-[border-color,box-shadow] duration-(--duree-etat) hover:border-bordure-forte focus-visible:border-bordure-forte focus-visible:shadow-[var(--anneau-saisie)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger-point data-[placeholder]:text-texte-pale [&>span]:truncate',
+        'flex h-8 w-full items-center justify-between gap-2 rounded-md border border-bordure bg-surface px-3 text-libelle whitespace-nowrap text-texte transition-[border-color,box-shadow] duration-(--duree-etat) hover:border-bordure-forte focus-visible:border-bordure-forte focus-visible:shadow-[var(--anneau-saisie)] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-danger-point data-[placeholder]:text-texte-pale [&>span]:truncate',
         className
       )}
       {...props}
@@ -59,7 +59,7 @@ function SelectContent({
         position={position}
         sideOffset={sideOffset}
         className={cn(
-          'z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-bordure bg-surface p-1 text-texte shadow-calque data-[state=open]:animate-fondu',
+          'z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-bordure bg-surface p-1 text-texte shadow-calque data-[state=open]:animate-fondu',
           className
         )}
         {...props}
@@ -79,7 +79,7 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        'relative flex cursor-default items-center gap-2 rounded-[6px] py-1.5 pr-8 pl-2 text-libelle outline-hidden select-none focus:bg-fond-page data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+        'relative flex cursor-default items-center gap-2 min-h-8 rounded-md py-1 pr-8 pl-2 text-libelle outline-hidden select-none focus:bg-fond-page data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className
       )}
       {...props}
@@ -87,7 +87,7 @@ function SelectItem({
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
       <span className="absolute right-2 flex size-3.5 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
-          <Check aria-hidden="true" className="size-4 text-vert" strokeWidth={2} />
+          <Check aria-hidden="true" className="size-4 text-vert" strokeWidth={1.75} />
         </SelectPrimitive.ItemIndicator>
       </span>
     </SelectPrimitive.Item>

@@ -88,7 +88,7 @@ export function ChampTitreFil({
         onBlur={() => void enregistrer(true)}
         onClick={(evenement) => evenement.stopPropagation()}
         onDoubleClick={(evenement) => evenement.stopPropagation()}
-        className="w-full rounded-[5px] border border-bordure-forte bg-surface px-1.5 [font:inherit] text-texte shadow-[var(--anneau-saisie)] outline-none aria-invalid:border-danger-point"
+        className="w-full rounded-xs border border-bordure-forte bg-surface px-2 [font:inherit] text-texte shadow-[var(--anneau-saisie)] outline-none aria-invalid:border-danger-point"
       />
       {erreur && (
         <span

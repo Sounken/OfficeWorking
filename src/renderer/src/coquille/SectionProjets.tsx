@@ -27,7 +27,7 @@ export function SectionProjets(): React.JSX.Element {
   }
 
   return (
-    <section aria-labelledby="titre-projets" className="mt-5 flex min-h-0 flex-1 flex-col">
+    <section aria-labelledby="titre-projets" className="mt-4 flex min-h-0 flex-1 flex-col">
       <TitreSection id="titre-projets" titre="Projets">
         {projets.length > 0 && (
           <BoutonSection
@@ -52,7 +52,7 @@ export function SectionProjets(): React.JSX.Element {
       )}
 
       {projets.length === 0 ? (
-        <div className="mx-3 rounded-lg border border-dashed border-bordure-forte px-4 py-4">
+        <div className="px-4 pt-1">
           <p className="text-libelle text-texte-doux">
             Importez un dossier du poste pour y ouvrir des fils avec l&apos;équipe.
           </p>
@@ -62,7 +62,7 @@ export function SectionProjets(): React.JSX.Element {
           </Button>
         </div>
       ) : (
-        <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
           {affiches.map((projet) => (
             <ProjetDansMenu
               key={projet.id}
@@ -72,9 +72,7 @@ export function SectionProjets(): React.JSX.Element {
             />
           ))}
           {affiches.length === 0 && (
-            <li className="px-2 py-1.5 text-petite text-texte-doux">
-              Aucun projet ne porte ce nom.
-            </li>
+            <li className="px-2 py-2 text-petite text-texte-doux">Aucun projet ne porte ce nom.</li>
           )}
         </ul>
       )}

@@ -2,7 +2,7 @@
    ils structurent une réponse, ils ne la dominent pas. */
 
 /* Chiffres proportionnels dans la prose : les chiffres tabulaires du thème élargissent aussi le
-   trait d'union d'Inter (« Vas - y »). */
+   trait d'union (« Vas - y »). */
 .texte-riche {
   font-variant-numeric: normal;
   line-height: 1.6;
@@ -32,11 +32,9 @@
   text-wrap: balance;
 }
 .texte-riche h1 {
-  font-size: 17px;
+  font-size: var(--taille-sous-titre);
 }
-.texte-riche h2 {
-  font-size: 15.5px;
-}
+.texte-riche h2,
 .texte-riche h3,
 .texte-riche h4,
 .texte-riche h5,
@@ -101,13 +99,13 @@
   font-size: var(--taille-code);
   padding: 0.1em 0.35em;
   border: 1px solid var(--bordure-ligne);
-  border-radius: 4px;
+  border-radius: var(--rayon-infime);
   background: var(--fond-page);
 }
 
 .texte-riche pre {
   margin: 0.85em 0;
-  padding: 12px 14px;
+  padding: 12px 16px;
   overflow-x: auto;
   border: 1px solid var(--bordure);
   border-radius: var(--rayon-petit);
@@ -144,7 +142,7 @@
 }
 .texte-riche th,
 .texte-riche td {
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--bordure-ligne);
 }
 .texte-riche tr:last-child td {
@@ -153,7 +151,7 @@
 
 .texte-riche blockquote {
   margin: 0.85em 0;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: var(--rayon-petit);
   background: var(--fond-page);
   color: var(--texte-doux);

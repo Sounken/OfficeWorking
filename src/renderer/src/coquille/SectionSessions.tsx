@@ -13,7 +13,7 @@ export function SectionSessions(): React.JSX.Element {
   const filOuvert = useMatch('/fil/:filId')?.params.filId
 
   return (
-    <section aria-labelledby="titre-sessions" className="mt-5 flex shrink-0 flex-col">
+    <section aria-labelledby="titre-sessions" className="mt-4 flex shrink-0 flex-col">
       <TitreSection id="titre-sessions" titre="Sessions">
         <BoutonSection
           libelle="Nouvelle session, sur tous les projets"
@@ -23,7 +23,7 @@ export function SectionSessions(): React.JSX.Element {
       </TitreSection>
       {/* Au-delà de cinq, la liste défile : elle ne pousse pas les projets hors de la colonne. */}
       {sessions.length > 0 && (
-        <ul className="max-h-[164px] space-y-px overflow-y-auto px-3">
+        <ul className="max-h-[164px] space-y-px overflow-y-auto px-2">
           {sessions.map((fil) => (
             <BarriereErreur key={fil.id} zone="Cette session" compacte element="li">
               <LigneFil

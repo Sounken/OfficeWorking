@@ -45,12 +45,12 @@ export function MessageUtilisateur({
   maintenant: number
 }): React.JSX.Element {
   return (
-    <article aria-label="Votre message" className="cascade-page flex flex-col items-end gap-1.5">
+    <article aria-label="Votre message" className="cascade-page flex flex-col items-end gap-2">
       {message.pieces.length > 0 && (
         <PiecesDuMessage filId={message.filId} pieces={message.pieces} />
       )}
       {message.texte && (
-        <div className="max-w-[82%] rounded-[20px] bg-bulle px-4 py-2 leading-relaxed whitespace-pre-wrap text-texte normal-nums [overflow-wrap:anywhere]">
+        <div className="max-w-[82%] rounded-xl bg-bulle px-4 py-2 leading-relaxed whitespace-pre-wrap text-texte normal-nums [overflow-wrap:anywhere]">
           {message.texte}
         </div>
       )}
@@ -82,7 +82,7 @@ export function MessageApplication({
   return (
     <aside
       aria-label="Message de l'application"
-      className="cascade-page flex flex-col items-center gap-1.5 text-petite text-texte-pale"
+      className="cascade-page flex flex-col items-center gap-2 text-petite text-texte-pale"
     >
       <div className="flex w-full items-center gap-3">
         <span aria-hidden="true" className="h-px flex-1 bg-bordure-ligne" />
@@ -191,7 +191,7 @@ export function MessageAgent({
         )}
         {ligneDuree !== null && !enCours && (
           <p
-            className="mt-2 flex items-center gap-1.5 text-petite text-texte-pale tabular-nums"
+            className="mt-2 flex items-center gap-2 text-petite text-texte-pale tabular-nums"
             title="Durée du tour, et des missions de l'équipe lancées ou revenues pendant ce tour"
           >
             <Timer aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.75} />
@@ -210,7 +210,7 @@ export function MessageAgent({
           />
         )}
         {message.etat === 'interrompu' && (
-          <p className="mt-2.5 flex items-center gap-2">
+          <p className="mt-2 flex items-center gap-2">
             <PastilleStatut ton="attention">Interrompue</PastilleStatut>
             <span className="text-petite text-texte-doux">
               La réponse s&apos;est arrêtée avant la fin.
@@ -218,7 +218,7 @@ export function MessageAgent({
           </p>
         )}
         {message.etat === 'erreur' && (
-          <p className="mt-2.5 flex items-center gap-2">
+          <p className="mt-2 flex items-center gap-2">
             <PastilleStatut ton="danger">Erreur</PastilleStatut>
             <span className="text-petite text-texte-doux">La réponse n&apos;a pas pu aboutir.</span>
           </p>

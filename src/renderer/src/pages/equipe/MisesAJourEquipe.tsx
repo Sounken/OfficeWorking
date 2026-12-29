@@ -31,7 +31,7 @@ export function BandeauMisesAJour({
   return (
     <div
       role="status"
-      className="cascade-page flex items-center gap-3 rounded-lg border border-bordure bg-surface px-4 py-2.5"
+      className="cascade-page flex items-center gap-3 rounded-lg border border-bordure bg-surface px-4 py-2"
       style={{ '--rang': rang } as CSSProperties}
     >
       <RefreshCw

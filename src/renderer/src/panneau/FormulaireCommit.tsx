@@ -50,7 +50,7 @@ export function FormulaireCommit({
 
   return (
     <form
-      className="space-y-2.5"
+      className="space-y-2"
       onSubmit={(evenement) => {
         evenement.preventDefault()
         void commiter()
@@ -97,7 +97,7 @@ export function FormulaireCommit({
                   <span className="min-w-0 truncate">
                     <span className="text-texte">{nom}</span>
                     {dossier && (
-                      <span className="ml-1.5 text-texte-pale">{dossierCourt(dossier)}</span>
+                      <span className="ml-2 text-texte-pale">{dossierCourt(dossier)}</span>
                     )}
                   </span>
                   {libelle && (
@@ -125,7 +125,7 @@ export function FormulaireCommit({
           maxLength={MESSAGE_COMMIT_MAX}
           rows={2}
           placeholder="Message du commit"
-          className="min-h-14 px-2.5 py-1.5 text-libelle"
+          className="min-h-14 px-3 py-2 text-libelle"
         />
       </div>
       <Button

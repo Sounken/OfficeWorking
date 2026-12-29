@@ -15,10 +15,10 @@ function BoutonCopierLien({ lien }: { lien: string }): React.JSX.Element {
     <button
       type="button"
       onClick={() => void navigator.clipboard.writeText(lien).then(() => setCopie(true))}
-      className="inline-flex h-7 items-center gap-1.5 rounded-full border border-bordure px-2.5 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:border-bordure-forte hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+      className="inline-flex h-7 items-center gap-2 rounded-md border border-bordure px-3 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:border-bordure-forte hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
     >
       {copie ? (
-        <Check aria-hidden="true" className="size-3.5 text-succes-texte" strokeWidth={2} />
+        <Check aria-hidden="true" className="size-3.5 text-succes-texte" strokeWidth={1.75} />
       ) : (
         <Copy aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
       )}
@@ -49,13 +49,13 @@ export function EnTeteCopie({ copie }: { copie: CopieDuProjet }): React.JSX.Elem
         <DeltaLignes ajouts={copie.ajouts} suppressions={copie.suppressions} className="ml-auto" />
       </div>
       {liens && (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <BoutonCopierLien lien={liens.branche} />
           <a
             href={liens.comparaison}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex h-7 items-center gap-1.5 rounded-full border border-bordure px-2.5 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:border-bordure-forte hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+            className="inline-flex h-7 items-center gap-2 rounded-md border border-bordure px-3 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:border-bordure-forte hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
           >
             <GitPullRequestArrow aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
             Ouvrir une PR sur {site}

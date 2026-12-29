@@ -32,15 +32,13 @@ export function EtatVide({
     >
       {visuel ??
         (Icone && (
-          <span className="mb-4 inline-flex size-11 items-center justify-center rounded-lg bg-vert-voile text-vert-fonce">
-            <Icone aria-hidden="true" className="size-5" strokeWidth={1.75} />
-          </span>
+          <Icone aria-hidden="true" className="mb-4 size-6 text-texte-pale" strokeWidth={1.75} />
         ))}
-      <h2 className="text-[16px] font-semibold text-texte">{titre}</h2>
+      <h2 className="text-sous-titre font-semibold text-texte">{titre}</h2>
       {description && (
-        <p className="mt-1.5 max-w-[46ch] text-pretty text-texte-doux">{description}</p>
+        <p className="mt-2 max-w-[46ch] text-pretty text-texte-doux">{description}</p>
       )}
-      {action && <div className="mt-5 flex items-center gap-2">{action}</div>}
+      {action && <div className="mt-4 flex items-center gap-2">{action}</div>}
     </div>
   )
 }

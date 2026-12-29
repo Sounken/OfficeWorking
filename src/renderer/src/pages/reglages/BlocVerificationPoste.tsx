@@ -18,11 +18,11 @@ function PastilleNiveau({ niveau }: { niveau: NiveauPoste }): React.JSX.Element 
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-petite leading-5 font-medium whitespace-nowrap',
+        'inline-flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-petite leading-5 font-medium whitespace-nowrap',
         CLASSES_TON[ton].pastille
       )}
     >
-      <Icone aria-hidden="true" className="size-3.5" strokeWidth={2} />
+      <Icone aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
       {libelle}
     </span>
   )
@@ -80,15 +80,12 @@ export function BlocVerificationPoste({ rang }: { rang: number }): React.JSX.Ele
     <section
       aria-labelledby="titre-verification-poste"
       aria-busy={enCours}
-      className="cascade-page flex flex-col gap-3 rounded-lg border border-bordure bg-surface px-5 pt-4 pb-5"
+      className="cascade-page flex flex-col gap-3"
       style={{ '--rang': rang } as CSSProperties}
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2
-            id="titre-verification-poste"
-            className="text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase"
-          >
+          <h2 id="titre-verification-poste" className="text-sous-titre font-semibold text-texte">
             Vérification du poste
           </h2>
           <p className="mt-1 text-texte-doux">

@@ -1,6 +1,15 @@
 import { useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router'
-import { Ellipsis, FolderInput, FolderOutput, Pencil, Plus, RefreshCcw, Trash2 } from 'lucide-react'
+import {
+  Ellipsis,
+  FolderInput,
+  FolderOutput,
+  MessagesSquare,
+  Pencil,
+  Plus,
+  RefreshCcw,
+  Trash2
+} from 'lucide-react'
 import { PROJET_TRANSVERSE_ID, type ActiviteAgent, type Fil } from '@shared/contrat'
 import { COULEURS_TEINTE } from '@shared/teintes'
 import { AnimationTravail } from '@renderer/components/AnimationTravail'
@@ -84,10 +93,17 @@ export function LigneFil({
 
   // Une ligne, comme dans Raycast Agents : le titre, puis l'agent à droite. Ce qu'il fait se
   // lit à la grille animée devant le titre et au survol ; une demande d'accord reste écrite en clair.
+  const auTravail = activiteIci === 'travaille' || activiteIci === 'en_reunion'
   const contenu = (
     <>
-      {(activiteIci === 'travaille' || activiteIci === 'en_reunion') && (
-        <AnimationTravail className="fondu -ml-[18px]" />
+      {auTravail && <AnimationTravail className="fondu -ml-5" />}
+      {/* Une session n'est rangée sous aucun projet : son icône la place au premier niveau. */}
+      {!auTravail && fil.projetId === PROJET_TRANSVERSE_ID && (
+        <MessagesSquare
+          aria-hidden="true"
+          className="-ml-6 size-4 shrink-0 text-texte-doux"
+          strokeWidth={1.75}
+        />
       )}
       <span className="min-w-0 flex-1">
         {renommage ? (
@@ -95,7 +111,7 @@ export function LigneFil({
             filId={fil.id}
             titre={fil.titre}
             onFin={() => setRenommage(false)}
-            className="-ml-1.5 text-libelle"
+            className="-ml-2 text-libelle"
           />
         ) : (
           <span className={cn('block truncate text-libelle text-texte', nonLu && 'font-medium')}>
@@ -122,9 +138,9 @@ export function LigneFil({
       {alerte && (
         <span
           title={`${agentParId(equipe, alerte.agentId)?.nom ?? "L'agent"} relance la même commande en échec (${alerte.echecs} fois)`}
-          className="flex size-4 shrink-0 items-center justify-center rounded-full bg-attention-fond text-attention-texte"
+          className="flex size-4 shrink-0 items-center justify-center rounded-xs bg-attention-fond text-attention-texte"
         >
-          <RefreshCcw aria-hidden="true" className="size-2.5" strokeWidth={2.25} />
+          <RefreshCcw aria-hidden="true" className="size-2.5" strokeWidth={1.75} />
           <span className="sr-only">Commande relancée en échec</span>
         </span>
       )}
@@ -140,7 +156,7 @@ export function LigneFil({
     </>
   )
   const classesLigne = cn(
-    'flex min-h-8 items-center gap-2 rounded-md py-1 pr-2 pl-6 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
+    'flex min-h-8 items-center gap-2 rounded-md py-1 pr-2 pl-8 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
     ouvert || renommage ? 'bg-vert-voile' : 'hover:bg-fond-survol-page'
   )
 

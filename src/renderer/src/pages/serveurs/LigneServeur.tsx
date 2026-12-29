@@ -40,7 +40,7 @@ export function LigneServeur({
     .find(({ empreinte }) => empreinte !== null)
 
   return (
-    <li className="px-5 py-4">
+    <li className="px-4 py-4">
       <div className="flex items-start gap-4">
         <Server
           aria-hidden="true"
@@ -54,7 +54,7 @@ export function LigneServeur({
               <PastilleStatut ton="attention">Identité à reconnaître</PastilleStatut>
             )}
           </div>
-          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-petite text-texte-doux">
+          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-petite text-texte-doux">
             <span className="font-mono text-code">{serveur.hote}</span>
             <span aria-hidden="true">·</span>
             <span>
@@ -142,7 +142,7 @@ function LigneCompte({
         {test?.etat === 'fini' && empreinteVue(test) === null && (
           <p
             className={cn(
-              'fondu flex items-start gap-1.5',
+              'fondu flex items-start gap-2',
               test.resultat.reussi ? 'text-succes-texte' : 'text-danger-texte'
             )}
           >

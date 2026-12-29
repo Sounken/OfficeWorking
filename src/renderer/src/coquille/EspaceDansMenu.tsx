@@ -39,7 +39,7 @@ export function EspaceDansMenu({
   const ouvrir = (): void => void ouvrirFilDuChef(espace.projetId, { espaceId: espace.id })
 
   return (
-    <li className="relative mt-0.5 pl-5">
+    <li className="relative mt-0.5 pl-4">
       <span
         aria-hidden="true"
         className="absolute inset-y-0.5 left-0.5 w-[3px] rounded-full"

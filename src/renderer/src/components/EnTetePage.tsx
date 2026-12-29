@@ -19,10 +19,8 @@ export function EnTetePage({
   return (
     <header className={cn('flex items-end justify-between gap-6', className)}>
       <div className="min-w-0">
-        <h1 className="text-titre leading-tight font-semibold tracking-[-0.01em] text-texte">
-          {titre}
-        </h1>
-        {description && <p className="mt-1.5 text-texte-doux">{description}</p>}
+        <h1 className="text-titre leading-tight font-semibold text-texte">{titre}</h1>
+        {description && <p className="mt-2 text-texte-doux">{description}</p>}
       </div>
       {/* `ml-auto` : si la page fait passer l'en-tête sur deux lignes, les actions restent à droite. */}
       {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}

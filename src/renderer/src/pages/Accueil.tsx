@@ -50,40 +50,48 @@ export function Accueil(): React.JSX.Element {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-[1080px] flex-col gap-6 px-10 py-9">
+      <div className="mx-auto flex max-w-[1080px] flex-col gap-8 px-8 pt-4 pb-8">
         <EnTetePage
           className="cascade-page"
           titre="Accueil"
           description="Reprenez un fil, ou ouvrez-en un nouveau avec le chef d'équipe."
           actions={<BoutonNouveauFil projets={projets} />}
         />
-        <Carte titre="Point du jour" rang={1}>
+        <section
+          aria-labelledby="titre-point-du-jour"
+          className="cascade-page rounded-lg border border-bordure"
+          style={{ '--rang': 1 } as CSSProperties}
+        >
+          <h2 id="titre-point-du-jour" className="px-4 pt-4 pb-2 text-sous-titre font-semibold">
+            Point du jour
+          </h2>
           <BlocPointDuJour />
-        </Carte>
+        </section>
         {/* Les missions qui courent seulement : les finies sont dans le point du jour. Sans
           mission active, le bloc n'a rien à dire et s'efface. */}
         {actives.length > 0 && (
-          <Carte titre="Missions" rang={2}>
+          <Section titre="Missions" rang={2}>
             <BlocMissions suivies={actives} />
-          </Carte>
+          </Section>
         )}
-        <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-5">
-          <Carte titre="Fils récents" rang={3}>
+        <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] gap-8">
+          <Section titre="Fils récents" rang={3}>
             <FilsRecents fils={filsRecents(fils).slice(0, 12)} projets={projets} />
-          </Carte>
-          <Carte titre="Projets" rang={4}>
+          </Section>
+          <Section titre="Projets" rang={4}>
             <ListeProjets projets={projets} fils={fils} />
-          </Carte>
+          </Section>
         </div>
-        <Carte titre="Équipe" rang={5}>
+        <Section titre="Équipe" rang={5}>
           <GrilleEquipe equipe={equipe} />
-        </Carte>
+        </Section>
       </div>
     </div>
   )
 }
 
-function Carte({
+/** Un filet sous le titre suffit à séparer : seul le point du jour porte un cadre. */
+function Section({
   titre,
   rang,
   children
@@ -95,19 +103,19 @@ function Carte({
   return (
     <section
       aria-label={titre}
-      className="cascade-page flex min-w-0 flex-col rounded-lg border border-bordure bg-surface"
+      className="cascade-page flex min-w-0 flex-col"
       style={{ '--rang': rang } as CSSProperties}
     >
-      <h2 className="px-5 pt-4 pb-2 text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase">
-        {titre}
-      </h2>
+      <h2 className="mb-2 border-b border-bordure pb-2 font-medium text-texte">{titre}</h2>
       {children}
     </section>
   )
 }
 
+/** Le fond de survol déborde de 8 px, pour que le contenu reste aligné sur le titre ; la liste
+ *  reprend ces 8 px (`-mx-2 px-2`), sinon elle défilerait aussi de côté. */
 const LIGNE =
-  'flex items-center gap-3 px-5 transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vert'
+  '-mx-2 flex items-center gap-3 rounded-md px-2 transition-colors duration-(--duree-etat) hover:bg-fond-survol focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-vert'
 
 function FilsRecents({ fils, projets }: { fils: Fil[]; projets: Projet[] }): React.JSX.Element {
   const { equipe, etats } = useMoteur()
@@ -115,7 +123,7 @@ function FilsRecents({ fils, projets }: { fils: Fil[]; projets: Projet[] }): Rea
 
   if (fils.length === 0) {
     return (
-      <p className="px-5 pt-1 pb-5 text-texte-doux">
+      <p className="pt-1 text-texte-doux">
         Aucun fil pour l&apos;instant. Ouvrez le premier avec « Nouveau fil ».
       </p>
     )
@@ -123,7 +131,7 @@ function FilsRecents({ fils, projets }: { fils: Fil[]; projets: Projet[] }): Rea
 
   return (
     // Six lignes visibles, les suivantes défilent dans le bloc.
-    <ul className="max-h-[336px] overflow-y-auto pb-2">
+    <ul className="-mx-2 max-h-[336px] overflow-y-auto px-2">
       {fils.map((fil) => {
         const agent = agentDuFil(equipe, fil)
         const etat = etatDe(etats, agent?.id)
@@ -131,7 +139,7 @@ function FilsRecents({ fils, projets }: { fils: Fil[]; projets: Projet[] }): Rea
         return (
           <li key={fil.id}>
             <Link to={`/fil/${fil.id}`} draggable={false} className={cn(LIGNE, 'h-14')}>
-              {agent && <AvatarAgent agent={agent} taille={30} />}
+              {agent && <AvatarAgent agent={agent} taille={32} />}
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate font-medium text-texte">{fil.titre}</span>
                 <span className="mt-0.5 block truncate text-petite text-texte-doux">
@@ -206,7 +214,7 @@ function ListeProjets({ projets, fils }: { projets: Projet[]; fils: Fil[] }): Re
         {projets.map((projet) => {
           const nombre = fils.filter((fil) => fil.projetId === projet.id).length
           return (
-            <li key={projet.id} className="flex h-14 items-center gap-3 px-5">
+            <li key={projet.id} className="flex h-14 items-center gap-3">
               <FolderGit2
                 aria-hidden="true"
                 className="size-4 shrink-0 text-texte-pale"
@@ -215,7 +223,7 @@ function ListeProjets({ projets, fils }: { projets: Projet[]; fils: Fil[] }): Re
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate font-medium text-texte">{projet.nom}</span>
                 <span
-                  className="mt-0.5 block truncate font-mono text-[12px] text-texte-pale"
+                  className="mt-0.5 block truncate font-mono text-petite text-texte-pale"
                   title={projet.chemin}
                 >
                   {projet.chemin}
@@ -236,7 +244,7 @@ function ListeProjets({ projets, fils }: { projets: Projet[]; fils: Fil[] }): Re
           )
         })}
       </ul>
-      <div className="mt-auto border-t border-bordure-ligne px-3 py-2">
+      <div className="mt-1 -ml-3">
         <Button variant="ghost" size="sm" onClick={modales.ouvrirImport}>
           <FolderPlus strokeWidth={1.75} />
           Importer un projet
@@ -249,14 +257,14 @@ function ListeProjets({ projets, fils }: { projets: Projet[]; fils: Fil[] }): Re
 function GrilleEquipe({ equipe }: { equipe: Agent[] }): React.JSX.Element {
   const { etats } = useMoteur()
   return (
-    <ul className="grid grid-cols-4 gap-x-4 gap-y-1 px-2 pb-3">
+    <ul className="grid grid-cols-4 gap-x-4 gap-y-1">
       {equipe.map((agent) => {
         const etat = etatDe(etats, agent.id)
         return (
-          <li key={agent.id} className="flex min-w-0 items-center gap-3 rounded-md px-3 py-2.5">
+          <li key={agent.id} className="flex min-w-0 items-center gap-3 py-2">
             <AvatarAgent
               agent={agent}
-              taille={34}
+              taille={32}
               activite={etat.activite === 'libre' ? undefined : etat.activite}
             />
             <span className="min-w-0 leading-tight">
@@ -276,9 +284,9 @@ function GrilleEquipe({ equipe }: { equipe: Agent[] }): React.JSX.Element {
 
 function RangeeAvatars({ equipe }: { equipe: Agent[] }): React.JSX.Element {
   return (
-    <div aria-hidden="true" className="mb-5 flex gap-1.5">
+    <div aria-hidden="true" className="mb-4 flex gap-2">
       {equipe.map((agent) => (
-        <AvatarAgent key={agent.id} agent={agent} taille={36} />
+        <AvatarAgent key={agent.id} agent={agent} taille={32} />
       ))}
     </div>
   )

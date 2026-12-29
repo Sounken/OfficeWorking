@@ -101,10 +101,10 @@ export function DiffFichier({
         <IconeFichier fichier={fichier} />
         <span className="min-w-0 truncate text-libelle">
           <span className="font-medium text-texte">{nom}</span>
-          {dossier && <span className="ml-1.5 text-texte-pale">{dossierCourt(dossier)}</span>}
+          {dossier && <span className="ml-2 text-texte-pale">{dossierCourt(dossier)}</span>}
         </span>
         {fichier.nonSuivi && (
-          <span className="shrink-0 rounded-full bg-fond-page px-1.5 text-[11px] text-texte-doux">
+          <span className="shrink-0 rounded-xs bg-fond-page px-2 text-petite text-texte-doux">
             nouveau
           </span>
         )}

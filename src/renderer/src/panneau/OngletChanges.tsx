@@ -142,7 +142,7 @@ export function OngletChanges({ projetId }: ProprietesOngletChanges): React.JSX.
           onRelire={relire}
         />
       )}
-      <div className="flex shrink-0 items-center justify-between px-3 py-1.5 text-petite text-texte-pale">
+      <div className="flex shrink-0 items-center justify-between px-3 py-2 text-petite text-texte-pale">
         <span aria-live="polite">
           {fichiers === null
             ? erreur
@@ -155,7 +155,7 @@ export function OngletChanges({ projetId }: ProprietesOngletChanges): React.JSX.
           onClick={relire}
           aria-label="Relire les changements"
           title="Relire les changements"
-          className="inline-flex size-6 items-center justify-center rounded-full hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+          className="inline-flex size-6 items-center justify-center rounded-sm hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
         >
           <RefreshCw aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
         </button>

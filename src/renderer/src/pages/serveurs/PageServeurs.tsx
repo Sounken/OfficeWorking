@@ -109,7 +109,7 @@ export function PageServeurs(): React.JSX.Element {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-10 py-9">
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-8 pt-4 pb-8">
         <EnTetePage
           className="cascade-page"
           titre="Serveurs"
@@ -145,7 +145,7 @@ export function PageServeurs(): React.JSX.Element {
 
         {vide && (
           <EtatVide
-            className="rounded-lg border border-bordure py-12"
+            className="py-12"
             icone={Server}
             titre="Aucun serveur relié"
             description="Saisissez l'adresse, puis un ou plusieurs comptes : Windows chiffre leurs mots de passe sur ce poste. Les agents ne voient que le nom du serveur et de ses comptes, et chaque commande attend votre accord."
@@ -185,7 +185,7 @@ export function PageServeurs(): React.JSX.Element {
 
         {liste.etat === 'pret' && (
           <p
-            className="cascade-page flex items-start gap-2.5 rounded-lg bg-fond-page px-4 py-3 text-libelle text-texte-doux"
+            className="cascade-page flex items-start gap-2 rounded-lg bg-fond-page px-4 py-3 text-libelle text-texte-doux"
             style={{ '--rang': 2 } as CSSProperties}
           >
             <ShieldCheck

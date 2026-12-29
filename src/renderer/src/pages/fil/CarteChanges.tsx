@@ -36,7 +36,7 @@ export function CarteChanges({
   return (
     <section
       aria-label="Fichiers modifiés pendant ce tour"
-      className="mt-3 max-w-[560px] rounded-(--rayon) border border-bordure bg-fond-page/40 px-1.5 py-1.5"
+      className="mt-3 max-w-[560px] rounded-lg border border-bordure p-1"
     >
       <div className="flex items-center justify-between gap-3 px-2 pt-0.5 pb-1">
         <p className="text-petite text-texte-pale">Changes</p>

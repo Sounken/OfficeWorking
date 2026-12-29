@@ -32,7 +32,7 @@ import { useVueWeb } from './useVueWeb'
 import { ZoneWeb } from './ZoneWeb'
 
 const BOUTON =
-  'inline-flex size-7 shrink-0 items-center justify-center rounded-full text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-vert-voile aria-pressed:text-vert-fonce data-[state=open]:bg-fond-survol data-[state=open]:text-texte'
+  'inline-flex size-7 shrink-0 items-center justify-center rounded-md text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert disabled:pointer-events-none disabled:opacity-40 aria-pressed:bg-vert-voile aria-pressed:text-vert-fonce data-[state=open]:bg-fond-survol data-[state=open]:text-texte'
 
 function BoutonBarre({
   libelle,
@@ -90,7 +90,7 @@ function ChoixAppareil({
             <Check
               aria-hidden="true"
               className={cn('size-4', id !== appareilId && 'invisible')}
-              strokeWidth={2}
+              strokeWidth={1.75}
             />
             <span className="flex-1">{nom}</span>
             <span className="text-petite text-texte-pale tabular-nums">{taille}</span>
@@ -184,7 +184,7 @@ export function OngletWeb({
               onKeyDown={(evenement) => {
                 if (evenement.key === 'Escape') evenement.currentTarget.blur()
               }}
-              className="h-7 w-full rounded-full border border-transparent bg-fond-page px-3 text-petite text-texte outline-none placeholder:text-texte-pale hover:border-bordure focus:border-bordure-forte focus:bg-surface"
+              className="h-7 w-full rounded-md border border-transparent bg-fond-page px-3 text-petite text-texte outline-none placeholder:text-texte-pale hover:border-bordure focus:border-bordure-forte focus:bg-surface"
             />
           </form>
         ) : (
@@ -219,7 +219,7 @@ export function OngletWeb({
           etat?.chargement ? 'animate-pulse' : 'invisible'
         )}
       />
-      {probleme && <MessageErreur className="shrink-0 px-4 py-2.5">{probleme}</MessageErreur>}
+      {probleme && <MessageErreur className="shrink-0 px-4 py-2">{probleme}</MessageErreur>}
       {designation && (
         <p role="status" className="shrink-0 px-4 py-2 text-petite text-texte-doux">
           Cliquez sur l&apos;élément à montrer. Échap pour renoncer.

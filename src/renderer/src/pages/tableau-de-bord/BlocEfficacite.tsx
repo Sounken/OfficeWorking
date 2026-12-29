@@ -7,7 +7,7 @@ import { agentParId } from '@renderer/moteur/selecteurs'
 import { Carte, ContenuLecture, Squelette, ValeurForte } from './Carte'
 import type { Lecture } from './lecture'
 
-const ENTETE = 'sticky top-0 z-10 bg-surface py-1.5 font-semibold'
+const ENTETE = 'sticky top-0 z-10 bg-surface py-2 font-medium'
 const CELLULE = 'border-t border-bordure-ligne'
 
 /** « 12 min », ou un tiret quand il n'y a rien à moyenner. */
@@ -30,7 +30,7 @@ export function BlocEfficacite({
         objet="Les durées"
         squelette={
           <div className="space-y-4 pt-1">
-            <div className="flex gap-10">
+            <div className="flex gap-8">
               <Squelette className="h-[52px] w-28" />
               <Squelette className="h-[52px] w-28" />
               <Squelette className="h-[52px] w-28" />
@@ -52,7 +52,7 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
 
   if (vide) {
     return (
-      <p className="px-5 pb-4 text-libelle text-pretty text-texte-doux">
+      <p className="px-4 pb-4 text-libelle text-pretty text-texte-doux">
         Aucun tour mesuré ces sept derniers jours. Les durées se comptent à la fin de chaque tour et
         de chaque mission.
       </p>
@@ -61,7 +61,7 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
 
   return (
     <div className="flex flex-col gap-4 pb-4">
-      <div className="grid grid-cols-2 gap-x-4 gap-y-5 px-5 @4xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-4 px-4 @4xl:grid-cols-4">
         <ValeurForte
           libelle="Tour moyen"
           valeur={moyenne(synthese.tours)}
@@ -84,12 +84,12 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 px-5 @4xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 px-4 @4xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="barre-fine max-h-[252px] overflow-y-auto">
           <table className="w-full table-fixed border-separate border-spacing-0 tabular-nums">
             <caption className="sr-only">Durées moyennes par agent</caption>
             <thead>
-              <tr className="text-entete tracking-[0.06em] text-texte-pale uppercase">
+              <tr className="text-petite text-texte-doux">
                 <th scope="col" className={`${ENTETE} text-left`}>
                   Agent
                 </th>
@@ -115,8 +115,8 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
                 return (
                   <tr key={ligne.agentId}>
                     <th scope="row" className={`${CELLULE} h-10 pr-3 text-left font-normal`}>
-                      <span className="flex items-center gap-2.5">
-                        {agent && <AvatarAgent agent={agent} taille={22} />}
+                      <span className="flex items-center gap-2">
+                        {agent && <AvatarAgent agent={agent} taille={24} />}
                         <span
                           className="truncate font-medium text-texte"
                           title={agent?.nom ?? ligne.agentId}
@@ -151,9 +151,7 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
         </div>
 
         <div className="min-w-0">
-          <h3 className="py-1.5 text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase">
-            Missions les plus longues
-          </h3>
+          <h3 className="py-2 font-medium text-texte">Missions les plus longues</h3>
           {synthese.missionsLongues.length === 0 ? (
             <p className="border-t border-bordure-ligne pt-2 text-petite text-texte-doux">
               Aucune mission terminée ces sept derniers jours.
@@ -167,9 +165,9 @@ function ContenuEfficacite({ synthese }: { synthese: SyntheseEfficacite }): Reac
                   // d'être coupé, et l'infobulle le donne en entier.
                   <li
                     key={mission.missionId}
-                    className="flex min-h-10 items-center gap-2.5 border-t border-bordure-ligne py-1.5"
+                    className="flex min-h-10 items-center gap-2 border-t border-bordure-ligne py-2"
                   >
-                    {agent && <AvatarAgent agent={agent} taille={22} />}
+                    {agent && <AvatarAgent agent={agent} taille={24} />}
                     <span className="min-w-0 flex-1 leading-tight">
                       <span
                         className="line-clamp-2 text-libelle text-pretty text-texte"

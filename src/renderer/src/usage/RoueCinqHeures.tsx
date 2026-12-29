@@ -42,7 +42,7 @@ export function RoueCinqHeures({
           type="button"
           aria-label={`${libelle}. Ouvrir le détail de l'usage`}
           onClick={onOuvrirLeDetail}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full px-2 text-petite text-texte-doux tabular-nums transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
+          className="inline-flex h-8 items-center gap-2 rounded-md px-2 text-petite text-texte-doux tabular-nums transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-vert"
         >
           <svg viewBox="0 0 20 20" aria-hidden="true" className="size-5 -rotate-90">
             <circle

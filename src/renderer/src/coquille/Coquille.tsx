@@ -33,7 +33,7 @@ const ID_CONTENU = 'contenu-principal'
 /** Repli d'une zone qui flotte au-dessus des autres (modales, aperçu du bureau) : il flotte
  *  aussi, en bas à droite, au lieu de pousser la mise en page. */
 const CLASSES_REPLI_FLOTTANT =
-  'fixed right-4 bottom-4 z-50 max-w-sm rounded-lg border border-bordure bg-surface shadow-lg'
+  'fixed right-4 bottom-4 z-50 max-w-sm rounded-lg border border-bordure bg-surface shadow-calque'
 
 /** La fenêtre : colonne de navigation, contenu de la route ouverte, panneau de droite
  *  éventuel, incrustation du bureau, et les modales partagées. */
@@ -76,16 +76,18 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
     }
   }, [chargement])
 
-  // Chiffres proportionnels par défaut : avec Inter, les chiffres tabulaires du thème
-  // élargissent aussi le trait d'union (« custom - agent »). Les heures, coûts et compteurs
+  // Chiffres proportionnels par défaut : les chiffres tabulaires du thème élargissent aussi le
+  // trait d'union (« custom - agent »). Les heures, coûts et compteurs
   // repassent en tabulaires là où ils s'alignent.
   // `overflow-clip`, pas `overflow-hidden`, sur la fenêtre, le contenu et le panneau : un
   // conteneur masqué se fait encore défiler par le navigateur (élément amené à l'écran, curseur
   // suivi), et tout son contenu glisse alors hors de vue sans barre pour revenir. Seules les
-  // listes qu'ils contiennent défilent.
+  // listes qu'ils contiennent défilent. `relative` : un texte pour lecteur d'écran (`sr-only`,
+  // en position absolue) se mesure dans la fenêtre au lieu d'allonger le document, qui prenait
+  // une deuxième barre de défilement.
   return (
     <ContexteMondeBureau value={memoireMonde}>
-      <div className="flex h-screen overflow-clip bg-fond-page text-texte normal-nums">
+      <div className="relative flex h-screen overflow-clip bg-fond-page text-texte normal-nums">
         {/* Les cartes montent jusqu'en haut : leur barre, l'en-tête de la colonne et cette fine
           marge tiennent lieu de barre de titre, d'où l'on tire la fenêtre. */}
         <div aria-hidden="true" className="zone-tirable fixed inset-x-0 top-0 h-2" />
@@ -108,7 +110,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
           tabIndex={-1}
           hidden={elargi}
           className={cn(
-            'my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-lg border border-bordure bg-surface outline-none',
+            'my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-clip rounded-xl border border-bordure bg-surface outline-none',
             repliee && 'ml-2'
           )}
         >
@@ -161,7 +163,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
             aria-label="Panneau du fil"
             hidden={!panneauDuFil}
             className={cn(
-              'my-2 mr-2 flex flex-col overflow-clip rounded-lg border border-bordure bg-surface',
+              'my-2 mr-2 flex flex-col overflow-clip rounded-xl border border-bordure bg-surface',
               elargi ? 'min-w-0 flex-1' : 'w-[clamp(360px,36vw,640px)] shrink-0',
               elargi && repliee && 'ml-2'
             )}
@@ -184,7 +186,7 @@ export function Coquille({ panneauDroit }: ProprietesCoquille): React.JSX.Elemen
           <BoutonsColonne className="fixed top-2 left-4 z-10 h-12" />
         )}
         {panneauDroit && (
-          <aside className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex w-[320px] shrink-0 flex-col overflow-clip rounded-lg border border-bordure bg-surface">
+          <aside className="mt-(--hauteur-barre-titre) mr-2 mb-2 flex w-[320px] shrink-0 flex-col overflow-clip rounded-xl border border-bordure bg-surface">
             <BarriereErreur zone="Ce panneau">{panneauDroit}</BarriereErreur>
           </aside>
         )}

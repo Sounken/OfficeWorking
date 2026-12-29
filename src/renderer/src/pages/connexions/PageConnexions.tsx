@@ -104,7 +104,7 @@ export function PageConnexions(): React.JSX.Element {
 
   return (
     <div className="h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-10 py-9">
+      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-8 pt-4 pb-8">
         <EnTetePage
           className="cascade-page"
           titre="Bases de données"
@@ -140,7 +140,7 @@ export function PageConnexions(): React.JSX.Element {
 
         {vide && (
           <EtatVide
-            className="rounded-lg border border-bordure py-12"
+            className="py-12"
             icone={Database}
             titre="Aucune base reliée"
             description="Saisissez le serveur, l'utilisateur et le mot de passe : Windows chiffre le mot de passe sur ce poste. Les agents ne voient que le nom de la connexion. Ils ne peuvent que lire, une seule requête SELECT à la fois, avec un nombre de lignes plafonné."
@@ -180,7 +180,7 @@ export function PageConnexions(): React.JSX.Element {
 
         {liste.etat === 'pret' && (
           <p
-            className="cascade-page flex items-start gap-2.5 rounded-lg bg-fond-page px-4 py-3 text-libelle text-texte-doux"
+            className="cascade-page flex items-start gap-2 rounded-lg bg-fond-page px-4 py-3 text-libelle text-texte-doux"
             style={{ '--rang': 2 } as CSSProperties}
           >
             <ShieldCheck
@@ -260,7 +260,7 @@ function LigneConnexion({
   const enCours = test?.etat === 'en_cours'
 
   return (
-    <li className="flex items-start gap-4 px-5 py-4">
+    <li className="flex items-start gap-4 px-4 py-4">
       <Database
         aria-hidden="true"
         className="mt-0.5 size-4 shrink-0 text-texte-pale"
@@ -276,7 +276,7 @@ function LigneConnexion({
             <PastilleStatut ton="attention">Certificat non vérifié</PastilleStatut>
           )}
         </div>
-        <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-petite text-texte-doux">
+        <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 text-petite text-texte-doux">
           <span className="font-mono text-code">{connexion.serveur}</span>
           <span aria-hidden="true">·</span>
           <span>
@@ -335,7 +335,7 @@ function ResultatDuTest({ test }: { test: EtatTest | undefined }): React.JSX.Ele
       {test?.etat === 'fini' && (
         <p
           className={cn(
-            'fondu mt-2 flex items-start gap-1.5 text-libelle',
+            'fondu mt-2 flex items-start gap-2 text-libelle',
             test.resultat.reussi ? 'text-succes-texte' : 'text-danger-texte'
           )}
         >

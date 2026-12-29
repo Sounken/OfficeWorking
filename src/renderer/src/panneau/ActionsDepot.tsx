@@ -123,7 +123,7 @@ export function ActionsDepot({
             <pre
               tabIndex={0}
               aria-label="Réponse reçue"
-              className="max-h-40 overflow-y-auto rounded-md bg-fond-page px-2.5 py-2 font-mono text-code [overflow-wrap:anywhere] whitespace-pre-wrap text-texte select-text focus-visible:outline-2 focus-visible:outline-vert"
+              className="max-h-40 overflow-y-auto rounded-md bg-fond-page px-3 py-2 font-mono text-code [overflow-wrap:anywhere] whitespace-pre-wrap text-texte select-text focus-visible:outline-2 focus-visible:outline-vert"
             >
               {resultat.detail}
             </pre>

@@ -37,7 +37,7 @@ export function DemandesAccord(): React.JSX.Element | null {
     >
       <h2
         id="titre-demandes-accord"
-        className="flex items-center gap-2 px-4 pt-2.5 text-libelle font-semibold text-attention-texte"
+        className="flex items-center gap-2 px-4 pt-3 text-libelle font-medium text-attention-texte"
       >
         <ShieldAlert aria-hidden="true" className="size-4" strokeWidth={1.75} />
         {compter(accords.length, 'accord attendu', 'accords attendus')}
@@ -46,7 +46,7 @@ export function DemandesAccord(): React.JSX.Element | null {
           n&apos;avez pas répondu.
         </span>
       </h2>
-      <ul className="max-h-[42vh] space-y-2 overflow-y-auto px-4 py-2.5">
+      <ul className="max-h-[42vh] space-y-2 overflow-y-auto px-4 py-2">
         {accords.map((demande, position) => (
           <li key={demande.id}>
             <CarteDemande demande={demande} position={position} />
@@ -90,7 +90,7 @@ function CarteDemande({
   return (
     <article
       aria-label={`Demande de ${agent?.nom ?? 'un agent'}`}
-      className="flex items-start gap-3 rounded-lg border border-bordure bg-surface px-3.5 py-3"
+      className="flex items-start gap-3 rounded-lg border border-bordure bg-surface px-3 py-3"
     >
       {agent ? (
         <AvatarAgent agent={agent} taille={32} activite="attend_accord" />
@@ -101,7 +101,7 @@ function CarteDemande({
         <p className="flex flex-wrap items-baseline gap-x-2 text-petite text-texte-doux">
           <span className="font-medium text-texte">{agent?.nom ?? 'Agent retiré'}</span>
           <span>{projet?.nom ?? 'Projet retiré'}</span>
-          <span className="rounded-full bg-attention-fond px-2 py-px text-attention-texte">
+          <span className="rounded-xs bg-attention-fond px-2 py-px text-attention-texte">
             {LIBELLES_MOTIF[demande.motif]}
           </span>
         </p>
@@ -109,7 +109,7 @@ function CarteDemande({
         {demande.detail.trim() !== '' && demande.detail !== demande.resume && (
           <pre
             className={cn(
-              'mt-1.5 overflow-auto rounded-md bg-fond-page px-2.5 py-1.5 font-mono text-petite break-all whitespace-pre-wrap select-text',
+              'mt-2 overflow-auto rounded-md bg-fond-page px-3 py-2 font-mono text-petite break-all whitespace-pre-wrap select-text',
               // Une commande sur un serveur se lit en entier avant d'être accordée.
               demande.motif === 'serveur' || demande.motif === 'site'
                 ? 'text-texte'
@@ -120,13 +120,13 @@ function CarteDemande({
           </pre>
         )}
         {erreur && (
-          <p role="alert" className="mt-1.5 text-petite text-danger-texte">
+          <p role="alert" className="mt-2 text-petite text-danger-texte">
             {erreur}
           </p>
         )}
         {/* Sous le texte et non à droite : l'incrustation du bureau, que l'on déplace, peut
           recouvrir le bord droit du contenu. */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <Button size="sm" disabled={enCours} onClick={() => void repondre('autoriser')}>
             Accorder
           </Button>

@@ -17,7 +17,7 @@ export function FormulaireBranche({
   const id = useId()
   return (
     <form
-      className="space-y-1.5"
+      className="space-y-2"
       onSubmit={(evenement) => {
         evenement.preventDefault()
         if (!occupe) void onCreer(nom)
@@ -34,7 +34,7 @@ export function FormulaireBranche({
           spellCheck={false}
           placeholder="dev/ma-modification"
           aria-describedby={`${id}-aide`}
-          className="h-8 min-w-0 px-2.5 font-mono text-code"
+          className="h-8 min-w-0 px-3 font-mono text-code"
         />
         <Button type="submit" size="sm" disabled={occupe || nom.trim() === ''}>
           Créer la branche

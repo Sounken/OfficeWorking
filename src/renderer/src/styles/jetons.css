@@ -88,34 +88,43 @@
   --danger-texte: #8e3b37; /* 6,4:1, et 7,4:1 sur la surface */
 
   /* ---------- Formes ----------
-     Deux rayons seulement : la carte et ce qu'elle contient. Au-delà de 12 px le rendu
-     devient « grand public », écarté par les règles de design. */
-  --rayon: 16px; /* cartes, modales, panneaux : arrondis larges, à la Raycast (18/12/2026) */
-  --rayon-petit: 8px; /* boutons, champs, menus */
+     Le rayon suit la taille de l'élément (règles du 29/12/2026), et celui d'un élément imbriqué
+     vaut le rayon de son cadre moins la marge qui les sépare : un menu de 12 px, avec 4 px de
+     marge, a des lignes de 8 px. */
+  --rayon-infime: 4px; /* case à cocher, code dans le texte, étiquette minuscule */
+  --rayon-etiquette: 6px; /* étiquette d'état, petit bouton, bouton dans un groupe */
+  --rayon-petit: 8px; /* bouton, champ, ligne de menu */
+  --rayon-carte: 12px; /* carte, menu déroulant, tableau */
+  --rayon: 16px; /* ce qui fait la fenêtre : contenu, panneau, modale, saisie */
 
   /* La seule ombre du thème, pour ce qui flotte au-dessus de la page (modale, menu
      déroulant). Large et diffuse, elle décolle le calque sans dessiner de contour. */
-  --ombre-calque: 0 24px 60px -24px color-mix(in srgb, var(--texte) 35%, transparent);
+  --ombre-calque:
+    0 12px 32px -12px color-mix(in srgb, var(--texte) 18%, transparent),
+    0 2px 6px -2px color-mix(in srgb, var(--texte) 6%, transparent);
   --voile: color-mix(in srgb, var(--texte) 28%, transparent);
   --anneau-saisie: 0 0 0 3px color-mix(in srgb, var(--vert) 14%, transparent);
 
   /* ---------- Texte ----------
-     Inter si elle est installée ou fournie par le projet ; sinon Segoe UI, déjà sur les
-     postes de la clinique, pour qu'une page autonome reste correcte sans réseau. */
-  --police: 'Inter Variable', 'Inter', system-ui, 'Segoe UI', sans-serif;
+     SF Pro quand elle est installée sur le poste (règle du 29/12/2026). Sa licence interdit de
+     la distribuer : elle n'est ni dans le dépôt ni dans l'installeur, qui sont publics. Sans
+     elle, Inter, fournie avec l'application, prend le relais. */
+  --police: 'SF Pro Display', 'Inter Variable', 'Inter', system-ui, 'Segoe UI', sans-serif;
+  /* La coupe Display est serrée, faite pour les grands corps : le texte courant s'aère un peu,
+     les titres et le code gardent leur approche d'origine (theme.css). */
+  --approche-texte: 0.01em;
   --taille-texte: 14px;
   --interligne: 1.5;
   --taille-libelle: 13px;
-  --taille-petite: 12.5px;
-  --taille-entete-colonne: 11px;
+  --taille-petite: 12px;
+  --taille-sous-titre: 16px;
   --taille-titre: 22px;
   /* Code, chemins et commandes : Cascadia est livrée avec Windows 11, Consolas avant elle. */
   --police-code: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, monospace;
-  --taille-code: 12.5px;
+  --taille-code: 12px;
   /* Grande valeur d'un indicateur : semi-grasse, ni fine (illisible de loin) ni grasse
      (criarde à côté du reste). */
   --taille-valeur: 30px;
-  --graisse-valeur: 600;
   --graisse-titre: 600;
   --graisse-moyenne: 500;
 
@@ -219,7 +228,7 @@
 
     /* Le voile et l'ombre du clair dérivent du texte, devenu clair : on les reprend du noir,
        plus appuyés pour se voir sur un fond déjà sombre. */
-    --ombre-calque: 0 24px 60px -24px rgb(0 0 0 / 70%);
+    --ombre-calque: 0 12px 32px -12px rgb(0 0 0 / 50%), 0 2px 6px -2px rgb(0 0 0 / 25%);
     --voile: rgb(0 0 0 / 55%);
     --anneau-saisie: 0 0 0 3px color-mix(in srgb, var(--vert) 22%, transparent);
 

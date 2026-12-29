@@ -66,7 +66,7 @@ export function BlocModeAccord({ rang }: { rang: number }): React.JSX.Element {
               value={valeur}
               id={`${id}-${valeur}`}
               className={cn(
-                'flex w-full cursor-pointer items-start gap-3 rounded-md border border-bordure bg-surface px-3.5 py-3 text-left hover:border-bordure-forte data-[state=checked]:border-vert data-[state=checked]:bg-vert-voile'
+                'flex w-full cursor-pointer items-start gap-3 rounded-lg border border-bordure bg-surface px-4 py-3 text-left hover:border-bordure-forte data-[state=checked]:border-vert data-[state=checked]:bg-vert-voile'
               )}
             >
               <span

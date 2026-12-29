@@ -18,7 +18,7 @@ import { mesuresDe, phraseHoraire } from './phrases'
 import { LienDuFil, PastillePassage } from './ResumePassage'
 
 const ENTETE =
-  'h-9 px-4 text-entete font-semibold tracking-[0.06em] text-texte-pale uppercase shadow-[inset_0_-1px_0_var(--bordure-ligne)]'
+  'h-9 px-4 text-petite font-medium text-texte-doux shadow-[inset_0_-1px_0_var(--bordure-ligne)]'
 const CELLULE = 'border-b border-bordure-ligne px-4 py-3 align-top group-last:border-b-0'
 
 export interface ActionsLigne {
@@ -110,7 +110,7 @@ function Ligne({
       <td className={CELLULE}>
         <span className="flex min-w-0 items-start gap-3">
           <span aria-hidden="true" className="mt-0.5">
-            <AvatarAgent agent={agent ?? { nom: 'Agent retiré', teinte: 'ardoise' }} taille={28} />
+            <AvatarAgent agent={agent ?? { nom: 'Agent retiré', teinte: 'ardoise' }} taille={24} />
           </span>
           <span className="min-w-0">
             <span className="block truncate text-libelle font-medium text-texte" title={nom}>
@@ -144,7 +144,7 @@ function Ligne({
       <td className={CELLULE}>
         {dernier ? (
           <>
-            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <PastillePassage passage={dernier} />
               <LienDuFil passage={dernier} />
             </span>

@@ -13,6 +13,7 @@ import { espaceParId } from '../espaces/espaces'
 import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
 import { oublierSalon } from '../salons/salons'
+import { effacerLesImages } from '../seance/images-vues'
 import {
   arreterLeFil,
   envoyerMaintenant,
@@ -196,10 +197,14 @@ async function contenuPiece(filId: string, pieceId: string): Promise<Uint8Array>
 function supprimerFil(filId: string): void {
   // Un identifiant inconnu ne touche à rien : il sert aussi à nommer le journal des messages.
   if (!filParId(filId)) return
+  const images = messagesDuFil(filId).flatMap(({ actions }) =>
+    actions.flatMap((action) => action.images ?? [])
+  )
   oublierFil(filId)
   retirerFil(filId)
   supprimerMessagesDuFil(filId)
   supprimerPiecesDuFil(filId)
+  effacerLesImages(images)
   oublierSalon(filId)
   diffuser({ type: 'fil_supprime', filId })
 }

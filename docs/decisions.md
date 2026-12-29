@@ -440,3 +440,12 @@ Réponses de Damien au questionnaire de fin de la 0.21.0.
 - **Terminal SSH pour Damien, « comme mobaxterm »** : onglets dans la page Serveurs, tenus par le moteur.
   Jamais offert aux agents, dont chaque commande attend toujours son accord (confirmé le même jour).
 - **Navigateur des agents : aucun site bloqué** sur le poste de Damien.
+
+## Cadres d'appareils, images vues par un agent (29/12/2026)
+
+- **La coque de l'appareil autour de la page** : Damien voulait des images trouvées en ligne. Les PNG
+  tout prêts n'avaient pas de licence compatible avec un dépôt public ; retenu : `device_frame` (MIT),
+  dont les dessins sont convertis en PNG. La façade du Galaxy S24 est celle du S25, l'iPad mini est
+  l'iPad raccourci.
+- **Voir ce que l'agent regarde** : Damien veut repérer un défaut sur une capture avant que l'agent
+  continue. L'image est copiée au moment où l'agent la voit, car il réécrit souvent le même fichier.

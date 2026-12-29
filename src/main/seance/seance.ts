@@ -33,6 +33,7 @@ import { executableClaudeCode } from './executable'
 import { lignesChangees } from './lignes-changees'
 import { outilsDuProfil } from './outils-integres'
 import { detaillerAction, resumerAction } from './resume-action'
+import { garderLesImages } from './images-vues'
 import type { DemandeTour, ResultatTour } from './types'
 import { noterAppel, noterResultat, nouveauSuiviBoucle, type SuiviBoucle } from './boucle'
 
@@ -419,8 +420,10 @@ function suivreLeMessage(
         action && etat === 'faite' && nombreDeResultats === 1
           ? lignesChangees(action.outil, message.tool_use_result)
           : null
+      const images = garderLesImages(bloc.tool_use_id, bloc.content)
       noterAction(demande, suivi, bloc.tool_use_id, {
         etat,
+        ...(images.length > 0 ? { images } : {}),
         ...(commande ? { commande: avecSortie(commande, bloc.content) } : {}),
         ...(lignes ? { lignes } : {})
       })

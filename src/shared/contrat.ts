@@ -199,6 +199,9 @@ export interface Action {
   /** Lignes changées par une modification de fichier, connues quand elle est faite. Absent des
    *  autres outils, d'un fil écrit avant, et quand Claude Code n'a pas donné le détail. */
   lignes?: LignesChangees
+  /** Les images que l'outil a montrées à l'agent, telles qu'il les a vues : chemins de copies
+   *  gardées quelques jours. */
+  images?: string[]
 }
 
 /** Le temps d'un tour d'agent, connu à sa fin. Le temps d'attente est compris dans le total. */
@@ -1107,16 +1110,85 @@ export interface Appareil {
   largeur: number
   hauteur: number
   densite: number
+  /** Hauteur de la barre d'état, en haut de l'écran : la page commence dessous. */
+  barre: number
+  /** Hauteur de la bande du bas, avec le trait de retour à l'accueil : la page finit au-dessus. */
+  bas: number
+  /** Arrondi des coins de l'écran. */
+  rayon: number
 }
 
 export const APPAREILS: readonly Appareil[] = [
-  { id: 'iphone-se', nom: 'iPhone SE', largeur: 375, hauteur: 667, densite: 2 },
-  { id: 'iphone-16', nom: 'iPhone 16', largeur: 393, hauteur: 852, densite: 3 },
-  { id: 'iphone-16-pro-max', nom: 'iPhone 16 Pro Max', largeur: 440, hauteur: 956, densite: 3 },
-  { id: 'galaxy-s24', nom: 'Galaxy S24', largeur: 360, hauteur: 780, densite: 3 },
-  { id: 'pixel-9', nom: 'Pixel 9', largeur: 412, hauteur: 924, densite: 2.625 },
-  { id: 'ipad-mini', nom: 'iPad mini', largeur: 744, hauteur: 1133, densite: 2 },
-  { id: 'ipad', nom: 'iPad', largeur: 820, hauteur: 1180, densite: 2 }
+  {
+    id: 'iphone-se',
+    nom: 'iPhone SE',
+    largeur: 375,
+    hauteur: 667,
+    densite: 2,
+    barre: 20,
+    bas: 0,
+    rayon: 0
+  },
+  {
+    id: 'iphone-16',
+    nom: 'iPhone 16',
+    largeur: 393,
+    hauteur: 852,
+    densite: 3,
+    barre: 59,
+    bas: 34,
+    rayon: 55
+  },
+  {
+    id: 'iphone-16-pro-max',
+    nom: 'iPhone 16 Pro Max',
+    largeur: 440,
+    hauteur: 956,
+    densite: 3,
+    barre: 62,
+    bas: 34,
+    rayon: 62
+  },
+  {
+    id: 'galaxy-s24',
+    nom: 'Galaxy S24',
+    largeur: 360,
+    hauteur: 780,
+    densite: 3,
+    barre: 38,
+    bas: 24,
+    rayon: 36
+  },
+  {
+    id: 'pixel-9',
+    nom: 'Pixel 9',
+    largeur: 412,
+    hauteur: 924,
+    densite: 2.625,
+    barre: 60,
+    bas: 30,
+    rayon: 56
+  },
+  {
+    id: 'ipad-mini',
+    nom: 'iPad mini',
+    largeur: 744,
+    hauteur: 1133,
+    densite: 2,
+    barre: 24,
+    bas: 20,
+    rayon: 19
+  },
+  {
+    id: 'ipad',
+    nom: 'iPad',
+    largeur: 820,
+    hauteur: 1180,
+    densite: 2,
+    barre: 24,
+    bas: 20,
+    rayon: 19
+  }
 ]
 
 export interface EtatVueWeb {
@@ -1132,9 +1204,14 @@ export interface EtatVueWeb {
   erreur: string | null
   /** `null` : la page prend toute la place. */
   appareilId: string | null
+  /** Couleur du haut de la page, que prend la barre d'état de l'appareil ; `null` : inconnue. */
+  couleurHaut: string | null
+  /** Celle du bas, pour la bande de retour à l'accueil. */
+  couleurBas: string | null
 }
 
-/** Où dessiner la vue dans la fenêtre, en pixels de la page de l'application. */
+/** Où dessiner la vue dans la fenêtre, en pixels de la page de l'application. Avec un appareil :
+ *  tout son écran, barre d'état comprise. */
 export interface ZoneVue {
   x: number
   y: number

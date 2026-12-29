@@ -1,6 +1,5 @@
 import { useMatch, useNavigate } from 'react-router'
 import {
-  Armchair,
   Code2,
   FolderPlus,
   Gauge,
@@ -111,13 +110,6 @@ export function useCommandes(): Commande[] {
             lancer: montrer('navigateur')
           },
           {
-            id: 'bureau-panneau',
-            libelle: 'Voir le bureau à côté du fil',
-            motsCles: 'pixel personnages panneau',
-            icone: Armchair,
-            lancer: montrer('bureau')
-          },
-          {
             id: 'panneau',
             libelle: 'Afficher ou fermer le panneau de droite',
             icone: PanelRight,
@@ -140,13 +132,6 @@ export function useCommandes(): Commande[] {
       motsCles: 'ouvrir page point du jour recents',
       icone: House,
       lancer: () => void navigate('/')
-    },
-    {
-      id: 'page-bureau',
-      libelle: 'Aller à : Bureau',
-      motsCles: 'ouvrir page pixel personnages',
-      icone: Armchair,
-      lancer: () => void navigate('/bureau')
     },
     ...MENU.map(({ chemin, libelle, icone }) => ({
       id: `page-${chemin}`,

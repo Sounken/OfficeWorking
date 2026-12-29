@@ -4,8 +4,9 @@ import type { Serveur } from '@shared/contrat'
 import { DELAI_CONNEXION_MS, ErreurEmpreinte, ErreurServeur, traduireErreurSsh } from './erreurs'
 import { collecterSortie } from './sortie'
 
-// Une session SSH par commande, refermée aussitôt : rien ne reste ouvert sur le serveur. La clé du
-// serveur est vérifiée avant l'envoi du mot de passe.
+// Une session SSH par commande d'agent, refermée aussitôt : rien ne reste ouvert sur le serveur.
+// Seul le terminal de l'utilisateur garde la sienne (`terminal-distant.ts`). La clé du serveur est
+// vérifiée avant l'envoi du mot de passe.
 
 /** Sans réponse du serveur pendant trois fois ce délai, la session est tenue pour coupée. */
 const INTERVALLE_PRESENCE_MS = 15_000
@@ -65,7 +66,7 @@ async function chargerBibliotheque(): Promise<typeof import('ssh2')> {
   }
 }
 
-async function ouvrirSession(serveur: Serveur, identite: Identite): Promise<Client> {
+export async function ouvrirSession(serveur: Serveur, identite: Identite): Promise<Client> {
   const { Client } = await chargerBibliotheque()
   return new Promise((resoudre, rejeter) => {
     const client = new Client()

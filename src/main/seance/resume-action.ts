@@ -21,7 +21,7 @@ function cheminCourt(chemin: string, dossierProjet: string): string {
     : fichier
 }
 
-/** Dit en une ligne ce qu'un appel d'outil fait, pour le journal d'un message et le bureau. */
+/** Dit en une ligne ce qu'un appel d'outil fait, pour le journal d'un message. */
 export function resumerAction(
   outil: string,
   entree: Record<string, unknown>,

@@ -10,6 +10,7 @@ import {
 import { ErreurEmpreinte, ErreurServeur } from './erreurs'
 import { journalDesCommandes } from './journal'
 import { essayerSession } from './ssh'
+import { fermerTerminalDistant, ouvrirTerminalDistant, terminauxDistants } from './terminaux'
 
 export const serviceServeurs: Api['serveurs'] = {
   lister: async () => listerServeurs(),
@@ -17,7 +18,10 @@ export const serviceServeurs: Api['serveurs'] = {
   supprimer: async (serveurId) => supprimerServeur(serveurId),
   tester: testerServeur,
   reconnaitre: async (serveurId, empreinte) => reconnaitreEmpreinte(serveurId, empreinte),
-  journal: async () => journalDesCommandes.dernieres()
+  journal: async () => journalDesCommandes.dernieres(),
+  ouvrirTerminal: ouvrirTerminalDistant,
+  terminaux: async () => terminauxDistants(),
+  fermerTerminal: fermerTerminalDistant
 }
 
 /** Ouvre une session et la referme : rien n'est lancé sur le serveur. */

@@ -21,7 +21,7 @@ export type EffortAgent = (typeof EFFORTS_AGENT)[number]
 /** Effort d'une fiche qui n'en dit rien (écrite avant ce réglage). */
 export const EFFORT_PAR_DEFAUT: EffortAgent = 'high'
 
-/** Teinte du personnage dans le bureau et de son avatar dans les listes. */
+/** Teinte de l'avatar d'un agent. */
 export const TEINTES_AGENT = [
   'vert',
   'bleu',
@@ -74,7 +74,7 @@ export interface EtatAgent {
   activite: ActiviteAgent
   /** Fil où il intervient en ce moment, s'il y en a un. */
   filId: string | null
-  /** Ce qu'il fait, en quelques mots, pour la bulle du bureau : « lit Chat.tsx ». */
+  /** Ce qu'il fait, en quelques mots : « lit Chat.tsx ». */
   detail: string | null
   /** Les autres fils où il est pris en même temps ; absent s'il n'est qu'à un endroit. */
   ailleurs?: { filId: string; activite: Exclude<ActiviteAgent, 'libre'> }[]
@@ -133,10 +133,11 @@ export interface Fil {
   /** Fil direct : ce que le contexte de l'agent occupe après son dernier tour. Absent avant le
    *  premier tour, et pour un salon (chaque invité a sa propre session). */
   contexte?: ContexteFil
-  /** L'automatisation dont un passage a ouvert ce fil. */
+  /** L'automatisation dont ce fil reçoit les passages. */
   automatisationId?: string
   /** Aucun tour de ce fil ne modifie quoi que ce soit, quelle que soit la fiche de l'agent : ni
-   *  ceux d'un passage, ni la réponse à un message de l'utilisateur. Fixé à la création du fil. */
+   *  ceux d'un passage, ni la réponse à un message de l'utilisateur. Fixé à chaque passage, d'après
+   *  l'automatisation. */
   lectureSeule?: boolean
   /** Dans un fil en lecture seule : l'agent n'a pas le web non plus. */
   sansWeb?: boolean
@@ -292,6 +293,8 @@ export interface Message {
   questionnaire?: Questionnaire
   /** Message de l'utilisateur : ses réponses à un questionnaire du fil. */
   reponsesQuestionnaire?: ReponsesQuestionnaire
+  /** Message de l'application : un passage d'automatisation commence ici. */
+  debutDePassage?: boolean
 }
 
 /** Message de l'utilisateur envoyé pendant qu'un tour est en cours : il part à la fin du tour,
@@ -558,6 +561,25 @@ export interface ResultatTestServeur extends ResultatTest {
   empreinteAReconnaitre: string | null
 }
 
+/** Un terminal que l'utilisateur a ouvert sur un serveur. Il s'écrit et se lit par le domaine
+ *  `terminal`, avec son identifiant. */
+export interface TerminalDistant {
+  id: string
+  serveurId: string
+  compteId: string
+  /** Noms au moment de l'ouverture : le serveur peut avoir été modifié ou retiré depuis. */
+  serveur: string
+  compte: string
+  /** La session a pris fin ; ce qu'elle a affiché se lit jusqu'à la fermeture de l'onglet. */
+  termine: boolean
+}
+
+/** Un échec attendu (serveur injoignable, clé à reconnaître, mot de passe refusé) se rend, il ne
+ *  se lève pas. */
+export type OuvertureTerminalDistant =
+  | { terminal: TerminalDistant }
+  | { terminal: null; message: string; empreinteAReconnaitre: string | null }
+
 export interface CommandeServeur {
   date: string
   agentId: string
@@ -778,7 +800,7 @@ export type Theme = (typeof THEMES)[number]
 
 export interface Reglages {
   theme: Theme
-  /** Nom affiché de l'utilisateur, sous son personnage dans le bureau. */
+  /** Le nom que les agents donnent à l'utilisateur dans un salon. */
   nomUtilisateur: string
   modeAccord: ModeAccord
   /** Nombre de prises de parole proposé à la création d'un salon. */
@@ -998,7 +1020,7 @@ export interface OptionsTerminal {
 export interface TerminalOuvert {
   /** Identifiant tiré au hasard, à repasser à chaque appel. */
   id: string
-  /** Dossier de départ retenu par le moteur. */
+  /** Dossier de départ retenu par le moteur ; vide pour un terminal sur un serveur. */
   dossier: string
 }
 
@@ -1172,6 +1194,8 @@ export const AUTOMATISATION_INTERVALLE_MIN = 1
 export const AUTOMATISATION_INTERVALLE_MAX = 168
 /** Fenêtre des chiffres de la page Automatisations. */
 export const AUTOMATISATION_JOURS_SUIVIS = 7
+/** Passages gardés dans le fil d'une automatisation : les plus anciens en sortent. */
+export const AUTOMATISATION_PASSAGES_AFFICHES = 10
 
 /** Une demande qui part toute seule à un agent. */
 export interface Automatisation {
@@ -1193,6 +1217,8 @@ export interface Automatisation {
   /** `null` en pause. */
   prochainLe: string | null
   creeLe: string
+  /** Son fil, où tous ses passages se suivent ; absent avant le premier. Il a pu être supprimé. */
+  filId?: string
 }
 
 /** Ce que saisit l'utilisateur ; sans `id`, l'automatisation est créée. */
@@ -1215,7 +1241,7 @@ export interface PassageAutomatisation {
   fin: string | null
   /** Missions confiées comprises ; `null` si rien n'est parti ou si le fil a été supprimé. */
   coutUsd: number | null
-  /** Le fil ouvert par le passage ; il a pu être supprimé depuis. */
+  /** Le fil où le passage a tourné ; il a pu être supprimé depuis. */
   filId: string | null
   /** Pourquoi il n'a pas réussi, en une phrase. */
   raison: string | null
@@ -1280,6 +1306,8 @@ export type Evenement =
   | { type: 'terminal_sortie'; terminalId: string; donnees: string }
   /** Le processus du terminal s'est arrêté (`exit`, ou fermé par le moteur). */
   | { type: 'terminal_termine'; terminalId: string; code: number }
+  /** Un terminal sur un serveur a été ouvert, s'est arrêté ou a été fermé. */
+  | { type: 'terminaux_distants_modifies'; terminaux: TerminalDistant[] }
   /** Une commande du bouton « Run » a démarré, donné son adresse, ou s'est arrêtée. */
   | { type: 'lancement_modifie'; etat: EtatLancement }
   | { type: 'vue_web_modifiee'; etat: EtatVueWeb }
@@ -1421,6 +1449,11 @@ export interface Api {
     /** L'utilisateur a comparé l'empreinte et la reconnaît. */
     reconnaitre(serveurId: string, empreinte: string): Promise<Serveur>
     journal(): Promise<CommandeServeur[]>
+    /** Ouvre un terminal sur le serveur, pour l'utilisateur. Jamais offert aux agents. */
+    ouvrirTerminal(serveurId: string, compteId: string): Promise<OuvertureTerminalDistant>
+    terminaux(): Promise<TerminalDistant[]>
+    /** Ferme la session si elle est ouverte, et oublie son affichage. */
+    fermerTerminal(terminalId: string): Promise<void>
   }
   espaces: {
     lister(): Promise<Espace[]>
@@ -1543,7 +1576,8 @@ export interface Api {
     /** Demande d'abord confirmation si un agent travaille ou qu'un message attend. */
     fermer(): Promise<void>
   }
-  /** Le terminal PowerShell de l'utilisateur. Jamais offert aux agents. */
+  /** Les terminaux de l'utilisateur : PowerShell de ce poste, et ceux que `lancement` et `serveurs`
+   *  ouvrent. Jamais offerts aux agents. */
   terminal: {
     /** Lance `powershell.exe` dans le projet ou l'une de ses copies de travail. Un projet
      *  inconnu, un dossier refusé ou trop de terminaux ouverts lèvent une erreur en une phrase. */
@@ -1553,7 +1587,7 @@ export interface Api {
     redimensionner(terminalId: string, colonnes: number, lignes: number): Promise<void>
     /** Tue le processus ; `terminal_termine` suit. Sans effet sur un terminal déjà fermé. */
     fermer(terminalId: string): Promise<void>
-    /** Se rattache à un terminal ouvert par le moteur (bouton « Run »), même fini si son affichage
+    /** Se rattache à un terminal ouvert par le moteur (bouton « Run », serveur), même fini si son affichage
      *  est gardé ; `null` sinon. */
     rejoindre(terminalId: string): Promise<TerminalRejoint | null>
   }
@@ -1630,7 +1664,17 @@ export const APPELS = {
   missions: ['lister', 'interrompre'],
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
-  serveurs: ['lister', 'enregistrer', 'supprimer', 'tester', 'reconnaitre', 'journal'],
+  serveurs: [
+    'lister',
+    'enregistrer',
+    'supprimer',
+    'tester',
+    'reconnaitre',
+    'journal',
+    'ouvrirTerminal',
+    'terminaux',
+    'fermerTerminal'
+  ],
   espaces: ['lister', 'enregistrer', 'supprimer'],
   automatisations: [
     'lister',

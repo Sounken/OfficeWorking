@@ -1,9 +1,7 @@
 import { useRef, useState } from 'react'
 import { Maximize2, Minimize2, PanelRightClose, Plus, X, type LucideIcon } from 'lucide-react'
 import { PROJET_TRANSVERSE_ID } from '@shared/contrat'
-import { Bureau } from '@renderer/bureau/Bureau'
 import { BarriereErreur } from '@renderer/components/BarriereErreur'
-import { useProprietesBureau } from '@renderer/coquille/useProprietesBureau'
 import { cn } from '@renderer/lib/utils'
 import { ChoixOutil } from './ChoixOutil'
 import {
@@ -20,7 +18,7 @@ import { OngletWeb } from './OngletWeb'
 import { OUTILS } from './outils'
 
 /** Une session n'a pas de dépôt : ni changements, ni terminal, ni fichiers. */
-const OUTILS_DE_SESSION: readonly OngletPanneau[] = ['navigateur', 'bureau']
+const OUTILS_DE_SESSION: readonly OngletPanneau[] = ['navigateur']
 
 /** Bouton rond de la barre du panneau, comme ceux de l'en-tête du fil. */
 function BoutonPanneau({
@@ -48,15 +46,6 @@ function BoutonPanneau({
     >
       <Icone aria-hidden="true" className="size-4" strokeWidth={1.75} />
     </button>
-  )
-}
-
-function OngletBureau(): React.JSX.Element {
-  const proprietes = useProprietesBureau()
-  return (
-    <div className="flex min-h-0 flex-1 items-center justify-center p-2">
-      <Bureau presentation="miniature" {...proprietes} />
-    </div>
   )
 }
 
@@ -196,7 +185,6 @@ export function PanneauFil({
           {visible && (onglet === 'navigateur' || onglet === 'page') && (
             <OngletWeb key={onglet} projetId={projetId} filId={filId} vue={onglet} />
           )}
-          {visible && onglet === 'bureau' && <OngletBureau />}
         </BarriereErreur>
         {terminalMontre && (
           <div hidden={onglet !== 'terminal'} className="flex min-h-0 flex-1 flex-col">

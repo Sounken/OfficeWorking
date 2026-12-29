@@ -9,7 +9,7 @@ Les tests couvrent les règles. Ils ne disent pas qu'un écran s'affiche ni qu'u
 fait ce qu'il annonce dans l'application construite. Cette vérification le dit.
 
 Depuis **PowerShell**, à la racine du dépôt (pas Git Bash : il transforme une route comme
-`/bureau` en chemin Windows).
+`/equipe` en chemin Windows).
 
 ## D'abord, à peu de frais
 
@@ -22,7 +22,7 @@ npm run lint
 ## Voir un écran
 
 ```
-powershell -File .claude\skills\verify\lancer.ps1 -Route /bureau -Capture <dossier temporaire>\ecran.png
+powershell -File .claude\skills\verify\lancer.ps1 -Route /equipe -Capture <dossier temporaire>\ecran.png
 ```
 
 Le script construit l'application, la lance cachée sur un dossier de données d'essai neuf, écrit

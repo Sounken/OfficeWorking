@@ -238,6 +238,7 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
     // Lus par les composants concernés ; l'état rendu tel quel ne fait rien redessiner.
     case 'terminal_sortie':
     case 'terminal_termine':
+    case 'terminaux_distants_modifies':
     case 'vue_web_modifiee':
     case 'vue_web_a_montrer':
       return etat

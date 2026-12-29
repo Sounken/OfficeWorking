@@ -4,22 +4,20 @@ import {
   PROJET_TRANSVERSE_ID,
   type Api,
   type Automatisation,
+  type Fil,
   type PassageAutomatisation,
   type SituationAutomatisations
 } from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
-import {
-  filAuRepos,
-  observerFinsDeTour,
-  soumettreMessage,
-  type FinObservee
-} from '../fils/conduite'
-import { messagesDuFil } from '../fils/messages'
-import { enregistrerFil, filParId, nouveauFil } from '../fils/registre'
+import { filAuRepos, lancerPassage, observerFinsDeTour, type FinObservee } from '../fils/conduite'
+import { messagesDuFil, retirerMessages } from '../fils/messages'
+import { supprimerPieces } from '../fils/pieces'
+import { enregistrerFil, filParId, limiterFil, nouveauFil, renommerFil } from '../fils/registre'
 import { listerMissions } from '../missions/registre'
 import { diffuser, observerEvenements } from '../noyau/diffusion'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import { listerProjets } from '../projets/registre'
+import { messagesPerimes, texteDuPassage } from './fil'
 import {
   TOLERANCE_MS,
   chiffresDe,
@@ -37,9 +35,9 @@ import {
 } from './regles'
 import { validerSaisie } from './saisie'
 
-// Les automatisations de l'utilisateur : une demande qui part toute seule à un agent. Un passage
-// ouvre un fil ordinaire et y envoie la consigne ; la conduite des fils fait le reste. Un seul
-// passage tourne à la fois. Aucun outil d'agent ne mène ici.
+// Les automatisations de l'utilisateur : une demande qui part toute seule à un agent. Chacune a son
+// fil, où ses passages se suivent ; la conduite des fils fait le reste. Un seul passage tourne à la
+// fois. Aucun outil d'agent ne mène ici.
 
 /** Écart entre deux relevés de l'heure : bien en deçà de la tolérance, un relevé manqué ne fait
  *  pas perdre un passage. */
@@ -102,9 +100,39 @@ const formatPassage = new Intl.DateTimeFormat('fr-FR', {
   minute: '2-digit'
 })
 
+function limitesDuFil({
+  peutModifier,
+  accesWeb
+}: Automatisation): Pick<Fil, 'lectureSeule' | 'sansWeb'> {
+  return {
+    lectureSeule: peutModifier ? undefined : true,
+    sansWeb: peutModifier ? undefined : !accesWeb
+  }
+}
+
+/** Le fil de l'automatisation, au nouveau réglage : elle a pu changer d'agent, de projet ou de
+ *  droits depuis le dernier passage. */
+function filDuPassage(automatisation: Automatisation): Fil {
+  const { nom, projetId, agentId } = automatisation
+  const existant = automatisation.filId ? filParId(automatisation.filId) : undefined
+  const fil = existant ?? nouveauFil('direct', projetId, nom, [agentId], 0)
+  return enregistrerFil({
+    ...fil,
+    projetId,
+    participants: [agentId],
+    espaceId: fil.projetId === projetId ? fil.espaceId : undefined,
+    automatisationId: automatisation.id,
+    ...limitesDuFil(automatisation)
+  })
+}
+
 function demarrerSuivant(): void {
   const donnees = lire()
-  const passage = passageADemarrer(donnees.passages)
+  // L'utilisateur discute dans le fil : le passage attend qu'il soit libre, les autres non.
+  const occupees = new Set(
+    donnees.automatisations.flatMap(({ id, filId }) => (filId && !filAuRepos(filId) ? [id] : []))
+  )
+  const passage = passageADemarrer(donnees.passages, occupees)
   if (!passage) return
   const automatisation = automatisationExistante(donnees, passage.automatisationId)
   const raison = lecteurDeRattachement()(automatisation)
@@ -113,29 +141,38 @@ function demarrerSuivant(): void {
     demarrerPlusTard()
     return
   }
-  const debut = new Date()
-  const fil = enregistrerFil({
-    ...nouveauFil(
-      'direct',
-      automatisation.projetId,
-      `${automatisation.nom}, ${formatPassage.format(debut)}`,
-      [automatisation.agentId],
-      0
-    ),
-    automatisationId: automatisation.id,
-    ...(automatisation.peutModifier
-      ? {}
-      : { lectureSeule: true, sansWeb: !automatisation.accesWeb })
-  })
+  const fil = filDuPassage(automatisation)
+  const anterieurs = messagesDuFil(fil.id)
   derniereFin = null
-  changerPassage(passage.id, { etat: 'en_cours', debut: debut.toISOString(), filId: fil.id })
+  ecrire({
+    automatisations: donnees.automatisations.map((a) =>
+      a.id === automatisation.id ? { ...a, filId: fil.id } : a
+    ),
+    passages: donnees.passages.map((p) =>
+      p.id === passage.id
+        ? { ...p, etat: 'en_cours', debut: new Date().toISOString(), filId: fil.id }
+        : p
+    )
+  })
   try {
-    soumettreMessage(fil, automatisation.consigne, [])
+    lancerPassage(
+      fil,
+      texteDuPassage(automatisation.consigne, anterieurs, (iso) =>
+        formatPassage.format(new Date(iso))
+      )
+    )
+    sansInterrompre(() => retirerLesVieuxPassages(fil.id))
   } catch (erreur) {
     // Sans tour lancé, aucune fin ne viendrait clore le passage : son échec s'écrit ici.
     console.error(erreur)
     conclure(passage.id, 'erreur', erreur instanceof Error ? erreur.message : null)
   }
+}
+
+function retirerLesVieuxPassages(filId: string): void {
+  const perimes = messagesPerimes(messagesDuFil(filId))
+  retirerMessages(filId, perimes)
+  for (const { pieces } of perimes) supprimerPieces(filId, pieces)
 }
 
 /** Une fois l'action en cours finie : retirer un projet supprime ses fils un par un, et un
@@ -154,19 +191,21 @@ function conclure(
   changerPassage(passageId, {
     etat,
     fin: new Date().toISOString(),
-    coutUsd: coutDuFil(passage.filId),
+    coutUsd: coutDuPassage(passage),
     raison: raison?.slice(0, LONGUEUR_MAX_RAISON) ?? null
   })
   demarrerPlusTard()
 }
 
-/** Ce que le fil a coûté, missions confiées comprises ; `null` s'il n'existe plus. */
-function coutDuFil(filId: string | null): number | null {
-  if (!filId || !filParId(filId)) return null
+/** Ce que le passage a coûté, missions confiées comprises ; `null` si son fil n'existe plus. */
+function coutDuPassage({ filId, debut }: PassageAutomatisation): number | null {
+  if (!filId || !debut || !filParId(filId)) return null
   const montants = [
-    ...messagesDuFil(filId).map((message) => message.coutUsd ?? 0),
+    ...messagesDuFil(filId)
+      .filter((message) => message.date >= debut)
+      .map((message) => message.coutUsd ?? 0),
     ...listerMissions()
-      .filter((mission) => mission.filOrigineId === filId)
+      .filter((mission) => mission.filOrigineId === filId && mission.debut >= debut)
       .map((mission) => mission.coutUsd)
   ]
   return montants.reduce((somme, montant) => somme + montant, 0)
@@ -292,6 +331,7 @@ export const serviceAutomatisations: Api['automatisations'] = {
       ...champs,
       id: avant?.id ?? randomUUID(),
       creeLe: avant?.creeLe ?? maintenant.toISOString(),
+      ...(avant?.filId ? { filId: avant.filId } : {}),
       active,
       raisonPause: null,
       prochainLe: !active
@@ -306,6 +346,13 @@ export const serviceAutomatisations: Api['automatisations'] = {
         ? donnees.automatisations.map((a) => (a.id === avant.id ? automatisation : a))
         : [...donnees.automatisations, automatisation]
     })
+    const fil = avant?.filId ? filParId(avant.filId) : undefined
+    // Un droit retiré vaut aussitôt : l'utilisateur peut écrire dans le fil avant le prochain passage.
+    if (fil) limiterFil(fil.id, limitesDuFil(automatisation))
+    // Le fil suit le nom, sauf s'il en a reçu un autre de l'utilisateur.
+    if (fil && fil.titre === avant?.nom && fil.titre !== automatisation.nom) {
+      renommerFil(fil.id, automatisation.nom)
+    }
     return automatisation
   },
 

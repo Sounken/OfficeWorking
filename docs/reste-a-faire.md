@@ -9,17 +9,22 @@ Git et PR depuis l'onglet Changes, titres automatiques.
 
 Reste :
 
-- `garde-fous.json` à créer sur le poste de Damien, par lui : sans ce fichier, aucun site ni aucune base
-  n'est protégé par l'application.
+- Sans `garde-fous.json`, l'application n'interdit aucun site (choix de Damien, 29/12) ni aucune base :
+  pour les bases, le hook du poste de Damien tient la règle, mais pas sur un autre poste.
 - Vérifier, sur la version installée, que les cookies du navigateur sont bien chiffrés.
 - Premier essai des PR sur un vrai dépôt, avec un vrai jeton, GitHub puis Gitea.
-- `ssh2` incomplet dans `node_modules` sur le poste de Damien : à réinstaller avec son accord.
+- `ssh2` incomplet dans `node_modules` sur le poste de Damien : il le réinstalle s'il en a besoin ;
+  d'ici là, `ssh.test.ts` ne tourne que sur GitHub.
 - Remarques de la relecture du 29/12, sans gravité : un « Ranger dans » refusé ne dit rien ; un
   projet replié revient déplié après une recherche ; le brouillon d'une PR se perd en changeant
   d'onglet ; Run relit le projet à chaque changement d'état tant que ses commandes ne sont pas
   choisies ; après un commit arrêté au bout de 10 min, un nouveau fichier peut rester annoncé à Git.
 - `history.back()` lancé par une page vers un site interdit : à essayer avec la garde du navigateur.
-- Une session SSH de Damien dans l'espace Terminal, s'il le souhaite : aujourd'hui, PowerShell et Run.
+- Terminal, avis de Ryan du 29/12, sans bloquer : freiner la sortie en rafale (`cat` d'un très gros
+  fichier : la fenêtre rame, xterm abandonne au-delà de 50 Mo en attente) ; noter date, serveur et compte
+  de chaque ouverture, jamais le contenu.
+- Terminal sur un serveur : premier essai sur un vrai serveur, par Damien. Pas de transfert de fichiers
+  (SFTP) ni de connexion par clé.
 
 ## Fil « Tous les projets » (28/12/2026)
 
@@ -142,8 +147,6 @@ pas à pas, avec les commandes, est dans `docs/banc-equipe/essais.md` :
    séances : une tâche à la fois désormais).*
 8. **Vérifier la délégation sur de vraies journées** : part des missions dans la dépense et
    coût par demande, dans le tableau de bord, comparés au 08/12.
-9. **Bureau** : il s'anime surtout par les missions ; avec moins de missions, montrer le chef
-   au travail. Idée, à décider par Damien.
 
 Audits du 10/12 : corrections appliquées le 11/12 (`docs/decisions.md`). Restent des
 signalements, sans correction :

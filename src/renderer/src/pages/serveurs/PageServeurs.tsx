@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { useSearchParams } from 'react-router'
-import { CircleAlert, Plus, Server, ServerOff, ShieldCheck } from 'lucide-react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
+import { CircleAlert, Plus, Server, ServerOff, ShieldCheck, SquareTerminal } from 'lucide-react'
 import type { CommandeServeur, Serveur } from '@shared/contrat'
 import { Confirmation } from '@renderer/components/Confirmation'
 import { EnTetePage } from '@renderer/components/EnTetePage'
@@ -13,6 +13,7 @@ import { useTests } from '@renderer/lib/useTests'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { LigneServeur } from './LigneServeur'
 import { ModaleServeur } from './ModaleServeur'
+import { adresseDuTerminal, useEcranAffiche, useTerminauxDistants } from './terminaux'
 
 // Le serveur ouvert vit dans l'adresse : `?serveur=<id>` pour le modifier, `?creer` pour en
 // ajouter un.
@@ -37,6 +38,9 @@ function resultatDe({ issue, codeRetour }: CommandeServeur): string {
 export function PageServeurs(): React.JSX.Element {
   const { equipe, accords, versionConsommation } = useMoteur()
   const [parametres, setParametres] = useSearchParams()
+  const naviguer = useNavigate()
+  const { terminaux } = useTerminauxDistants()
+  const ecranAffiche = useEcranAffiche()
   const [liste, setListe] = useState<Chargement<Serveur[]>>({ etat: 'chargement' })
   const [tentative, setTentative] = useState(0)
   const [journal, setJournal] = useState<Chargement<CommandeServeur[]>>({ etat: 'chargement' })
@@ -97,6 +101,16 @@ export function PageServeurs(): React.JSX.Element {
     void tester(compteId)
   }
 
+  /** Un refus (clé à reconnaître, mot de passe) s'affiche sur la ligne du compte, comme un test. */
+  function ouvrirTerminal(serveurId: string, compteId: string): void {
+    void tester(compteId, async () => {
+      const ouverture = await window.bureau.serveurs.ouvrirTerminal(serveurId, compteId)
+      if (ouverture.terminal === null) return { reussi: false, ...ouverture }
+      if (ecranAffiche()) naviguer(adresseDuTerminal(ouverture.terminal.id))
+      return { reussi: true, message: 'Terminal ouvert.' }
+    })
+  }
+
   async function supprimer(serveur: Serveur): Promise<void> {
     await window.bureau.serveurs.supprimer(serveur.id)
     setListe((avant) =>
@@ -113,14 +127,24 @@ export function PageServeurs(): React.JSX.Element {
         <EnTetePage
           className="cascade-page"
           titre="Serveurs"
-          description="Les serveurs où les agents peuvent lancer une commande, avec votre accord à chaque fois."
+          description="Ouvrez-y un terminal. Un agent, lui, demande votre accord à chaque commande."
           actions={
-            !vide && (
-              <Button onClick={ouvrirCreation}>
-                <Plus strokeWidth={1.75} />
-                Nouveau serveur
-              </Button>
-            )
+            <>
+              {terminaux.length > 0 && (
+                <Button variant="outline" asChild>
+                  <Link to="/serveurs/terminaux">
+                    <SquareTerminal strokeWidth={1.75} />
+                    {compter(terminaux.length, 'terminal', 'terminaux')}
+                  </Link>
+                </Button>
+              )}
+              {!vide && (
+                <Button onClick={ouvrirCreation}>
+                  <Plus strokeWidth={1.75} />
+                  Nouveau serveur
+                </Button>
+              )}
+            </>
           }
         />
 
@@ -171,6 +195,7 @@ export function PageServeurs(): React.JSX.Element {
                   serveur={serveur}
                   tests={tests}
                   onTester={(compteId) => void tester(compteId)}
+                  onOuvrirTerminal={(compteId) => ouvrirTerminal(serveur.id, compteId)}
                   onReconnaitre={(empreinte, compteId) => reconnaitre(serveur, empreinte, compteId)}
                   onModifier={() => setParametres({ [PARAMETRE_SERVEUR]: serveur.id })}
                   onSupprimer={() => {
@@ -195,9 +220,9 @@ export function PageServeurs(): React.JSX.Element {
             />
             <span>
               Saisissez des comptes aux droits limités : c&apos;est la vraie garantie. Vous lisez
-              chaque commande avant qu&apos;elle parte, même en mode automatique. Ce qu&apos;elle
-              affiche est lu par l&apos;agent : refusez celle qui montrerait des données de patients
-              ou un mot de passe.
+              chaque commande d&apos;un agent avant qu&apos;elle parte, même en mode automatique. Ce
+              qu&apos;elle affiche est lu par l&apos;agent : refusez celle qui montrerait des
+              données de patients ou un mot de passe.
             </span>
           </p>
         )}

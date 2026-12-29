@@ -427,3 +427,16 @@ applications.
   rouge, vert, gris, grille animée ou icône. Le rouge reste jusqu'à la réponse de Damien, pas jusqu'à la
   lecture ; une question posée en texte libre n'est pas repérée, comme pour les notifications.
   L'avatar du chef n'est plus répété à droite : seul un autre agent est montré.
+
+## Bureau retiré, un fil par automatisation, terminal sur un serveur (29/12/2026)
+
+Réponses de Damien au questionnaire de fin de la 0.21.0.
+
+- **Vue du bureau retirée de toute l'application** (« c'est une distraction peu utile ») : dessin,
+  personnages, figurants, incrustation, onglet du panneau. Remplace les décisions du 04 au 28/12 sur le
+  bureau, le plan et les répliques.
+- **Une automatisation, un fil**, avec les dix derniers passages, au lieu d'un fil par passage. Chaque
+  passage garde une session neuve : reprendre la même ferait grossir le contexte, donc le coût.
+- **Terminal SSH pour Damien, « comme mobaxterm »** : onglets dans la page Serveurs, tenus par le moteur.
+  Jamais offert aux agents, dont chaque commande attend toujours son accord (confirmé le même jour).
+- **Navigateur des agents : aucun site bloqué** sur le poste de Damien.

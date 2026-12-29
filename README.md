@@ -1,7 +1,7 @@
 # OfficeWorking
 
 Poste de pilotage d'une équipe d'agents Claude Code sur les projets locaux : discussions avec
-chaque agent, salons entre agents, vue du bureau, tableau de bord.
+chaque agent, salons entre agents, navigateur, terminal, tableau de bord.
 
 ## Installer
 

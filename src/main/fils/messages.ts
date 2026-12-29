@@ -11,7 +11,13 @@ import type {
   ReponsesQuestionnaire
 } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
-import { ajouterLigne, cheminDonnees, lireJournal, lireLignes } from '../noyau/stockage'
+import {
+  ajouterLigne,
+  cheminDonnees,
+  ecrireLignes,
+  lireJournal,
+  lireLignes
+} from '../noyau/stockage'
 
 // Un fil garde ses messages terminés dans un journal (un message par ligne). Un message d'agent
 // en cours de rédaction reste en mémoire : il change à chaque morceau de texte, et il n'est
@@ -57,6 +63,28 @@ export function publierMessage(
   ajouterLigne(journalDuFil(filId), message)
   diffuser({ type: 'message_ajoute', message })
   return message
+}
+
+/** Ouvre un passage d'automatisation dans son fil : un trait daté, sans répéter la consigne. */
+export function publierDebutDePassage(filId: string): void {
+  const message: Message = {
+    ...nouveauMessage(filId, { type: 'application' }, 'Passage', 'termine'),
+    debutDePassage: true
+  }
+  ajouterLigne(journalDuFil(filId), message)
+  diffuser({ type: 'message_ajoute', message })
+}
+
+/** Retire des messages terminés du journal du fil et de l'affichage. */
+export function retirerMessages(filId: string, retires: readonly Message[]): void {
+  if (retires.length === 0) return
+  const ids = new Set(retires.map((message) => message.id))
+  const journal = journalDuFil(filId)
+  ecrireLignes(
+    journal,
+    lireLignes<Message>(journal).filter((message) => !ids.has(message.id))
+  )
+  for (const messageId of ids) diffuser({ type: 'message_retire', filId, messageId })
 }
 
 /** Messages repris d'une conversation Claude Code, écrits sans être annoncés : le fil est neuf. */

@@ -3,21 +3,27 @@ import { Terminal as XTerm, type ITheme } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { TERMINAL_ECRITURE_MAX, type Evenement, type TerminalRejoint } from '@shared/contrat'
+import { Confirmation } from '@renderer/components/Confirmation'
 import { Button } from '@renderer/components/ui/button'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { cn } from '@renderer/lib/utils'
+import { preparerCollage } from './collage'
 
-// Le terminal PowerShell de l'utilisateur, dans le projet ou l'une de ses copies de travail.
-// Autonome : il ouvre son terminal au montage, le ferme au démontage, suit la taille de son
+// Un terminal de l'utilisateur : PowerShell dans le projet ou l'une de ses copies de travail, ou un
+// terminal que le moteur a déjà ouvert. Autonome : il ouvre son terminal au montage, le ferme au démontage, suit la taille de son
 // conteneur et le thème clair ou sombre. Le moteur choisit l'exécutable et valide le dossier.
 
 interface ProprietesTerminal {
-  projetId: string
+  /** Absent quand on rejoint un terminal ouvert sur un serveur. */
+  projetId?: string
   /** Chemin d'une copie de travail Git du projet ; absent, le terminal s'ouvre dans le projet. */
   copieDeTravail?: string
-  /** Un terminal déjà ouvert par le moteur (bouton « Run »), à montrer : il n'est ni ouvert ni
-   *  fermé ici. */
+  /** Un terminal déjà ouvert par le moteur (bouton « Run », serveur), à montrer : il n'est
+   *  ni ouvert ni fermé ici. */
   terminalARejoindre?: string
+  /** Le terminal est une session sur un serveur : elle se reconnecte par cet appel, et le
+   *  presse-papiers y suit les habitudes de Windows. */
+  surReconnexion?: () => void
   className?: string
 }
 
@@ -84,16 +90,61 @@ function morceaux(texte: string): string[] {
   return resultat
 }
 
+/** Ctrl+C copie quand du texte est choisi, Ctrl+V colle, le clic droit fait l'un ou l'autre. Un shell
+ *  distant recevrait sinon ces touches telles quelles ; PowerShell, lui, sait déjà coller. */
+function suivrePressePapiers(
+  xterm: XTerm,
+  element: HTMLElement,
+  coller: (texte: string) => void
+): () => void {
+  function copier(): void {
+    void navigator.clipboard.writeText(xterm.getSelection())
+    // Sans sélection, le Ctrl+C suivant interrompt de nouveau la commande.
+    xterm.clearSelection()
+  }
+  xterm.attachCustomKeyEventHandler((touche) => {
+    if (touche.type !== 'keydown' || !touche.ctrlKey || touche.altKey) return true
+    const lettre = touche.key.toLowerCase()
+    // Laissée au navigateur, qui déclenche l'événement `paste`.
+    if (lettre === 'v') return false
+    if (lettre !== 'c' || !xterm.hasSelection()) return true
+    touche.preventDefault()
+    copier()
+    return false
+  })
+  const clicDroit = (evenement: MouseEvent): void => {
+    evenement.preventDefault()
+    if (xterm.hasSelection()) copier()
+    else void navigator.clipboard.readText().then(coller)
+  }
+  // En capture : xterm collerait sinon le texte tel quel.
+  const collage = (evenement: ClipboardEvent): void => {
+    evenement.preventDefault()
+    evenement.stopPropagation()
+    coller(evenement.clipboardData?.getData('text/plain') ?? '')
+  }
+  element.addEventListener('contextmenu', clicDroit)
+  element.addEventListener('paste', collage, { capture: true })
+  return () => {
+    element.removeEventListener('contextmenu', clicDroit)
+    element.removeEventListener('paste', collage, { capture: true })
+  }
+}
+
 export function Terminal({
   projetId,
   copieDeTravail,
   terminalARejoindre,
+  surReconnexion,
   className
 }: ProprietesTerminal): React.JSX.Element {
   const conteneur = useRef<HTMLDivElement>(null)
   const [situation, setSituation] = useState<Situation>({ type: 'ouverture' })
   /** Change pour rouvrir un terminal fermé. */
   const [essai, setEssai] = useState(0)
+  const distant = surReconnexion !== undefined
+  /** Un collage de plusieurs lignes, que l'utilisateur lit avant qu'il parte. */
+  const [aColler, setAColler] = useState<{ texte: string; coller(): void } | null>(null)
 
   useEffect(() => {
     const element = conteneur.current
@@ -101,6 +152,9 @@ export function Terminal({
     let actif = true
     let terminalId: string | null = null
     // La sortie peut arriver avant la réponse à `ouvrir` : elle attend ici d'être reconnue.
+    let reconnu = false
+    // xterm répond aux questions que contient la sortie rejouée : ces réponses ont déjà été données.
+    let rejeu = false
     const enAttente: EvenementTerminal[] = []
 
     const xterm = new XTerm({
@@ -112,6 +166,14 @@ export function Terminal({
     const ajustement = new FitAddon()
     xterm.loadAddon(ajustement)
     xterm.open(element)
+    const oublierPressePapiers = distant
+      ? suivrePressePapiers(xterm, element, (brut) => {
+          const { texte, aConfirmer } = preparerCollage(brut)
+          const coller = (): void => xterm.paste(texte)
+          if (aConfirmer) setAColler({ texte, coller })
+          else if (texte !== '') coller()
+        })
+      : undefined
 
     /** Ajuste la grille au conteneur ; rien tant qu'il est caché (onglet inactif). */
     const ajuster = (): void => {
@@ -130,7 +192,7 @@ export function Terminal({
     }
     const desabonner = window.bureau.surEvenement((evenement) => {
       if (evenement.type !== 'terminal_sortie' && evenement.type !== 'terminal_termine') return
-      if (terminalId === null) enAttente.push(evenement)
+      if (!reconnu) enAttente.push(evenement)
       else traiter(evenement)
     })
 
@@ -138,10 +200,13 @@ export function Terminal({
      *  est compris. */
     async function rejoindre(id: string): Promise<TerminalRejoint> {
       const rejoint = await window.bureau.terminal.rejoindre(id)
-      if (!rejoint) throw new Error('Ce lancement est terminé.')
+      if (!rejoint) throw new Error('Ce terminal est fermé.')
       enAttente.splice(0)
       if (actif) {
-        xterm.write(rejoint.sortie)
+        rejeu = true
+        xterm.write(rejoint.sortie, () => {
+          rejeu = false
+        })
         void window.bureau.terminal.redimensionner(id, xterm.cols, xterm.rows)
       }
       return rejoint
@@ -149,13 +214,14 @@ export function Terminal({
 
     const ouverture: Promise<{ id: string; code?: number | null }> = terminalARejoindre
       ? rejoindre(terminalARejoindre)
-      : window.bureau.terminal.ouvrir(projetId, {
+      : window.bureau.terminal.ouvrir(projetId ?? '', {
           copieDeTravail,
           colonnes: xterm.cols,
           lignes: xterm.rows
         })
     ouverture.then(
       (ouvert) => {
+        reconnu = true
         if (!actif) {
           if (!terminalARejoindre) void window.bureau.terminal.fermer(ouvert.id)
           return
@@ -170,12 +236,13 @@ export function Terminal({
         xterm.focus()
       },
       (erreur: unknown) => {
+        reconnu = true
         if (actif) setSituation({ type: 'erreur', message: messageErreur(erreur) })
       }
     )
 
     const saisie = xterm.onData((donnees) => {
-      if (terminalId === null) return
+      if (terminalId === null || rejeu) return
       for (const morceau of morceaux(donnees)) {
         window.bureau.terminal.ecrire(terminalId, morceau).catch((erreur: unknown) => {
           console.error('Écriture dans le terminal impossible', erreur)
@@ -204,6 +271,7 @@ export function Terminal({
     return () => {
       actif = false
       desabonner()
+      oublierPressePapiers?.()
       saisie.dispose()
       taille.dispose()
       observateur.disconnect()
@@ -214,7 +282,7 @@ export function Terminal({
       }
       xterm.dispose()
     }
-  }, [projetId, copieDeTravail, terminalARejoindre, essai])
+  }, [projetId, copieDeTravail, terminalARejoindre, distant, essai])
 
   return (
     <div className={cn('flex min-h-0 flex-col bg-surface', className)}>
@@ -234,8 +302,15 @@ export function Terminal({
           <span>
             {situation.type === 'erreur'
               ? situation.message
-              : `Terminal fermé (code ${situation.code}).`}
+              : distant
+                ? 'Session terminée.'
+                : `Terminal fermé (code ${situation.code}).`}
           </span>
+          {surReconnexion && (
+            <Button variant="outline" size="xs" onClick={surReconnexion}>
+              Se reconnecter
+            </Button>
+          )}
           {!terminalARejoindre && (
             <Button
               variant="outline"
@@ -250,6 +325,24 @@ export function Terminal({
           )}
         </div>
       )}
+      <Confirmation
+        ouverte={aColler !== null}
+        onOuvertureChange={(ouverte) => {
+          if (!ouverte) setAColler(null)
+        }}
+        titre="Coller plusieurs lignes ?"
+        description={
+          <>
+            Chaque ligne peut partir aussitôt comme une commande. Lisez ce que contient le
+            presse-papiers :
+            <span className="mt-3 block max-h-60 overflow-auto rounded-md bg-fond-page p-3 font-mono text-code whitespace-pre-wrap break-all text-texte select-text">
+              {aColler?.texte}
+            </span>
+          </>
+        }
+        libelleAction="Coller"
+        onConfirmer={async () => aColler?.coller()}
+      />
     </div>
   )
 }

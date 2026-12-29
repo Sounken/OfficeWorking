@@ -22,7 +22,7 @@ export const LIBELLES_ACTIVITE: Record<ActiviteAgent, string> = {
   attend_accord: 'Attend un accord'
 }
 
-/** Une activité garde la même couleur partout : avatar, listes, bureau. */
+/** Une activité garde la même couleur partout : avatar, listes. */
 export const TON_ACTIVITE: Record<ActiviteAgent, TonStatut> = {
   libre: 'neutre',
   travaille: 'succes',

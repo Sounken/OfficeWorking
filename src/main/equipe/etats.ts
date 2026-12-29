@@ -28,7 +28,7 @@ export function etatsDesAgents(agentIds: string[]): Record<string, EtatAgent> {
 }
 
 export interface OccupationEnCours {
-  /** Change ce que l'agent fait en ce moment, pour la bulle du bureau. */
+  /** Change ce que l'agent fait en ce moment. */
   preciser(detail: string | null): void
   liberer(): void
 }

@@ -24,7 +24,7 @@ Cliquez sur « Commencer avec cette équipe » pour enregistrer. Rien n'est enre
 
 ## 4. Premiers pas
 
-La colonne de gauche contient le menu : **Accueil**, **Bureau**, **Équipe**, **Tableau de bord**, **Bases de données**, **Réglages**.
+La colonne de gauche contient le menu : **Équipe**, **Tableau de bord**, **Automatisations**, **Bases de données**, **Serveurs**, **Réglages**. Un clic sur le logo ramène à l'Accueil.
 
 1. **Importer un projet.** Un projet est un dossier de votre poste sur lequel les agents travaillent. Depuis l'Accueil (« Importez un premier projet »), choisissez-le dans la liste. S'il n'y figure pas, utilisez le bouton qui permet de désigner le dossier à la main. Choisissez un dossier précis, pas tout votre disque.
 2. **Ouvrir un fil.** Un fil est une discussion avec un agent, rattachée à un projet. Cliquez sur « Nouveau fil » : le projet est proposé d'avance, vous pouvez en changer.
@@ -35,7 +35,6 @@ La colonne de gauche contient le menu : **Accueil**, **Bureau**, **Équipe**, **
    - **« Point du jour »** : les missions finies depuis hier, ce qu'elles laissent « À décider » ou « Non vérifié », et la dépense d'hier (une estimation, voir § 8). Un clic sur une mission ouvre son fil.
    - **« Missions »** : celles qui sont en cours (« En cours », « En file », « Attend un accord »). Ce bloc disparaît quand rien ne tourne.
    - **Recherche dans les fils** : « Rechercher » en haut de la colonne de gauche, ou le raccourci **Ctrl+K** depuis n'importe quel écran.
-6. **Le bureau.** C'est une vue en dessin de l'équipe au travail. Les personnages marchent, s'échangent des missions, discutent. C'est du décor : il ne coûte rien sur votre abonnement.
 
 ## 5. Garder la main
 

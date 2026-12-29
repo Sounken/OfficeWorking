@@ -1,6 +1,5 @@
 import { randomUUID } from 'crypto'
 import { statSync } from 'fs'
-import type { IPty } from 'node-pty'
 import {
   TERMINAUX_OUVERTS_MAX,
   type Api,
@@ -19,8 +18,8 @@ import {
   verifierEcriture
 } from './regles'
 
-// Le terminal PowerShell de l'utilisateur, dans la fenêtre. Il n'est jamais offert aux agents :
-// rien dans `seance/` (outils, serveurs MCP) n'y mène, et cela doit rester ainsi.
+// Les terminaux de l'utilisateur, dans la fenêtre : PowerShell, bouton « Run », et sessions sur un
+// serveur (`serveurs/terminal-distant.ts`). Ils ne sont jamais offerts aux agents : rien dans `seance/` (outils, serveurs MCP) n'y mène, et cela doit rester ainsi.
 //
 // Risque accepté : la fenêtre écrit ce qu'elle veut dans le terminal. Une fenêtre compromise
 // (script injecté dans l'interface) pourrait donc lancer des commandes avec les droits de
@@ -30,8 +29,19 @@ import {
 // pas ouvert), nombre de terminaux borné. La vraie frontière reste la fenêtre elle-même :
 // isolation du contexte, bac à sable, aucun contenu distant, Markdown des agents sans HTML brut.
 
+/** Ce qui tourne derrière un terminal : un programme de ce poste, ou une session sur un serveur
+ *  (`serveurs/terminal-distant.ts`). */
+export interface Processus {
+  surSortie(ecouteur: (donnees: string) => void): void
+  /** Plusieurs écouteurs possibles : chacun est prévenu une fois. */
+  surFin(ecouteur: (code: number) => void): void
+  ecrire(donnees: string): void
+  redimensionner(colonnes: number, lignes: number): void
+  arreter(): void
+}
+
 interface TerminalVivant {
-  pty: IPty
+  processus: Processus
   dossier: string
   /** Les derniers caractères affichés, pour qui rejoint le terminal en route (`rejoindre`). */
   memoire: string
@@ -77,26 +87,32 @@ function dossierExistant(dossier: string): void {
   if (!estDossier) throw new Error('Le dossier de départ du terminal est introuvable.')
 }
 
-interface DemandeTerminal {
-  executable: string
-  /** Une chaîne est passée telle quelle, sans que node-pty ne remette de guillemets. */
-  args: string[] | string
+interface Suivi {
   dossier: string
-  colonnes: number
-  lignes: number
   surSortie?: (donnees: string) => void
   /** Garde ce qu'il a affiché s'il s'arrête seul, jusqu'à `oublierTerminal`. */
   garderSiFini?: boolean
   surFin?: (fin: FinTerminal) => void
 }
 
+interface DemandeTerminal extends Suivi {
+  executable: string
+  /** Une chaîne est passée telle quelle, sans que node-pty ne remette de guillemets. */
+  args: string[] | string
+  colonnes: number
+  lignes: number
+}
+
+export function verifierPlacePourUnTerminal(): void {
+  if (terminaux.size < TERMINAUX_OUVERTS_MAX) return
+  throw new Error("Trop de terminaux ouverts : fermez-en un avant d'en ouvrir un autre.")
+}
+
 /** Lance un terminal. Réservé au moteur : la fenêtre ne choisit ni l'exécutable ni ses arguments,
  *  sauf par les commandes que l'utilisateur règle pour le bouton « Run » (`lancement/`). */
 export async function lancerTerminal(demande: DemandeTerminal): Promise<TerminalOuvert> {
   if (process.platform !== 'win32') throw new Error("Le terminal n'existe que sous Windows.")
-  if (terminaux.size >= TERMINAUX_OUVERTS_MAX) {
-    throw new Error("Trop de terminaux ouverts : fermez-en un avant d'en ouvrir un autre.")
-  }
+  verifierPlacePourUnTerminal()
   const { dossier } = demande
   dossierExistant(dossier)
   // Chargé au premier terminal : un module natif absent ou cassé ne casse que le terminal.
@@ -108,9 +124,24 @@ export async function lancerTerminal(demande: DemandeTerminal): Promise<Terminal
     cwd: dossier,
     env: environnementDuTerminal(process.env)
   })
+  return suivreTerminal(
+    {
+      surSortie: (ecouteur) => void pty.onData(ecouteur),
+      surFin: (ecouteur) => void pty.onExit(({ exitCode }) => ecouteur(exitCode)),
+      ecrire: (donnees) => pty.write(donnees),
+      redimensionner: (colonnes, lignes) => pty.resize(colonnes, lignes),
+      arreter: () => pty.kill()
+    },
+    demande
+  )
+}
+
+/** Montre à la fenêtre ce qu'un processus déjà lancé affiche, et le tient jusqu'à sa fin. */
+export function suivreTerminal(processus: Processus, suivi: Suivi): TerminalOuvert {
+  const { dossier } = suivi
   const id = randomUUID()
   const terminal: TerminalVivant = {
-    pty,
+    processus,
     dossier,
     memoire: '',
     tampon: '',
@@ -119,23 +150,23 @@ export async function lancerTerminal(demande: DemandeTerminal): Promise<Terminal
   }
   terminaux.set(id, terminal)
 
-  pty.onData((donnees) => {
+  processus.surSortie((donnees) => {
     terminal.tampon += donnees
-    demande.surSortie?.(donnees)
+    suivi.surSortie?.(donnees)
     if (terminal.tampon.length >= TAMPON_MAX) envoyerSortie(id, terminal)
     else if (!terminal.minuteur) {
       terminal.minuteur = setTimeout(() => envoyerSortie(id, terminal), DELAI_REGROUPEMENT_MS)
     }
   })
-  pty.onExit(({ exitCode }) => {
+  processus.surFin((code) => {
     envoyerSortie(id, terminal)
     // Déjà retiré : l'application ferme tous ses terminaux.
     const demandee = !terminaux.delete(id) || terminal.ferme
-    if (!demandee && demande.garderSiFini) {
-      termines.set(id, { id, dossier, sortie: terminal.memoire, code: exitCode })
+    if (!demandee && suivi.garderSiFini) {
+      termines.set(id, { id, dossier, sortie: terminal.memoire, code })
     }
-    diffuser({ type: 'terminal_termine', terminalId: id, code: exitCode })
-    demande.surFin?.({ code: exitCode, demandee })
+    diffuser({ type: 'terminal_termine', terminalId: id, code })
+    suivi.surFin?.({ code, demandee })
   })
   return { id, dossier }
 }
@@ -162,21 +193,21 @@ export const serviceTerminal: Api['terminal'] = {
 
   async ecrire(terminalId, donnees) {
     const texte = verifierEcriture(donnees)
-    terminaux.get(terminalId)?.pty.write(texte)
+    terminaux.get(terminalId)?.processus.ecrire(texte)
   },
 
   async redimensionner(terminalId, colonnes, lignes) {
     const terminal = terminaux.get(terminalId)
     if (!terminal) return
     const taille = tailleDuTerminal(colonnes, lignes)
-    terminal.pty.resize(taille.colonnes, taille.lignes)
+    terminal.processus.redimensionner(taille.colonnes, taille.lignes)
   },
 
   async fermer(terminalId) {
     const terminal = terminaux.get(terminalId)
     if (!terminal) return
     terminal.ferme = true
-    terminal.pty.kill()
+    terminal.processus.arreter()
   },
 
   async rejoindre(terminalId) {
@@ -205,9 +236,9 @@ export function fermerTousLesTerminaux(): Promise<void> {
   for (const [id, terminal] of terminaux) {
     if (terminal.minuteur) clearTimeout(terminal.minuteur)
     terminaux.delete(id)
-    arrets.push(new Promise((fini) => terminal.pty.onExit(() => fini())))
+    arrets.push(new Promise((fini) => terminal.processus.surFin(() => fini())))
     try {
-      terminal.pty.kill()
+      terminal.processus.arreter()
     } catch (erreur) {
       console.error('Terminal impossible à fermer', erreur)
     }

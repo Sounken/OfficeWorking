@@ -1,11 +1,10 @@
 import type { TeinteAgent } from './contrat'
 
-/** Couleurs d'un agent, les mêmes dans les listes, les fils et le bureau.
+/** Couleurs d'un agent, les mêmes dans les listes et les fils.
  *  `fond` : aplat pastel ; `texte` : lisible sur le fond (contraste d'au moins 4,5:1). Tous
  *  deux sont des valeurs CSS `light-dark(clair, sombre)` qui suivent le thème de la fenêtre :
  *  ils ne servent qu'en style CSS.
- *  `point` : la couleur franche (pastille, vêtement du personnage), la même dans les deux
- *  thèmes, car le dessin du bureau garde ses couleurs. */
+ *  `point` : la couleur franche (pastille), la même dans les deux thèmes. */
 export interface CouleursTeinte {
   fond: string
   point: string

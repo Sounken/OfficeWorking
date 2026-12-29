@@ -44,7 +44,8 @@ export function tourEnCours(messages: Message[], etat: EtatAgent, filId: string)
 }
 
 /** Les fils directs avec le chef d'équipe : ceux que la colonne de gauche liste, avec leurs
- *  missions dessous (`missionsAMontrer`). Ceux des autres agents s'ouvrent depuis le bureau. */
+ *  missions dessous (`missionsAMontrer`). Ceux des autres agents s'ouvrent depuis
+ *  le bloc Équipe. */
 export function filsDuChef(fils: Fil[], equipe: Agent[]): Fil[] {
   const chef = equipe.find((agent) => agent.estChef)
   if (!chef) return []
@@ -56,7 +57,7 @@ export function filsRecents(fils: Fil[]): Fil[] {
   return [...fils].sort((a, b) => b.modifieLe.localeCompare(a.modifieLe))
 }
 
-/** Le fil à ouvrir quand on choisit un agent dans le bureau : celui où il est occupé, sinon son
+/** Le fil à ouvrir quand on choisit un agent : celui où il est occupé, sinon son
  *  fil direct le plus récent ; `undefined` s'il n'en a aucun (il faut alors en créer un). */
 export function filAOuvrirPour(
   etats: Record<string, EtatAgent>,

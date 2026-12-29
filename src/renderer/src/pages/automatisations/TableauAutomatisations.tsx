@@ -146,7 +146,7 @@ function Ligne({
           <>
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <PastillePassage passage={dernier} />
-              <LienDuFil passage={dernier} />
+              <LienDuFil filId={automatisation.filId ?? dernier.filId} />
             </span>
             <p className="mt-1 text-petite text-texte-doux tabular-nums">
               <time dateTime={dernier.prevuLe} title={dateComplete(dernier.prevuLe)}>

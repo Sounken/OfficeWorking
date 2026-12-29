@@ -363,7 +363,9 @@
   animation: respiration 1.8s ease-in-out infinite;
 }
 
-/* Un agent travaille : neuf points s'allument tour à tour, en diagonale. Seule l'opacité bouge. */
+/* Un agent travaille : neuf points s'allument tour à tour, en diagonale. Seule l'opacité bouge.
+   Point et écart font 4 px à eux deux : un nombre entier de pixels à 100, 125, 150 et 175 %.
+   Sinon l'écran arrondit chaque point à part, et la grille paraît de travers. */
 @keyframes point-de-travail {
   0%,
   60%,
@@ -377,7 +379,7 @@
 .grille-travail {
   display: inline-grid;
   grid-template-columns: repeat(3, 3px);
-  gap: 1.5px;
+  gap: 1px;
 }
 .grille-travail > span {
   height: 3px;

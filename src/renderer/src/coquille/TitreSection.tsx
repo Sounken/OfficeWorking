@@ -27,18 +27,21 @@ export function BoutonSection({
   libelle,
   icone: Icone,
   enfonce,
-  onClick
+  onClick,
+  ref
 }: {
   libelle: string
   icone: LucideIcon
   /** Pour un bouton qui montre ou cache quelque chose. */
   enfonce?: boolean
   onClick(): void
+  ref?: React.Ref<HTMLButtonElement>
 }): React.JSX.Element {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Button
+          ref={ref}
           variant="ghost"
           size="icon-xs"
           className="hover:bg-surface aria-pressed:bg-surface aria-pressed:text-texte"

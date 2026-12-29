@@ -7,13 +7,14 @@ import {
   type CommandeLancement,
   type EtatLancement,
   type LancementEnCours,
+  type LancementTermine,
   type Projet
 } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
 import { cheminDonnees, ecrireJson, lireJson } from '../noyau/stockage'
 import { projetParId } from '../projets/registre'
 import { COLONNES_PAR_DEFAUT, LIGNES_PAR_DEFAUT } from '../terminal/regles'
-import { lancerTerminal, serviceTerminal } from '../terminal/terminal'
+import { lancerTerminal, oublierTerminal, serviceTerminal } from '../terminal/terminal'
 import { adresseAnnoncee, commandesTrouvees, type DossierLu } from './detection'
 
 // Le bouton « Run » : lance le projet sur ce poste, chaque commande dans son terminal. Même
@@ -30,6 +31,8 @@ type Choix = Record<string, CommandeLancement[]>
 
 /** Ce qui tourne, par projet. Rien n'en est gardé : les terminaux meurent avec l'application. */
 const enCours = new Map<string, LancementEnCours[]>()
+/** Les commandes qui se sont arrêtées seules, par projet : leur onglet dit pourquoi. */
+const terminees = new Map<string, LancementTermine[]>()
 
 function fichierChoix(): string {
   return cheminDonnees('lancements.json')
@@ -94,8 +97,14 @@ function etatDe(projet: Projet): EtatLancement {
     projetId: projet.id,
     commandes: choix ?? trouver(projet),
     choisies: choix !== undefined,
-    enCours: enCours.get(projet.id) ?? []
+    enCours: enCours.get(projet.id) ?? [],
+    terminees: terminees.get(projet.id) ?? []
   }
+}
+
+function oublierLesTerminees(projetId: string): void {
+  for (const { terminalId } of terminees.get(projetId) ?? []) oublierTerminal(terminalId)
+  terminees.delete(projetId)
 }
 
 function changerEnCours(projet: Projet, suivants: LancementEnCours[]): void {
@@ -145,7 +154,6 @@ async function lancer(
 ): Promise<void> {
   let ecoute = ''
   let adresse: string | null = null
-  let fini = false
   let id: string | null = null
   /** Remet à jour la ligne de cette commande ; `null` la retire. */
   const remplacer = (suivant: LancementEnCours | null): void =>
@@ -170,13 +178,17 @@ async function lancer(
       adresse = adresseAnnoncee(ecoute)
       if (adresse !== null && id !== null) remplacer({ nom, terminalId: id, adresse })
     },
-    surFin() {
-      fini = true
-      if (id !== null) remplacer(null)
+    garderSiFini: true,
+    surFin({ code, demandee }) {
+      if (id === null) return
+      if (!demandee) {
+        const finies = terminees.get(projet.id) ?? []
+        terminees.set(projet.id, [...finies, { nom, terminalId: id, code }])
+      }
+      remplacer(null)
     }
   })
   id = terminal.id
-  if (fini) return
   changerEnCours(projet, [...(enCours.get(projet.id) ?? []), { nom, terminalId: id, adresse }])
 }
 
@@ -203,6 +215,7 @@ export const serviceLancement: Api['lancement'] = {
     if (commandes.length === 0) {
       throw new Error('Aucune commande de lancement trouvée : écrivez celle du projet.')
     }
+    oublierLesTerminees(projet.id)
     for (const commande of commandes) {
       if (!dejaLancees.some(({ nom }) => nom === commande.nom)) await lancer(projet, commande)
     }
@@ -211,9 +224,17 @@ export const serviceLancement: Api['lancement'] = {
 
   async arreter(projetId) {
     const projet = projetExistant(projetId)
+    oublierLesTerminees(projet.id)
     // La liste suit l'arrêt réel de chaque terminal (`surFin`).
     for (const { terminalId } of enCours.get(projet.id) ?? []) {
       await serviceTerminal.fermer(terminalId)
     }
   }
+}
+
+/** Le projet quitte l'application : ce qu'il a lancé s'arrête, et ses commandes s'oublient. */
+export async function oublierLancement(projetId: string): Promise<void> {
+  await serviceLancement.arreter(projetId)
+  const { [projetId]: oublie, ...choix } = lireJson<Choix>(fichierChoix(), {})
+  if (oublie) ecrireJson(fichierChoix(), choix)
 }

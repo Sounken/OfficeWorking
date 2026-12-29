@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FolderPlus, Search } from 'lucide-react'
 import { Button } from '@renderer/components/ui/button'
 import { useMaintenant } from '@renderer/lib/dates'
@@ -17,6 +17,7 @@ export function SectionProjets(): React.JSX.Element {
   const tri = magasinTri.utiliser()
   const [filtre, setFiltre] = useState(false)
   const [recherche, setRecherche] = useState('')
+  const loupe = useRef<HTMLButtonElement>(null)
   const recents = filsRecents(filsDuChef(fils, equipe))
   const affiches = projetsAffiches(projets, fils, recherche, tri)
 
@@ -31,6 +32,7 @@ export function SectionProjets(): React.JSX.Element {
       <TitreSection id="titre-projets" titre="Projets">
         {projets.length > 0 && (
           <BoutonSection
+            ref={loupe}
             libelle="Chercher et trier les projets"
             icone={Search}
             enfonce={filtre}
@@ -47,7 +49,10 @@ export function SectionProjets(): React.JSX.Element {
         <FiltreProjets
           recherche={recherche}
           onRecherche={setRecherche}
-          onFermer={() => basculerFiltre(false)}
+          onFermer={() => {
+            basculerFiltre(false)
+            loupe.current?.focus()
+          }}
         />
       )}
 

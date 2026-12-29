@@ -27,6 +27,8 @@ const TAILLE_CACHEE = { x: 0, y: 0, width: 1280, height: 800 }
 const RAYON_APPAREIL = 28
 const ERREURS_CONSOLE_MAX = 20
 const DELAI_PHOTO_MS = 5000
+/** Plus longue qu'une ouverture de page : au-delà, l'action d'avant est bloquée. */
+const ATTENTE_DU_TOUR_MS = 60_000
 
 export interface VueVivante {
   readonly projetId: string
@@ -47,7 +49,11 @@ export interface VueVivante {
   /** Les actions d'agent en cours : leurs clics ne sont pas ceux de l'utilisateur. */
   actionsDAgent: number
   /** Ce que la garde a arrêté pendant la dernière action. */
-  arrets: { adresse: string; cadre: boolean }[]
+  arrets: { adresse: string; type: 'page' | 'cadre' | 'fichier' }[]
+  /** L'agent (`cleDe`) dont la dernière lecture a numéroté les éléments de la page. */
+  lecteur: string | null
+  /** La fin de la dernière action : deux agents du projet se suivent dans la même page. */
+  tour: Promise<void>
 }
 
 const vues = new Map<string, VueVivante>()
@@ -107,6 +113,14 @@ function sessionDe(vue: VueWeb): Session {
   if (vue === 'page') {
     laSession.protocol.handle(PROTOCOLE, servir)
     laSession.on('will-download', (evenement) => evenement.preventDefault())
+  } else {
+    laSession.on('will-download', (evenement, fichier, webContents) => {
+      const vivante = [...vues.values()].find(({ view }) => view.webContents === webContents)
+      // La boîte « Enregistrer sous » ne s'ouvre que pour un clic de l'utilisateur.
+      if (!vivante?.garde) return
+      evenement.preventDefault()
+      vivante.arrets.push({ adresse: fichier.getURL(), type: 'fichier' })
+    })
   }
   // Le nom de l'application n'a pas à partir vers chaque site visité.
   laSession.setUserAgent(
@@ -173,7 +187,9 @@ export function ouvrirVue(projetId: string, vue: VueWeb): VueVivante {
     agentUtilisateur: laSession.getUserAgent(),
     garde: null,
     actionsDAgent: 0,
-    arrets: []
+    arrets: [],
+    lecteur: null,
+    tour: Promise.resolve()
   }
   vues.set(cle(projetId, vue), vivante)
   view.setBounds(TAILLE_CACHEE)
@@ -189,7 +205,10 @@ export function ouvrirVue(projetId: string, vue: VueWeb): VueVivante {
     isMainFrame: boolean
   }): void => {
     const { url, isMainFrame } = evenement
-    if ((isMainFrame && !permise(vue, url)) || arreter(vivante, url, !isMainFrame)) {
+    if (
+      (isMainFrame && !permise(vue, url)) ||
+      arreter(vivante, url, isMainFrame ? 'page' : 'cadre')
+    ) {
       evenement.preventDefault()
     }
   }
@@ -198,7 +217,7 @@ export function ouvrirVue(projetId: string, vue: VueWeb): VueVivante {
   webContents.on('will-redirect', garder)
   // Une nouvelle fenêtre s'ouvre à la place de la page : le panneau n'en montre qu'une.
   webContents.setWindowOpenHandler(({ url }) => {
-    if (permise(vue, url) && !arreter(vivante, url, false)) void charger(vivante, url)
+    if (permise(vue, url) && !arreter(vivante, url, 'page')) void charger(vivante, url)
     return { action: 'deny' }
   })
   webContents.on('input-event', (_, { type }) => {
@@ -243,10 +262,10 @@ function siteWeb(adresse: string): string | null {
 }
 
 /** Avant la visite : un lien qui agit par sa seule ouverture ne doit pas être ouvert d'abord. */
-function arreter(vivante: VueVivante, adresse: string, cadre: boolean): boolean {
+function arreter(vivante: VueVivante, adresse: string, type: 'page' | 'cadre'): boolean {
   const site = siteWeb(adresse)
   if (site === null || !vivante.garde || vivante.garde(adresse)) return false
-  vivante.arrets.push({ adresse, cadre })
+  vivante.arrets.push({ adresse, type })
   return true
 }
 
@@ -255,20 +274,42 @@ export function rendreLaMain(vivante: VueVivante): void {
   vivante.garde = null
 }
 
+/** Une action à la fois dans une page : un projet n'en a qu'une pour tous ses agents. */
+export async function aSonTour<T>(vivante: VueVivante, action: () => Promise<T>): Promise<T> {
+  const precedent = vivante.tour
+  let finir = (): void => undefined
+  vivante.tour = new Promise((rendre) => {
+    finir = rendre
+  })
+  let minuterie: NodeJS.Timeout | undefined
+  const assez = new Promise<void>((rendre) => {
+    minuterie = setTimeout(rendre, ATTENTE_DU_TOUR_MS)
+  })
+  await Promise.race([precedent, assez])
+  clearTimeout(minuterie)
+  try {
+    return await action()
+  } finally {
+    finir()
+  }
+}
+
 /** Mène une action d'agent sous sa garde, qui reste ensuite : la page peut réagir plus tard. */
-export async function conduire<T>(
+export function conduire<T>(
   vivante: VueVivante,
   garde: (adresse: string) => boolean,
   action: () => Promise<T>
 ): Promise<T> {
-  vivante.garde = garde
-  vivante.arrets = []
-  vivante.actionsDAgent++
-  try {
-    return await action()
-  } finally {
-    vivante.actionsDAgent--
-  }
+  return aSonTour(vivante, async () => {
+    vivante.garde = garde
+    vivante.arrets = []
+    vivante.actionsDAgent++
+    try {
+      return await action()
+    } finally {
+      vivante.actionsDAgent--
+    }
+  })
 }
 
 /** Un cadre de la page que sa garde n'aurait pas laissé charger : l'utilisateur l'a ouvert avant. */
@@ -372,8 +413,12 @@ export async function photographier({ view }: VueVivante): Promise<NativeImage |
 }
 
 /** Change l'appareil imité. Un site choisit sa version d'après l'agent utilisateur : la page se
- *  recharge pour en changer. */
-export function choisirAppareil(vivante: VueVivante, appareilId: string | null): void {
+ *  recharge pour en changer, sauf si une autre va s'ouvrir à sa place. */
+export function choisirAppareil(
+  vivante: VueVivante,
+  appareilId: string | null,
+  { recharger = true } = {}
+): void {
   const appareil = APPAREILS.find(({ id }) => id === appareilId)
   if (appareilId !== null && !appareil) throw new Error('Appareil inconnu.')
   vivante.appareilId = appareilId
@@ -383,7 +428,7 @@ export function choisirAppareil(vivante: VueVivante, appareilId: string | null):
     : vivante.agentUtilisateur
   if (webContents.getUserAgent() !== agent) {
     webContents.setUserAgent(agent)
-    if (webContents.getURL()) webContents.reload()
+    if (recharger && webContents.getURL()) webContents.reload()
   }
   imiterAppareil(vivante, 1)
   annoncer(vivante)
@@ -393,6 +438,12 @@ export function fermerVue(vivante: VueVivante): void {
   vues.delete(cle(vivante.projetId, vivante.vue))
   laFenetre().contentView.removeChildView(vivante.view)
   vivante.view.webContents.close()
+}
+
+export function fermerLesVuesDu(projetId: string): void {
+  for (const vivante of [...vues.values()]) {
+    if (vivante.projetId === projetId) fermerVue(vivante)
+  }
 }
 
 /** La fenêtre se recharge : elle reposera les vues qu'elle montre. */

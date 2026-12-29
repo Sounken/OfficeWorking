@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Maximize2, Minimize2, PanelRightClose, Plus, X, type LucideIcon } from 'lucide-react'
 import { PROJET_TRANSVERSE_ID } from '@shared/contrat'
 import { Bureau } from '@renderer/bureau/Bureau'
@@ -6,7 +6,13 @@ import { BarriereErreur } from '@renderer/components/BarriereErreur'
 import { useProprietesBureau } from '@renderer/coquille/useProprietesBureau'
 import { cn } from '@renderer/lib/utils'
 import { ChoixOutil } from './ChoixOutil'
-import { actionsPanneau, ONGLETS_PANNEAU, usePanneau, type OngletPanneau } from './etat-panneau'
+import {
+  actionsPanneau,
+  ONGLETS_PANNEAU,
+  sansOnglet,
+  usePanneau,
+  type OngletPanneau
+} from './etat-panneau'
 import { OngletChanges } from './OngletChanges'
 import { OngletFichiers } from './OngletFichiers'
 import { OngletTerminal } from './OngletTerminal'
@@ -21,15 +27,18 @@ function BoutonPanneau({
   libelle,
   icone: Icone,
   enfonce,
-  onClick
+  onClick,
+  ref
 }: {
   libelle: string
   icone: LucideIcon
   enfonce?: boolean
   onClick: () => void
+  ref?: React.Ref<HTMLButtonElement>
 }): React.JSX.Element {
   return (
     <button
+      ref={ref}
       type="button"
       aria-label={libelle}
       title={libelle}
@@ -77,6 +86,20 @@ export function PanneauFil({
   const [terminalMontre, setTerminalMontre] = useState(false)
   if (visible && onglet === 'terminal' && !terminalMontre) setTerminalMontre(true)
   if (terminalMontre && !onglets.includes('terminal')) setTerminalMontre(false)
+  const ajout = useRef<HTMLButtonElement>(null)
+
+  function fermerOnglet(ferme: OngletPanneau): void {
+    // Sa page se ferme avec lui : cachée, elle continuerait à tourner, son compris.
+    if (ferme === 'navigateur' || ferme === 'page') {
+      void window.bureau.navigateur.fermer(projetId, ferme)
+    }
+    const { onglet: suivant } = sansOnglet({ onglets: ouverts, onglet: choisi }, ferme)
+    actionsPanneau.fermerOnglet(ferme)
+    // Le bouton cliqué disparaît : sans cela, le clavier repartirait du haut de la fenêtre.
+    requestAnimationFrame(() =>
+      (document.getElementById(`onglet-${suivant}`) ?? ajout.current)?.focus()
+    )
+  }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -124,7 +147,7 @@ export function PanneauFil({
                   type="button"
                   aria-label={`Fermer l'onglet ${libelle}`}
                   title="Fermer l'onglet"
-                  onClick={() => actionsPanneau.fermerOnglet(id)}
+                  onClick={() => fermerOnglet(id)}
                   className={cn(
                     'mx-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-texte-pale transition-opacity duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-vert',
                     !actif && 'opacity-0 group-hover/onglet:opacity-100'
@@ -137,6 +160,7 @@ export function PanneauFil({
           })}
         </div>
         <BoutonPanneau
+          ref={ajout}
           libelle="Ouvrir un outil"
           icone={Plus}
           enfonce={onglet === null}

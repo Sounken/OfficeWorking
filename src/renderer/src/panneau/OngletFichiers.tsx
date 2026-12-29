@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ChevronRight,
   ChevronsDownUp,
@@ -20,6 +20,7 @@ import { MessageErreur } from '@renderer/components/MessageErreur'
 import { Button } from '@renderer/components/ui/button'
 import { cn } from '@renderer/lib/utils'
 import { ApercuFichier } from './ApercuFichier'
+import { nomEtDossier } from './nom-de-fichier'
 import { useArborescence, useRechercheFichiers, type Arborescence } from './useArborescence'
 
 const LIGNE =
@@ -137,8 +138,25 @@ export function OngletFichiers({ projetId }: { projetId: string }): React.JSX.El
   const cherche = texte.trim() !== ''
   const probleme = cherche ? recherche.erreur : erreur
 
+  // À l'étroit, la liste et l'aperçu se remplacent : le clavier suit de l'un à l'autre.
+  const cadre = useRef<HTMLDivElement>(null)
+  const liste = useRef<HTMLElement>(null)
+  const precedent = useRef(choisi)
+  useEffect(() => {
+    const avant = precedent.current
+    precedent.current = choisi
+    if (avant === choisi) return
+    if (choisi === null) {
+      liste.current
+        ?.querySelector<HTMLElement>(`button[title="${CSS.escape(avant ?? '')}"]`)
+        ?.focus()
+    } else if (liste.current?.offsetParent === null) {
+      cadre.current?.querySelector('button')?.focus()
+    }
+  }, [choisi])
+
   return (
-    <div className="@container flex min-h-0 flex-1">
+    <div ref={cadre} className="@container flex min-h-0 flex-1">
       {choisi ? (
         <ApercuFichier
           key={`${choisi}:${arbre.passe}`}
@@ -195,7 +213,11 @@ export function OngletFichiers({ projetId }: { projetId: string }): React.JSX.El
           </Button>
         </div>
         {probleme && <MessageErreur className="px-3 py-2.5">{probleme}</MessageErreur>}
-        <nav aria-label="Fichiers du projet" className="min-h-0 flex-1 overflow-y-auto p-1.5">
+        <nav
+          ref={liste}
+          aria-label="Fichiers du projet"
+          className="min-h-0 flex-1 overflow-y-auto p-1.5"
+        >
           {!cherche && <Dossier chemin="" niveau={0} arbre={arbre} />}
           {cherche && recherche.trouves && (
             <Trouves {...recherche.trouves} choisi={choisi} onChoisir={arbre.choisir} />
@@ -224,7 +246,7 @@ function Trouves({
     <>
       <ul>
         {chemins.map((chemin) => {
-          const coupure = chemin.lastIndexOf('/') + 1
+          const { nom, dossier } = nomEtDossier(chemin)
           return (
             <li key={chemin}>
               <button
@@ -234,9 +256,9 @@ function Trouves({
                 onClick={() => onChoisir(chemin)}
                 className={cn(LIGNE, 'pl-1.5')}
               >
-                <IconeFichier nom={chemin.slice(coupure)} />
-                <span className="max-w-[70%] shrink-0 truncate">{chemin.slice(coupure)}</span>
-                <span className="truncate text-texte-pale">{chemin.slice(0, coupure)}</span>
+                <IconeFichier nom={nom} />
+                <span className="max-w-[70%] shrink-0 truncate">{nom}</span>
+                <span className="truncate text-texte-pale">{dossier}</span>
               </button>
             </li>
           )

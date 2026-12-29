@@ -1,7 +1,12 @@
 import { randomUUID } from 'crypto'
 import { statSync } from 'fs'
 import type { IPty } from 'node-pty'
-import { TERMINAUX_OUVERTS_MAX, type Api, type TerminalOuvert } from '@shared/contrat'
+import {
+  TERMINAUX_OUVERTS_MAX,
+  type Api,
+  type TerminalOuvert,
+  type TerminalRejoint
+} from '@shared/contrat'
 import { copiesDeTravailDu } from '../missions/fichiers-touches-acces'
 import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
@@ -34,6 +39,14 @@ interface TerminalVivant {
    *  message par caractère. */
   tampon: string
   minuteur: NodeJS.Timeout | null
+  /** L'utilisateur l'a fermé : sa fin n'est pas un échec à montrer. */
+  ferme: boolean
+}
+
+/** Comment un terminal a fini ; `demandee` : fermé par l'utilisateur ou avec la fenêtre. */
+export interface FinTerminal {
+  code: number
+  demandee: boolean
 }
 
 const DELAI_REGROUPEMENT_MS = 8
@@ -41,6 +54,8 @@ const TAMPON_MAX = 64 * 1024
 const MEMOIRE_MAX = 200 * 1024
 
 const terminaux = new Map<string, TerminalVivant>()
+/** Ceux qui se sont arrêtés seuls et dont l'affichage se lit encore (`garderSiFini`). */
+const termines = new Map<string, TerminalRejoint>()
 
 function envoyerSortie(id: string, terminal: TerminalVivant): void {
   if (terminal.minuteur) clearTimeout(terminal.minuteur)
@@ -70,7 +85,9 @@ interface DemandeTerminal {
   colonnes: number
   lignes: number
   surSortie?: (donnees: string) => void
-  surFin?: () => void
+  /** Garde ce qu'il a affiché s'il s'arrête seul, jusqu'à `oublierTerminal`. */
+  garderSiFini?: boolean
+  surFin?: (fin: FinTerminal) => void
 }
 
 /** Lance un terminal. Réservé au moteur : la fenêtre ne choisit ni l'exécutable ni ses arguments,
@@ -92,7 +109,14 @@ export async function lancerTerminal(demande: DemandeTerminal): Promise<Terminal
     env: environnementDuTerminal(process.env)
   })
   const id = randomUUID()
-  const terminal: TerminalVivant = { pty, dossier, memoire: '', tampon: '', minuteur: null }
+  const terminal: TerminalVivant = {
+    pty,
+    dossier,
+    memoire: '',
+    tampon: '',
+    minuteur: null,
+    ferme: false
+  }
   terminaux.set(id, terminal)
 
   pty.onData((donnees) => {
@@ -105,11 +129,19 @@ export async function lancerTerminal(demande: DemandeTerminal): Promise<Terminal
   })
   pty.onExit(({ exitCode }) => {
     envoyerSortie(id, terminal)
-    terminaux.delete(id)
+    // Déjà retiré : l'application ferme tous ses terminaux.
+    const demandee = !terminaux.delete(id) || terminal.ferme
+    if (!demandee && demande.garderSiFini) {
+      termines.set(id, { id, dossier, sortie: terminal.memoire, code: exitCode })
+    }
     diffuser({ type: 'terminal_termine', terminalId: id, code: exitCode })
-    demande.surFin?.()
+    demande.surFin?.({ code: exitCode, demandee })
   })
   return { id, dossier }
+}
+
+export function oublierTerminal(id: string): void {
+  termines.delete(id)
 }
 
 export const serviceTerminal: Api['terminal'] = {
@@ -141,16 +173,19 @@ export const serviceTerminal: Api['terminal'] = {
   },
 
   async fermer(terminalId) {
-    terminaux.get(terminalId)?.pty.kill()
+    const terminal = terminaux.get(terminalId)
+    if (!terminal) return
+    terminal.ferme = true
+    terminal.pty.kill()
   },
 
   async rejoindre(terminalId) {
     const terminal = terminaux.get(terminalId)
-    if (!terminal) return null
+    if (!terminal) return termines.get(terminalId) ?? null
     // Ce qui attendait part d'abord : la mémoire est complète, et la fenêtre ignore ce qu'elle a
     // reçu avant cette réponse.
     envoyerSortie(terminalId, terminal)
-    return { id: terminalId, dossier: terminal.dossier, sortie: terminal.memoire }
+    return { id: terminalId, dossier: terminal.dossier, sortie: terminal.memoire, code: null }
   }
 }
 

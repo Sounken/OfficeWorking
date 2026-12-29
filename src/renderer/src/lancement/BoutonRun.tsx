@@ -33,13 +33,17 @@ export function BoutonRun({
   const attendue = useRef(false)
   const enCours = etat?.enCours ?? []
   const tourne = enCours.length > 0
-  const adresse = etat && pageAOuvrir(etat)
+  const page = etat && pageAOuvrir(etat)
+  const adresse = page?.adresse
+  const definitive = page?.definitive
 
   useEffect(() => {
     if (!adresse || !attendue.current) return
+    // Ouverte pour de bon : une commande qui s'arrête plus tard ne change plus la page.
+    if (definitive) attendue.current = false
     void window.bureau.navigateur.aller(projetId, adresse)
     actionsPanneau.montrer('navigateur')
-  }, [projetId, adresse])
+  }, [projetId, adresse, definitive])
 
   async function basculer(): Promise<void> {
     if (!etat) return

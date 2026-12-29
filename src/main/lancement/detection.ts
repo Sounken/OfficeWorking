@@ -37,7 +37,7 @@ export function commandesTrouvees(
   nomDuProjet: string,
   dossiers: readonly DossierLu[]
 ): CommandeLancement[] {
-  return dossiers.flatMap(({ dossier, paquet, projetsDotnet, gestionnaire }) => {
+  const trouvees = dossiers.flatMap(({ dossier, paquet, projetsDotnet, gestionnaire }) => {
     const nom = dossier.split('/').at(-1) || nomDuProjet
     const script = paquet === null ? null : scriptDeLancement(paquet)
     const dotnet = projetsDotnet.filter(({ contenu }) => SDK_WEB.test(contenu))
@@ -50,6 +50,23 @@ export function commandesTrouvees(
       })),
       ...(script ? [{ nom, dossier, commande: `${gestionnaire} run ${script}` }] : [])
     ]
+  })
+  return nomsUniques(trouvees)
+}
+
+/** Run reconnaît une commande à son nom : `apps/web` et `packages/web` ne s'appellent pas
+ *  « web » toutes les deux. */
+function nomsUniques(commandes: readonly CommandeLancement[]): CommandeLancement[] {
+  const seuls = commandes.map((commande) => {
+    const partage = commandes.filter(({ nom }) => nom === commande.nom).length > 1
+    return partage && commande.dossier ? { ...commande, nom: commande.dossier } : commande
+  })
+  const pris = new Set<string>()
+  return seuls.map((commande) => {
+    let { nom } = commande
+    for (let rang = 2; pris.has(nom); rang++) nom = `${commande.nom} (${rang})`
+    pris.add(nom)
+    return { ...commande, nom }
   })
 }
 

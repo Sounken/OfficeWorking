@@ -7,30 +7,34 @@ import { Terminal } from '@renderer/terminal/Terminal'
  *  qu'affiche chaque commande lancée par « Run ». Rien de cela n'est offert aux agents
  *  (`src/main/terminal/`, `src/main/lancement/`). */
 export function OngletTerminal({ projetId }: { projetId: string }): React.JSX.Element {
-  const { etat } = useLancement(projetId)
-  const enCours = etat?.enCours ?? []
-  /** Le terminal choisi ; `null` : le PowerShell. Un lancement qui commence se montre de lui-même. */
+  const { etat, erreur } = useLancement(projetId)
+  const lances = [
+    ...(etat?.enCours ?? []).map((commande) => ({ ...commande, code: null })),
+    ...(etat?.terminees ?? [])
+  ]
+  /** Le terminal choisi ; `null` : le PowerShell. Un lancement qui commence se montre de lui-même,
+   *  et reste s'il s'arrête seul : sa sortie dit pourquoi. */
   const [choisi, setChoisi] = useState<string | null>(null)
   const [vus, setVus] = useState<string[]>([])
-  const nouveau = enCours.find(({ terminalId }) => !vus.includes(terminalId))
+  const nouveau = lances.find(({ terminalId }) => !vus.includes(terminalId))
   if (nouveau) {
-    setVus(enCours.map(({ terminalId }) => terminalId))
+    setVus(lances.map(({ terminalId }) => terminalId))
     setChoisi(nouveau.terminalId)
   }
-  const montre = enCours.some(({ terminalId }) => terminalId === choisi) ? choisi : null
+  const montre = lances.some(({ terminalId }) => terminalId === choisi) ? choisi : null
   // Ouvert au premier regard, gardé ensuite : suivre un serveur ne demande pas de PowerShell.
   const [shellOuvert, setShellOuvert] = useState(false)
-  if (montre === null && !nouveau && etat && !shellOuvert) setShellOuvert(true)
+  if (montre === null && !nouveau && (etat || erreur) && !shellOuvert) setShellOuvert(true)
 
   const choix = [
-    { id: null, libelle: 'PowerShell' },
-    ...enCours.map(({ nom, terminalId }) => ({ id: terminalId, libelle: nom }))
+    { id: null, libelle: 'PowerShell', code: null },
+    ...lances.map(({ nom, terminalId, code }) => ({ id: terminalId, libelle: nom, code }))
   ]
   return (
     <div className="flex min-h-0 flex-1 flex-col p-2">
-      {enCours.length > 0 && (
+      {lances.length > 0 && (
         <div role="group" aria-label="Terminal affiché" className="flex shrink-0 gap-1 px-1 pb-1">
-          {choix.map(({ id, libelle }) => (
+          {choix.map(({ id, libelle, code }) => (
             <button
               key={id ?? 'shell'}
               type="button"
@@ -46,10 +50,18 @@ export function OngletTerminal({ projetId }: { projetId: string }): React.JSX.El
               {id && (
                 <span
                   aria-hidden="true"
-                  className="size-1.5 shrink-0 rounded-full bg-succes-point"
+                  className={cn(
+                    'size-1.5 shrink-0 rounded-full',
+                    code === null
+                      ? 'bg-succes-point'
+                      : code === 0
+                        ? 'bg-neutre-point'
+                        : 'bg-danger-point'
+                  )}
                 />
               )}
               <span className="truncate">{libelle}</span>
+              {code !== null && <span className="shrink-0 text-texte-pale">arrêté</span>}
             </button>
           ))}
         </div>

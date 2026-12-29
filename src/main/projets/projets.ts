@@ -7,6 +7,8 @@ import type { Api, Projet, ProjetDetecte, SessionClaude } from '@shared/contrat'
 import { releverLesAutomatisations } from '../automatisations/automatisations'
 import { supprimerEspacesDuProjet } from '../espaces/espaces'
 import { supprimerFilsDuProjet } from '../fils/fils'
+import { oublierLancement } from '../lancement/lancement'
+import { fermerLesVuesDu } from '../navigateur/vues'
 import { cheminDonnees } from '../noyau/stockage'
 import { raisonEcarteeSurDisque } from './candidats'
 import { cleDeDossier, enregistrerProjets, listerProjets, projetParId } from './registre'
@@ -118,6 +120,9 @@ export const serviceProjets: Api['projets'] = {
   async retirer(projetId) {
     // Un identifiant inconnu ne doit jamais devenir un chemin de fichier à supprimer.
     if (!projetParId(projetId)) return
+    // Tant que le projet est connu : ses serveurs garderaient sinon leur port, sans bouton Stop.
+    await oublierLancement(projetId)
+    fermerLesVuesDu(projetId)
     supprimerFilsDuProjet(projetId)
     supprimerEspacesDuProjet(projetId)
     // Le canal a été retiré le 22/12/2026 : ses anciens messages partent encore avec le projet.

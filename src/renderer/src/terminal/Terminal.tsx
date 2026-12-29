@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Terminal as XTerm, type ITheme } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import { TERMINAL_ECRITURE_MAX, type Evenement } from '@shared/contrat'
+import { TERMINAL_ECRITURE_MAX, type Evenement, type TerminalRejoint } from '@shared/contrat'
 import { Button } from '@renderer/components/ui/button'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { cn } from '@renderer/lib/utils'
@@ -136,7 +136,7 @@ export function Terminal({
 
     /** Rejoint, le terminal rend ce qu'il a déjà affiché : ce qui est arrivé avant la réponse y
      *  est compris. */
-    async function rejoindre(id: string): Promise<{ id: string }> {
+    async function rejoindre(id: string): Promise<TerminalRejoint> {
       const rejoint = await window.bureau.terminal.rejoindre(id)
       if (!rejoint) throw new Error('Ce lancement est terminé.')
       enAttente.splice(0)
@@ -147,7 +147,7 @@ export function Terminal({
       return rejoint
     }
 
-    const ouverture = terminalARejoindre
+    const ouverture: Promise<{ id: string; code?: number | null }> = terminalARejoindre
       ? rejoindre(terminalARejoindre)
       : window.bureau.terminal.ouvrir(projetId, {
           copieDeTravail,
@@ -158,6 +158,10 @@ export function Terminal({
       (ouvert) => {
         if (!actif) {
           if (!terminalARejoindre) void window.bureau.terminal.fermer(ouvert.id)
+          return
+        }
+        if (typeof ouvert.code === 'number') {
+          setSituation({ type: 'termine', code: ouvert.code })
           return
         }
         terminalId = ouvert.id

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { lireEtatPanneau, panneauOuvertSur, sansOnglet } from './etat-panneau'
+import { describe, expect, it, vi } from 'vitest'
+import { actionsPanneau, lireEtatPanneau, panneauOuvertSur, sansOnglet } from './etat-panneau'
 
 describe('panneau de droite', () => {
   it("s'ouvre fermé et ne reprend que les onglets gardés", () => {
@@ -19,6 +19,16 @@ describe('panneau de droite', () => {
     expect(panneauOuvertSur(etat, 'a')).toBe(true)
     expect(panneauOuvertSur(etat, 'b')).toBe(false)
     expect(panneauOuvertSur(etat, undefined)).toBe(false)
+  })
+
+  it("s'ouvre avec un fil seulement sur l'outil de son espace", () => {
+    const gardes: string[] = []
+    vi.stubGlobal('localStorage', { setItem: (_: string, texte: string) => gardes.push(texte) })
+    actionsPanneau.entrerDans('a', null)
+    expect(gardes).toHaveLength(1)
+    actionsPanneau.entrerDans('b', 'page')
+    expect(JSON.parse(gardes.at(-1) ?? '')).toEqual({ onglets: ['page'], onglet: 'page' })
+    vi.unstubAllGlobals()
   })
 
   it("passe au voisin quand l'onglet affiché se ferme, puis au choix d'un outil", () => {

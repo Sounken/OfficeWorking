@@ -112,7 +112,9 @@ async function creerSalon(
 }
 
 async function ouvrirTransverse(): Promise<Fil> {
-  const existant = listerFils().find((fil) => fil.projetId === PROJET_TRANSVERSE_ID)
+  const existant = listerFils().find(
+    (fil) => fil.projetId === PROJET_TRANSVERSE_ID && !fil.automatisationId
+  )
   if (existant) return existant
   const agent = agentParId(AGENT_TRANSVERSE_ID)
   if (!agent) {

@@ -4,6 +4,7 @@ import { basename, resolve } from 'path'
 import { BrowserWindow, dialog, type OpenDialogOptions } from 'electron'
 import { listSessions } from '@anthropic-ai/claude-agent-sdk'
 import type { Api, Projet, ProjetDetecte, SessionClaude } from '@shared/contrat'
+import { releverLesAutomatisations } from '../automatisations/automatisations'
 import { supprimerFilsDuProjet } from '../fils/fils'
 import { cheminDonnees } from '../noyau/stockage'
 import { raisonEcarteeSurDisque } from './candidats'
@@ -120,6 +121,8 @@ export const serviceProjets: Api['projets'] = {
     // Le canal a été retiré le 22/12/2026 : ses anciens messages partent encore avec le projet.
     rmSync(cheminDonnees('canaux', `${projetId}.json`), { force: true })
     enregistrerProjets(listerProjets().filter((projet) => projet.id !== projetId))
+    // Celles de ce projet passent en pause tout de suite, sans attendre le prochain relevé.
+    releverLesAutomatisations()
   },
   sessionsClaude
 }

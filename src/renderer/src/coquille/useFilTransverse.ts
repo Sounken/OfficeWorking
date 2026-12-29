@@ -18,7 +18,9 @@ export function useFilTransverse(): FilTransverse {
   const { equipe, fils, actions } = useMoteur()
   const navigate = useNavigate()
   const modales = useModales()
-  const fil = fils.find((candidat) => candidat.projetId === PROJET_TRANSVERSE_ID)
+  const fil = fils.find(
+    (candidat) => candidat.projetId === PROJET_TRANSVERSE_ID && !candidat.automatisationId
+  )
 
   return {
     agent: agentParId(equipe, AGENT_TRANSVERSE_ID),

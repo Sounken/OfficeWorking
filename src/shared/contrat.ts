@@ -131,6 +131,11 @@ export interface Fil {
   /** Fil direct : ce que le contexte de l'agent occupe après son dernier tour. Absent avant le
    *  premier tour, et pour un salon (chaque invité a sa propre session). */
   contexte?: ContexteFil
+  /** L'automatisation dont un passage a ouvert ce fil. */
+  automatisationId?: string
+  /** Aucun tour de ce fil ne modifie quoi que ce soit, quelle que soit la fiche de l'agent : ni
+   *  ceux d'un passage, ni la réponse à un message de l'utilisateur. Fixé à la création du fil. */
+  lectureSeule?: boolean
 }
 
 export interface ContexteFil {
@@ -894,6 +899,80 @@ export interface TerminalOuvert {
   dossier: string
 }
 
+// ---------- Automatisations ----------
+
+/** Quand une automatisation part, à l'heure du poste. `heure` : « 08:00 ». `jours` : numéros de
+ *  `Date.getDay` (0 = dimanche). `intervalle` : toutes les N heures écoulées. */
+export type HoraireAutomatisation =
+  | { type: 'quotidien'; heure: string }
+  | { type: 'jours_ouvres'; heure: string }
+  | { type: 'jours'; jours: number[]; heure: string }
+  | { type: 'intervalle'; heures: number }
+
+export const AUTOMATISATION_NOM_MAX = 60
+export const AUTOMATISATION_CONSIGNE_MAX = 10_000
+export const AUTOMATISATION_INTERVALLE_MIN = 1
+/** Une semaine. */
+export const AUTOMATISATION_INTERVALLE_MAX = 168
+/** Fenêtre des chiffres de la page Automatisations. */
+export const AUTOMATISATION_JOURS_SUIVIS = 7
+
+/** Une demande qui part toute seule à un agent. */
+export interface Automatisation {
+  id: string
+  nom: string
+  /** `PROJET_TRANSVERSE_ID` pour tous les projets : l'agent est alors l'agent transverse. */
+  projetId: string
+  agentId: string
+  consigne: string
+  horaire: HoraireAutomatisation
+  /** Faux : ses passages n'ont que la lecture, quelle que soit la fiche de l'agent. */
+  peutModifier: boolean
+  active: boolean
+  /** Pourquoi l'application l'a mise en pause, en une phrase ; `null` si c'est l'utilisateur. */
+  raisonPause: string | null
+  /** `null` en pause. */
+  prochainLe: string | null
+  creeLe: string
+}
+
+/** Ce que saisit l'utilisateur ; sans `id`, l'automatisation est créée. */
+export type SaisieAutomatisation = Pick<
+  Automatisation,
+  'nom' | 'projetId' | 'agentId' | 'consigne' | 'horaire' | 'peutModifier'
+> & { id?: string }
+
+/** `manque` : l'heure est tombée sans que le passage puisse partir ; il n'est pas rattrapé. */
+export type EtatPassage = 'en_attente' | 'en_cours' | 'reussi' | 'erreur' | 'interrompu' | 'manque'
+
+export interface PassageAutomatisation {
+  id: string
+  automatisationId: string
+  etat: EtatPassage
+  /** L'heure prévue, ou celle du clic pour un passage lancé à la main. */
+  prevuLe: string
+  /** Départ et fin réels ; `null` tant qu'ils n'ont pas eu lieu. */
+  debut: string | null
+  fin: string | null
+  /** Missions confiées comprises ; `null` si rien n'est parti ou si le fil a été supprimé. */
+  coutUsd: number | null
+  /** Le fil ouvert par le passage ; il a pu être supprimé depuis. */
+  filId: string | null
+  /** Pourquoi il n'a pas réussi, en une phrase. */
+  raison: string | null
+}
+
+export interface AutomatisationSuivie extends Automatisation {
+  dernier: PassageAutomatisation | null
+}
+
+export interface SituationAutomatisations {
+  automatisations: AutomatisationSuivie[]
+  /** Passages des `AUTOMATISATION_JOURS_SUIVIS` derniers jours. Le total compte aussi ceux qui
+   *  attendent, tournent ou ont été interrompus. */
+  chiffres: { total: number; reussis: number; enErreur: number; manques: number }
+}
+
 // ---------- Événements du moteur vers l'interface ----------
 
 export type Evenement =
@@ -935,6 +1014,8 @@ export type Evenement =
   /** Un tour ou une mission a été mesuré : la synthèse d'efficacité est à relire. */
   | { type: 'durees_modifiees' }
   | { type: 'mise_a_jour_modifiee'; situation: SituationMiseAJour }
+  /** Une automatisation ou l'un de ses passages a changé : la situation est à relire. */
+  | { type: 'automatisations_modifiees' }
   /** Ce que le terminal affiche, séquences de contrôle comprises. */
   | { type: 'terminal_sortie'; terminalId: string; donnees: string }
   /** Le processus du terminal s'est arrêté (`exit`, ou fermé par le moteur). */
@@ -1068,6 +1149,22 @@ export interface Api {
     reconnaitre(serveurId: string, empreinte: string): Promise<Serveur>
     journal(): Promise<CommandeServeur[]>
   }
+  /** Tâches planifiées. Aucun outil d'agent n'y donne accès : seul l'utilisateur les règle. */
+  automatisations: {
+    lister(): Promise<SituationAutomatisations>
+    /** Une saisie invalide lève une erreur en une phrase. Corriger une automatisation que
+     *  l'application avait mise en pause la remet en route. */
+    enregistrer(saisie: SaisieAutomatisation): Promise<Automatisation>
+    /** Efface aussi ses passages ; les fils ouverts restent. Refusé pendant un passage. */
+    supprimer(automatisationId: string): Promise<void>
+    /** Fait partir un passage tout de suite, ou dès la fin de celui qui tourne. Refusé si elle
+     *  tourne ou attend déjà. Ne change pas son horaire. */
+    lancer(automatisationId: string): Promise<void>
+    mettreEnPause(automatisationId: string): Promise<void>
+    reprendre(automatisationId: string): Promise<void>
+    /** Ses passages, du plus récent au plus ancien. */
+    historique(automatisationId: string): Promise<PassageAutomatisation[]>
+  }
   tableauDeBord: {
     consommation(): Promise<SyntheseConsommation>
     efficacite(): Promise<SyntheseEfficacite>
@@ -1174,6 +1271,15 @@ export const APPELS = {
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
   serveurs: ['lister', 'enregistrer', 'supprimer', 'tester', 'reconnaitre', 'journal'],
+  automatisations: [
+    'lister',
+    'enregistrer',
+    'supprimer',
+    'lancer',
+    'mettreEnPause',
+    'reprendre',
+    'historique'
+  ],
   tableauDeBord: [
     'consommation',
     'efficacite',

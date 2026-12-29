@@ -39,6 +39,8 @@ export interface EtatMoteur {
   versionConsommation: number
   /** Augmente à chaque tour ou mission mesuré : la synthèse d'efficacité se relit. */
   versionDurees: number
+  /** Augmente quand une automatisation ou un passage change : la page Automatisations relit. */
+  versionAutomatisations: number
   /** Dernière alerte de boucle de chaque fil, tant que l'utilisateur ne l'a pas écartée. Gardée
    *  en mémoire seulement : le message de l'application dans le fil reste, lui. */
   alertesBoucle: Record<string, AlerteBoucle>
@@ -70,6 +72,7 @@ export const ETAT_INITIAL: EtatMoteur = {
   miseAJour: { versionActuelle: '', etat: { type: 'inactive' } },
   versionConsommation: 0,
   versionDurees: 0,
+  versionAutomatisations: 0,
   alertesBoucle: {}
 }
 
@@ -213,6 +216,8 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, versionConsommation: etat.versionConsommation + 1 }
     case 'durees_modifiees':
       return { ...etat, versionDurees: etat.versionDurees + 1 }
+    case 'automatisations_modifiees':
+      return { ...etat, versionAutomatisations: etat.versionAutomatisations + 1 }
     case 'mise_a_jour_modifiee':
       return { ...etat, miseAJour: evenement.situation }
     // Lus par le composant du terminal lui-même ; l'état rendu tel quel ne fait rien redessiner.

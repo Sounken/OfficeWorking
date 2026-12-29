@@ -3,6 +3,7 @@ import { Coquille } from './coquille/Coquille'
 import { ErreurDeRoute } from './coquille/ErreurDeRoute'
 import { Accueil } from './pages/Accueil'
 import { PageBureau } from './pages/PageBureau'
+import { PageAutomatisations } from './pages/automatisations/PageAutomatisations'
 import { PageConnexions } from './pages/connexions/PageConnexions'
 import { PageEquipe } from './pages/equipe/PageEquipe'
 import { PageReglages } from './pages/reglages/PageReglages'
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
       { path: 'bureau', element: <PageBureau /> },
       { path: 'equipe', element: <PageEquipe /> },
       { path: 'tableau-de-bord', element: <PageTableauDeBord /> },
+      { path: 'automatisations', element: <PageAutomatisations /> },
       { path: 'connexions', element: <PageConnexions /> },
       { path: 'serveurs', element: <PageServeurs /> },
       { path: 'reglages', element: <PageReglages /> },

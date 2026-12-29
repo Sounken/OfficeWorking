@@ -22,8 +22,8 @@ export interface ContexteNotification {
   estChef(agentId: string): boolean
   /** Auteur du message d'un fil, `undefined` s'il est inconnu. */
   auteurDuMessage(filId: string, messageId: string): Auteur | undefined
-  /** Vrai si le message porte un questionnaire (outil `poser_questionnaire`). */
-  porteUnQuestionnaire(filId: string, messageId: string): boolean
+  /** Vrai si le message porte un questionnaire ou une proposition à enregistrer. */
+  demandeUneSuite(filId: string, messageId: string): boolean
   typeDuFil(filId: string): TypeFil | undefined
   /** Missions en cours, tous projets confondus. */
   missionsActives(): number
@@ -61,7 +61,7 @@ export function texteNotification(
       const auteur = contexte.auteurDuMessage(filId, messageId)
       if (auteur?.type !== 'agent' || !contexte.estChef(auteur.agentId)) return null
       const chef = contexte.nomAgent(auteur.agentId) ?? CHEF_PAR_DEFAUT
-      if (contexte.porteUnQuestionnaire(filId, messageId)) return `${chef} a besoin de toi`
+      if (contexte.demandeUneSuite(filId, messageId)) return `${chef} a besoin de toi`
       if (contexte.missionsActives() > 0) return null
       if (contexte.autresToursEnCours(filId) > 0) return null
       if (contexte.suiteEnAttente(filId)) return null

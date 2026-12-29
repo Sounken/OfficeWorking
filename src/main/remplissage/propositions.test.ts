@@ -5,7 +5,8 @@ import {
   proposerConnexion,
   proposerLancement,
   proposerProjet,
-  proposerServeur
+  proposerServeur,
+  verifierCheminLocal
 } from './propositions'
 
 const PROFIL = 'C:\\Users\\camille'
@@ -16,6 +17,12 @@ describe('projet proposé', () => {
       expect(() => proposerProjet(large, PROFIL)).toThrow('trop large')
     }
     expect(() => proposerProjet('projets\\appli', PROFIL)).toThrow('chemin complet')
+  })
+
+  it('refuse un dossier du réseau sans le consulter', () => {
+    for (const reseau of ['\\\\hote\\partage', '//hote/partage', '\\\\?\\C:\\x', '\\/hote/x']) {
+      expect(() => verifierCheminLocal(reseau)).toThrow('réseau')
+    }
   })
 
   it('accepte un dossier rangé sous le profil', () => {
@@ -34,6 +41,7 @@ describe('commandes de Run proposées', () => {
       proposerLancement('p1', [{ ...commande, commande: `dotnet run${' '.repeat(40)}& del x` }])
     ).toThrow('long blanc')
     expect(() => proposerLancement('p1', [{ ...commande, nom: 'API\u200b' }])).toThrow('invisibles')
+    expect(() => proposerLancement('p1', [{ ...commande, nom: 'A'.repeat(41) }])).toThrow('40')
     expect(() => proposerLancement('p1', [])).toThrow('au moins une')
   })
 })
@@ -45,6 +53,16 @@ describe('connexion et serveur proposés', () => {
     )
     expect(() => proposerConnexion({ nom: 'Planning', serveur: 'srv;x=1' }, [])).toThrow('adresse')
     expect(() => proposerServeur({ nom: 'Essai', hote: 'srv essai' }, [])).toThrow('adresse')
+  })
+
+  it('refusent une adresse en lettres d’un autre alphabet et un nom faussement libre', () => {
+    // Le « а » est cyrillique.
+    expect(() => proposerConnexion({ nom: 'Planning', serveur: 'plаnning' }, [])).toThrow(
+      'alphabet'
+    )
+    expect(() => proposerServeur({ nom: 'Essai', hote: 'plаnning' }, [])).toThrow('alphabet')
+    const nom = 'Planning\u200b'
+    expect(() => proposerConnexion({ nom, serveur: 'srv' }, ['Planning'])).toThrow('invisibles')
   })
 
   it('ne gardent rien d’autre que les champs attendus', () => {
@@ -86,6 +104,15 @@ describe('automatisation proposée', () => {
         horaire: { type: 'quotidien', heure: '08:00' }
       }
     })
+  })
+
+  it('refuse une demande qui cache du texte, pas les espaces insécables du français', () => {
+    const cachee = { ...recu, consigne: 'Fais le point.\u{e0041}\u{e0042}' }
+    expect(() => proposerAutomatisation(cachee, 'p1', equipe)).toThrow('invisibles')
+    const francaise = { ...recu, consigne: 'Fais le point\u00a0: court.' }
+    expect(proposerAutomatisation(francaise, 'p1', equipe).champs.consigne).toBe(
+      'Fais le point : court.'
+    )
   })
 
   it('refuse un agent inconnu et une heure impossible', () => {

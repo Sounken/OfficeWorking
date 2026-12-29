@@ -65,6 +65,31 @@ describe('fiche d’un projet', () => {
     expect(trouvee).toBe(FICHE)
   })
 
+  it('n’est pas la note d’une base ou d’une réunion du même nom', () => {
+    const base = note('BDD/Planning.md', '---\ntype: base_de_donnees\nserveurs: []\n---\n')
+    const reunion = note('Notes/Planning.md', '# Réunion')
+    const projet = { nom: 'Planning', chemin: 'D:\\x' }
+    expect(ficheDuProjet(projet, [base, reunion])).toBeUndefined()
+    const cassee = note('Projets/Planning.md', '---\ncle: [a\n---\n')
+    expect(ficheDuProjet(projet, [base, cassee])).toBe(cassee)
+  })
+
+  it('suit le chemin d’un lien quand deux notes portent le même nom', () => {
+    const fiche = note('Projets/Planning.md', '---\nbases_de_donnees: "[[BDD/Planning]]"\n---\n')
+    const base = note('Serveurs/BDD/Planning.md', '---\nmoteur: PostgreSQL\nversion: 16.10\n---\n')
+    expect(presenterFiche(fiche, [fiche, base]).rubriques[1]?.elements[0]).toEqual({
+      texte: 'BDD/Planning',
+      note: base.chemin,
+      details: ['PostgreSQL 16.10']
+    })
+  })
+
+  it('ne boucle pas sur un en-tête qui se contient lui-même, et traduit oui et non', () => {
+    const piege = note('P.md', '---\ndepots: &a [*a]\ncontient_donnees_sante: true\n---\n')
+    expect(ficheDuProjet({ nom: 'X', chemin: 'D:\\x' }, [piege])).toBeUndefined()
+    expect(presenterFiche(piege, [piege]).rubriques.at(-1)?.elements[0]?.texte).toBe('Oui')
+  })
+
   it('dit le serveur et la base avec ce que leur note en dit', () => {
     const { statut, majLe, rubriques } = presenterFiche(FICHE, NOTES)
     expect({ statut, majLe }).toEqual({ statut: 'production', majLe: '2026-12-01' })

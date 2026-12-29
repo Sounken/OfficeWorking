@@ -7,6 +7,7 @@ import {
   AUTOMATISATION_NOM_MAX,
   PROJET_TRANSVERSE_ID,
   type Automatisation,
+  type ContenuProposition,
   type HoraireAutomatisation
 } from '@shared/contrat'
 import { Button } from '@renderer/components/ui/button'
@@ -33,12 +34,14 @@ import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
 import { JOURS_SEMAINE } from './phrases'
 
+type AmorceAutomatisation = Extract<ContenuProposition, { type: 'automatisation' }>['champs']
+
 interface ProprietesModaleAutomatisation {
   ouverte: boolean
   /** L'automatisation à modifier ; `null` pour en créer une. */
   automatisation: Automatisation | null
   /** Ce qu'un agent a préparé pour une nouvelle automatisation. */
-  amorce?: Partial<Automatisation>
+  amorce?: AmorceAutomatisation
   /** Enregistrée ; sans lui, la modale se ferme. */
   onEnregistree?(): void
   onFermer(): void
@@ -109,7 +112,7 @@ function Formulaire({
   onEnregistree
 }: {
   automatisation: Automatisation | null
-  amorce: Partial<Automatisation> | undefined
+  amorce: AmorceAutomatisation | undefined
   onEnregistree(): void
 }): React.JSX.Element {
   const { equipe, projets } = useMoteur()

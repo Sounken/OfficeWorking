@@ -1320,8 +1320,9 @@ export interface FicheProjet {
 
 export type LectureFiche =
   | { etat: 'sans_coffre' }
-  /** `coffre` : son dossier, où créer la fiche. */
-  | { etat: 'introuvable'; coffre: string }
+  /** `coffre` : son dossier, où créer la fiche. `illisibles` : les notes dont l'en-tête ne se lit
+   *  pas, parmi lesquelles la fiche peut se trouver. */
+  | { etat: 'introuvable'; coffre: string; illisibles: string[] }
   | { etat: 'illisible'; message: string }
   | { etat: 'trouvee'; fiche: FicheProjet }
 

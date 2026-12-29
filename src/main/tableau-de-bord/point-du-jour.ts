@@ -108,7 +108,8 @@ export function extraireFait(compteRendu: string | null | undefined): string | n
 }
 
 /** Vrai si l'agent a fini son tour en laissant la main à l'utilisateur : un questionnaire, une
- *  proposition à enregistrer, une rubrique « À décider », ou un échec. Une question en texte libre n'est pas repérée. */
+ *  proposition à enregistrer, une rubrique « À décider », ou un échec. Une question en texte libre
+ *  n'est pas repérée. */
 export function attendUneReponse(
   message: Pick<Message, 'auteur' | 'etat' | 'texte' | 'questionnaire' | 'propositions'>
 ): boolean {
@@ -117,6 +118,28 @@ export function attendUneReponse(
   if (message.etat !== 'termine') return false
   if (message.propositions?.some(({ etat }) => etat === 'a_valider')) return true
   return Boolean(message.questionnaire) || extraireRubriques(message.texte).aDecider !== null
+}
+
+/** Ce que l'utilisateur n'a pas encore vu en répondant : tout ce qui suit son dernier message. */
+function depuisSaReponse(messages: readonly Message[]): readonly Message[] {
+  return messages.slice(messages.findLastIndex(({ auteur }) => auteur.type === 'utilisateur') + 1)
+}
+
+/** Vrai si le fil demande encore quelque chose à l'utilisateur. L'échec d'un passage
+ *  d'automatisation ne compte plus quand un autre l'a relayé. */
+export function filAttend(messages: readonly Message[]): boolean {
+  const recents = depuisSaReponse(messages)
+  const passage = recents.findLastIndex(({ debutDePassage }) => debutDePassage)
+  return recents.some(
+    (message, rang) => attendUneReponse(message) && (message.etat !== 'erreur' || rang > passage)
+  )
+}
+
+/** Combien de propositions récentes d'un fil attendent d'être enregistrées ou écartées. */
+export function propositionsAValider(messages: readonly Message[]): number {
+  return depuisSaReponse(messages)
+    .flatMap(({ propositions }) => propositions ?? [])
+    .filter(({ etat }) => etat === 'a_valider').length
 }
 
 /** Les questionnaires d'un fil auxquels personne n'a répondu : ni par un message du fil, ni par

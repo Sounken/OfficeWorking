@@ -42,6 +42,21 @@ export function ecrireLignes(chemin: string, valeurs: readonly unknown[]): void 
   remplacer(provisoire, chemin)
 }
 
+/** Remplace les lignes d'un journal que `changer` rend modifiées. Les autres restent telles quelles,
+ *  y compris les lignes abîmées. */
+export function changerLignes<T>(chemin: string, changer: (valeur: T) => T): void {
+  const lignes = readFileSync(chemin, 'utf8').split('\n')
+  const suivantes = lignes.map((ligne) => {
+    const [valeur] = analyserLignes<T>(ligne).valeurs
+    if (valeur === undefined) return ligne
+    const suivante = changer(valeur)
+    return suivante === valeur ? ligne : JSON.stringify(suivante)
+  })
+  const provisoire = `${chemin}.tmp`
+  avecReprises(() => writeFileSync(provisoire, suivantes.join('\n'), 'utf8'))
+  remplacer(provisoire, chemin)
+}
+
 /** Journaux abîmés déjà signalés : une ligne dans la console par journal et par lancement. */
 const abimesSignales = new Set<string>()
 

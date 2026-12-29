@@ -1,4 +1,5 @@
 import type { Agent, Auteur, DemandeAccord, Fil, Message, Mission, Projet } from '@shared/contrat'
+import { propositionsAValider } from '../tableau-de-bord/point-du-jour'
 
 // Ce que l'agent transverse lit de l'application, mis en texte. Fonctions pures : la situation
 // est rassemblée par `outil.ts`.
@@ -60,11 +61,13 @@ function nomDeLAuteur(equipe: readonly Agent[], auteur: Auteur): string {
 function etatDuFil(situation: Situation, fil: Fil, messages: readonly Message[]): string {
   const accords = situation.accords.filter((accord) => accord.filId === fil.id)
   const enFile = situation.enFile(fil.id)
+  const propositions = propositionsAValider(messages)
   const etats = [
     ...accords.map((accord) => `ATTEND L'ACCORD de l'utilisateur : ${accord.resume}`),
     ...(situation.questionnaireSansReponse(fil, messages)
       ? ["QUESTIONNAIRE SANS RÉPONSE de l'utilisateur"]
       : []),
+    ...(propositions > 0 ? [`${propositions} PROPOSITION(S) À ENREGISTRER par l'utilisateur`] : []),
     ...(situation.enTour(fil.id) && accords.length === 0 ? ['un agent y travaille'] : []),
     ...(enFile > 0 ? [`${enFile} message(s) de l'utilisateur en file`] : [])
   ]
@@ -97,8 +100,10 @@ function presenterFil(situation: Situation, fil: Fil): string {
 
 /** Un fil où il se passe quelque chose est montré même s'il est ancien. */
 function estActif(situation: Situation, fil: Fil): boolean {
+  const messages = situation.messages(fil.id)
   return (
-    situation.questionnaireSansReponse(fil, situation.messages(fil.id)) ||
+    situation.questionnaireSansReponse(fil, messages) ||
+    propositionsAValider(messages) > 0 ||
     situation.enTour(fil.id) ||
     situation.enFile(fil.id) > 0 ||
     situation.accords.some((accord) => accord.filId === fil.id) ||

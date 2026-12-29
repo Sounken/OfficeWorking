@@ -18,6 +18,7 @@ import { diffuser } from '../noyau/diffusion'
 import {
   ajouterLigne,
   cheminDonnees,
+  changerLignes,
   ecrireLignes,
   lireJournal,
   lireLignes
@@ -250,19 +251,21 @@ export function classerProposition(
   etat: Exclude<EtatProposition, 'a_valider'>
 ): void {
   const enCours = enRedaction.get(messageId)
-  const termines = enCours ? [] : lireLignes<Message>(journalDuFil(filId))
-  const message = enCours ?? termines.find(({ id }) => id === messageId)
+  const message =
+    enCours ?? lireLignes<Message>(journalDuFil(filId)).find(({ id }) => id === messageId)
   const propositions = message?.filId === filId ? (message.propositions ?? []) : []
   if (!message || !propositions.some(({ id }) => id === propositionId)) {
     throw new Error("Cette proposition n'existe plus dans ce fil.")
   }
-  changerPropositions(
-    message,
-    propositions.map((proposition) =>
-      proposition.id === propositionId ? { ...proposition, etat } : proposition
-    )
+  const suivantes = propositions.map((proposition) =>
+    proposition.id === propositionId ? { ...proposition, etat } : proposition
   )
-  if (!enCours) ecrireLignes(journalDuFil(filId), termines)
+  if (!enCours) {
+    changerLignes<Message>(journalDuFil(filId), (ligne) =>
+      ligne.id === messageId ? { ...ligne, propositions: suivantes } : ligne
+    )
+  }
+  changerPropositions(message, suivantes)
 }
 
 /** Messages du fil dans l'ordre : les terminés, puis ceux en cours de rédaction. */

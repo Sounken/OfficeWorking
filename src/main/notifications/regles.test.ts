@@ -26,7 +26,7 @@ function contexte(
     nomAgent: (id) => noms[id],
     estChef: (id) => id === 'chef',
     auteurDuMessage: () => surcharge.auteur ?? CHEF,
-    porteUnQuestionnaire: () => surcharge.questionnaire ?? false,
+    demandeUneSuite: () => surcharge.questionnaire ?? false,
     typeDuFil: () => surcharge.typeFil ?? 'direct',
     missionsActives: () => surcharge.missionsActives ?? 0,
     autresToursEnCours: () => surcharge.autresTours ?? 0,

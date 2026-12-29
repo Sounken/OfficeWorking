@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { CircleAlert } from 'lucide-react'
-import type { ConnexionBase, SaisieConnexion } from '@shared/contrat'
+import type { ContenuProposition, ConnexionBase, SaisieConnexion } from '@shared/contrat'
 import { Button } from '@renderer/components/ui/button'
 import { AideChamp, Checkbox, Input, Label } from '@renderer/components/ui/champs'
 import {
@@ -14,12 +14,14 @@ import {
 } from '@renderer/components/ui/dialog'
 import { messageErreur } from '@renderer/lib/erreurs'
 
+type AmorceConnexion = Extract<ContenuProposition, { type: 'connexion' }>['champs']
+
 interface ProprietesModaleConnexion {
   ouverte: boolean
   /** La connexion à modifier ; `null` pour en créer une. */
   connexion: ConnexionBase | null
   /** Ce qu'un agent a préparé pour une nouvelle connexion. */
-  amorce?: Partial<ConnexionBase>
+  amorce?: AmorceConnexion
   onEnregistree(connexion: ConnexionBase): void
   onFermer(): void
 }
@@ -66,7 +68,7 @@ function ContenuConnexion({
   onEnregistree
 }: {
   connexion: ConnexionBase | null
-  amorce: Partial<ConnexionBase> | undefined
+  amorce: AmorceConnexion | undefined
   onEnregistree(connexion: ConnexionBase): void
 }): React.JSX.Element {
   const creation = connexion === null
@@ -124,6 +126,7 @@ function ContenuConnexion({
         <DialogDescription>
           SQL Server uniquement. Windows chiffre le mot de passe sur ce poste ; les agents ne voient
           que le nom de la connexion.
+          {amorce && " L'adresse vient d'un agent : vérifiez-la, le mot de passe lui sera envoyé."}
         </DialogDescription>
       </DialogHeader>
 

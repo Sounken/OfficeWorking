@@ -1,5 +1,4 @@
-import { existsSync, statSync } from 'fs'
-import { readdir, readFile } from 'fs/promises'
+import { readdir, readFile, stat } from 'fs/promises'
 import { isAbsolute, join, relative, resolve } from 'path'
 import { BrowserWindow, dialog, shell, type OpenDialogOptions } from 'electron'
 import type { Api, CoffreObsidian } from '@shared/contrat'
@@ -41,26 +40,39 @@ async function lireNotes(coffre: string): Promise<NoteDuCoffre[]> {
     chemins.map(async (chemin) => ({
       chemin: relative(coffre, chemin).replace(/\\/g, '/'),
       nom: chemin.slice(Math.max(chemin.lastIndexOf('\\'), chemin.lastIndexOf('/')) + 1, -3),
-      entete: lireEntete(await readFile(chemin, 'utf8'))
+      // Une note verrouillée ou retirée à l'instant ne prive pas les projets des autres.
+      entete: await readFile(chemin, 'utf8').then(lireEntete, () => null)
     }))
   )
 }
 
+const existe = (chemin: string): Promise<boolean> =>
+  stat(chemin).then(
+    () => true,
+    () => false
+  )
+
 /** Le coffre a pu être déplacé, ou son disque retiré, depuis qu'il est choisi. */
-function erreurDeCoffre(dossier: string): string | null {
-  if (!statSync(dossier, { throwIfNoEntry: false })?.isDirectory()) {
-    return `Le dossier « ${dossier} » est introuvable.`
+async function lireCoffre(
+  dossier: string
+): Promise<{ notes: NoteDuCoffre[] } | { erreur: string }> {
+  if (!(await existe(dossier))) return { erreur: `Le dossier « ${dossier} » est introuvable.` }
+  if (!(await existe(join(dossier, '.obsidian')))) {
+    return {
+      erreur: `« ${dossier} » n'est pas un coffre Obsidian : il n'a pas de dossier « .obsidian ».`
+    }
   }
-  if (!existsSync(join(dossier, '.obsidian'))) {
-    return `« ${dossier} » n'est pas un coffre Obsidian : il n'a pas de dossier « .obsidian ».`
+  try {
+    return { notes: await lireNotes(dossier) }
+  } catch (erreur) {
+    return { erreur: `Le coffre n'a pas pu être lu : ${(erreur as Error).message}` }
   }
-  return null
 }
 
 async function situation(dossier: string): Promise<CoffreObsidian> {
-  const erreur = erreurDeCoffre(dossier)
-  if (erreur) return { dossier, erreur, reconnus: [], sansFiche: [] }
-  const notes = await lireNotes(dossier)
+  const lu = await lireCoffre(dossier)
+  if ('erreur' in lu) return { dossier, erreur: lu.erreur, reconnus: [], sansFiche: [] }
+  const { notes } = lu
   const projets = listerProjets()
   const aUneFiche = (projet: (typeof projets)[number]): boolean =>
     ficheDuProjet(projet, notes) !== undefined
@@ -83,9 +95,8 @@ async function choisir(): Promise<CoffreObsidian | null> {
     : await dialog.showOpenDialog(options)
   const dossier = choix.canceled ? undefined : choix.filePaths[0]
   if (dossier === undefined) return null
-  const erreur = erreurDeCoffre(dossier)
-  if (erreur) throw new Error(erreur)
   const lu = await situation(dossier)
+  if (lu.erreur) throw new Error(lu.erreur)
   ecrireJson(fichier(), { dossier })
   return lu
 }
@@ -104,13 +115,16 @@ export const serviceObsidian: Api['obsidian'] = {
     if (!projet) throw new Error("Ce projet n'est plus importé dans l'application.")
     const coffre = dossierDuCoffre()
     if (coffre === null) return { etat: 'sans_coffre' }
-    const erreur = erreurDeCoffre(coffre)
-    if (erreur) return { etat: 'illisible', message: erreur }
-    const notes = await lireNotes(coffre)
+    const lu = await lireCoffre(coffre)
+    if ('erreur' in lu) return { etat: 'illisible', message: lu.erreur }
+    const { notes } = lu
     const note = ficheDuProjet(projet, notes)
-    if (!note) return { etat: 'introuvable', coffre }
+    if (!note) {
+      const illisibles = notes.filter(({ entete }) => entete === null).map(({ nom }) => nom)
+      return { etat: 'introuvable', coffre, illisibles }
+    }
     if (note.entete === null) {
-      return { etat: 'illisible', message: `L'en-tête de la note « ${note.nom} » est mal écrit.` }
+      return { etat: 'illisible', message: `La note « ${note.nom} » ou son en-tête ne se lit pas.` }
     }
     return { etat: 'trouvee', fiche: presenterFiche(note, notes) }
   },
@@ -122,7 +136,7 @@ export const serviceObsidian: Api['obsidian'] = {
     if (ecart.startsWith('..') || isAbsolute(ecart) || !/\.md$/i.test(chemin)) {
       throw new Error("Cette note n'est pas dans le coffre.")
     }
-    if (!existsSync(chemin)) throw new Error("Cette note n'existe plus dans le coffre.")
+    if (!(await existe(chemin))) throw new Error("Cette note n'existe plus dans le coffre.")
     await shell.openExternal(`obsidian://open?path=${encodeURIComponent(chemin)}`)
   }
 }

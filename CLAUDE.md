@@ -215,12 +215,15 @@ interface → passerelle → moteur.
   (`src/main/automatisations/fil.ts`) ; chaque passage part d'une session neuve et reçoit les comptes
   rendus précédents comme des données. Un passage attend si Damien discute dans le fil.
 - **Remplir l'application par un agent** (`src/main/remplissage/`, serveur d'outils `remplissage`) :
-  un espace s'enregistre aussitôt, il ne donne aucun droit. Un projet à importer, les commandes du
+  un espace s'enregistre aussitôt, même en mode `demander` : il ne donne aucun droit. Un projet à importer, les commandes du
   Run, une connexion, un serveur et une automatisation se **proposent** : une carte dans le fil, que
   Damien complète et enregistre, quel que soit le mode d'accord. Un mot de passe ne passe jamais par
   l'agent ; les commandes du Run tournent hors des accords ; une automatisation part sans personne.
   Les cases de droits et de certificat restent à leur valeur par défaut, quoi que l'agent demande.
-  Ni le mode d'accord, ni les jetons, ni les garde-fous n'ont d'outil. `lire_application` rend des
+  Ce que Damien valide est ce qu'il lit : caractères invisibles, longs blancs, adresses en alphabet
+  étranger et dossiers du réseau sont refusés avant la carte (`propositions.ts`). Une mission ne
+  propose rien : son fil disparaît de la colonne. Ni le mode d'accord, ni les jetons, ni les
+  garde-fous n'ont d'outil. `lire_application` rend des
   noms, jamais une adresse. Ni un agent en lecture seule, ni une session n'ont ces outils.
 - **Le coffre Obsidian est lu, jamais modifié** (`src/main/obsidian/`), à chaque ouverture d'une fiche.
   La fiche d'un projet est la note qui cite son dossier dans `depots`, sinon celle qui porte son nom.

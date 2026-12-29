@@ -125,7 +125,7 @@ function CarteProposition({
           >
             Écarter
           </Button>
-          <Button size="sm" disabled={enCours} onClick={valider}>
+          <Button size="sm" variant="outline" disabled={enCours} onClick={valider}>
             {LIBELLE_ACTION[proposition.type]}
           </Button>
         </footer>
@@ -178,13 +178,19 @@ function Contenu({ proposition }: { proposition: Proposition }): React.JSX.Eleme
     case 'lancement':
       return (
         <>
-          <Champs
-            champs={proposition.commandes.map(({ nom, dossier, commande }) => [
-              dossier ? `${nom} (${dossier})` : nom,
-              commande,
-              true
-            ])}
-          />
+          {/* En pleine largeur et en entier : c'est la commande qui se valide, pas son nom. */}
+          <dl className="flex flex-col gap-2 text-libelle">
+            {proposition.commandes.map(({ nom, dossier, commande }) => (
+              <div key={nom}>
+                <dt className="text-texte-doux [overflow-wrap:anywhere]">
+                  {dossier ? `${nom}, dans ${dossier}` : nom}
+                </dt>
+                <dd className="font-mono text-code whitespace-pre-wrap text-texte select-text [overflow-wrap:anywhere]">
+                  {commande}
+                </dd>
+              </div>
+            ))}
+          </dl>
           <p className="mt-2 text-petite text-texte-doux">
             Elles remplacent celles du projet. Rien ne se lance avant votre clic sur Run.
           </p>

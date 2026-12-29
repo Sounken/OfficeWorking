@@ -4,6 +4,8 @@ import {
   attendUneReponse,
   composerPointDuJour,
   extraireRubriques,
+  filAttend,
+  propositionsAValider,
   questionnairesSansReponse
 } from './point-du-jour'
 import type { TourConsomme } from './synthese'
@@ -116,6 +118,33 @@ describe('tour qui laisse la main à l’utilisateur', () => {
     expect(
       attendUneReponse({ ...fini, auteur: { type: 'utilisateur' }, texte: 'À décider : A ?' })
     ).toBe(false)
+  })
+})
+
+describe('ce qu’un fil attend encore de l’utilisateur', () => {
+  const agent = { type: 'agent', agentId: 'claude' }
+  const message = (champs: object): Message =>
+    ({ auteur: agent, etat: 'termine', texte: '', ...champs }) as unknown as Message
+  const reponse = message({ auteur: { type: 'utilisateur' } })
+  const passage = message({ auteur: { type: 'application' }, debutDePassage: true })
+  const proposant = (etat: EtatProposition): Message => message({ propositions: [{ etat }] })
+  const echec = message({ etat: 'erreur' })
+
+  it('ne compte que ce qui suit sa dernière réponse', () => {
+    expect(filAttend([proposant('a_valider'), message({})])).toBe(true)
+    expect(filAttend([proposant('a_valider'), reponse, message({})])).toBe(false)
+    expect(propositionsAValider([proposant('a_valider'), reponse, proposant('a_valider')])).toBe(1)
+  })
+
+  it('ne retient ni un tour encore en cours, ni une proposition classée', () => {
+    const enCours = message({ etat: 'en_cours', propositions: [{ etat: 'a_valider' }] })
+    expect(filAttend([reponse, proposant('enregistree'), enCours])).toBe(false)
+  })
+
+  it('oublie l’échec d’un passage relayé par le suivant, pas sa question', () => {
+    expect(filAttend([passage, echec, passage, proposant('ecartee')])).toBe(false)
+    expect(filAttend([passage, proposant('a_valider'), passage, message({})])).toBe(true)
+    expect(filAttend([passage, echec])).toBe(true)
   })
 })
 

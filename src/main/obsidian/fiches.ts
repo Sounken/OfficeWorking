@@ -1,4 +1,4 @@
-import { JSON_SCHEMA, load, YAMLException } from 'js-yaml'
+import { FAILSAFE_SCHEMA, load, YAMLException } from 'js-yaml'
 import type { ElementFiche, FicheProjet, Projet, RubriqueFiche } from '@shared/contrat'
 
 // Lecture des notes d'un coffre Obsidian, sans disque : l'en-tête d'une note, la fiche d'un
@@ -9,7 +9,7 @@ export interface NoteDuCoffre {
   chemin: string
   /** Le nom du fichier sans `.md` : c'est lui qu'un lien `[[…]]` désigne. */
   nom: string
-  /** `null` : l'en-tête existe mais ne se lit pas. */
+  /** `null` : la note ou son en-tête ne se lit pas. */
   entete: Record<string, unknown> | null
 }
 
@@ -20,7 +20,7 @@ export function lireEntete(contenu: string): Record<string, unknown> | null {
   const brut = ENTETE.exec(contenu)?.[1]
   if (brut === undefined) return {}
   try {
-    const lu = load(brut, { schema: JSON_SCHEMA })
+    const lu = load(brut, { schema: FAILSAFE_SCHEMA })
     if (lu === null || lu === undefined) return {}
     return typeof lu === 'object' && !Array.isArray(lu) ? (lu as Record<string, unknown>) : null
   } catch (erreur) {
@@ -31,11 +31,14 @@ export function lireEntete(contenu: string): Record<string, unknown> | null {
 
 /** Les textes d'une valeur d'en-tête, seule ou en liste. `[[Note]]` sans guillemets est pour YAML
  *  une liste dans une liste : son texte reste. */
-function textesDe(valeur: unknown): string[] {
-  if (Array.isArray(valeur)) return valeur.flatMap(textesDe)
-  if (valeur === null || valeur === undefined || typeof valeur === 'object') return []
-  const texte = String(valeur).trim()
-  return texte === '' ? [] : [texte]
+function textesDe(valeur: unknown, profondeur = 0): string[] {
+  // Une ancre YAML peut faire une liste qui se contient elle-même.
+  if (Array.isArray(valeur)) {
+    return profondeur < 3 ? valeur.flatMap((element) => textesDe(element, profondeur + 1)) : []
+  }
+  if (typeof valeur !== 'string') return []
+  const texte = valeur.trim()
+  return texte === '' || texte === '~' || texte === 'null' ? [] : [texte]
 }
 
 const LIEN = /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g
@@ -53,9 +56,14 @@ const cleDeNom = (nom: string): string =>
 const cleDeChemin = (chemin: string): string =>
   chemin.trim().replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
 
-/** Une note qui ressemble à une fiche de projet passe devant une note du même nom. */
-const estUneFiche = ({ entete }: NoteDuCoffre): boolean =>
-  entete !== null && ['depots', 'serveurs', 'bases_de_donnees'].some((cle) => cle in entete)
+/** Une base, un serveur ou une réunion peuvent porter le nom du projet : leur note n'est pas sa
+ *  fiche. */
+function estUneFiche({ entete }: NoteDuCoffre): boolean {
+  if (entete === null) return false
+  const type = textesDe(entete.type)[0]
+  if (type !== undefined && cleDeNom(type) !== 'projet') return false
+  return ['depots', 'serveurs', 'bases_de_donnees'].some((cle) => cle in entete)
+}
 
 /** La fiche du projet : celle qui cite son dossier dans `depots`, sinon celle qui porte son nom. */
 export function ficheDuProjet(
@@ -72,7 +80,7 @@ export function ficheDuProjet(
   )
   if (parDossier) return parDossier
   const homonymes = notes.filter(({ nom }) => cleDeNom(nom) === cleDeNom(projet.nom))
-  return homonymes.find(estUneFiche) ?? homonymes[0]
+  return homonymes.find(estUneFiche) ?? homonymes.find(({ entete }) => entete === null)
 }
 
 /** Ce que la note d'un serveur ou d'une base en dit, en quelques mots. */
@@ -95,15 +103,26 @@ function detailsDe({ entete }: NoteDuCoffre): string[] {
   return [...new Set(details.filter(Boolean))]
 }
 
+const REPONSES: Record<string, string> = { true: 'Oui', false: 'Non' }
+
+/** La note que désigne un lien : par son chemin s'il en donne un, sinon par son nom. */
+function noteDuLien(cible: string, notes: readonly NoteDuCoffre[]): NoteDuCoffre | undefined {
+  const chemin = `/${cleDeChemin(cible).replace(/^\/+|\.md$/g, '')}.md`
+  const nom = cleDeNom(cible.slice(cible.lastIndexOf('/') + 1))
+  return (
+    (cible.includes('/')
+      ? notes.find((note) => `/${cleDeChemin(note.chemin)}`.endsWith(chemin))
+      : undefined) ?? notes.find((note) => cleDeNom(note.nom) === nom)
+  )
+}
+
 const estAConfirmer = (texte: string): boolean => /^[aà][\s_-]confirmer$/i.test(texte)
 
 function elementDe(texte: string, notes: readonly NoteDuCoffre[]): ElementFiche {
   const cible = [...texte.matchAll(LIEN)][0]?.[1]?.trim() ?? texte
-  // Un lien peut nommer le chemin de la note : « Serveur/BDD/base ».
-  const nom = cible.slice(cible.lastIndexOf('/') + 1)
-  const note = notes.find((candidate) => cleDeNom(candidate.nom) === cleDeNom(nom))
+  const note = noteDuLien(cible, notes)
   return {
-    texte: estAConfirmer(texte) ? 'À confirmer' : sansLiens(texte),
+    texte: estAConfirmer(texte) ? 'À confirmer' : (REPONSES[texte] ?? sansLiens(texte)),
     note: note?.chemin ?? null,
     details: note ? detailsDe(note) : []
   }

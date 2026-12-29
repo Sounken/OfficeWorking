@@ -1,4 +1,4 @@
-import { statSync } from 'fs'
+import { realpath, stat } from 'fs/promises'
 import { homedir } from 'os'
 import {
   createSdkMcpServer,
@@ -29,7 +29,8 @@ import {
   proposerConnexion,
   proposerLancement,
   proposerProjet,
-  proposerServeur
+  proposerServeur,
+  verifierCheminLocal
 } from './propositions'
 
 // Remplir l'application depuis un fil. Un espace s'enregistre aussitôt : il ne donne aucun droit.
@@ -76,7 +77,7 @@ const HORAIRE = z.discriminatedUnion('type', [
 const liste = (noms: readonly string[]): string => (noms.length > 0 ? noms.join(', ') : 'aucun')
 
 export function serveurRemplissage(
-  { projet, filId }: ContexteEquipe,
+  { projet, filId, missionId }: ContexteEquipe,
   actions: ActionsRemplissage
 ): McpSdkServerConfigWithInstance {
   const espacesDuProjet = async (): Promise<Espace[]> =>
@@ -90,6 +91,12 @@ export function serveurRemplissage(
   }
 
   const proposer = (contenu: ContenuProposition): string => {
+    // Le fil d'une mission disparaît de la colonne une fois finie : la carte s'y perdrait.
+    if (missionId !== null) {
+      throw new Error(
+        "Une mission ne propose rien à l'utilisateur : écris ces informations dans ton compte rendu, celui qui te l'a confiée les proposera."
+      )
+    }
     actions.proposer(contenu)
     return APRES_PROPOSITION
   }
@@ -171,12 +178,14 @@ export function serveurRemplissage(
     "Propose d'importer un dossier de ce poste comme projet de l'application.",
     { chemin: z.string().min(1).describe('Chemin complet du dossier du projet.') },
     async ({ chemin }) =>
-      repondre(() => {
-        const contenu = proposerProjet(chemin, homedir())
-        const dossier = contenu.type === 'projet' ? contenu.chemin : chemin
-        if (!statSync(dossier, { throwIfNoEntry: false })?.isDirectory()) {
-          throw new Error(`Le dossier « ${dossier} » n'existe pas.`)
+      repondre(async () => {
+        verifierCheminLocal(chemin)
+        const reel = await realpath(chemin).catch(() => null)
+        if (reel === null || !(await stat(reel)).isDirectory()) {
+          throw new Error(`Le dossier « ${chemin} » n'existe pas.`)
         }
+        const contenu = proposerProjet(reel, await realpath(homedir()))
+        const dossier = contenu.chemin
         const importe = listerProjets().find(
           (p) => cleDeDossier(p.chemin) === cleDeDossier(dossier)
         )

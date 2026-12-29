@@ -7,6 +7,7 @@ import { filParId } from '../fils/registre'
 import { listerMissions } from '../missions/registre'
 import { observerEvenements } from '../noyau/diffusion'
 import { lireReglages } from '../reglages/reglages'
+import { propositionsAValider } from '../tableau-de-bord/point-du-jour'
 import {
   TEXTE_SEUIL_CONSOMMATION,
   doitNotifier,
@@ -24,8 +25,13 @@ const contexte: ContexteNotification = {
   nomAgent: (agentId) => agentParId(agentId)?.nom,
   estChef: (agentId) => agentParId(agentId)?.estChef === true,
   auteurDuMessage: (filId, messageId) => messageDuFil(filId, messageId)?.auteur,
-  porteUnQuestionnaire: (filId, messageId) =>
-    messageDuFil(filId, messageId)?.questionnaire !== undefined,
+  demandeUneSuite: (filId, messageId) => {
+    const message = messageDuFil(filId, messageId)
+    return (
+      message !== undefined &&
+      (Boolean(message.questionnaire) || propositionsAValider([message]) > 0)
+    )
+  },
   typeDuFil: (filId) => filParId(filId)?.type,
   missionsActives: () => listerMissions().filter((mission) => mission.etat === 'en_cours').length,
   autresToursEnCours,

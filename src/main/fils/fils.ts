@@ -14,7 +14,7 @@ import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
 import { oublierSalon } from '../salons/salons'
 import { effacerLesImages } from '../seance/images-vues'
-import { attendUneReponse } from '../tableau-de-bord/point-du-jour'
+import { filAttend } from '../tableau-de-bord/point-du-jour'
 import {
   arreterLeFil,
   envoyerMaintenant,
@@ -234,14 +234,8 @@ export const serviceFils: Api['fils'] = {
   async classerProposition(filId, messageId, propositionId, etat) {
     if (etat !== 'enregistree' && etat !== 'ecartee') throw new Error('Cet état est inconnu.')
     classerProposition(filExistant(filId).id, messageId, propositionId, etat)
-    // Le fil n'attend plus rien si aucun message ne demande plus rien depuis le dernier de
-    // l'utilisateur. Pendant un tour, c'est la fin du tour qui le dira.
-    const messages = messagesDuFil(filId)
-    const depuis = messages.findLastIndex(({ auteur }) => auteur.type === 'utilisateur') + 1
-    const recents = messages.slice(depuis)
-    if (!recents.some((m) => m.etat === 'en_cours' || attendUneReponse(m))) {
-      noterAttente(filId, false)
-    }
+    // Un tour en cours ne demande encore rien : s'il finit sur une question, sa fin le dira.
+    if (!filAttend(messagesDuFil(filId))) noterAttente(filId, false)
   },
   async files() {
     return filesEnAttente()

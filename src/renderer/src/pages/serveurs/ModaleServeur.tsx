@@ -131,6 +131,7 @@ function ContenuServeur({
         <DialogDescription>
           Par SSH. Windows chiffre les mots de passe sur ce poste ; les agents ne voient que le nom
           du serveur et ceux de ses comptes.
+          {amorce && " L'adresse vient d'un agent : vérifiez-la, le mot de passe lui sera envoyé."}
         </DialogDescription>
       </DialogHeader>
 

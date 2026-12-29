@@ -120,6 +120,8 @@ export function FicheDuProjet({
           <>
             <p className="text-libelle text-texte-doux">
               Aucune note du coffre ne cite le dossier de ce projet ni ne porte son nom.
+              {lecture.illisibles.length > 0 &&
+                ` Elle est peut-être dans une note dont l'en-tête est mal écrit : ${lecture.illisibles.join(', ')}.`}
             </p>
             <Button size="sm" variant="outline" onClick={() => demanderLaFiche(lecture.coffre)}>
               <NotebookText strokeWidth={1.75} />

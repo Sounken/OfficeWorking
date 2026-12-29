@@ -45,6 +45,11 @@ export function aLeNavigateur(agent: Agent): boolean {
   return !agent.lectureSeule
 }
 
+/** Même raison : un espace se crée, et une proposition engage l'utilisateur. */
+export function aLeRemplissage(agent: Agent): boolean {
+  return !agent.lectureSeule
+}
+
 /** Qui peut lancer des sous-agents : la consigne qui en parle suit la même règle. */
 export function aLesSousAgents(agent: Agent): boolean {
   return outilsDeTravailDe(agent).includes('Agent')

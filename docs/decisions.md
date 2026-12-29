@@ -22,6 +22,15 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
 
+## 29/12/2026 — coffre Obsidian et application remplie par les agents (1.1.0)
+
+Damien veut lire dans l'application, pour chaque projet, sur quel serveur et sur quelles bases il est
+installé, tiré de son coffre Obsidian ; et que tout dans l'application puisse être rempli par l'IA.
+Le coffre est lu à chaque ouverture, sans copie ni écriture. Pour le remplissage, un agent enregistre
+seul ce qui ne donne aucun droit (un espace) et prépare le reste, que Damien enregistre : un mot de
+passe ne doit pas passer par l'agent, une commande du Run tourne hors des accords, une automatisation
+part sans personne devant l'écran. Le mode d'accord et les jetons restent à lui seul.
+
 ## 28/12/2026 — un agent pour tous les projets
 
 Damien veut un agent avec qui parler de tout ce qui est ouvert dans l'application, sans choisir de

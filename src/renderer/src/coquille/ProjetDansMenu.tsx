@@ -1,9 +1,18 @@
 import { useState } from 'react'
 import { useMatch, useNavigate } from 'react-router'
-import { Ellipsis, FolderMinus, LayersPlus, MessageSquarePlus, Plus, Users } from 'lucide-react'
+import {
+  Ellipsis,
+  FolderMinus,
+  LayersPlus,
+  MessageSquarePlus,
+  NotebookText,
+  Plus,
+  Users
+} from 'lucide-react'
 import type { Fil, Projet } from '@shared/contrat'
 import { Confirmation } from '@renderer/components/Confirmation'
 import { Button } from '@renderer/components/ui/button'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +23,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { signalDuFil, signalDuGroupe, useFilsLus } from '@renderer/moteur/fils-lus'
+import { FicheDuProjet } from '@renderer/obsidian/FicheDuProjet'
 import { EnTeteRepliable } from './EnTeteRepliable'
 import { EspaceDansMenu } from './EspaceDansMenu'
 import { ListeFils } from './ListeFils'
@@ -42,6 +52,7 @@ export function ProjetDansMenu({
   const [deplie, setDeplie] = useState(true)
   const [confirmation, setConfirmation] = useState(false)
   const [nouvelEspace, setNouvelEspace] = useState(false)
+  const [fiche, setFiche] = useState(false)
   const siens = espaces.filter((espace) => espace.projetId === projet.id)
   const horsEspace = fils.filter((fil) => !siens.some((espace) => espace.id === fil.espaceId))
   const idListe = `fils-${projet.id}`
@@ -105,6 +116,10 @@ export function ProjetDansMenu({
               <LayersPlus strokeWidth={1.75} />
               Nouvel espace…
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setFiche(true)}>
+              <NotebookText strokeWidth={1.75} />
+              Serveur et bases…
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => setConfirmation(true)}>
               <FolderMinus strokeWidth={1.75} />
@@ -142,6 +157,14 @@ export function ProjetDansMenu({
       {nouvelEspace && (
         <ModaleEspace projetId={projet.id} espace={null} onFermer={() => setNouvelEspace(false)} />
       )}
+      <Dialog open={fiche} onOpenChange={setFiche}>
+        <DialogContent className="sm:max-w-[440px]" aria-describedby={undefined}>
+          <DialogHeader>
+            <DialogTitle>{projet.nom}</DialogTitle>
+          </DialogHeader>
+          <FicheDuProjet projet={projet} onQuitter={() => setFiche(false)} />
+        </DialogContent>
+      </Dialog>
       <Confirmation
         ouverte={confirmation}
         onOuvertureChange={setConfirmation}

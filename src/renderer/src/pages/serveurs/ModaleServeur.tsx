@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { CircleAlert, Plus, Trash2 } from 'lucide-react'
-import type { SaisieServeur, Serveur } from '@shared/contrat'
+import type { ContenuProposition, SaisieServeur, Serveur } from '@shared/contrat'
 import { Button } from '@renderer/components/ui/button'
 import { AideChamp, Input, Label } from '@renderer/components/ui/champs'
 import {
@@ -14,10 +14,14 @@ import {
 } from '@renderer/components/ui/dialog'
 import { messageErreur } from '@renderer/lib/erreurs'
 
+type AmorceServeur = Extract<ContenuProposition, { type: 'serveur' }>['champs']
+
 interface ProprietesModaleServeur {
   ouverte: boolean
   /** Le serveur à modifier ; `null` pour en ajouter un. */
   serveur: Serveur | null
+  /** Ce qu'un agent a préparé pour un nouveau serveur. */
+  amorce?: AmorceServeur
   onEnregistre(serveur: Serveur): void
   onFermer(): void
 }
@@ -26,6 +30,7 @@ interface ProprietesModaleServeur {
 export function ModaleServeur({
   ouverte,
   serveur,
+  amorce,
   onEnregistre,
   onFermer
 }: ProprietesModaleServeur): React.JSX.Element {
@@ -35,6 +40,7 @@ export function ModaleServeur({
         <ContenuServeur
           key={serveur?.id ?? 'nouveau-serveur'}
           serveur={serveur}
+          amorce={amorce}
           onEnregistre={onEnregistre}
         />
       </DialogContent>
@@ -52,8 +58,11 @@ interface LigneCompte {
   utilisateur: string
 }
 
-function lignesDe(serveur: Serveur | null): LigneCompte[] {
-  if (serveur === null) return [{ cle: crypto.randomUUID(), utilisateur: '' }]
+function lignesDe(serveur: Serveur | null, utilisateurs: string[]): LigneCompte[] {
+  if (serveur === null) {
+    const noms = utilisateurs.length > 0 ? utilisateurs : ['']
+    return noms.map((utilisateur) => ({ cle: crypto.randomUUID(), utilisateur }))
+  }
   return serveur.comptes.map((compte) => ({ cle: compte.id, ...compte }))
 }
 
@@ -62,17 +71,19 @@ const champMotDePasse = (cle: string): string => `motDePasse-${cle}`
 
 function ContenuServeur({
   serveur,
+  amorce,
   onEnregistre
 }: {
   serveur: Serveur | null
+  amorce: AmorceServeur | undefined
   onEnregistre(serveur: Serveur): void
 }): React.JSX.Element {
   const [champs, setChamps] = useState({
-    nom: serveur?.nom ?? '',
-    hote: serveur?.hote ?? '',
-    port: serveur ? String(serveur.port) : PORT_SSH
+    nom: (serveur ?? amorce)?.nom ?? '',
+    hote: (serveur ?? amorce)?.hote ?? '',
+    port: String((serveur ?? amorce)?.port ?? PORT_SSH)
   })
-  const [comptes, setComptes] = useState(() => lignesDe(serveur))
+  const [comptes, setComptes] = useState(() => lignesDe(serveur, amorce?.utilisateurs ?? []))
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const id = useId()
@@ -120,6 +131,7 @@ function ContenuServeur({
         <DialogDescription>
           Par SSH. Windows chiffre les mots de passe sur ce poste ; les agents ne voient que le nom
           du serveur et ceux de ses comptes.
+          {amorce && " L'adresse vient d'un agent : vérifiez-la, le mot de passe lui sera envoyé."}
         </DialogDescription>
       </DialogHeader>
 

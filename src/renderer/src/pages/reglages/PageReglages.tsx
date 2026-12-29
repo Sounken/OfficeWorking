@@ -4,6 +4,7 @@ import {
   Bell,
   GitPullRequestArrow,
   MonitorCog,
+  NotebookText,
   Palette,
   ShieldCheck,
   type LucideIcon
@@ -16,6 +17,7 @@ import { BlocIdentite } from './BlocIdentite'
 import { BlocJetons } from './BlocJetons'
 import { BlocMiseAJour } from './BlocMiseAJour'
 import { BlocModeAccord } from './BlocModeAccord'
+import { BlocObsidian } from './BlocObsidian'
 import { BlocSalonsEtLectures } from './BlocSalonsEtLectures'
 import { BlocVerificationPoste } from './BlocVerificationPoste'
 
@@ -67,6 +69,12 @@ const CATEGORIES: Categorie[] = [
     libelle: 'Dépôts Git',
     icone: GitPullRequestArrow,
     blocs: <BlocJetons rang={0} />
+  },
+  {
+    id: 'obsidian',
+    libelle: 'Coffre Obsidian',
+    icone: NotebookText,
+    blocs: <BlocObsidian rang={0} />
   },
   {
     id: 'poste',

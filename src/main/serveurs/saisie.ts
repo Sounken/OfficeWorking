@@ -29,6 +29,17 @@ export function estUneEmpreinte(texte: string): boolean {
   return EMPREINTE.test(texte)
 }
 
+/** Ce qui ferait lire à l'utilisateur autre chose que le texte ; `null` s'il se lit tel quel. */
+export function defautDeLecture(texte: string): string | null {
+  if (CARACTERES_TROMPEURS.test(texte)) {
+    return 'contient des caractères invisibles ou des espaces spéciaux : retire-les.'
+  }
+  if (LONG_BLANC.test(texte)) {
+    return "contient un long blanc, qui en cacherait la suite à l'utilisateur : retire-le."
+  }
+  return null
+}
+
 /** La commande exacte part au serveur telle que l'utilisateur la lit dans la demande d'accord :
  *  ce qui ne se lirait pas est refusé avant de la lui montrer. */
 export function verifierCommande(commande: string): void {
@@ -38,14 +49,6 @@ export function verifierCommande(commande: string): void {
       `La commande dépasse ${LONGUEUR_MAX_COMMANDE} caractères : l'utilisateur doit pouvoir la lire avant de l'accorder.`
     )
   }
-  if (CARACTERES_TROMPEURS.test(commande)) {
-    throw new ErreurServeur(
-      'La commande contient des caractères invisibles ou des espaces spéciaux : retire-les.'
-    )
-  }
-  if (LONG_BLANC.test(commande)) {
-    throw new ErreurServeur(
-      "La commande contient un long blanc, qui en cacherait la suite à l'utilisateur : retire-le."
-    )
-  }
+  const defaut = defautDeLecture(commande)
+  if (defaut) throw new ErreurServeur(`La commande ${defaut}`)
 }

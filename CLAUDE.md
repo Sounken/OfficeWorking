@@ -93,7 +93,8 @@ interface → passerelle → moteur.
     `lancement` (bouton Run), `navigateur` (vues web du panneau), `terminal`,
     `tableau-de-bord`, `transverse`, `reglages`, `poste` (vérification du poste : Claude Code installé et
     connecté, règles du poste ; lecture seule, la connexion n'est vue que par la présence de son
-    fichier, jamais lu).
+    fichier, jamais lu), `obsidian` (fiche d'un projet lue dans le coffre), `remplissage` (outils par
+    lesquels un agent remplit l'application).
 - `src/preload` : la passerelle. La fenêtre ne reçoit que les appels du contrat, sous
   `window.bureau`.
 - `src/renderer` : l'interface. React, TypeScript strict, Tailwind, shadcn/ui. Thème de la
@@ -213,8 +214,22 @@ interface → passerelle → moteur.
 - **Une automatisation a un seul fil**, qui garde ses dix derniers passages
   (`src/main/automatisations/fil.ts`) ; chaque passage part d'une session neuve et reçoit les comptes
   rendus précédents comme des données. Un passage attend si Damien discute dans le fil.
+- **Remplir l'application par un agent** (`src/main/remplissage/`, serveur d'outils `remplissage`) :
+  un espace s'enregistre aussitôt, même en mode `demander` : il ne donne aucun droit. Un projet à importer, les commandes du
+  Run, une connexion, un serveur et une automatisation se **proposent** : une carte dans le fil, que
+  Damien complète et enregistre, quel que soit le mode d'accord. Un mot de passe ne passe jamais par
+  l'agent ; les commandes du Run tournent hors des accords ; une automatisation part sans personne.
+  Les cases de droits et de certificat restent à leur valeur par défaut, quoi que l'agent demande.
+  Ce que Damien valide est ce qu'il lit : caractères invisibles, longs blancs, adresses en alphabet
+  étranger et dossiers du réseau sont refusés avant la carte (`propositions.ts`). Une mission ne
+  propose rien : son fil disparaît de la colonne. Ni le mode d'accord, ni les jetons, ni les
+  garde-fous n'ont d'outil. `lire_application` rend des
+  noms, jamais une adresse. Ni un agent en lecture seule, ni une session n'ont ces outils.
+- **Le coffre Obsidian est lu, jamais modifié** (`src/main/obsidian/`), à chaque ouverture d'une fiche.
+  La fiche d'un projet est la note qui cite son dossier dans `depots`, sinon celle qui porte son nom.
+  Ce qu'elle dit (adresses comprises) va à la fenêtre, jamais à un agent par l'application.
 - **Une automatisation est en lecture seule par défaut** (`src/main/automatisations/`), quelle que
-  soit la fiche de l'agent, et sans web sauf case cochée ; son fil le reste ensuite. Elle ne se règle que par Damien, tourne
+  soit la fiche de l'agent, et sans web sauf case cochée ; son fil le reste ensuite. Elle ne s'enregistre que par Damien (un agent peut la préparer), tourne
   application ouverte, une à la fois ; un passage manqué n'est pas rattrapé.
 - **Le dépôt est lisible par d'autres** : aucun nom de serveur, adresse, chemin réseau ni nom de
   produit de sécurité de la clinique dans un fichier suivi, y compris dans `equipe/`.
@@ -350,6 +365,9 @@ un outil d'agent.
   gauche de ses lignes, et l'outil que le panneau ouvre avec eux. Dans un espace « Page », l'agent
   montre ses propositions de design à droite au lieu de les décrire (`consigneDeLEspace`) ; comme
   toute consigne, elle ne vaut que pour un fil commencé dans l'espace.
+- **Fiche du projet** (`src/renderer/src/obsidian/`) : un clic sur le nom du projet dans l'en-tête d'un
+  fil, ou « Serveur et bases… » dans le menu du projet, montre ses serveurs, ses bases et son état,
+  tirés du coffre relié dans les Réglages. Sans fiche, un bouton la fait créer par le chef.
 - **Bouton Run** dans l'en-tête d'un fil (`lancement`) : lance le projet en local, chaque commande
   dans son terminal, puis ouvre le navigateur sur l'adresse annoncée. Une commande qui s'arrête
   seule garde son onglet, avec ce qu'elle a écrit, jusqu'au prochain Run. Commandes trouvées dans le

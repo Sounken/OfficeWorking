@@ -389,8 +389,14 @@ Demandes de Damien après la comparaison avec Paradev.
 
 - **Commit, push, PR et fusion depuis l'écran**, par nos propres boutons et non par `/ship` : ils
   marchent sans agent, avec GitHub et avec le Gitea, et ne coûtent rien.
-- **Navigateur conduit par l'agent** dans le panneau, avec un profil à part de celui de Damien. Choix à
-  confirmer : `localhost` libre, tout autre site avec accord, une fois par fil.
+- **Navigateur conduit par l'agent** dans le panneau, avec un profil à part de celui de Damien. Un
+  accord par site avait été posé dans tous les modes ; Damien l'a refusé le jour même (« on est en auto
+  donc autorise tout de base »). Seuls restent interdits les sites de la liste locale et ceux des
+  logiciels métier protégés, parce qu'aucun accord ne lève cette règle-là.
+- **Relecture de sécurité de Ryan** : un cadre ou une redirection menait l'agent sur un site avant tout
+  contrôle. La page est maintenant arrêtée avant la visite, dans tous ses cadres. Même lot : cookies du
+  navigateur chiffrés et interdits aux agents, automatisations sans web par défaut, push refusé si Git
+  envoie ailleurs que vers le dépôt affiché.
 - **Automatisations faites dans l'application**, pas par les tâches de Claude Code : lecture seule par
   défaut.
 - **Accueil et Bureau quittent le menu** ; « Tous les projets » devient la section « Sessions », avec

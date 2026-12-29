@@ -8,7 +8,8 @@ const saisie = {
   agentId: 'claude',
   consigne: ' Fais le point. ',
   horaire: { type: 'quotidien', heure: '08:00' },
-  peutModifier: false
+  peutModifier: false,
+  accesWeb: false
 }
 
 const horaireDe = (horaire: unknown): unknown => {
@@ -33,6 +34,8 @@ describe('saisie d’une automatisation', () => {
     expect(droit({ peutModifier: 'oui' })).toBe(false)
     expect(droit({ peutModifier: undefined })).toBe(false)
     expect(droit({ peutModifier: true, projetId: PROJET_TRANSVERSE_ID })).toBe(false)
+    const web = validerSaisie({ ...saisie, accesWeb: 'oui' })
+    expect(web.valide && web.saisie.accesWeb).toBe(false)
   })
 
   it('refuse un intervalle de moins d’une heure ou qui n’est pas entier', () => {

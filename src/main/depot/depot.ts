@@ -9,7 +9,7 @@ import {
 import { secretsDeLEnvoi, type EnvoiGit } from '../accords/garde-fous'
 import { ACCES_GARDE_FOUS } from '../accords/garde-fous-acces'
 import { copieDuProjet } from '../changements/changements'
-import { estInchangee, lireEtat, type EtatLu } from './etat'
+import { envoiAilleurs, estInchangee, lireEtat, type EtatLu } from './etat'
 import type { Forge } from './forge'
 import { creerPr, fusionnerPr, lirePr, messageSansJeton, type BrancheDePr } from './forge-acces'
 import { agirAvecGit, type SortieGit } from './git'
@@ -162,6 +162,11 @@ async function pousser(copie: Copie): Promise<ResultatDepot> {
   if (!etat.distant) return echec("Ce dépôt n'a pas de dépôt distant « origin ».")
   if (etat.commitsARecuperer > 0) return echec(EN_RETARD)
   if (etat.poussee && etat.commitsAPousser === 0) return echec("Il n'y a rien à pousser.")
+  if (await envoiAilleurs(dossier)) {
+    return echec(
+      "Git enverrait la branche ailleurs que vers le dépôt affiché (« pushurl » dans sa configuration) : poussez depuis le terminal si c'est voulu."
+    )
+  }
   const refusEnvoi = await refusAvantEnvoi(copie, { commit: false, ajout: false, push: true })
   if (refusEnvoi) return refusEnvoi
   // Cette branche et rien d'autre : ni les étiquettes (`push.followTags`), ni une autre référence.

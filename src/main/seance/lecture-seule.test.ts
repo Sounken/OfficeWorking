@@ -28,15 +28,12 @@ const chef: Agent = {
 const projet = { id: 'p1', nom: 'Appli', chemin: 'C:\\Projets\\Appli' } as unknown as Projet
 
 describe('agent dans un fil en lecture seule', () => {
-  it('n’a que la lecture et le web, même quand c’est le chef', () => {
-    const lecteur = agentPourLeFil(chef, { lectureSeule: true })
-    expect(outilsDuProfil('travail', lecteur)).toEqual([
-      'Read',
-      'Grep',
-      'Glob',
-      'WebSearch',
-      'WebFetch'
-    ])
+  it('n’a que la lecture, et le web si l’automatisation le donne, même quand c’est le chef', () => {
+    const lecture = ['Read', 'Grep', 'Glob']
+    const outils = (sansWeb: boolean): string[] =>
+      outilsDuProfil('travail', agentPourLeFil(chef, { lectureSeule: true, sansWeb }))
+    expect(outils(true)).toEqual(lecture)
+    expect(outils(false)).toEqual([...lecture, 'WebSearch', 'WebFetch'])
   })
 
   it('n’a ni les bases, ni les serveurs, ni les outils réservés au chef', () => {
@@ -53,6 +50,10 @@ describe('agent dans un fil en lecture seule', () => {
 
   it('garde sa fiche dans un fil ordinaire, et le moins de droits si le fil a disparu', () => {
     expect(agentPourLeFil(chef, {})).toBe(chef)
-    expect(agentPourLeFil(chef, undefined)).toMatchObject({ lectureSeule: true, estChef: false })
+    expect(agentPourLeFil(chef, undefined)).toMatchObject({
+      lectureSeule: true,
+      estChef: false,
+      sansWeb: true
+    })
   })
 })

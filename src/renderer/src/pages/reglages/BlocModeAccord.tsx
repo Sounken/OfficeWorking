@@ -22,7 +22,7 @@ const CHOIX: ChoixMode[] = [
     valeur: 'tout_sauf_sensible',
     titre: 'Demander pour le sensible',
     explication:
-      "Les agents demandent votre accord avant de supprimer quelque chose, d'agir sur une base de données, de modifier un écran que vous n'avez pas demandé de toucher ou de changer l'équipe. Le reste part sans question."
+      "Les agents demandent votre accord avant de supprimer quelque chose, d'agir sur une base de données, d'aller sur un site web, de modifier un écran que vous n'avez pas demandé de toucher ou de changer l'équipe. Le reste part sans question."
   },
   {
     valeur: 'demander',

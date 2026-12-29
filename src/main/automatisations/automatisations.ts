@@ -123,7 +123,9 @@ function demarrerSuivant(): void {
       0
     ),
     automatisationId: automatisation.id,
-    ...(automatisation.peutModifier ? {} : { lectureSeule: true })
+    ...(automatisation.peutModifier
+      ? {}
+      : { lectureSeule: true, sansWeb: !automatisation.accesWeb })
   })
   derniereFin = null
   changerPassage(passage.id, { etat: 'en_cours', debut: debut.toISOString(), filId: fil.id })

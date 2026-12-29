@@ -151,8 +151,8 @@ function garderLesActionsSensibles(demande: DemandeTour, suivi: SuiviTour): Hook
   }
   // Relue à chaque tour : une liste modifiée vaut dès le tour suivant.
   const gardeFous = lireGardeFousLocaux()
-  // Un agent au travail a le web et les commandes : lui fermer les partages n'empêcherait rien.
-  const lectureLocale = demande.profil !== 'travail'
+  // Un agent qui a le web ou les commandes : lui fermer les partages n'empêcherait rien.
+  const lectureLocale = demande.profil !== 'travail' || demande.agent.sansWeb === true
   const permis = [demande.projet.chemin, ...demande.dossiersEnLecture]
   return async (entree) => {
     if (entree.hook_event_name !== 'PreToolUse' || !estObjet(entree.tool_input)) return {}

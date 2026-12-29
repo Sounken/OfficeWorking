@@ -27,7 +27,7 @@ import { conduireSalon } from '../salons/salons'
 import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
 import { texteAlerteBoucle, type Boucle } from '../seance/boucle'
 import { EntreeDuTour } from '../seance/entree'
-import { CONSIGNES_LECTURE_SEULE, agentPourLeFil } from '../seance/lecture-seule'
+import { agentPourLeFil, consignesDeLectureSeule } from '../seance/lecture-seule'
 import { executerTour } from '../seance/seance'
 import type { DemandeTour, ResultatTour } from '../seance/types'
 import { CONSIGNES_TRANSVERSES, serveurApplication } from '../transverse/outil'
@@ -207,6 +207,7 @@ async function menerTour(tour: TourDeFil, controleur: AbortController): Promise<
  *  un nouveau message, après lui. */
 async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeTour> {
   const { filId, agent, projet, mission } = tour
+  const fil = filParId(filId)
   const auteur = { type: 'agent', agentId: agent.id } as const
   const dossiersDePieces = dossiersDePiecesDuTour(tour)
   const remises: RemisesDuTour = {
@@ -237,9 +238,9 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
               { agent, projet, filId, missionId: mission?.id ?? null },
               actionsDuTour(tour, signal, () => redaction)
             ),
-            consignesDuTour: filParId(filId)?.lectureSeule
-              ? CONSIGNES_LECTURE_SEULE
-              : consigneDeLEspace(filParId(filId)?.espaceId)
+            consignesDuTour: fil?.lectureSeule
+              ? consignesDeLectureSeule(fil)
+              : consigneDeLEspace(fil?.espaceId)
           }),
       ...(tour.enFileDepuis !== undefined ? { enFileDepuis: tour.enFileDepuis } : {}),
       signal,

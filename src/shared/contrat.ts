@@ -136,6 +136,8 @@ export interface Fil {
   /** Aucun tour de ce fil ne modifie quoi que ce soit, quelle que soit la fiche de l'agent : ni
    *  ceux d'un passage, ni la réponse à un message de l'utilisateur. Fixé à la création du fil. */
   lectureSeule?: boolean
+  /** Dans un fil en lecture seule : l'agent n'a pas le web non plus. */
+  sansWeb?: boolean
   /** L'espace du projet où il est rangé ; absent, il est à la racine du projet. */
   espaceId?: string
 }
@@ -1165,6 +1167,9 @@ export interface Automatisation {
   horaire: HoraireAutomatisation
   /** Faux : ses passages n'ont que la lecture, quelle que soit la fiche de l'agent. */
   peutModifier: boolean
+  /** Faux : un passage en lecture n'a pas le web, par lequel une page piégée ferait sortir ce que
+   *  l'agent lit. Un passage qui peut modifier l'a toujours, par ses commandes. */
+  accesWeb: boolean
   active: boolean
   /** Pourquoi l'application l'a mise en pause, en une phrase ; `null` si c'est l'utilisateur. */
   raisonPause: string | null
@@ -1176,7 +1181,7 @@ export interface Automatisation {
 /** Ce que saisit l'utilisateur ; sans `id`, l'automatisation est créée. */
 export type SaisieAutomatisation = Pick<
   Automatisation,
-  'nom' | 'projetId' | 'agentId' | 'consigne' | 'horaire' | 'peutModifier'
+  'nom' | 'projetId' | 'agentId' | 'consigne' | 'horaire' | 'peutModifier' | 'accesWeb'
 > & { id?: string }
 
 /** `manque` : l'heure est tombée sans que le passage puisse partir ; il n'est pas rattrapé. */

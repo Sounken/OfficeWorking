@@ -111,7 +111,8 @@ function Formulaire({
     projetId: automatisation?.projetId ?? projets[0]?.id ?? '',
     agentId: automatisation?.agentId ?? agentsDeProjet.find((agent) => agent.estChef)?.id ?? '',
     consigne: automatisation?.consigne ?? '',
-    peutModifier: automatisation?.peutModifier ?? false
+    peutModifier: automatisation?.peutModifier ?? false,
+    accesWeb: automatisation?.accesWeb ?? false
   })
   const [horaire, setHoraire] = useState(() => champsDe(automatisation?.horaire))
   const [enCours, setEnCours] = useState(false)
@@ -154,7 +155,7 @@ function Formulaire({
     if (peutModifier) {
       return "L'agent a ses outils habituels, sans vous devant l'écran. Une commande sur un serveur attend toujours votre accord."
     }
-    return "Décoché, l'agent lit le projet et cherche sur le web, sans rien modifier ni lancer, ni lire de base. Le fil ouvert garde cette limite, même quand vous y répondez."
+    return "Décoché, l'agent lit le projet sans rien modifier ni lancer, ni lire de base. Le fil ouvert garde cette limite, même quand vous y répondez."
   }
 
   return (
@@ -355,6 +356,23 @@ function Formulaire({
           <div className="space-y-1">
             <Label htmlFor={`${id}-droits`}>Peut modifier des fichiers</Label>
             <AideChamp id={`${id}-aide-droits`}>{aideDesDroits()}</AideChamp>
+          </div>
+        </div>
+        <div className="flex items-start gap-3">
+          <Checkbox
+            id={`${id}-web`}
+            className="mt-0.5"
+            checked={(champs.accesWeb || peutModifier) && !transverse}
+            disabled={transverse || peutModifier}
+            onCheckedChange={(valeur) => changer({ accesWeb: valeur === true })}
+            aria-describedby={`${id}-aide-web`}
+          />
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-web`}>Peut aller sur le web</Label>
+            <AideChamp id={`${id}-aide-web`}>
+              À cocher pour une veille ou une recherche. Sans vous devant l&apos;écran, une page
+              piégée pourrait pousser l&apos;agent à envoyer ailleurs ce qu&apos;il lit du projet.
+            </AideChamp>
           </div>
         </div>
       </div>

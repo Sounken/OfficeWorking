@@ -1,4 +1,5 @@
 {
-  "commentaire": "Exemple. Copier sous le nom garde-fous.json dans le dossier donnees de l'application (hors du depot) et remplacer les noms. Une commande qui vise l'une de ces bases et y ecrit est refusee : seule la lecture y part.",
-  "basesProtegees": ["LogicielMetierA", "Logiciel Metier B"]
+  "commentaire": "Exemple. Copier sous le nom garde-fous.json dans le dossier donnees de l'application (hors du depot) et remplacer les noms. Une commande qui vise l'une de ces bases et y ecrit est refusee : seule la lecture y part. sitesInterdits : hotes ou le navigateur des agents ne va jamais, sous-domaines compris (nom seul, sans https ni port) ; un site dont l'adresse porte le nom d'une base protegee l'est deja.",
+  "basesProtegees": ["LogicielMetierA", "Logiciel Metier B"],
+  "sitesInterdits": ["logiciel-metier.exemple"]
 }

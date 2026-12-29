@@ -76,16 +76,26 @@ export function typeServi(chemin: string): string | null {
   return TYPES[extname(chemin).toLowerCase()] ?? null
 }
 
-/** Une maquette charge ses styles, polices et scripts du web, comme le font celles des agents.
- *  Aucun script ne peut en revanche lire un fichier du projet (`connect-src`, `frame-src`) : il n'a
- *  donc rien à faire sortir. */
+/** D'où une maquette charge ses styles, polices, scripts et photos. Une liste fermée : par une
+ *  image de n'importe quel site, un script de la page ferait sortir ce qu'il lit du projet. */
+export const SITES_DES_MAQUETTES = [
+  'https://fonts.googleapis.com',
+  'https://fonts.gstatic.com',
+  'https://cdn.tailwindcss.com',
+  'https://cdn.jsdelivr.net',
+  'https://unpkg.com',
+  'https://cdnjs.cloudflare.com',
+  'https://images.unsplash.com'
+]
+
 export const REGLES_DE_LA_PAGE = [
-  "default-src 'self' https: data: blob: 'unsafe-inline' 'unsafe-eval'",
+  `default-src 'self' ${SITES_DES_MAQUETTES.join(' ')} data: blob: 'unsafe-inline' 'unsafe-eval'`,
   "connect-src 'none'",
   "frame-src 'none'",
   "object-src 'none'",
   "worker-src 'none'",
-  "form-action 'none'"
+  "form-action 'none'",
+  "webrtc 'block'"
 ].join('; ')
 
 export function estUneRecherche(adresse: string): boolean {

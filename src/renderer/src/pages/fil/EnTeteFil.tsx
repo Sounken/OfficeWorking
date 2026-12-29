@@ -16,6 +16,7 @@ import {
   type Fil,
   type Projet
 } from '@shared/contrat'
+import { COULEURS_TEINTE } from '@shared/teintes'
 import { ChampTitreFil } from '@renderer/components/ChampTitreFil'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { LIBELLES_ACTIVITE, TON_ACTIVITE } from '@renderer/components/statuts'
@@ -48,7 +49,8 @@ export function EnTeteFil({
   const [renommage, setRenommage] = useState(false)
   const panneau = usePanneau()
   const modales = useModales()
-  const { fils, missions } = useMoteur()
+  const { fils, espaces, missions } = useMoteur()
+  const espace = espaces.find((candidat) => candidat.id === fil.espaceId)
   // Le fil d'une mission s'ouvre sous celui d'où elle est partie : le fil d'Ariane y ramène.
   const origineId = missions.find((mission) => mission.filId === fil.id)?.filOrigineId
   const origine = fils.find((candidat) => candidat.id === origineId)
@@ -71,6 +73,29 @@ export function EnTeteFil({
               <span className="truncate">
                 <span className="sr-only">Projet </span>
                 {projet.nom}
+              </span>
+            </span>
+            <ChevronRight
+              aria-hidden="true"
+              className="size-3.5 shrink-0 text-texte-pale"
+              strokeWidth={2}
+            />
+          </>
+        )}
+        {espace && (
+          <>
+            <span
+              className="flex max-w-[140px] min-w-0 shrink-0 items-center gap-1.5 text-libelle text-texte-doux"
+              title={`Espace ${espace.nom}`}
+            >
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: COULEURS_TEINTE[espace.teinte].point }}
+              />
+              <span className="truncate">
+                <span className="sr-only">Espace </span>
+                {espace.nom}
               </span>
             </span>
             <ChevronRight

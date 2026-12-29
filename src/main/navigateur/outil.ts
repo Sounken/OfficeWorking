@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto'
+import type { NativeImage } from 'electron'
 import { isAbsolute, relative, resolve } from 'path'
 import {
   createSdkMcpServer,
@@ -6,12 +7,12 @@ import {
   type McpSdkServerConfigWithInstance
 } from '@anthropic-ai/claude-agent-sdk'
 import { z } from 'zod'
-import { APPAREILS, type VueWeb } from '@shared/contrat'
+import { APPAREILS, VUES_WEB, type VueWeb } from '@shared/contrat'
 import type { ContexteAccord } from '../accords/accords'
 import { signalDeLAppel } from '../accords/signal'
 import { copiesDeTravailDu } from '../missions/fichiers-touches-acces'
 import { diffuser } from '../noyau/diffusion'
-import { adresseSaisie, estUneRecherche } from './adresses'
+import { SITES_DES_MAQUETTES, adresseSaisie, estUneRecherche } from './adresses'
 import {
   SCRIPT_LIRE,
   lireCible,
@@ -22,7 +23,7 @@ import {
   type Cible
 } from './lecture'
 import { MONDE_ISOLE, montrerFichier } from './navigateur'
-import { siteAccorde } from './sites'
+import { siteAccorde, siteDe } from './sites'
 import {
   charger,
   choisirAppareil,
@@ -61,6 +62,8 @@ type ReponseOutil = { content: Contenu[]; isError?: true }
 /** Un refus attendu : son texte va à l'agent. */
 class RefusNavigateur extends Error {}
 
+const siteCourt = (site: string): string => new URL(site).host
+
 const pause = (ms: number): Promise<void> => new Promise((suite) => setTimeout(suite, ms))
 
 /** Laisse la page réagir, puis finir de charger si l'action en a ouvert une autre. */
@@ -98,21 +101,42 @@ export function serveurNavigateur(
       throw new RefusNavigateur("Aucune page n'est ouverte : commence par naviguer.")
     }
     await exigerLeSite(adresse, signal)
+    exigerMemeSite(vivante, siteDe(adresse))
     return vivante
+  }
+
+  /** L'accord vaut pour un site : pendant l'attente ou une lecture, la page a pu en changer. */
+  function exigerMemeSite({ view }: VueVivante, site: string): void {
+    const adresse = view.webContents.getURL()
+    if (URL.canParse(adresse) && siteDe(adresse) === site) return
+    throw new RefusNavigateur('La page a changé de site entre-temps : relis-la avant de continuer.')
   }
 
   async function lire(vivante: VueVivante, signal: AbortSignal): Promise<string> {
     // L'action a pu mener ailleurs : ce site-là s'accorde avant d'être lu.
-    await exigerLeSite(vivante.view.webContents.getURL(), signal)
-    if (vivante.erreur) return vivante.erreur
-    const marque = `page-${randomUUID().slice(0, 8)}`
     const adresse = vivante.view.webContents.getURL()
-    return presenterPage(
-      await executer(vivante, SCRIPT_LIRE),
-      adresse,
-      vivante.erreursConsole,
-      marque
-    )
+    await exigerLeSite(adresse, signal)
+    if (vivante.erreur) return vivante.erreur
+    const lue = await executer(vivante, SCRIPT_LIRE)
+    exigerMemeSite(vivante, siteDe(adresse))
+    const marque = `page-${randomUUID().slice(0, 8)}`
+    return presenterPage(lue, adresse, vivante.erreursConsole, marque)
+  }
+
+  async function photographierLeSite(signal: AbortSignal): Promise<NativeImage | null> {
+    const vivante = await pageCourante(signal)
+    const site = siteDe(vivante.view.webContents.getURL())
+    const image = await photographier(vivante)
+    exigerMemeSite(vivante, site)
+    return image
+  }
+
+  /** Une page du projet, que l'agent peut lire de toute façon : pas de site à accorder. */
+  function photographierLaPage(): Promise<NativeImage | null> {
+    const vivante = vueOuverte(projetId, 'page')
+    if (!vivante)
+      throw new RefusNavigateur("Aucune page n'est affichée : commence par afficher_page.")
+    return photographier(vivante)
   }
 
   async function viser(vivante: VueVivante, element: number): Promise<Cible> {
@@ -121,16 +145,17 @@ export function serveurNavigateur(
     throw new RefusNavigateur(`L'élément ${element} n'est plus dans la page : relis-la.`)
   }
 
-  async function cliquer(vivante: VueVivante, { x, y }: Cible): Promise<void> {
+  async function cliquer(vivante: VueVivante, { x, y }: Cible, site: string): Promise<void> {
     const point = { x: x * vivante.echelle, y: y * vivante.echelle, button: 'left', clickCount: 1 }
     await ordonner(vivante, 'Input.dispatchMouseEvent', { ...point, type: 'mouseMoved' })
+    exigerMemeSite(vivante, site)
     await ordonner(vivante, 'Input.dispatchMouseEvent', { ...point, type: 'mousePressed' })
     await ordonner(vivante, 'Input.dispatchMouseEvent', { ...point, type: 'mouseReleased' })
   }
 
   const afficherPage = tool(
     'afficher_page',
-    "Montre à l'utilisateur, à droite du fil, une page HTML ou une image du projet : une maquette, une proposition de design. La page charge ses styles, scripts et images, mais ses scripts n'ont pas accès au réseau (fetch). Écris d'abord le fichier, puis rappelle l'outil après chaque changement.",
+    `Montre à l'utilisateur, à droite du fil, une page HTML ou une image du projet : une maquette, une proposition de design. La page charge ses styles, scripts et images depuis le projet et ces sites seulement : ${SITES_DES_MAQUETTES.map(siteCourt).join(', ')} ; ses scripts n'ont pas accès au réseau (fetch). Écris d'abord le fichier, puis rappelle l'outil après chaque changement.`,
     {
       chemin: z
         .string()
@@ -211,11 +236,13 @@ export function serveurNavigateur(
 
   const capturer = tool(
     'capturer',
-    'Rend une image de la page ouverte dans le navigateur du panneau, pour juger son aspect. Pour lire ou cliquer, lire_page suffit et coûte moins.',
-    {},
-    (_, extra) =>
+    "Rend une image de ce que montre le panneau, pour juger son aspect. vue « page » : ce qu'afficher_page a montré ; « navigateur », par défaut : le site ouvert. Pour lire ou cliquer, lire_page suffit et coûte moins.",
+    { vue: z.enum(VUES_WEB).optional() },
+    ({ vue = 'navigateur' }, extra) =>
       repondre(async () => {
-        const image = await photographier(await pageCourante(signalDeLAppel(extra)))
+        const image = await (vue === 'page'
+          ? photographierLaPage()
+          : photographierLeSite(signalDeLAppel(extra)))
         if (!image) throw new RefusNavigateur("La page n'a pas pu être photographiée.")
         const reduite =
           image.getSize().width > LARGEUR_PHOTO_MAX
@@ -252,13 +279,14 @@ export function serveurNavigateur(
       repondre(async () => {
         const signal = signalDeLAppel(extra)
         const vivante = await pageCourante(signal)
+        const site = siteDe(vivante.view.webContents.getURL())
         const numero = (): number => {
           if (demande.element) return demande.element
           throw new RefusNavigateur(`Pour ${demande.action}, il faut le numéro de l'élément.`)
         }
         switch (demande.action) {
           case 'cliquer':
-            await cliquer(vivante, await viser(vivante, numero()))
+            await cliquer(vivante, await viser(vivante, numero()), site)
             break
           case 'ecrire': {
             const cible = await viser(vivante, numero())
@@ -274,8 +302,9 @@ export function serveurNavigateur(
               }
               break
             }
-            await cliquer(vivante, cible)
+            await cliquer(vivante, cible, site)
             await executer(vivante, scriptPrendre(numero()))
+            exigerMemeSite(vivante, site)
             // Vider un champ : un texte vide n'écrirait rien par-dessus la sélection.
             if (valeur) await ordonner(vivante, 'Input.insertText', { text: valeur })
             else await vivante.view.webContents.delete()

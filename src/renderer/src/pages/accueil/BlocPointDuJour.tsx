@@ -289,7 +289,9 @@ function ElementASuivre({
               variant="outline"
               size="xs"
               onClick={() =>
-                void ouvrirFilDuChef(element.mission.projetId, amorceChef(element, nom))
+                void ouvrirFilDuChef(element.mission.projetId, {
+                  amorce: amorceChef(element, nom)
+                })
               }
             >
               <MessageSquareShare strokeWidth={1.75} />

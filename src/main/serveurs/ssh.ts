@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { Client, type ClientChannel } from 'ssh2'
+import type { Client, ClientChannel } from 'ssh2'
 import type { Serveur } from '@shared/contrat'
 import { DELAI_CONNEXION_MS, ErreurEmpreinte, ErreurServeur, traduireErreurSsh } from './erreurs'
 import { collecterSortie } from './sortie'
@@ -52,7 +52,21 @@ export async function executerSurServeur(
   }
 }
 
-function ouvrirSession(serveur: Serveur, identite: Identite): Promise<Client> {
+/** Chargée à la première connexion : une installation où elle manque ou s'est abîmée perd les
+ *  serveurs, pas toute l'application, qui s'arrêtait au démarrage sur cette erreur. */
+async function chargerBibliotheque(): Promise<typeof import('ssh2')> {
+  try {
+    return await import('ssh2')
+  } catch (erreur) {
+    console.error('Bibliothèque SSH illisible', erreur)
+    throw new ErreurServeur(
+      "La connexion aux serveurs est indisponible : un composant de l'application (ssh2) manque ou est abîmé. Réinstallez l'application."
+    )
+  }
+}
+
+async function ouvrirSession(serveur: Serveur, identite: Identite): Promise<Client> {
+  const { Client } = await chargerBibliotheque()
   return new Promise((resoudre, rejeter) => {
     const client = new Client()
     let refusDeCle: ErreurEmpreinte | null = null

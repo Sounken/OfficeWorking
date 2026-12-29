@@ -1,6 +1,18 @@
 # Reste à faire
 
-Tenu à jour à chaque étape terminée. Dernière mise à jour : 28/12/2026.
+Tenu à jour à chaque étape terminée. Dernière mise à jour : 29/12/2026.
+
+## Atelier : outils, espaces, navigateur, automatisations (29/12/2026)
+
+Fait : panneau en outils, bouton Run, navigateur et appareils, espaces, sessions, automatisations,
+Git et PR depuis l'onglet Changes, titres automatiques.
+
+Reste :
+
+- Premier essai des PR sur un vrai dépôt, avec un vrai jeton, GitHub puis Gitea.
+- `ssh2` incomplet dans `node_modules` sur le poste de Damien : à réinstaller avec son accord.
+- La palette (Ctrl+K) et le menu du fil ne proposent pas encore Fichiers, Navigateur et Page.
+- Une session SSH de Damien dans l'espace Terminal, s'il le souhaite : aujourd'hui, PowerShell et Run.
 
 ## Fil « Tous les projets » (28/12/2026)
 

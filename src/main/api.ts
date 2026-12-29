@@ -5,6 +5,7 @@ import { serviceChangements } from './changements/changements'
 import { serviceConnexions } from './connexions/connexions'
 import { serviceDepot } from './depot/depot'
 import { serviceEquipe } from './equipe/equipe'
+import { serviceEspaces } from './espaces/espaces'
 import { serviceFenetre } from './fenetre/fenetre'
 import { serviceFichiers } from './fichiers/fichiers'
 import { serviceFils } from './fils/fils'
@@ -28,6 +29,7 @@ export const api: Api = {
   accords: serviceAccords,
   connexions: serviceConnexions,
   serveurs: serviceServeurs,
+  espaces: serviceEspaces,
   automatisations: serviceAutomatisations,
   tableauDeBord: serviceTableauDeBord,
   poste: servicePoste,

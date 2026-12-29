@@ -22,6 +22,7 @@ import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
 import { diffuser } from '../noyau/diffusion'
 import { listerProjets, projetDuFil } from '../projets/registre'
 import { prevenirDesDurees } from '../tableau-de-bord/durees'
+import { consigneDeLEspace } from '../espaces/espaces'
 import { conduireSalon } from '../salons/salons'
 import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
 import { texteAlerteBoucle, type Boucle } from '../seance/boucle'
@@ -68,6 +69,7 @@ import {
   titreDepuisTexte
 } from './regles'
 import { texteAvecPieces } from './regles-pieces'
+import { nommerLeFil } from './titre-automatique'
 
 // Conduite des tours d'un fil : y faire partir le message de l'utilisateur, le garder en file
 // d'attente pendant un tour, ou le remettre à l'agent pendant son tour quand l'utilisateur
@@ -235,7 +237,9 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
               { agent, projet, filId, missionId: mission?.id ?? null },
               actionsDuTour(tour, signal, () => redaction)
             ),
-            consignesDuTour: filParId(filId)?.lectureSeule ? CONSIGNES_LECTURE_SEULE : null
+            consignesDuTour: filParId(filId)?.lectureSeule
+              ? CONSIGNES_LECTURE_SEULE
+              : consigneDeLEspace(filParId(filId)?.espaceId)
           }),
       ...(tour.enFileDepuis !== undefined ? { enFileDepuis: tour.enFileDepuis } : {}),
       signal,
@@ -792,7 +796,7 @@ function demarrerLeTour(
 }
 
 /** Range les pièces et publie le message de l'utilisateur ; le premier message d'un fil neuf
- *  lui donne son titre, tiré de son texte ou, sans texte, du nom de sa première pièce. */
+ *  lui donne un titre provisoire, tiré de son texte ou, sans texte, du nom de sa première pièce. */
 function noterMessageDeLUtilisateur(
   fil: Fil,
   texte: string,
@@ -807,6 +811,7 @@ function noterMessageDeLUtilisateur(
       ? titreDepuisTexte(texte || (pieces[0]?.nom ?? '')) || TITRE_NOUVEAU_FIL
       : fil.titre
   enregistrerFil({ ...fil, titre })
+  void nommerLeFil(fil.id)
   return pieces
 }
 

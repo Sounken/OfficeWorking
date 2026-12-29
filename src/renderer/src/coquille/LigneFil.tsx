@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router'
-import { Ellipsis, Pencil, RefreshCcw, Trash2 } from 'lucide-react'
-import type { ActiviteAgent, Fil } from '@shared/contrat'
+import { Ellipsis, FolderInput, FolderOutput, Pencil, Plus, RefreshCcw, Trash2 } from 'lucide-react'
+import { PROJET_TRANSVERSE_ID, type ActiviteAgent, type Fil } from '@shared/contrat'
+import { COULEURS_TEINTE } from '@shared/teintes'
 import { AnimationTravail } from '@renderer/components/AnimationTravail'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { ChampTitreFil } from '@renderer/components/ChampTitreFil'
@@ -11,6 +12,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger
 } from '@renderer/components/ui/dropdown-menu'
 import { signalDuFil, useFilsLus } from '@renderer/moteur/fils-lus'
@@ -25,6 +29,7 @@ import {
   missionsAMontrer,
   occupeDansLeFil
 } from '@renderer/moteur/selecteurs'
+import { ModaleEspace } from './ModaleEspace'
 import { SousFils } from './SousFils'
 
 const ACTIVITE_DANS_LE_FIL: Record<Exclude<ActiviteAgent, 'libre'>, string> = {
@@ -47,12 +52,13 @@ export function LigneFil({
   ouvert,
   filOuvert
 }: ProprietesLigneFil): React.JSX.Element {
-  const { equipe, etats, fils, alertesBoucle, missions, actions } = useMoteur()
+  const { equipe, etats, fils, espaces, alertesBoucle, missions, actions } = useMoteur()
   const lus = useFilsLus()
   const alerte = alerteDuFil(fil.id, alertesBoucle, missions)
   const navigate = useNavigate()
   const [confirmation, setConfirmation] = useState(false)
   const [renommage, setRenommage] = useState(false)
+  const [nouvelEspace, setNouvelEspace] = useState(false)
   const renommageDemande = useRef(false)
   const agent = agentDuFil(equipe, fil)
   const etat = etatDe(etats, agent?.id)
@@ -64,6 +70,11 @@ export function LigneFil({
   async function supprimer(): Promise<void> {
     await actions.supprimerFil(fil.id)
     if (ouvert) navigate('/')
+  }
+
+  // Le fil rangé revient par l'événement `fil_modifie`.
+  async function ranger(espaceId: string | null): Promise<void> {
+    await window.bureau.fils.deplacer(fil.id, espaceId)
   }
 
   const descriptionActivite =
@@ -179,6 +190,38 @@ export function LigneFil({
               <Pencil strokeWidth={1.75} />
               Renommer
             </DropdownMenuItem>
+            {fil.projetId !== PROJET_TRANSVERSE_ID && (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <FolderInput strokeWidth={1.75} />
+                  Ranger dans
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {espaces
+                    .filter(({ id, projetId }) => projetId === fil.projetId && id !== fil.espaceId)
+                    .map((espace) => (
+                      <DropdownMenuItem key={espace.id} onSelect={() => ranger(espace.id)}>
+                        <span
+                          aria-hidden="true"
+                          className="mx-1 size-2 rounded-full"
+                          style={{ backgroundColor: COULEURS_TEINTE[espace.teinte].point }}
+                        />
+                        {espace.nom}
+                      </DropdownMenuItem>
+                    ))}
+                  {fil.espaceId && (
+                    <DropdownMenuItem onSelect={() => ranger(null)}>
+                      <FolderOutput strokeWidth={1.75} />
+                      Hors de tout espace
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onSelect={() => setNouvelEspace(true)}>
+                    <Plus strokeWidth={1.75} />
+                    Nouvel espace…
+                  </DropdownMenuItem>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
             <DropdownMenuItem variant="destructive" onSelect={() => setConfirmation(true)}>
               <Trash2 strokeWidth={1.75} />
               Supprimer le fil
@@ -191,6 +234,14 @@ export function LigneFil({
         filOuvert={filOuvert}
       />
 
+      {nouvelEspace && (
+        <ModaleEspace
+          projetId={fil.projetId}
+          espace={null}
+          onEnregistre={(espace) => ranger(espace.id)}
+          onFermer={() => setNouvelEspace(false)}
+        />
+      )}
       <Confirmation
         ouverte={confirmation}
         onOuvertureChange={setConfirmation}

@@ -3,6 +3,7 @@ import type {
   Agent,
   AlerteBoucle,
   DemandeAccord,
+  Espace,
   EtatAgent,
   Evenement,
   Fil,
@@ -23,6 +24,7 @@ export interface EtatMoteur {
   etats: Record<string, EtatAgent>
   projets: Projet[]
   fils: Fil[]
+  espaces: Espace[]
   /** Messages des fils déjà ouverts. Un fil absent n'est pas chargé : ses événements sont
    *  ignorés, puisque `fils.messages` les rendra à son ouverture. */
   messages: Record<string, Message[]>
@@ -53,6 +55,7 @@ export const ETAT_INITIAL: EtatMoteur = {
   etats: {},
   projets: [],
   fils: [],
+  espaces: [],
   messages: {},
   erreursMessages: {},
   files: {},
@@ -83,6 +86,7 @@ export type ActionMoteur =
       etats: Record<string, EtatAgent>
       projets: Projet[]
       fils: Fil[]
+      espaces: Espace[]
       files: Record<string, FileDAttente>
       missions: Mission[]
       accords: DemandeAccord[]
@@ -112,6 +116,7 @@ export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteu
         etats: action.etats,
         projets: action.projets,
         fils: action.fils,
+        espaces: action.espaces,
         files: action.files,
         missions: action.missions,
         accords: action.accords,
@@ -158,6 +163,8 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, etats: { ...etat.etats, [evenement.agentId]: evenement.etat } }
     case 'fil_modifie':
       return { ...etat, fils: remplacerOuAjouter(etat.fils, evenement.fil) }
+    case 'espaces_modifies':
+      return { ...etat, espaces: evenement.espaces }
     case 'fil_supprime':
       return retirerFil(etat, evenement.filId)
     case 'file_modifiee':

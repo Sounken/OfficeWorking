@@ -26,6 +26,7 @@ export function PageFil(): React.JSX.Element {
   const [parametres] = useSearchParams()
   const {
     fils,
+    espaces,
     equipe,
     etats,
     messages,
@@ -42,11 +43,13 @@ export function PageFil(): React.JSX.Element {
     void actions.chargerMessages(filId)
   }, [filId, actions])
 
-  // Fermé aussi en quittant : revenir au même fil depuis l'accueil l'ouvre panneau fermé.
+  const fil = fils.find((candidat) => candidat.id === filId)
+  const outil = espaces.find((espace) => espace.id === fil?.espaceId)?.outil ?? null
+  // Fermé aussi en quittant : revenir au même fil depuis l'accueil l'ouvre comme la première fois.
   useLayoutEffect(() => {
-    actionsPanneau.entrerDans(filId, null)
+    actionsPanneau.entrerDans(filId, outil)
     return actionsPanneau.fermer
-  }, [filId])
+  }, [filId, outil])
 
   // L'agent montre une page dans ce fil : le panneau s'ouvre dessus.
   useEffect(
@@ -59,7 +62,6 @@ export function PageFil(): React.JSX.Element {
     [filId]
   )
 
-  const fil = fils.find((candidat) => candidat.id === filId)
   // Lu quand la fenêtre a le focus : une réponse arrivée pendant qu'on est ailleurs reste signalée.
   const modifieLe = fil?.modifieLe
   useEffect(() => {

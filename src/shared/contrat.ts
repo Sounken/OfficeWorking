@@ -136,6 +136,8 @@ export interface Fil {
   /** Aucun tour de ce fil ne modifie quoi que ce soit, quelle que soit la fiche de l'agent : ni
    *  ceux d'un passage, ni la réponse à un message de l'utilisateur. Fixé à la création du fil. */
   lectureSeule?: boolean
+  /** L'espace du projet où il est rangé ; absent, il est à la racine du projet. */
+  espaceId?: string
 }
 
 export interface ContexteFil {
@@ -1114,6 +1116,26 @@ export interface ElementMontre {
   image: Uint8Array | null
 }
 
+// ---------- Espaces d'un projet ----------
+
+/** Ce que le panneau de droite ouvre avec un fil de l'espace. */
+export const OUTILS_ESPACE = ['page', 'terminal', 'navigateur', 'fichiers', 'changes'] as const
+export type OutilEspace = (typeof OUTILS_ESPACE)[number]
+export const NOM_ESPACE_MAX = 40
+
+/** Un groupe de fils d'un projet, avec sa couleur dans la colonne : « Design », « Serveur ». */
+export interface Espace {
+  id: string
+  projetId: string
+  nom: string
+  teinte: TeinteAgent
+  /** `null` : ses fils s'ouvrent panneau fermé, comme les autres. */
+  outil: OutilEspace | null
+}
+
+/** Sans `id`, l'espace est créé. */
+export type SaisieEspace = Omit<Espace, 'id'> & { id?: string }
+
 // ---------- Automatisations ----------
 
 /** Quand une automatisation part, à l'heure du poste. `heure` : « 08:00 ». `jours` : numéros de
@@ -1215,6 +1237,7 @@ export type Evenement =
   /** Fil créé, modifié ou renommé : la liste des fils se met à jour. */
   | { type: 'fil_modifie'; fil: Fil }
   | { type: 'fil_supprime'; filId: string }
+  | { type: 'espaces_modifies'; espaces: Espace[] }
   /** La file du fil a changé ; une file vide est annoncée aussi. */
   | { type: 'file_modifiee'; filId: string; file: FileDAttente }
   | { type: 'equipe_modifiee'; equipe: Agent[] }
@@ -1285,8 +1308,14 @@ export interface Api {
   }
   fils: {
     lister(): Promise<Fil[]>
-    /** `sessionClaudeId` : reprend une conversation Claude Code existante du projet. */
-    creerDirect(projetId: string, agentId: string, sessionClaudeId?: string): Promise<Fil>
+    /** `sessionClaudeId` : reprend une conversation Claude Code existante du projet. `espaceId` : le
+     *  range dans cet espace du projet. */
+    creerDirect(
+      projetId: string,
+      agentId: string,
+      sessionClaudeId?: string,
+      espaceId?: string
+    ): Promise<Fil>
     creerSalon(
       projetId: string,
       titre: string,
@@ -1338,6 +1367,8 @@ export interface Api {
     /** Change le titre du fil (1 à `TITRE_FIL_MAX` caractères, sur une ligne) ; la liste suit
      *  par `fil_modifie`, sans que le fil remonte. Un titre invalide lève une erreur en une phrase. */
     renommer(filId: string, titre: string): Promise<Fil>
+    /** Range le fil dans un espace de son projet ; `null` l'en sort. */
+    deplacer(filId: string, espaceId: string | null): Promise<Fil>
     supprimer(filId: string): Promise<void>
     /** Cherche le texte dans les titres et les messages de tous les fils, casse et accents
      *  ignorés. Lit les journaux à chaque appel : rien n'est indexé ni copié. Un texte trop
@@ -1368,6 +1399,13 @@ export interface Api {
     /** L'utilisateur a comparé l'empreinte et la reconnaît. */
     reconnaitre(serveurId: string, empreinte: string): Promise<Serveur>
     journal(): Promise<CommandeServeur[]>
+  }
+  espaces: {
+    lister(): Promise<Espace[]>
+    /** Une saisie invalide lève une erreur en une phrase. */
+    enregistrer(saisie: SaisieEspace): Promise<Espace>
+    /** Ses fils restent, à la racine du projet. */
+    supprimer(espaceId: string): Promise<void>
   }
   /** Tâches planifiées. Aucun outil d'agent n'y donne accès : seul l'utilisateur les règle. */
   automatisations: {
@@ -1562,6 +1600,7 @@ export const APPELS = {
     'interrompre',
     'viderContexte',
     'renommer',
+    'deplacer',
     'supprimer',
     'rechercher'
   ],
@@ -1569,6 +1608,7 @@ export const APPELS = {
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
   serveurs: ['lister', 'enregistrer', 'supprimer', 'tester', 'reconnaitre', 'journal'],
+  espaces: ['lister', 'enregistrer', 'supprimer'],
   automatisations: [
     'lister',
     'enregistrer',

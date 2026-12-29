@@ -61,18 +61,33 @@ export function enregistrerFil(fil: Fil): Fil {
   return misAJour
 }
 
-/** Change le titre du fil et l'annonce à l'interface. La date de modification ne bouge pas : un
- *  fil renommé garde sa place dans la liste, qui suit l'activité de la conversation. */
-export function renommerFil(filId: string, titre: string): Fil {
+/** Change le fil et l'annonce à l'interface. La date de modification ne bouge pas : un fil renommé
+ *  ou rangé garde sa place dans la liste, qui suit l'activité de la conversation. */
+function changerSansDater(filId: string, changement: Partial<Fil>): Fil {
   const donnees = lireDonnees()
   const rang = donnees.fils.findIndex((fil) => fil.id === filId)
   const fil = donnees.fils[rang]
   if (!fil) throw new Error("Ce fil n'existe plus.")
-  const renomme: Fil = { ...fil, titre }
-  donnees.fils[rang] = renomme
+  const change: Fil = { ...fil, ...changement }
+  donnees.fils[rang] = change
   ecrireJson(fichierFils(), donnees)
-  diffuser({ type: 'fil_modifie', fil: renomme })
-  return renomme
+  diffuser({ type: 'fil_modifie', fil: change })
+  return change
+}
+
+export function renommerFil(filId: string, titre: string): Fil {
+  return changerSansDater(filId, { titre })
+}
+
+export function rangerFil(filId: string, espaceId: string | undefined): Fil {
+  return changerSansDater(filId, { espaceId })
+}
+
+/** L'espace disparaît : ses fils reviennent à la racine du projet. */
+export function sortirLesFilsDe(espaceId: string): void {
+  for (const fil of listerFils()) {
+    if (fil.espaceId === espaceId) rangerFil(fil.id, undefined)
+  }
 }
 
 /** Retire le fil et sa session du registre, sans rien annoncer. */

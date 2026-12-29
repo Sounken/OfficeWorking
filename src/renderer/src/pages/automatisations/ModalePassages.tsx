@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react'
-import type { Automatisation, PassageAutomatisation } from '@shared/contrat'
+import {
+  AUTOMATISATION_PASSAGES_AFFICHES,
+  type Automatisation,
+  type PassageAutomatisation
+} from '@shared/contrat'
 import {
   Dialog,
   DialogContent,
@@ -33,7 +37,13 @@ export function ModalePassages({
           <>
             <DialogHeader>
               <DialogTitle>Passages de « {automatisation.nom} »</DialogTitle>
-              <DialogDescription>{phraseHoraire(automatisation.horaire)}</DialogDescription>
+              <DialogDescription>
+                {phraseHoraire(automatisation.horaire)}. Les {AUTOMATISATION_PASSAGES_AFFICHES}{' '}
+                derniers se lisent dans son fil.
+              </DialogDescription>
+              <span>
+                <LienDuFil filId={automatisation.filId} />
+              </span>
             </DialogHeader>
             <ListePassages key={automatisation.id} automatisationId={automatisation.id} />
           </>
@@ -71,7 +81,7 @@ function ListePassages({ automatisationId }: { automatisationId: string }): Reac
   if (lecture.passages.length === 0) {
     return (
       <p className="text-libelle text-texte-doux">
-        Aucun passage pour l&apos;instant : chacun apparaîtra ici avec le lien vers son fil.
+        Aucun passage pour l&apos;instant : chacun apparaîtra ici avec son résultat.
       </p>
     )
   }
@@ -110,7 +120,6 @@ function Passage({
       <span className="shrink-0 text-petite leading-5 text-texte-doux tabular-nums">
         {mesuresDe(passage)}
       </span>
-      <LienDuFil passage={passage} />
     </li>
   )
 }

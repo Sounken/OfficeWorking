@@ -155,7 +155,7 @@ function Formulaire({
     if (peutModifier) {
       return "L'agent a ses outils habituels, sans vous devant l'écran. Une commande sur un serveur attend toujours votre accord."
     }
-    return "Décoché, l'agent lit le projet sans rien modifier ni lancer, ni lire de base. Le fil ouvert garde cette limite, même quand vous y répondez."
+    return "Décoché, l'agent lit le projet sans rien modifier ni lancer, ni lire de base. Son fil garde cette limite, même quand vous y répondez."
   }
 
   return (
@@ -169,8 +169,8 @@ function Formulaire({
           {automatisation ? `Modifier « ${automatisation.nom} »` : 'Nouvelle automatisation'}
         </DialogTitle>
         <DialogDescription>
-          Chaque passage ouvre un fil et consomme votre abonnement Claude, comme un message que vous
-          enverriez.
+          Chaque passage s&apos;ajoute au même fil et consomme votre abonnement Claude, comme un
+          message que vous enverriez.
         </DialogDescription>
       </DialogHeader>
 

@@ -128,13 +128,17 @@ export function estEnRoute(
   return passages.some((p) => p.automatisationId === automatisationId && enRoute(p.etat))
 }
 
-/** Le passage à faire partir : le plus ancien en attente, si aucun ne tourne. */
+/** Le passage à faire partir : le plus ancien en attente, si aucun ne tourne. `occupees` : les
+ *  automatisations dont le fil sert en ce moment. */
 export function passageADemarrer(
-  passages: readonly PassageAutomatisation[]
+  passages: readonly PassageAutomatisation[],
+  occupees: ReadonlySet<string> = new Set()
 ): PassageAutomatisation | undefined {
   if (passages.some((passage) => passage.etat === 'en_cours')) return undefined
   return passages
-    .filter((passage) => passage.etat === 'en_attente')
+    .filter(
+      ({ etat, automatisationId }) => etat === 'en_attente' && !occupees.has(automatisationId)
+    )
     .sort((a, b) => a.prevuLe.localeCompare(b.prevuLe))[0]
 }
 

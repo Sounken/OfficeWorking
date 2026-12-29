@@ -119,7 +119,7 @@ export function PageAutomatisations(): React.JSX.Element {
             className="py-12"
             icone={CalendarClock}
             titre="Aucune automatisation"
-            description="Par exemple, un point sur un projet chaque matin à 8 h : la demande part toute seule, et la réponse vous attend dans un fil. Par défaut, l'agent ne fait que lire."
+            description="Par exemple, un point sur un projet chaque matin à 8 h : la demande part toute seule, et les réponses se suivent dans un seul fil. Par défaut, l'agent ne fait que lire."
             action={
               <Button onClick={ouvrirCreation}>
                 <Plus strokeWidth={1.75} />
@@ -169,7 +169,7 @@ export function PageAutomatisations(): React.JSX.Element {
         ouverte={confirmationOuverte}
         onOuvertureChange={setConfirmationOuverte}
         titre={`Supprimer l'automatisation « ${aSupprimer?.nom ?? ''} » ?`}
-        description="Elle ne partira plus, et la liste de ses passages est effacée. Les fils déjà ouverts restent."
+        description="Elle ne partira plus, et la liste de ses passages est effacée. Son fil reste."
         libelleAction="Supprimer"
         onConfirmer={async () => {
           if (aSupprimer) await window.bureau.automatisations.supprimer(aSupprimer.id)

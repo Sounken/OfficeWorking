@@ -133,10 +133,11 @@ export interface Fil {
   /** Fil direct : ce que le contexte de l'agent occupe après son dernier tour. Absent avant le
    *  premier tour, et pour un salon (chaque invité a sa propre session). */
   contexte?: ContexteFil
-  /** L'automatisation dont un passage a ouvert ce fil. */
+  /** L'automatisation dont ce fil reçoit les passages. */
   automatisationId?: string
   /** Aucun tour de ce fil ne modifie quoi que ce soit, quelle que soit la fiche de l'agent : ni
-   *  ceux d'un passage, ni la réponse à un message de l'utilisateur. Fixé à la création du fil. */
+   *  ceux d'un passage, ni la réponse à un message de l'utilisateur. Fixé à chaque passage, d'après
+   *  l'automatisation. */
   lectureSeule?: boolean
   /** Dans un fil en lecture seule : l'agent n'a pas le web non plus. */
   sansWeb?: boolean
@@ -292,6 +293,8 @@ export interface Message {
   questionnaire?: Questionnaire
   /** Message de l'utilisateur : ses réponses à un questionnaire du fil. */
   reponsesQuestionnaire?: ReponsesQuestionnaire
+  /** Message de l'application : un passage d'automatisation commence ici. */
+  debutDePassage?: boolean
 }
 
 /** Message de l'utilisateur envoyé pendant qu'un tour est en cours : il part à la fin du tour,
@@ -1172,6 +1175,8 @@ export const AUTOMATISATION_INTERVALLE_MIN = 1
 export const AUTOMATISATION_INTERVALLE_MAX = 168
 /** Fenêtre des chiffres de la page Automatisations. */
 export const AUTOMATISATION_JOURS_SUIVIS = 7
+/** Passages gardés dans le fil d'une automatisation : les plus anciens en sortent. */
+export const AUTOMATISATION_PASSAGES_AFFICHES = 10
 
 /** Une demande qui part toute seule à un agent. */
 export interface Automatisation {
@@ -1193,6 +1198,8 @@ export interface Automatisation {
   /** `null` en pause. */
   prochainLe: string | null
   creeLe: string
+  /** Son fil, où tous ses passages se suivent ; absent avant le premier. Il a pu être supprimé. */
+  filId?: string
 }
 
 /** Ce que saisit l'utilisateur ; sans `id`, l'automatisation est créée. */
@@ -1215,7 +1222,7 @@ export interface PassageAutomatisation {
   fin: string | null
   /** Missions confiées comprises ; `null` si rien n'est parti ou si le fil a été supprimé. */
   coutUsd: number | null
-  /** Le fil ouvert par le passage ; il a pu être supprimé depuis. */
+  /** Le fil où le passage a tourné ; il a pu être supprimé depuis. */
   filId: string | null
   /** Pourquoi il n'a pas réussi, en une phrase. */
   raison: string | null

@@ -47,7 +47,13 @@ import {
   type MessageEnFile,
   type TourPourUnMessage
 } from './file-attente'
-import { messagesDuFil, ouvrirMessage, publierMessage, type RedactionMessage } from './messages'
+import {
+  messagesDuFil,
+  ouvrirMessage,
+  publierDebutDePassage,
+  publierMessage,
+  type RedactionMessage
+} from './messages'
 import {
   dossierDesPieces,
   dossiersDePiecesExistants,
@@ -863,6 +869,22 @@ function demarrerDansUnFilDirect(
     mission: null,
     ...(enFileDepuis !== undefined ? { enFileDepuis } : {})
   })
+}
+
+/** Un passage d'automatisation dans son fil au repos. L'agent repart d'une session neuve, et ce que
+ *  l'ancienne attendait encore (retours ou arrêts de mission) est oublié avec elle. */
+export function lancerPassage(fil: Fil, texte: string): void {
+  if (!filAuRepos(fil.id)) throw new Error('Un tour est déjà en cours dans le fil.')
+  const agent = agentParId(fil.participants[0] ?? '')
+  if (!agent) throw new Error("L'agent de ce fil ne fait plus partie de l'équipe.")
+  const projet = projetExistant(fil)
+  oublierSessionDuFil(fil.id)
+  arretsNonTransmis.delete(fil.id)
+  retoursEnAttente.delete(fil.id)
+  retoursDepuis.delete(fil.id)
+  enregistrerFil({ ...fil, contexte: undefined, attendReponse: undefined })
+  publierDebutDePassage(fil.id)
+  lancerTour({ filId: fil.id, agent, projet, texte, mission: null })
 }
 
 /** Lance la discussion du salon sans l'attendre : le modérateur et les invités répondent par

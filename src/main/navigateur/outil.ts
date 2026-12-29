@@ -23,8 +23,9 @@ import {
   type Cible
 } from './lecture'
 import { MONDE_ISOLE, montrerFichier } from './navigateur'
-import { refusDuSite, siteDe, siteLibre } from './sites'
+import { cleDe, refusDuSite, siteDe, siteLibre } from './sites'
 import {
+  aSonTour,
   cadreHorsGarde,
   charger,
   choisirAppareil,
@@ -86,6 +87,7 @@ export function serveurNavigateur(
   dossierDuProjet: string
 ): McpSdkServerConfigWithInstance {
   const { projetId, filId } = contexte
+  const cle = cleDe(contexte)
   const montrer = (vue: VueWeb): void => {
     if (filId) diffuser({ type: 'vue_web_a_montrer', filId, vue })
   }
@@ -130,9 +132,15 @@ export function serveurNavigateur(
   async function lire(vivante: VueVivante, signal: AbortSignal): Promise<string> {
     // L'action a pu mener ailleurs : ce site-là s'accorde avant d'être lu.
     const adresse = vivante.view.webContents.getURL()
+    if (!URL.canParse(adresse)) {
+      throw new RefusNavigateur(vivante.erreur ?? "La page n'a pas répondu : réessaie.")
+    }
     await exigerLeSite(adresse, signal)
     if (vivante.erreur) return vivante.erreur
-    const lue = await executer(vivante, SCRIPT_LIRE)
+    const lue = await aSonTour(vivante, () => {
+      vivante.lecteur = cle
+      return executer(vivante, SCRIPT_LIRE)
+    })
     exigerMemeSite(vivante, siteDe(adresse))
     const marque = `page-${randomUUID().slice(0, 8)}`
     return presenterPage(lue, adresse, vivante.erreursConsole, marque)
@@ -155,6 +163,14 @@ export function serveurNavigateur(
     if (!vivante)
       throw new RefusNavigateur("Aucune page n'est affichée : commence par afficher_page.")
     return photographier(vivante)
+  }
+
+  /** Les numéros sont ceux de la dernière lecture : d'un autre agent, ils visent autre chose. */
+  function exigerSaLecture({ lecteur }: VueVivante): void {
+    if (lecteur === cle) return
+    throw new RefusNavigateur(
+      "Lis d'abord la page : tu ne l'as pas lue, ou un autre agent du projet s'en est servi depuis."
+    )
   }
 
   async function viser(vivante: VueVivante, element: number): Promise<Cible> {
@@ -232,13 +248,17 @@ export function serveurNavigateur(
         const signal = signalDeLAppel(extra)
         await exigerLeSite(adresse, signal)
         const vivante = ouvrirVue(projetId, 'navigateur')
-        if (appareil) choisirAppareil(vivante, appareil === ORDINATEUR ? null : appareil)
-        await conduire(vivante, garde, async () => {
+        const sortie = await conduire(vivante, garde, async () => {
+          vivante.lecteur = null
+          if (appareil) {
+            const id = appareil === ORDINATEUR ? null : appareil
+            choisirAppareil(vivante, id, { recharger: false })
+          }
           await Promise.race([charger(vivante, adresse), pause(DELAI_CHARGEMENT_MS)])
           montrer('navigateur')
           await laisserReagir(vivante)
+          return sortieArretee(vivante)
         })
-        const sortie = sortieArretee(vivante)
         // Arrêtée en route, la vue montre encore la page d'avant : ce n'est pas celle demandée.
         if (sortie) throw new RefusNavigateur(sortie)
         return [texte(await lire(vivante, signal))]
@@ -307,8 +327,9 @@ export function serveurNavigateur(
           if (demande.element) return demande.element
           throw new RefusNavigateur(`Pour ${demande.action}, il faut le numéro de l'élément.`)
         }
-        await conduire(vivante, garde, async () => {
+        const sortie = await conduire(vivante, garde, async () => {
           exigerPageTenue(vivante, site)
+          exigerSaLecture(vivante)
           switch (demande.action) {
             case 'cliquer':
               await cliquer(vivante, await viser(vivante, numero()), site)
@@ -349,8 +370,8 @@ export function serveurNavigateur(
               )
           }
           await laisserReagir(vivante)
+          return sortieArretee(vivante)
         })
-        const sortie = sortieArretee(vivante)
         const page = await lire(vivante, signal)
         return [texte(sortie ? `${sortie}\n\n${page}` : page)]
       }),
@@ -367,8 +388,11 @@ export function serveurNavigateur(
 
 /** Ce que l'agent apprend d'une page que sa garde n'a pas laissée s'ouvrir. */
 function sortieArretee({ arrets }: VueVivante): string | null {
-  const sortie = arrets.findLast(({ cadre }) => !cadre)
+  const sortie = arrets.findLast(({ type }) => type !== 'cadre')
   if (!sortie) return null
+  if (sortie.type === 'fichier') {
+    return "C'est un fichier à télécharger : il n'a pas été enregistré. Si la tâche le demande, dis à l'utilisateur de le prendre lui-même dans le panneau."
+  }
   const adresse =
     sortie.adresse.length > ADRESSE_MAX ? new URL(sortie.adresse).origin : sortie.adresse
   return `La page menait vers un site où tu n'es pas encore autorisé, et rien n'y est parti. Pour y aller, si la tâche le demande, appelle naviguer avec cette adresse : ${adresse}`

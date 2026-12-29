@@ -65,6 +65,8 @@ export function ZoneWeb({
       if (image === 0) image = requestAnimationFrame(surveiller)
     })
     mutations.observe(document.body, { childList: true })
+    // Une modale déjà ouverte passe devant dès le début : la page ne se pose pas sur elle.
+    surveiller()
     const taille = new ResizeObserver(poser)
     taille.observe(element)
     window.addEventListener('resize', poser)

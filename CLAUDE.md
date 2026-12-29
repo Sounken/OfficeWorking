@@ -193,7 +193,9 @@ interface → passerelle → moteur.
   `<données>\garde-fous.json` et ceux dont l'adresse porte le nom d'une base protégée : **sans ce
   fichier, aucun site n'est interdit**. Pendant et après une action d'agent, une garde (`vues.ts`)
   arrête avant la visite toute page et tout cadre non permis ; elle se retire dès que Damien clique,
-  tape ou navigue lui-même. L'agent n'écrit pas dans un champ de mot de passe. Ni un agent en
+  tape ou navigue lui-même. L'agent n'écrit pas dans un champ de mot de passe. Un projet n'a qu'une page
+  pour tous ses agents : leurs actions se suivent, et un numéro d'élément ne vaut que pour l'agent
+  qui a lu la page en dernier. Ni un agent en
   lecture seule ni une session n'ont cet outil. Rien ne sépare un clic anodin d'un clic qui valide :
   la garantie reste les droits du compte ouvert dans le navigateur.
 - **Une page du projet** (maquette) ne charge que du projet et d'une liste fermée de sites
@@ -360,7 +362,8 @@ un outil d'agent.
   montre ses propositions de design à droite au lieu de les décrire (`consigneDeLEspace`) ; comme
   toute consigne, elle ne vaut que pour un fil commencé dans l'espace.
 - **Bouton Run** dans l'en-tête d'un fil (`lancement`) : lance le projet en local, chaque commande
-  dans son terminal, puis ouvre le navigateur sur l'adresse annoncée. Commandes trouvées dans le
+  dans son terminal, puis ouvre le navigateur sur l'adresse annoncée. Une commande qui s'arrête
+  seule garde son onglet, avec ce qu'elle a écrit, jusqu'au prochain Run. Commandes trouvées dans le
   projet, ou écrites par Damien.
 - **Titre d'un fil** : le sujet en quelques mots, demandé au modèle Haiku après le premier message
   (`src/main/seance/titre.ts`, compté dans l'usage) ; le début du message en attendant, ou si l'appel

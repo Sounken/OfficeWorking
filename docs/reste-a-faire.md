@@ -14,6 +14,11 @@ Reste :
 - Vérifier, sur la version installée, que les cookies du navigateur sont bien chiffrés.
 - Premier essai des PR sur un vrai dépôt, avec un vrai jeton, GitHub puis Gitea.
 - `ssh2` incomplet dans `node_modules` sur le poste de Damien : à réinstaller avec son accord.
+- Remarques de la relecture du 29/12, sans gravité : un « Ranger dans » refusé ne dit rien ; un
+  projet replié revient déplié après une recherche ; le brouillon d'une PR se perd en changeant
+  d'onglet ; Run relit le projet à chaque changement d'état tant que ses commandes ne sont pas
+  choisies ; après un commit arrêté au bout de 10 min, un nouveau fichier peut rester annoncé à Git.
+- `history.back()` lancé par une page vers un site interdit : à essayer avec la garde du navigateur.
 - Une session SSH de Damien dans l'espace Terminal, s'il le souhaite : aujourd'hui, PowerShell et Run.
 
 ## Fil « Tous les projets » (28/12/2026)

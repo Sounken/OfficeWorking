@@ -38,6 +38,17 @@ describe('commandes qui lancent un projet', () => {
     ])
   })
 
+  it('donne un nom à chacune, même à deux dossiers du même nom', () => {
+    const paquet = '{"scripts":{"dev":"vite"}}'
+    const api = [{ nom: 'Api.csproj', contenu: '<Project Sdk="Microsoft.NET.Sdk.Web">' }]
+    const noms = commandesTrouvees('X', [
+      lu({ dossier: 'apps/web', paquet }),
+      lu({ dossier: 'packages/web', paquet }),
+      lu({ dossier: 'Api', paquet, projetsDotnet: api })
+    ]).map(({ nom }) => nom)
+    expect(noms).toEqual(['apps/web', 'packages/web', 'Api', 'Api (2)'])
+  })
+
   it('ne propose rien sans script de lancement ou avec un fichier abîmé', () => {
     expect(commandesTrouvees('X', [lu({ paquet: '{"scripts":{"test":"vitest"}}' })])).toEqual([])
     expect(commandesTrouvees('X', [lu({ paquet: '{oups' })])).toEqual([])

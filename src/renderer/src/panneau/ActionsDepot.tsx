@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { CircleCheck, ExternalLink, LoaderCircle } from 'lucide-react'
 import type { EtatDepot, PrDuDepot, ResultatDepot } from '@shared/contrat'
@@ -11,6 +11,7 @@ import { etapeSuivante, type EtapeSuivante } from './etape-suivante'
 import { FormulaireBranche } from './FormulaireBranche'
 import { FormulaireCommit } from './FormulaireCommit'
 import { FormulairePr } from './FormulairePr'
+import { lireSuivi, noterSuivi, useSuiviDepot } from './suivi-depot'
 import { useDepot } from './useDepot'
 
 interface ProprietesActionsDepot {
@@ -23,8 +24,6 @@ interface ProprietesActionsDepot {
   onRelire(): void
 }
 
-type Resultat = ResultatDepot | null
-
 /** Commiter les fichiers choisis, puis l'étape suivante : pousser, ouvrir la PR, la fusionner. */
 export function ActionsDepot({
   projetId,
@@ -34,22 +33,26 @@ export function ActionsDepot({
   onRelire
 }: ProprietesActionsDepot): React.JSX.Element | null {
   const { etat, lecture, erreur } = useDepot(projetId, dossier, demande, agentAuTravail)
-  /** Ce qui se fait en ce moment : « Commit en cours… ». */
-  const [enCours, setEnCours] = useState<string | null>(null)
-  const [resultat, setResultat] = useState<Resultat>(null)
+  const { enCours, resultat } = useSuiviDepot(dossier)
+
+  // Un refus reste affiché jusqu'à l'action suivante ; une réussite déjà vue, non.
+  useEffect(
+    () => () => {
+      if (lireSuivi(dossier).resultat?.reussi) noterSuivi(dossier, { resultat: null })
+    },
+    [dossier]
+  )
 
   /** Vrai si l'action a abouti. Une panne s'affiche comme un refus, à la même place. */
   async function agir(libelle: string, action: () => Promise<ResultatDepot>): Promise<boolean> {
-    setEnCours(libelle)
-    setResultat(null)
+    noterSuivi(dossier, { enCours: libelle, resultat: null })
     let fini: ResultatDepot
     try {
       fini = await action()
     } catch (echec) {
       fini = { reussi: false, message: messageErreur(echec), detail: null }
     }
-    setResultat(fini)
-    setEnCours(null)
+    noterSuivi(dossier, { enCours: null, resultat: fini })
     onRelire()
     return fini.reussi
   }
@@ -73,6 +76,7 @@ export function ActionsDepot({
     >
       {peutCommiter && (
         <FormulaireCommit
+          dossier={dossier}
           fichiers={etat.fichiers}
           occupe={enCours !== null}
           onCommiter={(message, chemins) =>

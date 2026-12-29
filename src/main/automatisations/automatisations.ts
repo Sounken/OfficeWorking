@@ -7,7 +7,7 @@ import {
   type PassageAutomatisation,
   type SituationAutomatisations
 } from '@shared/contrat'
-import { listerEquipe } from '../equipe/equipe'
+import { agentParId, listerEquipe } from '../equipe/equipe'
 import {
   filAuRepos,
   observerFinsDeTour,
@@ -274,6 +274,11 @@ export const serviceAutomatisations: Api['automatisations'] = {
     if (champs.projetId === PROJET_TRANSVERSE_ID) champs.agentId = AGENT_TRANSVERSE_ID
     else if (champs.agentId === AGENT_TRANSVERSE_ID) {
       throw new Error("L'agent de la vue d'ensemble ne travaille que sur tous les projets.")
+    }
+    if (champs.projetId === PROJET_TRANSVERSE_ID && !agentParId(AGENT_TRANSVERSE_ID)) {
+      throw new Error(
+        "L'agent de la vue d'ensemble n'est pas dans l'équipe : ajoutez-le depuis la page Équipe."
+      )
     }
     const raison = lecteurDeRattachement()(champs)
     if (raison) throw new Error(raison)

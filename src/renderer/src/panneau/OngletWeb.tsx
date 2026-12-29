@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import {
   AppWindow,
   ArrowLeft,
@@ -63,13 +63,14 @@ function ChoixAppareil({
   appareilId: string | null
   onChoisir(id: string | null): void
 }): React.JSX.Element {
-  const choix = [{ id: null, nom: 'Toute la place', taille: '' }].concat(
-    APPAREILS.map(({ id, nom, largeur, hauteur }) => ({
-      id: id as never,
+  const choix: { id: string | null; nom: string; taille: string }[] = [
+    { id: null, nom: 'Toute la place', taille: '' },
+    ...APPAREILS.map(({ id, nom, largeur, hauteur }) => ({
+      id,
       nom,
       taille: `${largeur} × ${hauteur}`
     }))
-  )
+  ]
   const actuel = choix.find(({ id }) => id === appareilId)
   return (
     <DropdownMenu>
@@ -118,6 +119,18 @@ export function OngletWeb({
   const [designation, setDesignation] = useState(false)
   const { navigateur } = window.bureau
   const adresse = etat ? adresseLisible(etat) : ''
+  // Une adresse refusée ne se lit plus au-dessus de la page ouverte ensuite.
+  const [adresseVue, setAdresseVue] = useState(adresse)
+  if (adresse !== adresseVue) {
+    setAdresseVue(adresse)
+    setErreur(null)
+  }
+
+  // Quitter l'onglet ou le fil pendant le choix y met fin : la page retiendrait sinon les clics.
+  useEffect(() => {
+    if (!designation) return
+    return () => void window.bureau.navigateur.renoncer(projetId, vue)
+  }, [designation, projetId, vue, filId])
 
   async function tenter(action: () => Promise<unknown>): Promise<void> {
     setErreur(null)

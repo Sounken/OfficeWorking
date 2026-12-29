@@ -169,7 +169,7 @@ export function EnTeteFil({
         </PastilleStatut>
       )}
       {projet && (
-        <BoutonRun key={projet.id} projetId={projet.id} filId={fil.id} nomProjet={projet.nom} />
+        <BoutonRun key={fil.id} projetId={projet.id} filId={fil.id} nomProjet={projet.nom} />
       )}
       <div className="flex shrink-0 items-center gap-0.5 rounded-md border border-bordure p-px">
         {/* Branches et missions : le fil de tous les projets n'en a pas. */}

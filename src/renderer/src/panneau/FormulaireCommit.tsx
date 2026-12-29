@@ -1,9 +1,10 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { MESSAGE_COMMIT_MAX, type FichierACommiter } from '@shared/contrat'
 import { Button } from '@renderer/components/ui/button'
 import { Checkbox, Label, Textarea } from '@renderer/components/ui/champs'
 import { compter } from '@renderer/lib/format'
 import { dossierCourt, nomEtDossier } from './nom-de-fichier'
+import { noterSuivi, useSuiviDepot } from './suivi-depot'
 
 const LIBELLES: Record<FichierACommiter['statut'], string | null> = {
   ajoute: 'nouveau',
@@ -14,29 +15,27 @@ const LIBELLES: Record<FichierACommiter['statut'], string | null> = {
 
 /** Les fichiers non commités, tous cochés d'avance, et le message du commit. */
 export function FormulaireCommit({
+  dossier: copie,
   fichiers,
   occupe,
   onCommiter
 }: {
+  dossier: string
   fichiers: FichierACommiter[]
   occupe: boolean
   onCommiter(message: string, chemins: string[]): Promise<boolean>
 }): React.JSX.Element {
-  // Les fichiers écartés, pas les choisis : un fichier que l'agent vient d'écrire arrive coché.
-  const [ecartes, setEcartes] = useState<ReadonlySet<string>>(new Set())
-  const [message, setMessage] = useState('')
+  const { ecartes, message } = useSuiviDepot(copie)
   const id = useId()
   const choisis = fichiers.filter(({ chemin }) => !ecartes.has(chemin))
   const tous = choisis.length === fichiers.length
   const pret = !occupe && choisis.length > 0 && message.trim() !== ''
 
   function basculer(chemin: string, choisi: boolean): void {
-    setEcartes((avant) => {
-      const apres = new Set(avant)
-      if (choisi) apres.delete(chemin)
-      else apres.add(chemin)
-      return apres
-    })
+    const apres = new Set(ecartes)
+    if (choisi) apres.delete(chemin)
+    else apres.add(chemin)
+    noterSuivi(copie, { ecartes: apres })
   }
 
   async function commiter(): Promise<void> {
@@ -45,7 +44,7 @@ export function FormulaireCommit({
       message,
       choisis.map(({ chemin }) => chemin)
     )
-    if (fait) setMessage('')
+    if (fait) noterSuivi(copie, { message: '' })
   }
 
   return (
@@ -67,7 +66,9 @@ export function FormulaireCommit({
             size="xs"
             variant="ghost"
             onClick={() =>
-              setEcartes(tous ? new Set(fichiers.map(({ chemin }) => chemin)) : new Set())
+              noterSuivi(copie, {
+                ecartes: new Set(tous ? fichiers.map(({ chemin }) => chemin) : [])
+              })
             }
           >
             {tous ? 'Tout décocher' : 'Tout cocher'}
@@ -116,7 +117,7 @@ export function FormulaireCommit({
         <Textarea
           id={`${id}-message`}
           value={message}
-          onChange={(e) => setMessage(e.target.value)}
+          onChange={(e) => noterSuivi(copie, { message: e.target.value })}
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || !e.ctrlKey) return
             e.preventDefault()

@@ -11,7 +11,8 @@ import { interdictionDuSite } from './interdits'
 /** Sites accordés, par fil et jusqu'à la fermeture de l'application. */
 const accordes = new Map<string, Set<string>>()
 
-const cleDe = ({ filId, missionId, agentId }: ContexteAccord): string =>
+/** Ce qui distingue un agent au travail d'un autre : son fil, sinon sa mission. */
+export const cleDe = ({ filId, missionId, agentId }: ContexteAccord): string =>
   filId ?? missionId ?? agentId
 
 /** Le site d'une adresse, port compris : un autre port est un autre service. */

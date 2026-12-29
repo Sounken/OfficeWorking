@@ -1005,6 +1005,8 @@ export interface TerminalOuvert {
 /** Un terminal déjà ouvert, avec ce qu'il a affiché en dernier. */
 export interface TerminalRejoint extends TerminalOuvert {
   sortie: string
+  /** Le code de sortie d'une commande finie, dont l'affichage est gardé ; `null` : elle tourne. */
+  code: number | null
 }
 
 // ---------- Lancement d'un projet (bouton « Run ») ----------
@@ -1028,6 +1030,13 @@ export interface LancementEnCours {
   filId: string
 }
 
+/** Une commande qui s'est arrêtée seule : ce qu'elle a écrit se lit jusqu'au prochain Run. */
+export interface LancementTermine {
+  nom: string
+  terminalId: string
+  code: number
+}
+
 export interface EtatLancement {
   projetId: string
   /** Les commandes à lancer : celles que l'utilisateur a gardées, sinon celles trouvées. */
@@ -1035,6 +1044,7 @@ export interface EtatLancement {
   /** Faux : rien n'a encore été choisi, `commandes` vient de la lecture du projet. */
   choisies: boolean
   enCours: LancementEnCours[]
+  terminees: LancementTermine[]
 }
 
 export const COMMANDES_LANCEMENT_MAX = 6
@@ -1543,7 +1553,8 @@ export interface Api {
     redimensionner(terminalId: string, colonnes: number, lignes: number): Promise<void>
     /** Tue le processus ; `terminal_termine` suit. Sans effet sur un terminal déjà fermé. */
     fermer(terminalId: string): Promise<void>
-    /** Se rattache à un terminal ouvert par le moteur (bouton « Run ») ; `null` s'il est fermé. */
+    /** Se rattache à un terminal ouvert par le moteur (bouton « Run »), même fini si son affichage
+     *  est gardé ; `null` sinon. */
     rejoindre(terminalId: string): Promise<TerminalRejoint | null>
   }
   /** Le bouton « Run » : lance le projet sur ce poste, au clic de l'utilisateur. Jamais offert aux

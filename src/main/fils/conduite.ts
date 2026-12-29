@@ -711,7 +711,8 @@ export function viderContexteDuFil(fil: Fil): void {
   // Les arrêts de mission parlent d'un travail que la session oubliée connaissait seule.
   arretsNonTransmis.delete(fil.id)
   publierMessage(fil.id, { type: 'application' }, 'Contexte vidé : la suite repart de zéro.')
-  enregistrerFil({ ...fil, contexte: undefined })
+  // L'agent a oublié ce qu'il demandait : plus rien n'attend l'utilisateur.
+  enregistrerFil({ ...fil, contexte: undefined, attendReponse: undefined })
 }
 
 /** Retire un message de la file avant son départ. */

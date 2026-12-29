@@ -416,7 +416,8 @@ applications.
   menu), 16 (fenêtre, modale, saisie). Restent ronds : Envoyer, points, radios, barres, pastilles de
   la fenêtre. Remplace les « arrondis larges, boutons ronds » du 18/12.
 - **Moins de cadres** : Accueil et Réglages en sections à plat, séparées par un filet ; seul le point du
-  jour garde une carte. Usage et Équipe sans cadre dans la colonne.
+  jour garde une carte. Usage et Équipe gardent leur encadré plus clair en bas de la
+  colonne (retirés, puis redemandés par Damien).
 - **Titres en casse normale**, plus de petites capitales ; le gras est réservé aux titres et aux
   chiffres clés.
 - **SF Pro n'est pas livrée avec l'application** : la licence d'Apple l'interdit et le dépôt est public.
@@ -425,3 +426,4 @@ applications.
 - **Un signe devant chaque fil** (Damien repérait mal les discussions dans la colonne), d'après Paradev :
   rouge, vert, gris, grille animée ou icône. Le rouge reste jusqu'à la réponse de Damien, pas jusqu'à la
   lecture ; une question posée en texte libre n'est pas repérée, comme pour les notifications.
+  L'avatar du chef n'est plus répété à droite : seul un autre agent est montré.

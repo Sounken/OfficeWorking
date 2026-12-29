@@ -92,10 +92,10 @@ export function LigneFil({
     await window.bureau.fils.deplacer(fil.id, espaceId)
   }
 
+  // L'état n'y est pas : `SigneFil` le dit déjà à un lecteur d'écran.
   const description = [
     agent?.nom ?? 'Agent retiré',
     dateRelative(fil.modifieLe, maintenant),
-    SIGNAUX[signal].libelle,
     nature?.libelle
   ]
     .filter(Boolean)
@@ -167,7 +167,7 @@ export function LigneFil({
           <NavLink
             to={`/fil/${fil.id}`}
             draggable={false}
-            title={description}
+            title={`${SIGNAUX[signal].libelle} · ${description}`}
             onDoubleClick={() => setRenommage(true)}
             className={classesLigne}
           >

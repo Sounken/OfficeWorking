@@ -9,7 +9,7 @@ export const SIGNAUX: Record<SignalFil, { libelle: string; point: string; icone:
     icone: 'text-danger-point'
   },
   attend_reponse: {
-    libelle: 'Attend votre avis',
+    libelle: 'Attend votre retour',
     point: 'bg-danger-point',
     icone: 'text-danger-point'
   },

@@ -7,7 +7,7 @@ export type SuiteAccord = 'demander' | 'partir'
  *  Claude Code, rien n'attend l'utilisateur, que la demande vienne de l'application ou d'une
  *  règle du poste. Ce qui doit rester interdit est refusé avant, sans passer par ici : le
  *  dossier de données de l'application, l'écriture par l'outil de base, les hooks du poste.
- *  Seule exception : une commande sur un serveur attend toujours l'utilisateur. */
+ *  Une exception attend toujours l'utilisateur : une commande sur un serveur. */
 export function suiteSelonLeMode(mode: ModeAccord, motif: MotifAccord): SuiteAccord {
   if (motif === 'serveur') return 'demander'
   return mode === 'automatique' ? 'partir' : 'demander'

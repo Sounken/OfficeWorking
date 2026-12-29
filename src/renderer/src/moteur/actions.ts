@@ -22,9 +22,13 @@ export interface ActionsMoteur {
   /** Sans chemin, ouvre le choix d'un dossier ; rend `null` si l'utilisateur annule. */
   importerProjet(chemin?: string): Promise<Projet | null>
   retirerProjet(projetId: string): Promise<void>
-  creerFilDirect(projetId: string, agentId: string, sessionClaudeId?: string): Promise<Fil>
-  /** Le fil de tous les projets, créé à la première ouverture. */
-  ouvrirFilTransverse(): Promise<Fil>
+  creerFilDirect(
+    projetId: string,
+    agentId: string,
+    options?: { sessionClaudeId?: string; espaceId?: string }
+  ): Promise<Fil>
+  /** Une session : un fil où l'on parle de tous les projets. */
+  creerSession(): Promise<Fil>
   creerSalon(
     projetId: string,
     titre: string,
@@ -100,14 +104,14 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
       envoyer({ type: 'projet_retire', projetId })
     },
 
-    async creerFilDirect(projetId, agentId, sessionClaudeId) {
-      const fil = await window.bureau.fils.creerDirect(projetId, agentId, sessionClaudeId)
+    async creerFilDirect(projetId, agentId, { sessionClaudeId, espaceId } = {}) {
+      const fil = await window.bureau.fils.creerDirect(projetId, agentId, sessionClaudeId, espaceId)
       envoyer({ type: 'fil_enregistre', fil })
       return fil
     },
 
-    async ouvrirFilTransverse() {
-      const fil = await window.bureau.fils.ouvrirTransverse()
+    async creerSession() {
+      const fil = await window.bureau.fils.creerSession()
       envoyer({ type: 'fil_enregistre', fil })
       return fil
     },

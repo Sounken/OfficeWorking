@@ -22,10 +22,12 @@ import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
 import { diffuser } from '../noyau/diffusion'
 import { listerProjets, projetDuFil } from '../projets/registre'
 import { prevenirDesDurees } from '../tableau-de-bord/durees'
+import { consigneDeLEspace } from '../espaces/espaces'
 import { conduireSalon } from '../salons/salons'
 import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
 import { texteAlerteBoucle, type Boucle } from '../seance/boucle'
 import { EntreeDuTour } from '../seance/entree'
+import { agentPourLeFil, consignesDeLectureSeule } from '../seance/lecture-seule'
 import { executerTour } from '../seance/seance'
 import type { DemandeTour, ResultatTour } from '../seance/types'
 import { CONSIGNES_TRANSVERSES, serveurApplication } from '../transverse/outil'
@@ -67,6 +69,7 @@ import {
   titreDepuisTexte
 } from './regles'
 import { texteAvecPieces } from './regles-pieces'
+import { nommerLeFil } from './titre-automatique'
 
 // Conduite des tours d'un fil : y faire partir le message de l'utilisateur, le garder en file
 // d'attente pendant un tour, ou le remettre à l'agent pendant son tour quand l'utilisateur
@@ -135,8 +138,38 @@ function ignorer(): void {
   // figure déjà comme une action.
 }
 
-/** Lance le tour de l'agent sans l'attendre : sa réponse arrive par les événements du message. */
-export function lancerTour(tour: TourDeFil): void {
+/** La fin d'un tour dans un fil, une fois lancé ce qui devait suivre (retour de mission, message
+ *  en file). */
+export interface FinObservee {
+  filId: string
+  etat: FinDeTour['etat']
+  texte: string
+}
+
+const observateursDeFin: ((fin: FinObservee) => void)[] = []
+
+export function observerFinsDeTour(observateur: (fin: FinObservee) => void): void {
+  observateursDeFin.push(observateur)
+}
+
+/** Vrai si plus rien ne travaille pour ce fil : ni tour, ni mission qu'il a confiée. */
+export function filAuRepos(filId: string): boolean {
+  return (
+    !toursEnCours.has(filId) &&
+    !listerMissions().some(
+      (mission) =>
+        mission.filOrigineId === filId &&
+        mission.etat === 'en_cours' &&
+        toursEnCours.has(mission.filId)
+    )
+  )
+}
+
+/** Lance le tour de l'agent sans l'attendre : sa réponse arrive par les événements du message.
+ *  Tout tour d'un fil direct passe par ici : c'est là qu'un fil en lecture seule retire à l'agent
+ *  ce que sa fiche lui donne ailleurs. */
+export function lancerTour(demande: TourDeFil): void {
+  const tour = { ...demande, agent: agentPourLeFil(demande.agent, filParId(demande.filId)) }
   const controleur = new AbortController()
   toursEnCours.set(tour.filId, controleur)
   void menerTour(tour, controleur).catch((erreur: unknown) => {
@@ -146,10 +179,9 @@ export function lancerTour(tour: TourDeFil): void {
 }
 
 async function menerTour(tour: TourDeFil, controleur: AbortController): Promise<void> {
-  let issue: IssueDeTour
+  let fin: FinDeTour
   try {
-    const fin = await redigerTour(tour, controleur.signal)
-    issue = fin.etat
+    fin = await redigerTour(tour, controleur.signal)
     if (tour.mission) {
       // Une fin de mission qui échoue ne bloque pas la suite du fil : sa file doit repartir.
       await finirMission(tour.mission, tour.agent, tour.projet, fin).catch((erreur: unknown) => {
@@ -162,7 +194,12 @@ async function menerTour(tour: TourDeFil, controleur: AbortController): Promise<
   // Les retours de mission passent avant la file : ils lancent le tour suivant, dont la fin
   // décidera du départ du message en attente. Après un arrêt, rien ne repart seul : les retours
   // attendent la fin du prochain tour, que l'utilisateur lance.
-  if (issue === 'interrompu' || !relancerSiAuRepos(tour.filId)) avancerLaFile(tour.filId, issue)
+  if (fin.etat === 'interrompu' || !relancerSiAuRepos(tour.filId)) {
+    avancerLaFile(tour.filId, fin.etat)
+  }
+  for (const observateur of observateursDeFin) {
+    observateur({ filId: tour.filId, etat: fin.etat, texte: fin.texte })
+  }
 }
 
 /** Mène le tour en écrivant la réponse de l'agent dans le fil, au fil de l'eau. Un message que
@@ -170,6 +207,7 @@ async function menerTour(tour: TourDeFil, controleur: AbortController): Promise<
  *  un nouveau message, après lui. */
 async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeTour> {
   const { filId, agent, projet, mission } = tour
+  const fil = filParId(filId)
   const auteur = { type: 'agent', agentId: agent.id } as const
   const dossiersDePieces = dossiersDePiecesDuTour(tour)
   const remises: RemisesDuTour = {
@@ -200,7 +238,9 @@ async function redigerTour(tour: TourDeFil, signal: AbortSignal): Promise<FinDeT
               { agent, projet, filId, missionId: mission?.id ?? null },
               actionsDuTour(tour, signal, () => redaction)
             ),
-            consignesDuTour: null
+            consignesDuTour: fil?.lectureSeule
+              ? consignesDeLectureSeule(fil)
+              : consigneDeLEspace(fil?.espaceId)
           }),
       ...(tour.enFileDepuis !== undefined ? { enFileDepuis: tour.enFileDepuis } : {}),
       signal,
@@ -377,7 +417,7 @@ function confierMission(tour: TourDeFil, demande: DemandeMission): Mission {
   }
   if (agent.id === AGENT_TRANSVERSE_ID) {
     throw new Error(
-      `${agent.nom} ne fait que répondre à l'utilisateur dans le fil « Tous les projets » : confie la mission à un autre collègue.`
+      `${agent.nom} ne fait que répondre à l'utilisateur dans les sessions, hors projet : confie la mission à un autre collègue.`
     )
   }
   const titre = demande.titre.trim()
@@ -757,7 +797,7 @@ function demarrerLeTour(
 }
 
 /** Range les pièces et publie le message de l'utilisateur ; le premier message d'un fil neuf
- *  lui donne son titre, tiré de son texte ou, sans texte, du nom de sa première pièce. */
+ *  lui donne un titre provisoire, tiré de son texte ou, sans texte, du nom de sa première pièce. */
 function noterMessageDeLUtilisateur(
   fil: Fil,
   texte: string,
@@ -772,6 +812,7 @@ function noterMessageDeLUtilisateur(
       ? titreDepuisTexte(texte || (pieces[0]?.nom ?? '')) || TITRE_NOUVEAU_FIL
       : fil.titre
   enregistrerFil({ ...fil, titre })
+  void nommerLeFil(fil.id)
   return pieces
 }
 
@@ -849,8 +890,9 @@ async function demanderAUnCollegue(
   question: string,
   signal: AbortSignal
 ): Promise<string> {
-  const collegue = agentParId(agentId)
-  if (!collegue) throw new Error("Cet agent n'existe pas dans l'équipe.")
+  const connu = agentParId(agentId)
+  if (!connu) throw new Error("Cet agent n'existe pas dans l'équipe.")
+  const collegue = agentPourLeFil(connu, filParId(tour.filId))
   if (collegue.id === tour.agent.id) {
     throw new Error('Tu ne peux pas te poser une question à toi-même.')
   }

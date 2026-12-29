@@ -9,7 +9,6 @@ import {
 } from '@anthropic-ai/claude-agent-sdk'
 import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { join } from 'path'
 import type { Action, ContexteFil, EtatAction } from '@shared/contrat'
 import { demanderAccord, type ContexteAccord, type ObjetAccord } from '../accords/accords'
 import { refusCheminReseau } from '../accords/chemin-reseau'
@@ -30,6 +29,7 @@ import { composerConsignes } from './consignes'
 import { environnementDeSeance, fenetreDuModele, jetonsDeLAppel } from './contexte'
 import { partDuTour, type Cumul } from './cumul'
 import { identifiantsLus } from './entree'
+import { executableClaudeCode } from './executable'
 import { lignesChangees } from './lignes-changees'
 import { outilsDuProfil } from './outils-integres'
 import { detaillerAction, resumerAction } from './resume-action'
@@ -151,8 +151,8 @@ function garderLesActionsSensibles(demande: DemandeTour, suivi: SuiviTour): Hook
   }
   // Relue à chaque tour : une liste modifiée vaut dès le tour suivant.
   const gardeFous = lireGardeFousLocaux()
-  // Un agent au travail a le web et les commandes : lui fermer les partages n'empêcherait rien.
-  const lectureLocale = demande.profil !== 'travail'
+  // Un agent qui a le web ou les commandes : lui fermer les partages n'empêcherait rien.
+  const lectureLocale = demande.profil !== 'travail' || demande.agent.sansWeb === true
   const permis = [demande.projet.chemin, ...demande.dossiersEnLecture]
   return async (entree) => {
     if (entree.hook_event_name !== 'PreToolUse' || !estObjet(entree.tool_input)) return {}
@@ -243,21 +243,6 @@ const REFUS_DISCUSSION =
   "Cet outil n'est pas disponible dans une discussion : réponds avec ce que tu sais."
 const REFUS_TRANSVERSE =
   "Tu ne lis que dans les dossiers des projets importés : donne le chemin complet d'un fichier ou d'un dossier de l'un d'eux."
-
-/** Dans l'application installée, le code vit dans une archive d'où un exécutable ne se lance
- *  pas : celui de Claude Code en est sorti à l'empaquetage (`asarUnpack`), et on le désigne
- *  là. En développement, le SDK le trouve seul. */
-function executableClaudeCode(): string | undefined {
-  if (!app.isPackaged) return undefined
-  return join(
-    process.resourcesPath,
-    'app.asar.unpacked',
-    'node_modules',
-    '@anthropic-ai',
-    `claude-agent-sdk-${process.platform}-${process.arch}`,
-    process.platform === 'win32' ? 'claude.exe' : 'claude'
-  )
-}
 
 function optionsDuTour(demande: DemandeTour, suivi: SuiviTour, arret: AbortController): Options {
   const consignes = composerConsignes(

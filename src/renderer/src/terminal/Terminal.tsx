@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Terminal as XTerm, type ITheme } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import { TERMINAL_ECRITURE_MAX, type Evenement } from '@shared/contrat'
+import { TERMINAL_ECRITURE_MAX, type Evenement, type TerminalRejoint } from '@shared/contrat'
 import { Button } from '@renderer/components/ui/button'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { cn } from '@renderer/lib/utils'
@@ -15,6 +15,9 @@ interface ProprietesTerminal {
   projetId: string
   /** Chemin d'une copie de travail Git du projet ; absent, le terminal s'ouvre dans le projet. */
   copieDeTravail?: string
+  /** Un terminal déjà ouvert par le moteur (bouton « Run »), à montrer : il n'est ni ouvert ni
+   *  fermé ici. */
+  terminalARejoindre?: string
   className?: string
 }
 
@@ -84,12 +87,13 @@ function morceaux(texte: string): string[] {
 export function Terminal({
   projetId,
   copieDeTravail,
+  terminalARejoindre,
   className
 }: ProprietesTerminal): React.JSX.Element {
   const conteneur = useRef<HTMLDivElement>(null)
   const [situation, setSituation] = useState<Situation>({ type: 'ouverture' })
   /** Change pour rouvrir un terminal fermé. */
-  const [ouverture, setOuverture] = useState(0)
+  const [essai, setEssai] = useState(0)
 
   useEffect(() => {
     const element = conteneur.current
@@ -130,23 +134,45 @@ export function Terminal({
       else traiter(evenement)
     })
 
-    window.bureau.terminal
-      .ouvrir(projetId, { copieDeTravail, colonnes: xterm.cols, lignes: xterm.rows })
-      .then(
-        (ouvert) => {
-          if (!actif) {
-            void window.bureau.terminal.fermer(ouvert.id)
-            return
-          }
-          terminalId = ouvert.id
-          for (const evenement of enAttente.splice(0)) traiter(evenement)
-          if (terminalId !== null) setSituation({ type: 'ouvert' })
-          xterm.focus()
-        },
-        (erreur: unknown) => {
-          if (actif) setSituation({ type: 'erreur', message: messageErreur(erreur) })
+    /** Rejoint, le terminal rend ce qu'il a déjà affiché : ce qui est arrivé avant la réponse y
+     *  est compris. */
+    async function rejoindre(id: string): Promise<TerminalRejoint> {
+      const rejoint = await window.bureau.terminal.rejoindre(id)
+      if (!rejoint) throw new Error('Ce lancement est terminé.')
+      enAttente.splice(0)
+      if (actif) {
+        xterm.write(rejoint.sortie)
+        void window.bureau.terminal.redimensionner(id, xterm.cols, xterm.rows)
+      }
+      return rejoint
+    }
+
+    const ouverture: Promise<{ id: string; code?: number | null }> = terminalARejoindre
+      ? rejoindre(terminalARejoindre)
+      : window.bureau.terminal.ouvrir(projetId, {
+          copieDeTravail,
+          colonnes: xterm.cols,
+          lignes: xterm.rows
+        })
+    ouverture.then(
+      (ouvert) => {
+        if (!actif) {
+          if (!terminalARejoindre) void window.bureau.terminal.fermer(ouvert.id)
+          return
         }
-      )
+        if (typeof ouvert.code === 'number') {
+          setSituation({ type: 'termine', code: ouvert.code })
+          return
+        }
+        terminalId = ouvert.id
+        for (const evenement of enAttente.splice(0)) traiter(evenement)
+        if (terminalId !== null) setSituation({ type: 'ouvert' })
+        xterm.focus()
+      },
+      (erreur: unknown) => {
+        if (actif) setSituation({ type: 'erreur', message: messageErreur(erreur) })
+      }
+    )
 
     const saisie = xterm.onData((donnees) => {
       if (terminalId === null) return
@@ -183,10 +209,12 @@ export function Terminal({
       observateur.disconnect()
       cancelAnimationFrame(image)
       sombre.removeEventListener('change', changerTheme)
-      if (terminalId !== null) void window.bureau.terminal.fermer(terminalId)
+      if (terminalId !== null && !terminalARejoindre) {
+        void window.bureau.terminal.fermer(terminalId)
+      }
       xterm.dispose()
     }
-  }, [projetId, copieDeTravail, ouverture])
+  }, [projetId, copieDeTravail, terminalARejoindre, essai])
 
   return (
     <div className={cn('flex min-h-0 flex-col bg-surface', className)}>
@@ -208,16 +236,18 @@ export function Terminal({
               ? situation.message
               : `Terminal fermé (code ${situation.code}).`}
           </span>
-          <Button
-            variant="outline"
-            size="xs"
-            onClick={() => {
-              setSituation({ type: 'ouverture' })
-              setOuverture((n) => n + 1)
-            }}
-          >
-            Rouvrir
-          </Button>
+          {!terminalARejoindre && (
+            <Button
+              variant="outline"
+              size="xs"
+              onClick={() => {
+                setSituation({ type: 'ouverture' })
+                setEssai((n) => n + 1)
+              }}
+            >
+              Rouvrir
+            </Button>
+          )}
         </div>
       )}
     </div>

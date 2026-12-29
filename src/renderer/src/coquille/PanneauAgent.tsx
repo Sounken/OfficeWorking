@@ -11,7 +11,7 @@ import { messageErreur } from '@renderer/lib/erreurs'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { etatDe, tacheDe } from '@renderer/moteur/selecteurs'
-import { useFilTransverse } from './useFilTransverse'
+import { useSessions } from './useSessions'
 import { useModales } from './useModales'
 
 /** Contenu du résumé d'un agent. Monté à l'ouverture du popover : le champ repart vide, et tout
@@ -26,7 +26,7 @@ export function PanneauAgent({
   const { etats, missions, fils, projets, actions } = useMoteur()
   const navigate = useNavigate()
   const modales = useModales()
-  const transverse = useFilTransverse()
+  const sessions = useSessions()
   const maintenant = useMaintenant()
   const [texte, setTexte] = useState('')
   const [envoiEnCours, setEnvoiEnCours] = useState(false)
@@ -45,7 +45,7 @@ export function PanneauAgent({
 
   function ouvrirNouveauFil(): void {
     onFermer()
-    if (agent.id === AGENT_TRANSVERSE_ID) void transverse.ouvrir()
+    if (agent.id === AGENT_TRANSVERSE_ID) void sessions.reprendre()
     else modales.ouvrirNouveauFil(undefined, undefined, agent.id)
   }
 

@@ -24,13 +24,14 @@ export function FournisseurMoteur({ children }: { children: ReactNode }): React.
       window.bureau.equipe.etats(),
       window.bureau.projets.lister(),
       window.bureau.fils.lister(),
+      window.bureau.espaces.lister(),
       window.bureau.fils.files(),
       window.bureau.missions.lister(),
       window.bureau.accords.enAttente(),
       window.bureau.reglages.lire(),
       window.bureau.miseAJour.etat()
     ]).then(
-      ([equipe, etats, projets, fils, files, missions, accords, reglages, miseAJour]) => {
+      ([equipe, etats, projets, fils, espaces, files, missions, accords, reglages, miseAJour]) => {
         if (actif) {
           envoyer({
             type: 'charge',
@@ -38,6 +39,7 @@ export function FournisseurMoteur({ children }: { children: ReactNode }): React.
             etats,
             projets,
             fils,
+            espaces,
             files,
             missions,
             accords,

@@ -167,7 +167,9 @@ function ContenuNouveauFil({
     setEnCours(true)
     setErreur(null)
     try {
-      const fil = await actions.creerFilDirect(projetId, agentId, sessionId ?? undefined)
+      const fil = await actions.creerFilDirect(projetId, agentId, {
+        sessionClaudeId: sessionId ?? undefined
+      })
       navigate(`/fil/${fil.id}`)
     } catch (e) {
       setErreur(messageErreur(e))

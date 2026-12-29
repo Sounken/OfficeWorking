@@ -2,8 +2,9 @@ import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-
 import type { Agent } from '@shared/contrat'
 import { serveurBases } from '../connexions/outil'
 import { serveurEquipe, type ActionsEquipe, type ContexteEquipe } from '../equipe/outils-equipe'
+import { serveurNavigateur } from '../navigateur/outil'
 import { serveurServeurs } from '../serveurs/outil'
-import { aLOutilDesBases, aLOutilDesServeurs } from './outils-integres'
+import { aLeNavigateur, aLOutilDesBases, aLOutilDesServeurs } from './outils-integres'
 
 type Outils = Record<string, McpSdkServerConfigWithInstance>
 
@@ -19,14 +20,22 @@ function serveursDe({ agent, projet, filId, missionId }: ContexteEquipe): Outils
   return { serveurs: serveurServeurs({ agentId: agent.id, projetId: projet.id, filId, missionId }) }
 }
 
+/** Le navigateur et les pages du panneau, pour un tour de travail seulement. */
+function navigateurDe({ agent, projet, filId, missionId }: ContexteEquipe): Outils {
+  if (!aLeNavigateur(agent)) return {}
+  const contexte = { agentId: agent.id, projetId: projet.id, filId, missionId }
+  return { navigateur: serveurNavigateur(contexte, projet.chemin) }
+}
+
 /** Outils de l'application pour un tour de travail : lire une base et lancer une commande sur un
- *  serveur (sauf en lecture seule), solliciter l'équipe.
+ *  serveur, conduire le navigateur du panneau (sauf en lecture seule), solliciter l'équipe.
  *  `actions` vient de celui qui mène le tour : confier une mission, c'est lancer un autre
  *  tour, et seul le meneur des tours sait le faire. */
 export function outilsDeTravail(contexte: ContexteEquipe, actions: ActionsEquipe): Outils {
   return {
     ...basesDe(contexte.agent),
     ...serveursDe(contexte),
+    ...navigateurDe(contexte),
     equipe: serveurEquipe(contexte, actions)
   }
 }

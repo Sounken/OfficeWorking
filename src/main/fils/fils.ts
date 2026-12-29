@@ -9,6 +9,7 @@ import {
   type Projet
 } from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
+import { espaceParId } from '../espaces/espaces'
 import { diffuser } from '../noyau/diffusion'
 import { projetParId } from '../projets/registre'
 import { oublierSalon } from '../salons/salons'
@@ -38,6 +39,7 @@ import {
   filParId,
   listerFils,
   nouveauFil,
+  rangerFil,
   renommerFil,
   retirerFil
 } from './registre'
@@ -60,17 +62,28 @@ function projetExistant(projetId: string): Projet {
   return projet
 }
 
+function verifierEspace(espaceId: string, projetId: string): void {
+  if (espaceParId(espaceId)?.projetId !== projetId) {
+    throw new Error("Cet espace n'existe plus dans ce projet.")
+  }
+}
+
 async function creerDirect(
   projetId: string,
   agentId: string,
-  sessionClaudeId?: string
+  sessionClaudeId?: string,
+  espaceId?: string
 ): Promise<Fil> {
   const projet = projetExistant(projetId)
+  if (espaceId !== undefined) verifierEspace(espaceId, projet.id)
   const agent = agentParId(agentId)
   if (!agent) throw new Error("Cet agent n'existe pas dans l'équipe.")
   // Un fil direct n'a pas de tour de parole : son budget ne sert pas.
   if (sessionClaudeId === undefined) {
-    return enregistrerFil(nouveauFil('direct', projet.id, TITRE_NOUVEAU_FIL, [agent.id], 0))
+    return enregistrerFil({
+      ...nouveauFil('direct', projet.id, TITRE_NOUVEAU_FIL, [agent.id], 0),
+      ...(espaceId !== undefined ? { espaceId } : {})
+    })
   }
 
   const session = await getSessionInfo(sessionClaudeId, { dir: projet.chemin })
@@ -80,7 +93,10 @@ async function creerDirect(
     )
   }
   const titre = titreDepuisTexte(session.summary) || TITRE_NOUVEAU_FIL
-  const fil = nouveauFil('direct', projet.id, titre, [agent.id], 0)
+  const fil: Fil = {
+    ...nouveauFil('direct', projet.id, titre, [agent.id], 0),
+    ...(espaceId !== undefined ? { espaceId } : {})
+  }
   const repris = (await getSessionMessages(session.sessionId, { dir: projet.chemin }))
     .map(echangeDepuisSession)
     .filter((echange) => echange !== null)
@@ -111,17 +127,20 @@ async function creerSalon(
   )
 }
 
-async function ouvrirTransverse(): Promise<Fil> {
-  const existant = listerFils().find((fil) => fil.projetId === PROJET_TRANSVERSE_ID)
-  if (existant) return existant
-  const agent = agentParId(AGENT_TRANSVERSE_ID)
-  if (!agent) {
-    throw new Error(
-      "L'agent de la vue d'ensemble n'est pas dans l'équipe : ajoutez-le page Équipe."
-    )
-  }
-  return enregistrerFil(
-    nouveauFil('direct', PROJET_TRANSVERSE_ID, 'Tous les projets', [agent.id], 0)
+/** Les moyens d'une session tiennent à son projet (`moyensTransverses`), pas à son agent : le chef
+ *  qui en tient une n'y a que la lecture, comme l'agent transverse. */
+async function creerSession(): Promise<Fil> {
+  const agent = agentParId(AGENT_TRANSVERSE_ID) ?? listerEquipe().find(({ estChef }) => estChef)
+  if (!agent) throw new Error("L'équipe n'a personne pour tenir une session.")
+  const vide = listerFils().find(
+    (fil) =>
+      fil.projetId === PROJET_TRANSVERSE_ID &&
+      fil.participants[0] === agent.id &&
+      messagesDuFil(fil.id).length === 0
+  )
+  return (
+    vide ??
+    enregistrerFil(nouveauFil('direct', PROJET_TRANSVERSE_ID, TITRE_NOUVEAU_FIL, [agent.id], 0))
   )
 }
 
@@ -198,7 +217,7 @@ export const serviceFils: Api['fils'] = {
   },
   creerDirect,
   creerSalon,
-  ouvrirTransverse,
+  creerSession,
   async messages(filId): Promise<Message[]> {
     return messagesAAfficher(filExistant(filId).id)
   },
@@ -228,6 +247,11 @@ export const serviceFils: Api['fils'] = {
     const valide = validerTitreFil(titre)
     if (!valide.valide) throw new Error(valide.erreur)
     return renommerFil(fil.id, valide.titre)
+  },
+  async deplacer(filId, espaceId) {
+    const fil = filExistant(filId)
+    if (espaceId !== null) verifierEspace(espaceId, fil.projetId)
+    return rangerFil(fil.id, espaceId ?? undefined)
   },
   async supprimer(filId) {
     supprimerFil(filId)

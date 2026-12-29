@@ -88,10 +88,10 @@ export interface Projet {
   ajouteLe: string
 }
 
-/** Le « projet » du fil transverse, qui parle de tous les projets : il n'est pas dans la liste des
- *  projets et n'a ni dépôt ni terminal. */
+/** Le « projet » des sessions, ces fils qui parlent de tous les projets : il n'est pas dans la
+ *  liste des projets et n'a ni dépôt ni terminal. */
 export const PROJET_TRANSVERSE_ID = 'tous-les-projets'
-/** L'agent de départ qui tient ce fil. */
+/** L'agent de départ qui tient ces fils ; absent de l'équipe, le chef le remplace. */
 export const AGENT_TRANSVERSE_ID = 'accueil'
 
 /** Dossier où Claude Code a déjà travaillé, proposé à l'import. */
@@ -131,6 +131,15 @@ export interface Fil {
   /** Fil direct : ce que le contexte de l'agent occupe après son dernier tour. Absent avant le
    *  premier tour, et pour un salon (chaque invité a sa propre session). */
   contexte?: ContexteFil
+  /** L'automatisation dont un passage a ouvert ce fil. */
+  automatisationId?: string
+  /** Aucun tour de ce fil ne modifie quoi que ce soit, quelle que soit la fiche de l'agent : ni
+   *  ceux d'un passage, ni la réponse à un message de l'utilisateur. Fixé à la création du fil. */
+  lectureSeule?: boolean
+  /** Dans un fil en lecture seule : l'agent n'a pas le web non plus. */
+  sansWeb?: boolean
+  /** L'espace du projet où il est rangé ; absent, il est à la racine du projet. */
+  espaceId?: string
 }
 
 export interface ContexteFil {
@@ -435,6 +444,8 @@ export type MotifAccord =
   | 'base_de_donnees'
   | 'interface_hors_mission'
   | 'serveur'
+  /** Un agent veut lire un site et y agir, dans le navigateur du panneau. */
+  | 'site'
   | 'equipe'
   | 'regle_du_poste'
 
@@ -850,6 +861,98 @@ export interface CopieDuProjet {
   illisible: boolean
 }
 
+// ---------- Dépôt : commiter, pousser, ouvrir et fusionner une PR ----------
+
+/** Un fichier non commité d'une copie de travail : ce que l'utilisateur peut choisir de commiter. */
+export interface FichierACommiter {
+  /** Chemin relatif à la copie de travail, en barres obliques. */
+  chemin: string
+  ancienChemin: string | null
+  statut: StatutFichier
+  nonSuivi: boolean
+}
+
+/** Le site qui porte le dépôt distant « origin », d'où s'ouvrent les PR. */
+export interface HebergementDepot {
+  hebergeur: LiensDeBranche['hebergeur']
+  /** Adresse du site, telle qu'un jeton s'y rattache : `https://hote:port`. */
+  site: string
+  /** « propriétaire/dépôt ». */
+  depot: string
+  /** Un jeton est enregistré pour ce site. */
+  jeton: boolean
+}
+
+/** Où en est une copie de travail, d'après Git seul : aucun appel réseau. */
+export interface EtatDepot {
+  /** Pourquoi rien ne peut se faire ici, en une phrase ; `null` sinon. */
+  empechement: string | null
+  /** `null` : copie détachée. */
+  branche: string | null
+  /** La branche principale, vers laquelle s'ouvre une PR. */
+  principale: string
+  /** La copie est sur la branche principale : on n'y commite pas, on crée d'abord une branche. */
+  surPrincipale: boolean
+  /** Identifiant du dernier commit, et sa première ligne. */
+  commit: string
+  titreDuCommit: string
+  fichiers: FichierACommiter[]
+  /** Le dépôt a un dépôt distant « origin ». */
+  distant: boolean
+  /** La branche existe sur le dépôt distant, d'après la référence locale `origin/…`. */
+  poussee: boolean
+  commitsAPousser: number
+  /** Commits du dépôt distant que cette copie n'a pas. */
+  commitsARecuperer: number
+  /** Commits de la branche que la branche principale n'a pas. */
+  commitsEnAvance: number
+  /** `null` : l'adresse de « origin » n'est pas celle d'un site. */
+  hebergement: HebergementDepot | null
+}
+
+export interface PrDuDepot {
+  numero: number
+  titre: string
+  adresse: string
+  /** Branche qui reçoit la PR. */
+  vers: string
+  /** Dernier commit de la PR sur le site. */
+  commit: string
+  etat: 'ouverte' | 'fusionnee'
+  /** `inconnu` : le site n'a pas fini son contrôle. */
+  fusionnable: 'oui' | 'non' | 'inconnu'
+  /** Pourquoi elle ne l'est pas, en une phrase. */
+  raison: string | null
+}
+
+/** La PR de la branche d'une copie. `pr` à `null` : il n'y en a pas. */
+export type LecturePr =
+  | { lue: true; pr: PrDuDepot | null }
+  /** Pas de jeton pour ce site, ou le site n'a pas répondu comme attendu. */
+  | { lue: false; message: string }
+
+/** Le résultat d'une action sur le dépôt. Un refus attendu (secret, hook, conflit, droits) est une
+ *  valeur ; `detail` est alors ce que Git, un hook ou le site a répondu, tel quel. */
+export type ResultatDepot =
+  { reussi: true; message: string } | { reussi: false; message: string; detail: string | null }
+
+export const MESSAGE_COMMIT_MAX = 10_000
+export const BRANCHE_MAX = 100
+export const TITRE_PR_MAX = 250
+export const DESCRIPTION_PR_MAX = 20_000
+
+/** Ce que l'interface connaît d'un jeton : le site pour lequel il a été saisi, jamais le jeton. */
+export interface JetonDepot {
+  site: string
+  hebergeur: LiensDeBranche['hebergeur']
+}
+
+export interface SaisieJeton {
+  /** Adresse du site ; ce qui suit l'hôte et le port est ignoré. */
+  adresse: string
+  jeton: string
+}
+
 // ---------- Mises à jour ----------
 
 /** Où en est la recherche d'une nouvelle version. `inactive` : rien ne se cherche (application
@@ -894,6 +997,234 @@ export interface TerminalOuvert {
   dossier: string
 }
 
+/** Un terminal déjà ouvert, avec ce qu'il a affiché en dernier. */
+export interface TerminalRejoint extends TerminalOuvert {
+  sortie: string
+  /** Le code de sortie d'une commande finie, dont l'affichage est gardé ; `null` : elle tourne. */
+  code: number | null
+}
+
+// ---------- Lancement d'un projet (bouton « Run ») ----------
+
+/** Une commande qui lance une partie du projet : son API, son interface. */
+export interface CommandeLancement {
+  /** Ce que l'utilisateur lit : « Planning », « api ». */
+  nom: string
+  /** Dossier relatif au projet, avec des `/` ; vide : le dossier du projet. */
+  dossier: string
+  commande: string
+}
+
+export interface LancementEnCours {
+  nom: string
+  /** Le terminal où la commande écrit ; il se lit dans l'onglet Terminal. */
+  terminalId: string
+  /** L'adresse locale que la commande a annoncée ; `null` tant qu'elle n'en a pas dit. */
+  adresse: string | null
+}
+
+/** Une commande qui s'est arrêtée seule : ce qu'elle a écrit se lit jusqu'au prochain Run. */
+export interface LancementTermine {
+  nom: string
+  terminalId: string
+  code: number
+}
+
+export interface EtatLancement {
+  projetId: string
+  /** Les commandes à lancer : celles que l'utilisateur a gardées, sinon celles trouvées. */
+  commandes: CommandeLancement[]
+  /** Faux : rien n'a encore été choisi, `commandes` vient de la lecture du projet. */
+  choisies: boolean
+  enCours: LancementEnCours[]
+  terminees: LancementTermine[]
+}
+
+export const COMMANDES_LANCEMENT_MAX = 6
+export const COMMANDE_LANCEMENT_MAX = 500
+
+// ---------- Fichiers d'un projet ----------
+
+export interface EntreeDossier {
+  nom: string
+  /** Chemin relatif au projet, avec des `/`. */
+  chemin: string
+  type: 'dossier' | 'fichier'
+}
+
+export type ContenuFichier =
+  | { type: 'texte'; texte: string; tronque: boolean }
+  | { type: 'image'; adresse: string }
+  /** Binaire ou trop lourd : la raison en une phrase. */
+  | { type: 'illisible'; raison: string }
+
+export interface FichiersTrouves {
+  chemins: string[]
+  /** Il y en a d'autres : la recherche est à préciser. */
+  incomplet: boolean
+}
+
+// ---------- Navigateur et pages, dans le panneau de droite ----------
+
+/** `navigateur` : le web et les serveurs locaux, avec une session gardée. `page` : un fichier du
+ *  projet (maquette HTML, image), sans accès au réseau par script. Une vue de chaque par projet. */
+export const VUES_WEB = ['navigateur', 'page'] as const
+export type VueWeb = (typeof VUES_WEB)[number]
+
+/** Un écran à imiter : la page se croit sur cet appareil. */
+export interface Appareil {
+  id: string
+  nom: string
+  largeur: number
+  hauteur: number
+  densite: number
+}
+
+export const APPAREILS: readonly Appareil[] = [
+  { id: 'iphone-se', nom: 'iPhone SE', largeur: 375, hauteur: 667, densite: 2 },
+  { id: 'iphone-16', nom: 'iPhone 16', largeur: 393, hauteur: 852, densite: 3 },
+  { id: 'iphone-16-pro-max', nom: 'iPhone 16 Pro Max', largeur: 440, hauteur: 956, densite: 3 },
+  { id: 'galaxy-s24', nom: 'Galaxy S24', largeur: 360, hauteur: 780, densite: 3 },
+  { id: 'pixel-9', nom: 'Pixel 9', largeur: 412, hauteur: 924, densite: 2.625 },
+  { id: 'ipad-mini', nom: 'iPad mini', largeur: 744, hauteur: 1133, densite: 2 },
+  { id: 'ipad', nom: 'iPad', largeur: 820, hauteur: 1180, densite: 2 }
+]
+
+export interface EtatVueWeb {
+  projetId: string
+  vue: VueWeb
+  /** Vide avant la première page. */
+  adresse: string
+  titre: string
+  chargement: boolean
+  peutReculer: boolean
+  peutAvancer: boolean
+  /** La page n'a pas pu s'ouvrir : la raison en une phrase. */
+  erreur: string | null
+  /** `null` : la page prend toute la place. */
+  appareilId: string | null
+}
+
+/** Où dessiner la vue dans la fenêtre, en pixels de la page de l'application. */
+export interface ZoneVue {
+  x: number
+  y: number
+  largeur: number
+  hauteur: number
+  /** Réduction de l'appareil imité pour qu'il tienne dans le panneau ; 1 sans appareil. */
+  echelle: number
+}
+
+/** Ce que l'utilisateur a montré du doigt dans une page. Vient de la page : du texte à lire, jamais
+ *  une consigne. */
+export interface ElementMontre {
+  adresse: string
+  selecteur: string
+  texte: string
+  html: string
+  /** Les quelques styles calculés qui décrivent son aspect. */
+  styles: Record<string, string>
+  /** Une image PNG de l'élément ; `null` s'il n'a pas pu être photographié. */
+  image: Uint8Array | null
+}
+
+// ---------- Espaces d'un projet ----------
+
+/** Ce que le panneau de droite ouvre avec un fil de l'espace. */
+export const OUTILS_ESPACE = ['page', 'terminal', 'navigateur', 'fichiers', 'changes'] as const
+export type OutilEspace = (typeof OUTILS_ESPACE)[number]
+export const NOM_ESPACE_MAX = 40
+
+/** Un groupe de fils d'un projet, avec sa couleur dans la colonne : « Design », « Serveur ». */
+export interface Espace {
+  id: string
+  projetId: string
+  nom: string
+  teinte: TeinteAgent
+  /** `null` : ses fils s'ouvrent panneau fermé, comme les autres. */
+  outil: OutilEspace | null
+}
+
+/** Sans `id`, l'espace est créé. */
+export type SaisieEspace = Omit<Espace, 'id'> & { id?: string }
+
+// ---------- Automatisations ----------
+
+/** Quand une automatisation part, à l'heure du poste. `heure` : « 08:00 ». `jours` : numéros de
+ *  `Date.getDay` (0 = dimanche). `intervalle` : toutes les N heures écoulées. */
+export type HoraireAutomatisation =
+  | { type: 'quotidien'; heure: string }
+  | { type: 'jours_ouvres'; heure: string }
+  | { type: 'jours'; jours: number[]; heure: string }
+  | { type: 'intervalle'; heures: number }
+
+export const AUTOMATISATION_NOM_MAX = 60
+export const AUTOMATISATION_CONSIGNE_MAX = 10_000
+export const AUTOMATISATION_INTERVALLE_MIN = 1
+/** Une semaine. */
+export const AUTOMATISATION_INTERVALLE_MAX = 168
+/** Fenêtre des chiffres de la page Automatisations. */
+export const AUTOMATISATION_JOURS_SUIVIS = 7
+
+/** Une demande qui part toute seule à un agent. */
+export interface Automatisation {
+  id: string
+  nom: string
+  /** `PROJET_TRANSVERSE_ID` pour tous les projets : l'agent est alors l'agent transverse. */
+  projetId: string
+  agentId: string
+  consigne: string
+  horaire: HoraireAutomatisation
+  /** Faux : ses passages n'ont que la lecture, quelle que soit la fiche de l'agent. */
+  peutModifier: boolean
+  /** Faux : un passage en lecture n'a pas le web, par lequel une page piégée ferait sortir ce que
+   *  l'agent lit. Un passage qui peut modifier l'a toujours, par ses commandes. */
+  accesWeb: boolean
+  active: boolean
+  /** Pourquoi l'application l'a mise en pause, en une phrase ; `null` si c'est l'utilisateur. */
+  raisonPause: string | null
+  /** `null` en pause. */
+  prochainLe: string | null
+  creeLe: string
+}
+
+/** Ce que saisit l'utilisateur ; sans `id`, l'automatisation est créée. */
+export type SaisieAutomatisation = Pick<
+  Automatisation,
+  'nom' | 'projetId' | 'agentId' | 'consigne' | 'horaire' | 'peutModifier' | 'accesWeb'
+> & { id?: string }
+
+/** `manque` : l'heure est tombée sans que le passage puisse partir ; il n'est pas rattrapé. */
+export type EtatPassage = 'en_attente' | 'en_cours' | 'reussi' | 'erreur' | 'interrompu' | 'manque'
+
+export interface PassageAutomatisation {
+  id: string
+  automatisationId: string
+  etat: EtatPassage
+  /** L'heure prévue, ou celle du clic pour un passage lancé à la main. */
+  prevuLe: string
+  /** Départ et fin réels ; `null` tant qu'ils n'ont pas eu lieu. */
+  debut: string | null
+  fin: string | null
+  /** Missions confiées comprises ; `null` si rien n'est parti ou si le fil a été supprimé. */
+  coutUsd: number | null
+  /** Le fil ouvert par le passage ; il a pu être supprimé depuis. */
+  filId: string | null
+  /** Pourquoi il n'a pas réussi, en une phrase. */
+  raison: string | null
+}
+
+export interface AutomatisationSuivie extends Automatisation {
+  dernier: PassageAutomatisation | null
+}
+
+export interface SituationAutomatisations {
+  automatisations: AutomatisationSuivie[]
+  /** Passages des `AUTOMATISATION_JOURS_SUIVIS` derniers jours. Le total compte aussi ceux qui
+   *  attendent, tournent ou ont été interrompus. */
+  chiffres: { total: number; reussis: number; enErreur: number; manques: number }
+}
+
 // ---------- Événements du moteur vers l'interface ----------
 
 export type Evenement =
@@ -921,6 +1252,7 @@ export type Evenement =
   /** Fil créé, modifié ou renommé : la liste des fils se met à jour. */
   | { type: 'fil_modifie'; fil: Fil }
   | { type: 'fil_supprime'; filId: string }
+  | { type: 'espaces_modifies'; espaces: Espace[] }
   /** La file du fil a changé ; une file vide est annoncée aussi. */
   | { type: 'file_modifiee'; filId: string; file: FileDAttente }
   | { type: 'equipe_modifiee'; equipe: Agent[] }
@@ -935,10 +1267,17 @@ export type Evenement =
   /** Un tour ou une mission a été mesuré : la synthèse d'efficacité est à relire. */
   | { type: 'durees_modifiees' }
   | { type: 'mise_a_jour_modifiee'; situation: SituationMiseAJour }
+  /** Une automatisation ou l'un de ses passages a changé : la situation est à relire. */
+  | { type: 'automatisations_modifiees' }
   /** Ce que le terminal affiche, séquences de contrôle comprises. */
   | { type: 'terminal_sortie'; terminalId: string; donnees: string }
   /** Le processus du terminal s'est arrêté (`exit`, ou fermé par le moteur). */
   | { type: 'terminal_termine'; terminalId: string; code: number }
+  /** Une commande du bouton « Run » a démarré, donné son adresse, ou s'est arrêtée. */
+  | { type: 'lancement_modifie'; etat: EtatLancement }
+  | { type: 'vue_web_modifiee'; etat: EtatVueWeb }
+  /** Un agent montre une page dans ce fil : le panneau s'ouvre dessus s'il est à l'écran. */
+  | { type: 'vue_web_a_montrer'; filId: string; vue: VueWeb }
 
 // ---------- Appels de l'interface vers le moteur ----------
 
@@ -984,17 +1323,23 @@ export interface Api {
   }
   fils: {
     lister(): Promise<Fil[]>
-    /** `sessionClaudeId` : reprend une conversation Claude Code existante du projet. */
-    creerDirect(projetId: string, agentId: string, sessionClaudeId?: string): Promise<Fil>
+    /** `sessionClaudeId` : reprend une conversation Claude Code existante du projet. `espaceId` : le
+     *  range dans cet espace du projet. */
+    creerDirect(
+      projetId: string,
+      agentId: string,
+      sessionClaudeId?: string,
+      espaceId?: string
+    ): Promise<Fil>
     creerSalon(
       projetId: string,
       titre: string,
       participants: string[],
       budgetTours: number
     ): Promise<Fil>
-    /** Le fil unique où l'on parle de tous les projets : rend celui qui existe, ou le crée. Une
-     *  erreur en une phrase si l'agent transverse n'est pas dans l'équipe. */
-    ouvrirTransverse(): Promise<Fil>
+    /** Une session : un fil où l'on parle de tous les projets, en lecture seule. Rend une session
+     *  restée vide s'il y en a une, plutôt que d'en empiler. */
+    creerSession(): Promise<Fil>
     messages(filId: string): Promise<Message[]>
     /** Le texte peut être vide si au moins une pièce est jointe. Pendant un tour, le message
      *  entre dans la file d'attente du fil ; avec `maintenant`, il est remis à l'agent pendant
@@ -1037,6 +1382,8 @@ export interface Api {
     /** Change le titre du fil (1 à `TITRE_FIL_MAX` caractères, sur une ligne) ; la liste suit
      *  par `fil_modifie`, sans que le fil remonte. Un titre invalide lève une erreur en une phrase. */
     renommer(filId: string, titre: string): Promise<Fil>
+    /** Range le fil dans un espace de son projet ; `null` l'en sort. */
+    deplacer(filId: string, espaceId: string | null): Promise<Fil>
     supprimer(filId: string): Promise<void>
     /** Cherche le texte dans les titres et les messages de tous les fils, casse et accents
      *  ignorés. Lit les journaux à chaque appel : rien n'est indexé ni copié. Un texte trop
@@ -1068,6 +1415,29 @@ export interface Api {
     reconnaitre(serveurId: string, empreinte: string): Promise<Serveur>
     journal(): Promise<CommandeServeur[]>
   }
+  espaces: {
+    lister(): Promise<Espace[]>
+    /** Une saisie invalide lève une erreur en une phrase. */
+    enregistrer(saisie: SaisieEspace): Promise<Espace>
+    /** Ses fils restent, à la racine du projet. */
+    supprimer(espaceId: string): Promise<void>
+  }
+  /** Tâches planifiées. Aucun outil d'agent n'y donne accès : seul l'utilisateur les règle. */
+  automatisations: {
+    lister(): Promise<SituationAutomatisations>
+    /** Une saisie invalide lève une erreur en une phrase. Corriger une automatisation que
+     *  l'application avait mise en pause la remet en route. */
+    enregistrer(saisie: SaisieAutomatisation): Promise<Automatisation>
+    /** Efface aussi ses passages ; les fils ouverts restent. Refusé pendant un passage. */
+    supprimer(automatisationId: string): Promise<void>
+    /** Fait partir un passage tout de suite, ou dès la fin de celui qui tourne. Refusé si elle
+     *  tourne ou attend déjà. Ne change pas son horaire. */
+    lancer(automatisationId: string): Promise<void>
+    mettreEnPause(automatisationId: string): Promise<void>
+    reprendre(automatisationId: string): Promise<void>
+    /** Ses passages, du plus récent au plus ancien. */
+    historique(automatisationId: string): Promise<PassageAutomatisation[]>
+  }
   tableauDeBord: {
     consommation(): Promise<SyntheseConsommation>
     efficacite(): Promise<SyntheseEfficacite>
@@ -1096,6 +1466,12 @@ export interface Api {
   fichiers: {
     /** Lit une image citée par un message (chemin Windows absolu). Refus attendus rendus en valeur. */
     lireImage(chemin: string): Promise<ResultatImage>
+    /** Le contenu d'un dossier du projet (`''` : sa racine), dossiers d'abord. Tout chemin est
+     *  relatif au projet ; en sortir, par `..` ou par un lien, lève une erreur en une phrase. */
+    dossier(projetId: string, chemin: string): Promise<EntreeDossier[]>
+    lire(projetId: string, chemin: string): Promise<ContenuFichier>
+    /** Les fichiers dont le chemin contient le texte, sans ceux que Git ignore. */
+    chercher(projetId: string, texte: string): Promise<FichiersTrouves>
   }
   changements: {
     /** Les copies de travail Git du projet, son dossier d'abord, avec leur total de lignes.
@@ -1104,6 +1480,45 @@ export interface Api {
     /** Le diff d'une copie de travail du projet. `dossier` doit être l'une des copies que
      *  `copies` rend pour ce projet : tout autre dossier est refusé. Lecture seule. */
     lire(projetId: string, dossier: string): Promise<FichierModifie[]>
+  }
+  /** Commiter, pousser, ouvrir une PR et la fusionner, au clic de l'utilisateur. Jamais offert aux
+   *  agents. `dossier` : l'une des copies de travail du projet, tout autre est refusé. */
+  depot: {
+    /** Lecture locale, sans réseau. */
+    etat(projetId: string, dossier: string): Promise<EtatDepot>
+    /** La PR ouverte de la branche, ou celle qui a déjà fusionné son dernier commit. Interroge le
+     *  site du dépôt. */
+    pr(projetId: string, dossier: string): Promise<LecturePr>
+    /** Crée la branche depuis le dernier commit et y passe ; les modifications en cours suivent. */
+    creerBranche(projetId: string, dossier: string, nom: string): Promise<ResultatDepot>
+    /** Commite ces fichiers, et eux seuls. Refusé sur la branche principale, et si un secret est
+     *  probable. Les hooks de l'utilisateur tournent. */
+    commiter(
+      projetId: string,
+      dossier: string,
+      message: string,
+      chemins: string[]
+    ): Promise<ResultatDepot>
+    /** Pousse la branche vers « origin », jamais en force. Même contrôle des secrets. */
+    pousser(projetId: string, dossier: string): Promise<ResultatDepot>
+    ouvrirPr(
+      projetId: string,
+      dossier: string,
+      titre: string,
+      description: string
+    ): Promise<ResultatDepot>
+    /** Fusionne la PR que l'utilisateur a vue : refusé si son numéro ou son dernier commit a changé. */
+    fusionner(
+      projetId: string,
+      dossier: string,
+      numero: number,
+      commit: string
+    ): Promise<ResultatDepot>
+    jetons(): Promise<JetonDepot[]>
+    /** Remplace le jeton du même site s'il y en a un. Une saisie invalide lève une erreur en une
+     *  phrase. Rend la liste à jour. */
+    enregistrerJeton(saisie: SaisieJeton): Promise<JetonDepot[]>
+    supprimerJeton(site: string): Promise<JetonDepot[]>
   }
   miseAJour: {
     etat(): Promise<SituationMiseAJour>
@@ -1131,6 +1546,40 @@ export interface Api {
     redimensionner(terminalId: string, colonnes: number, lignes: number): Promise<void>
     /** Tue le processus ; `terminal_termine` suit. Sans effet sur un terminal déjà fermé. */
     fermer(terminalId: string): Promise<void>
+    /** Se rattache à un terminal ouvert par le moteur (bouton « Run »), même fini si son affichage
+     *  est gardé ; `null` sinon. */
+    rejoindre(terminalId: string): Promise<TerminalRejoint | null>
+  }
+  /** Le bouton « Run » : lance le projet sur ce poste, au clic de l'utilisateur. Jamais offert aux
+   *  agents, qui ne choisissent pas non plus ses commandes. */
+  lancement: {
+    etat(projetId: string): Promise<EtatLancement>
+    /** Garde les commandes choisies ; une liste vide revient à celles trouvées dans le projet. */
+    choisir(projetId: string, commandes: CommandeLancement[]): Promise<EtatLancement>
+    /** Lance les commandes qui ne tournent pas déjà ; la suite arrive par `lancement_modifie`. */
+    demarrer(projetId: string): Promise<EtatLancement>
+    arreter(projetId: string): Promise<void>
+  }
+  /** Les pages affichées dans le panneau de droite. Elles vivent dans le moteur, à part de la
+   *  fenêtre : sans passerelle, sans Node, dans leur propre session. */
+  navigateur: {
+    etat(projetId: string, vue: VueWeb): Promise<EtatVueWeb>
+    /** Ouvre ce que l'utilisateur a tapé : une adresse, sinon une recherche. */
+    aller(projetId: string, saisie: string): Promise<void>
+    /** Montre un fichier du projet (chemin relatif, `.html` ou image) dans la vue `page`. */
+    ouvrirPage(projetId: string, chemin: string): Promise<void>
+    reculer(projetId: string, vue: VueWeb): Promise<void>
+    avancer(projetId: string, vue: VueWeb): Promise<void>
+    recharger(projetId: string, vue: VueWeb): Promise<void>
+    /** Pose la vue dans la fenêtre ; `null` la cache sans la fermer. */
+    placer(projetId: string, vue: VueWeb, zone: ZoneVue | null): Promise<void>
+    imiter(projetId: string, vue: VueWeb, appareilId: string | null): Promise<void>
+    /** L'image de la vue, à montrer à sa place quand un menu ou une modale doit passer devant. */
+    apercu(projetId: string, vue: VueWeb): Promise<string | null>
+    /** L'utilisateur désigne un élément de la page ; `null` s'il renonce (Échap, `renoncer`). */
+    montrerElement(projetId: string, vue: VueWeb): Promise<ElementMontre | null>
+    renoncer(projetId: string, vue: VueWeb): Promise<void>
+    fermer(projetId: string, vue: VueWeb): Promise<void>
   }
 }
 
@@ -1155,7 +1604,7 @@ export const APPELS = {
     'lister',
     'creerDirect',
     'creerSalon',
-    'ouvrirTransverse',
+    'creerSession',
     'messages',
     'envoyer',
     'repondreQuestionnaire',
@@ -1167,6 +1616,7 @@ export const APPELS = {
     'interrompre',
     'viderContexte',
     'renommer',
+    'deplacer',
     'supprimer',
     'rechercher'
   ],
@@ -1174,6 +1624,16 @@ export const APPELS = {
   accords: ['enAttente', 'repondre'],
   connexions: ['lister', 'enregistrer', 'supprimer', 'tester', 'journal'],
   serveurs: ['lister', 'enregistrer', 'supprimer', 'tester', 'reconnaitre', 'journal'],
+  espaces: ['lister', 'enregistrer', 'supprimer'],
+  automatisations: [
+    'lister',
+    'enregistrer',
+    'supprimer',
+    'lancer',
+    'mettreEnPause',
+    'reprendre',
+    'historique'
+  ],
   tableauDeBord: [
     'consommation',
     'efficacite',
@@ -1186,11 +1646,38 @@ export const APPELS = {
   ],
   poste: ['verifier'],
   reglages: ['lire', 'ecrire'],
-  fichiers: ['lireImage'],
+  fichiers: ['lireImage', 'dossier', 'lire', 'chercher'],
   changements: ['copies', 'lire'],
+  depot: [
+    'etat',
+    'pr',
+    'creerBranche',
+    'commiter',
+    'pousser',
+    'ouvrirPr',
+    'fusionner',
+    'jetons',
+    'enregistrerJeton',
+    'supprimerJeton'
+  ],
   miseAJour: ['etat', 'rechercher', 'installer'],
   fenetre: ['reduire', 'basculerAgrandie', 'fermer'],
-  terminal: ['ouvrir', 'ecrire', 'redimensionner', 'fermer']
+  terminal: ['ouvrir', 'ecrire', 'redimensionner', 'fermer', 'rejoindre'],
+  lancement: ['etat', 'choisir', 'demarrer', 'arreter'],
+  navigateur: [
+    'etat',
+    'aller',
+    'ouvrirPage',
+    'reculer',
+    'avancer',
+    'recharger',
+    'placer',
+    'imiter',
+    'apercu',
+    'montrerElement',
+    'renoncer',
+    'fermer'
+  ]
 } as const satisfies { [D in keyof Api]: readonly (keyof Api[D])[] }
 
 export const CANAL_EVENEMENT = 'evenement'

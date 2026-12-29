@@ -11,7 +11,10 @@ import { useModales } from './useModales'
  *  demander l'agent. Un fil du chef resté vide dans ce projet est rouvert plutôt que d'en
  *  empiler un autre. En cas d'échec, la modale « nouveau fil » s'ouvre avec le message :
  *  elle permet de réessayer ou de choisir un autre agent. */
-export function useFilDuChef(): (projetId: string, amorce?: string) => Promise<void> {
+export function useFilDuChef(): (
+  projetId: string,
+  options?: { amorce?: string; espaceId?: string }
+) => Promise<void> {
   const { equipe, fils, messages, actions } = useMoteur()
   const navigate = useNavigate()
   const modales = useModales()
@@ -27,7 +30,7 @@ export function useFilDuChef(): (projetId: string, amorce?: string) => Promise<v
     return candidats.find((_, rang) => nombres[rang] === 0)
   }
 
-  return async function ouvrirFilDuChef(projetId, amorce) {
+  return async function ouvrirFilDuChef(projetId, { amorce, espaceId } = {}) {
     if (enCours.current) return
     enCours.current = true
     try {
@@ -35,9 +38,14 @@ export function useFilDuChef(): (projetId: string, amorce?: string) => Promise<v
       if (!chef) throw new Error("L'équipe n'a pas de chef d'équipe.")
       const filsDuChef = filsRecents(fils).filter(
         (fil) =>
-          fil.type === 'direct' && fil.projetId === projetId && fil.participants[0] === chef.id
+          fil.type === 'direct' &&
+          fil.projetId === projetId &&
+          fil.espaceId === espaceId &&
+          fil.participants[0] === chef.id
       )
-      const fil = (await filVide(filsDuChef)) ?? (await actions.creerFilDirect(projetId, chef.id))
+      const fil =
+        (await filVide(filsDuChef)) ??
+        (await actions.creerFilDirect(projetId, chef.id, { espaceId }))
       if (amorce) {
         // La saisie du fil lit son brouillon à l'ouverture : l'amorce y est posée, à la suite d'un
         // brouillon déjà commencé plutôt qu'à sa place. Rien n'est envoyé.

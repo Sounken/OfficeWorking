@@ -38,7 +38,8 @@ function existe(chemin: string): boolean {
   }
 }
 
-/** La branche principale du dépôt : celle que vise `origin/HEAD`, sinon celle du projet. */
+/** La branche principale du dépôt : celle que vise `origin/HEAD`, sinon `main` ou `master` si
+ *  elle existe (un dépôt créé sur le poste n'a pas d'`origin/HEAD`), sinon celle du projet. */
 async function branchePrincipale(cheminProjet: string, repli: string | null): Promise<string> {
   try {
     const visee = (
@@ -46,9 +47,18 @@ async function branchePrincipale(cheminProjet: string, repli: string | null): Pr
     ).trim()
     if (visee) return visee.replace(/^origin\//, '')
   } catch {
-    // Pas de dépôt distant, ou `origin/HEAD` jamais réglé : repli sur la branche du projet.
+    // Pas de dépôt distant, ou `origin/HEAD` jamais réglé : repli sur les noms d'usage.
   }
-  return repli ?? 'main'
+  const usuelles = await git(cheminProjet, [
+    'for-each-ref',
+    '--format=%(refname:lstrip=-1)',
+    'refs/heads/main',
+    'refs/heads/master',
+    'refs/remotes/origin/main',
+    'refs/remotes/origin/master'
+  ])
+  const noms = usuelles.split(/\r?\n/)
+  return ['main', 'master'].find((nom) => noms.includes(nom)) ?? repli ?? 'main'
 }
 
 async function adresseWeb(cheminProjet: string): Promise<string | null> {
@@ -254,6 +264,24 @@ function estHorsGit(cheminProjet: string): boolean {
   }
 }
 
+/** La copie que la fenêtre désigne, avec la branche principale du dépôt. Seules les copies du dépôt
+ *  du projet sont admises : la fenêtre ne choisit pas un dossier libre. */
+export async function copieDuProjet(
+  projetId: string,
+  dossier: string
+): Promise<{ copie: CopieDeTravail; principale: boolean; defaut: string }> {
+  const projet = projetParId(projetId)
+  if (!projet) throw new Error("Ce projet n'existe plus.")
+  const copies = await copiesDuDepot(projet.chemin)
+  const index = copies.findIndex((copie) => normaliser(copie.chemin) === normaliser(dossier))
+  if (index < 0) throw new Error("Ce dossier n'est pas une copie de travail du projet.")
+  return {
+    copie: copies[index],
+    principale: index === 0,
+    defaut: await branchePrincipale(projet.chemin, copies[0].branche)
+  }
+}
+
 /** Lectures en cours, par projet : deux demandes simultanées (panneau et menu du fil) partagent
  *  le même passage de Git. */
 const lecturesEnCours = new Map<string, Promise<CopieDuProjet[]>>()
@@ -270,14 +298,7 @@ export const serviceChangements: Api['changements'] = {
   },
 
   async lire(projetId, dossier) {
-    const projet = projetParId(projetId)
-    if (!projet) throw new Error("Ce projet n'existe plus.")
-    const copies = await copiesDuDepot(projet.chemin)
-    const index = copies.findIndex((copie) => normaliser(copie.chemin) === normaliser(dossier))
-    // Seules les copies du dépôt du projet se lisent : la fenêtre ne choisit pas un dossier libre.
-    if (index < 0) throw new Error("Ce dossier n'est pas une copie de travail du projet.")
-    const copie = copies[index]
-    const defaut = await branchePrincipale(projet.chemin, copies[0].branche)
-    return diffDe(copie.chemin, await baseDe(copie.chemin, index === 0, defaut))
+    const { copie, principale, defaut } = await copieDuProjet(projetId, dossier)
+    return diffDe(copie.chemin, await baseDe(copie.chemin, principale, defaut))
   }
 }

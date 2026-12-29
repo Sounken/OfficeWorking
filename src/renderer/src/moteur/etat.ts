@@ -3,6 +3,7 @@ import type {
   Agent,
   AlerteBoucle,
   DemandeAccord,
+  Espace,
   EtatAgent,
   Evenement,
   Fil,
@@ -23,6 +24,7 @@ export interface EtatMoteur {
   etats: Record<string, EtatAgent>
   projets: Projet[]
   fils: Fil[]
+  espaces: Espace[]
   /** Messages des fils déjà ouverts. Un fil absent n'est pas chargé : ses événements sont
    *  ignorés, puisque `fils.messages` les rendra à son ouverture. */
   messages: Record<string, Message[]>
@@ -39,6 +41,8 @@ export interface EtatMoteur {
   versionConsommation: number
   /** Augmente à chaque tour ou mission mesuré : la synthèse d'efficacité se relit. */
   versionDurees: number
+  /** Augmente quand une automatisation ou un passage change : la page Automatisations relit. */
+  versionAutomatisations: number
   /** Dernière alerte de boucle de chaque fil, tant que l'utilisateur ne l'a pas écartée. Gardée
    *  en mémoire seulement : le message de l'application dans le fil reste, lui. */
   alertesBoucle: Record<string, AlerteBoucle>
@@ -51,6 +55,7 @@ export const ETAT_INITIAL: EtatMoteur = {
   etats: {},
   projets: [],
   fils: [],
+  espaces: [],
   messages: {},
   erreursMessages: {},
   files: {},
@@ -70,6 +75,7 @@ export const ETAT_INITIAL: EtatMoteur = {
   miseAJour: { versionActuelle: '', etat: { type: 'inactive' } },
   versionConsommation: 0,
   versionDurees: 0,
+  versionAutomatisations: 0,
   alertesBoucle: {}
 }
 
@@ -80,6 +86,7 @@ export type ActionMoteur =
       etats: Record<string, EtatAgent>
       projets: Projet[]
       fils: Fil[]
+      espaces: Espace[]
       files: Record<string, FileDAttente>
       missions: Mission[]
       accords: DemandeAccord[]
@@ -109,6 +116,7 @@ export function reduireMoteur(etat: EtatMoteur, action: ActionMoteur): EtatMoteu
         etats: action.etats,
         projets: action.projets,
         fils: action.fils,
+        espaces: action.espaces,
         files: action.files,
         missions: action.missions,
         accords: action.accords,
@@ -155,6 +163,8 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, etats: { ...etat.etats, [evenement.agentId]: evenement.etat } }
     case 'fil_modifie':
       return { ...etat, fils: remplacerOuAjouter(etat.fils, evenement.fil) }
+    case 'espaces_modifies':
+      return { ...etat, espaces: evenement.espaces }
     case 'fil_supprime':
       return retirerFil(etat, evenement.filId)
     case 'file_modifiee':
@@ -213,11 +223,16 @@ function appliquerEvenement(etat: EtatMoteur, evenement: Evenement): EtatMoteur 
       return { ...etat, versionConsommation: etat.versionConsommation + 1 }
     case 'durees_modifiees':
       return { ...etat, versionDurees: etat.versionDurees + 1 }
+    case 'automatisations_modifiees':
+      return { ...etat, versionAutomatisations: etat.versionAutomatisations + 1 }
     case 'mise_a_jour_modifiee':
       return { ...etat, miseAJour: evenement.situation }
-    // Lus par le composant du terminal lui-même ; l'état rendu tel quel ne fait rien redessiner.
+    // Lus par les composants concernés ; l'état rendu tel quel ne fait rien redessiner.
     case 'terminal_sortie':
     case 'terminal_termine':
+    case 'lancement_modifie':
+    case 'vue_web_modifiee':
+    case 'vue_web_a_montrer':
       return etat
   }
 }

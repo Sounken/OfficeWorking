@@ -371,6 +371,46 @@
   animation: respiration 1.8s ease-in-out infinite;
 }
 
+/* Un agent travaille : neuf points s'allument tour à tour, en diagonale. Seule l'opacité bouge. */
+@keyframes point-de-travail {
+  0%,
+  60%,
+  100% {
+    opacity: 0.22;
+  }
+  25% {
+    opacity: 1;
+  }
+}
+.grille-travail {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 3px);
+  gap: 1.5px;
+}
+.grille-travail > span {
+  height: 3px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.22;
+  animation: point-de-travail 1.2s ease-in-out infinite;
+}
+.grille-travail > :nth-child(2),
+.grille-travail > :nth-child(4) {
+  animation-delay: 0.12s;
+}
+.grille-travail > :nth-child(3),
+.grille-travail > :nth-child(5),
+.grille-travail > :nth-child(7) {
+  animation-delay: 0.24s;
+}
+.grille-travail > :nth-child(6),
+.grille-travail > :nth-child(8) {
+  animation-delay: 0.36s;
+}
+.grille-travail > :nth-child(9) {
+  animation-delay: 0.48s;
+}
+
 /* Mouvement réduit : on garde le fondu, qui dit qu'un élément arrive, et on retire tout
    déplacement. Les éléments d'une cascade apparaissent ensemble, puisque l'écart entre
    eux n'existait que pour le mouvement. Les images clés redéfinies ici remplacent les
@@ -408,5 +448,9 @@
   /* L'état reste dit par le libellé qui accompagne le point. */
   .respiration {
     animation: none;
+  }
+  .grille-travail > span {
+    animation: none;
+    opacity: 0.7;
   }
 }

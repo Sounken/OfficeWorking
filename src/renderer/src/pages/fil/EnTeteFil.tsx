@@ -16,13 +16,14 @@ import {
   type Fil,
   type Projet
 } from '@shared/contrat'
-import { AvatarAgent } from '@renderer/components/AvatarAgent'
+import { COULEURS_TEINTE } from '@shared/teintes'
 import { ChampTitreFil } from '@renderer/components/ChampTitreFil'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { LIBELLES_ACTIVITE, TON_ACTIVITE } from '@renderer/components/statuts'
 import { Button } from '@renderer/components/ui/button'
 import { LIBELLES_RACCOURCIS } from '@renderer/coquille/raccourcis'
 import { useModales } from '@renderer/coquille/useModales'
+import { BoutonRun } from '@renderer/lancement/BoutonRun'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { actionsPanneau, usePanneau } from '@renderer/panneau/etat-panneau'
@@ -36,8 +37,8 @@ interface ProprietesEnTeteFil {
   className?: string
 }
 
-/** En-tête d'un fil, à la manière de Raycast Agents : « Projet › Fil » à gauche, l'agent et le
- *  bouton du panneau de droite à droite. */
+/** En-tête d'un fil, à la manière de Raycast Agents : « Projet › Fil » à gauche ; à droite, de quoi
+ *  lancer le projet et ouvrir le panneau. */
 export function EnTeteFil({
   fil,
   agent,
@@ -48,7 +49,8 @@ export function EnTeteFil({
   const [renommage, setRenommage] = useState(false)
   const panneau = usePanneau()
   const modales = useModales()
-  const { fils, missions } = useMoteur()
+  const { fils, espaces, missions } = useMoteur()
+  const espace = espaces.find((candidat) => candidat.id === fil.espaceId)
   // Le fil d'une mission s'ouvre sous celui d'où elle est partie : le fil d'Ariane y ramène.
   const origineId = missions.find((mission) => mission.filId === fil.id)?.filOrigineId
   const origine = fils.find((candidat) => candidat.id === origineId)
@@ -71,6 +73,29 @@ export function EnTeteFil({
               <span className="truncate">
                 <span className="sr-only">Projet </span>
                 {projet.nom}
+              </span>
+            </span>
+            <ChevronRight
+              aria-hidden="true"
+              className="size-3.5 shrink-0 text-texte-pale"
+              strokeWidth={2}
+            />
+          </>
+        )}
+        {espace && (
+          <>
+            <span
+              className="flex max-w-[140px] min-w-0 shrink-0 items-center gap-1.5 text-libelle text-texte-doux"
+              title={`Espace ${espace.nom}`}
+            >
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: COULEURS_TEINTE[espace.teinte].point }}
+              />
+              <span className="truncate">
+                <span className="sr-only">Espace </span>
+                {espace.nom}
               </span>
             </span>
             <ChevronRight
@@ -128,6 +153,14 @@ export function EnTeteFil({
         )}
       </nav>
 
+      {fil.lectureSeule && (
+        <span
+          className="flex shrink-0"
+          title="Ouvert par une automatisation en lecture seule : l'agent n'y modifie rien, même quand vous lui répondez. Pour un changement, ouvrez un autre fil."
+        >
+          <PastilleStatut ton="neutre">Lecture seule</PastilleStatut>
+        </span>
+      )}
       {/* Occupé ailleurs, l'agent ne répondra qu'après : l'en-tête le dit. */}
       {agent && etat.activite !== 'libre' && (
         <PastilleStatut ton={TON_ACTIVITE[etat.activite]} anime={etat.activite === 'travaille'}>
@@ -135,15 +168,7 @@ export function EnTeteFil({
           {etat.filId !== fil.id && ' ailleurs'}
         </PastilleStatut>
       )}
-      <div className="flex shrink-0 items-center gap-1 rounded-full border border-bordure p-0.5">
-        <span
-          className="flex h-7 items-center gap-1.5 rounded-full pr-2.5 pl-0.5 text-libelle"
-          title={agent ? `${agent.nom}, ${agent.role}` : undefined}
-        >
-          {agent && <AvatarAgent agent={agent} taille={24} />}
-          <span className="font-medium text-texte">{agent?.nom ?? 'Agent retiré'}</span>
-        </span>
-      </div>
+      {projet && <BoutonRun key={fil.id} projetId={projet.id} nomProjet={projet.nom} />}
       <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-bordure p-0.5">
         {/* Branches et missions : le fil de tous les projets n'en a pas. */}
         {fil.projetId !== PROJET_TRANSVERSE_ID && <MenuFil fil={fil} projet={projet} />}

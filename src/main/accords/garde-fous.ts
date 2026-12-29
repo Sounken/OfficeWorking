@@ -23,17 +23,24 @@ import { echapper } from './textes-chemins'
 export interface GardeFousLocaux {
   /** Noms des bases (ou des logiciels qui les portent) où seule la lecture part. */
   basesProtegees: string[]
+  /** Hôtes où le navigateur d'un agent ne va pas, sous-domaines compris (`navigateur/interdits.ts`). */
+  sitesInterdits: string[]
 }
 
 export type LectureGardeFous = { ok: true; valeur: GardeFousLocaux } | { ok: false; erreur: string }
 
 export const NOM_FICHIER_GARDE_FOUS = 'garde-fous.json'
-export const SANS_GARDE_FOU_LOCAL: LectureGardeFous = { ok: true, valeur: { basesProtegees: [] } }
+export const SANS_GARDE_FOU_LOCAL: LectureGardeFous = {
+  ok: true,
+  valeur: { basesProtegees: [], sitesInterdits: [] }
+}
 
-const CLES_PERMISES = new Set(['basesProtegees', 'commentaire'])
+const CLES_PERMISES = new Set(['basesProtegees', 'sitesInterdits', 'commentaire'])
 /** Un nom trop court se retrouverait dans n'importe quelle commande. */
 const LONGUEUR_MIN_NOM = 3
 const LONGUEUR_MAX_NOM = 100
+/** Un hôte seul : ni `https://`, ni port, ni chemin. */
+const HOTE = /^[\w-]+(?:\.[\w-]+)*$/
 
 /** Lit le contenu JSON de la liste locale. Une clé inconnue est une erreur : une faute de frappe
  *  ne doit pas désactiver la protection sans que personne le voie. */
@@ -43,7 +50,7 @@ export function validerGardeFousLocaux(brut: unknown): LectureGardeFous {
   }
   const inconnue = Object.keys(brut).find((cle) => !CLES_PERMISES.has(cle))
   if (inconnue !== undefined) return { ok: false, erreur: `clé inconnue « ${inconnue} »` }
-  const { basesProtegees = [] } = brut as Record<string, unknown>
+  const { basesProtegees = [], sitesInterdits = [] } = brut as Record<string, unknown>
   if (!Array.isArray(basesProtegees)) {
     return { ok: false, erreur: '« basesProtegees » doit être une liste de noms' }
   }
@@ -58,7 +65,21 @@ export function validerGardeFousLocaux(brut: unknown): LectureGardeFous {
     }
     noms.push(propre)
   }
-  return { ok: true, valeur: { basesProtegees: noms } }
+  if (!Array.isArray(sitesInterdits)) {
+    return { ok: false, erreur: '« sitesInterdits » doit être une liste de sites' }
+  }
+  const sites: string[] = []
+  for (const site of sitesInterdits) {
+    const propre = typeof site === 'string' ? site.trim().toLowerCase() : ''
+    if (!HOTE.test(propre)) {
+      return {
+        ok: false,
+        erreur: `chaque site de « sitesInterdits » est un nom d'hôte seul, sans « https:// », port ni chemin (${JSON.stringify(site)})`
+      }
+    }
+    sites.push(propre)
+  }
+  return { ok: true, valeur: { basesProtegees: noms, sitesInterdits: sites } }
 }
 
 // ---------- Accès au disque et à Git ----------
@@ -323,6 +344,32 @@ function dossiersDesAppelsGit(commande: string, dossierCourant: string): string[
   return [...dossiers.values()]
 }
 
+/** Ce qui part d'un dépôt : un commit (avec ses nouveaux fichiers si `ajout`), un push. */
+export interface EnvoiGit {
+  commit: boolean
+  ajout: boolean
+  push: boolean
+}
+
+/** Les secrets probables de ce que Git enverrait, un par ligne (« jeton GitHub dans src/a.ts »).
+ *  Lève une exception si le contrôle ne peut pas s'exécuter : l'appelant refuse alors l'envoi. Sert
+ *  aux commandes des agents et aux boutons de l'utilisateur (`depot/depot.ts`). */
+export async function secretsDeLEnvoi(
+  dossiers: readonly string[],
+  { commit, ajout, push }: EnvoiGit,
+  acces: AccesGardeFous
+): Promise<string[]> {
+  const trouves: SecretTrouve[] = []
+  for (const dossier of dossiers) {
+    if (commit) {
+      trouves.push(...chercherSecretsDansDiff(await acces.diffDuCommit(dossier)))
+      if (ajout) trouves.push(...secretsDesNonSuivis(await acces.fichiersNonSuivis(dossier)))
+    }
+    if (push) trouves.push(...chercherSecretsDansDiff(await acces.diffDuPush(dossier)))
+  }
+  return [...new Set(trouves.map((t) => `${t.nom} dans ${t.fichier}`))]
+}
+
 async function refusSecrets(
   commande: string,
   dossierCourant: string,
@@ -348,15 +395,9 @@ async function refusSecrets(
   // prend l'index et toutes les modifications suivies, et les nouveaux fichiers si la commande
   // en ajoute.
   const ajout = commit && RE_MOT_AJOUT.test(commande)
-  const trouves: SecretTrouve[] = []
+  let trouves: string[]
   try {
-    for (const dossier of dossiers) {
-      if (commit) {
-        trouves.push(...chercherSecretsDansDiff(await acces.diffDuCommit(dossier)))
-        if (ajout) trouves.push(...secretsDesNonSuivis(await acces.fichiersNonSuivis(dossier)))
-      }
-      if (push) trouves.push(...chercherSecretsDansDiff(await acces.diffDuPush(dossier)))
-    }
+    trouves = await secretsDeLEnvoi(dossiers, { commit, ajout, push }, acces)
   } catch (erreur) {
     if (erreur instanceof LimiteDepassee) {
       return `${erreur.message} Le contrôle des secrets n'a pas pu tout lire : commit refusé. Ignorer ces fichiers (.gitignore) ou les ajouter par lots.`
@@ -364,8 +405,7 @@ async function refusSecrets(
     return `Le contrôle des secrets avant ce commit ou ce push n'a pas pu s'exécuter (${premiereLigne(erreur)}). Un contrôle non exécuté n'est pas un succès : commande refusée. Lancer git depuis le dossier du dépôt (ou avec -C et un chemin écrit en toutes lettres) ; si cela ne suffit pas, l'utilisateur le fait lui-même.`
   }
   if (trouves.length === 0) return null
-  const liste = [...new Set(trouves.map((t) => `${t.nom} dans ${t.fichier}`))].slice(0, 8)
-  return `Secret probable : ${liste.join(' ; ')}. Commit ou push refusé. Sortir le secret du code (fichier local ignoré par Git) ; si c'est un faux positif, remplacer la valeur par un exemple.`
+  return `Secret probable : ${trouves.slice(0, 8).join(' ; ')}. Commit ou push refusé. Sortir le secret du code (fichier local ignoré par Git) ; si c'est un faux positif, remplacer la valeur par un exemple.`
 }
 
 // ---------- Bases protégées ----------
@@ -381,7 +421,7 @@ interface Cible {
 }
 
 /** `Produit B` reconnaît aussi `produit_b`, `produit-b` et `produitb`. */
-function motifDuNom(nom: string): string {
+export function motifDuNom(nom: string): string {
   return nom
     .split(/[\s_-]+/)
     .filter(Boolean)

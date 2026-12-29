@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { Timer } from 'lucide-react'
 import {
-  AGENT_TRANSVERSE_ID,
+  PROJET_TRANSVERSE_ID,
   type Agent,
   type EtatAgent,
   type Message,
@@ -15,6 +15,7 @@ import { apercuTexteSimple } from '@renderer/lib/apercu-texte'
 import { dateComplete, horodatage } from '@renderer/lib/dates'
 import { formaterCout, formaterDuree } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
+import { useMoteur } from '@renderer/moteur/contexte'
 import { BlocQuestionnaire } from './BlocQuestionnaire'
 import { CarteChanges } from './CarteChanges'
 import { JournalActions } from './JournalActions'
@@ -150,6 +151,9 @@ export function MessageAgent({
 }: ProprietesMessageAgent): React.JSX.Element {
   const auteur = agent ?? AGENT_RETIRE
   const enCours = message.etat === 'en_cours'
+  const { fils } = useMoteur()
+  // Une session lit tous les projets : un lien y montre son adresse au lieu de s'ouvrir.
+  const deSession = fils.find((fil) => fil.id === message.filId)?.projetId === PROJET_TRANSVERSE_ID
 
   return (
     <article aria-label={`Réponse de ${auteur.nom}`} className="cascade-page">
@@ -174,11 +178,7 @@ export function MessageAgent({
           <JournalActions actions={message.actions} enCours={enCours} />
         )}
         {message.texte && (
-          <TexteRiche
-            texte={message.texte}
-            className="mt-1"
-            liensLisibles={agent?.id === AGENT_TRANSVERSE_ID}
-          />
+          <TexteRiche texte={message.texte} className="mt-1" liensLisibles={deSession} />
         )}
         {!enCours && <CarteChanges fichiers={changementsDuTour(message.actions)} />}
         {message.questionnaire && (

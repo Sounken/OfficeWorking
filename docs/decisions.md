@@ -382,3 +382,27 @@ Ajoutés le 07/12/2026 après la revue avant le push, sans demande de sa part :
 - **Pas de passage à root par `su`** : une commande n'a ni terminal ni saisie. Un compte limité, avec
   une courte liste de commandes permises côté serveur, vaut mieux.
 - **`ssh2` 1.17.0 et non 2.0.0** : la 2.0.0 datait de dix jours. À reprendre quand elle aura vécu.
+
+## Atelier : panneau en outils, espaces, navigateur, automatisations (29/12/2026)
+
+Demandes de Damien après la comparaison avec Paradev.
+
+- **Commit, push, PR et fusion depuis l'écran**, par nos propres boutons et non par `/ship` : ils
+  marchent sans agent, avec GitHub et avec le Gitea, et ne coûtent rien.
+- **Navigateur conduit par l'agent** dans le panneau, avec un profil à part de celui de Damien. Un
+  accord par site avait été posé dans tous les modes ; Damien l'a refusé le jour même (« on est en auto
+  donc autorise tout de base »). Seuls restent interdits les sites de la liste locale et ceux des
+  logiciels métier protégés, parce qu'aucun accord ne lève cette règle-là.
+- **Relecture de sécurité de Ryan** : un cadre ou une redirection menait l'agent sur un site avant tout
+  contrôle. La page est maintenant arrêtée avant la visite, dans tous ses cadres. Même lot : cookies du
+  navigateur chiffrés et interdits aux agents, automatisations sans web par défaut, push refusé si Git
+  envoie ailleurs que vers le dépôt affiché.
+- **Automatisations faites dans l'application**, pas par les tâches de Claude Code : lecture seule par
+  défaut.
+- **Accueil et Bureau quittent le menu** ; « Tous les projets » devient la section « Sessions », avec
+  un « + » (remplace le fil unique du 28/12).
+- **Panneau en outils et espaces de couleur**, à la manière de Paradev. L'application mobile et l'accès
+  à distance sont écartés.
+- **Titres de fils explicites** : le début du premier message ne disait pas le sujet.
+- **`ssh2` se charge à la première connexion** : ses fichiers manquaient sur le poste de Damien (depuis
+  le 28/12, cause non prouvée) et l'application s'arrêtait au démarrage sur cette erreur.

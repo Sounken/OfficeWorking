@@ -12,7 +12,7 @@ function prevenirDeLaConsommation(): void {
 }
 
 /** Ajoute le tour au journal et prévient l'interface (`consommation_modifiee`). */
-function enregistrerTour(tour: TourConsomme): void {
+export function enregistrerTour(tour: TourConsomme): void {
   ajouterLigne(cheminDonnees(FICHIER_JOURNAL), tour)
   prevenirDeLaConsommation()
 }

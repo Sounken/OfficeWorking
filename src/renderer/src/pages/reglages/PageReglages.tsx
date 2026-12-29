@@ -1,11 +1,19 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
-import { Bell, MonitorCog, Palette, ShieldCheck, type LucideIcon } from 'lucide-react'
+import {
+  Bell,
+  GitPullRequestArrow,
+  MonitorCog,
+  Palette,
+  ShieldCheck,
+  type LucideIcon
+} from 'lucide-react'
 import { EnTetePage } from '@renderer/components/EnTetePage'
 import { cn } from '@renderer/lib/utils'
 import { BlocAlertes } from './BlocAlertes'
 import { BlocApparence } from './BlocApparence'
 import { BlocIdentite } from './BlocIdentite'
+import { BlocJetons } from './BlocJetons'
 import { BlocMiseAJour } from './BlocMiseAJour'
 import { BlocModeAccord } from './BlocModeAccord'
 import { BlocSalonsEtLectures } from './BlocSalonsEtLectures'
@@ -53,6 +61,12 @@ const CATEGORIES: Categorie[] = [
     libelle: 'Alertes et notifications',
     icone: Bell,
     blocs: <BlocAlertes rang={0} />
+  },
+  {
+    id: 'depots',
+    libelle: 'Dépôts Git',
+    icone: GitPullRequestArrow,
+    blocs: <BlocJetons rang={0} />
   },
   {
     id: 'poste',

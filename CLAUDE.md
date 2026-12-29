@@ -88,7 +88,9 @@ interface → passerelle → moteur.
 - `src/main` : le moteur (processus principal), un dossier par domaine.
   - `noyau` : stockage en fichiers JSON dans le dossier de l'utilisateur, diffusion des événements.
   - `seance` : un tour d'un agent, par le Claude Agent SDK. Seul endroit qui appelle le SDK.
-  - `equipe`, `projets`, `fils`, `missions`, `salons`, `accords`, `connexions`, `serveurs`,
+  - `equipe`, `projets`, `espaces`, `fils`, `missions`, `salons`, `accords`, `automatisations`,
+    `connexions`, `serveurs`, `changements` (lecture de Git), `depot` (commit, push, PR), `fichiers`,
+    `lancement` (bouton Run), `navigateur` (vues web du panneau), `terminal`,
     `tableau-de-bord`, `transverse`, `reglages`, `poste` (vérification du poste : Claude Code installé et
     connecté, règles du poste ; lecture seule, la connexion n'est vue que par la présence de son
     fichier, jamais lu).
@@ -147,7 +149,8 @@ interface → passerelle → moteur.
   poste tourne aussi, le refus l'emporte.
 - **Le dossier de données de l'application est protégé** (`src/main/accords/dossier-donnees.ts`).
   Les agents lisent tout le poste ; restent refusées l'écriture dans le dossier de données et la
-  lecture des fichiers des connexions et des serveurs. Le dossier contient les fiches de l'équipe et les réglages
+  lecture des fichiers des connexions, des serveurs et des jetons de dépôt, et des sessions du
+  navigateur (`Partitions\`, chiffrées par `electronFuses` dans l'installeur). Le dossier contient les fiches de l'équipe et les réglages
   des accords ; une commande qui le cite est refusée, car elle peut écrire. Le refus est net,
   sans demande d'accord. Une commande est aussi refusée quand elle contient une racine de type
   AppData (`appdata`, `roaming`, `GetFolderPath`, `SpecialFolder`, ou un dossier courant sous
@@ -169,7 +172,7 @@ interface → passerelle → moteur.
   (`src/main/seance/outils-integres.ts`), pas seulement sa consigne. Il n'a pas le serveur
   `bases` (`src/main/seance/outils.ts`) : il garde `WebSearch` et `WebFetch`, par lesquels une
   page piégée aurait pu faire sortir le résultat d'une requête.
-- **Le fil « Tous les projets » n'a rien qui sorte du poste** : lecture de fichiers et de
+- **Une session (tous les projets) n'a rien qui sorte du poste** : lecture de fichiers et de
   l'application, sans web, ni base, ni serveur, ni outil d'équipe, quelle que soit la fiche de
   l'agent (profil `transverse`, `seance.ts`, `moyensTransverses` dans `conduite.ts`). Les fils
   qu'il lit peuvent contenir le résultat d'une requête ou une consigne piégée. Un chemin réseau y
@@ -181,7 +184,29 @@ interface → passerelle → moteur.
 - **Un agent ne se donne pas de connaissances** : le chef d'équipe crée un agent sans ; elles se
   décident dans la fiche, par Damien.
 - **La fenêtre n'a ni Node ni `ipcRenderer`** : isolation du contexte, bac à sable, pas de
-  contenu distant.
+  contenu distant. Le navigateur et les pages du panneau sont des vues à part (`WebContentsView`),
+  sans passerelle, chacune dans sa propre session.
+- **Le navigateur conduit par un agent** (`src/main/navigateur/`) : un serveur de ce poste
+  (`localhost`) est libre ; un autre site suit le mode d'accord (motif `site`) : sans demande en
+  automatique (décision de Damien du 29/12/2026), une fois par fil et par site sinon. Restent
+  interdits dans tous les modes (`interdits.ts`) les sites de `sitesInterdits` dans
+  `<données>\garde-fous.json` et ceux dont l'adresse porte le nom d'une base protégée : **sans ce
+  fichier, aucun site n'est interdit**. Pendant et après une action d'agent, une garde (`vues.ts`)
+  arrête avant la visite toute page et tout cadre non permis ; elle se retire dès que Damien clique,
+  tape ou navigue lui-même. L'agent n'écrit pas dans un champ de mot de passe. Un projet n'a qu'une page
+  pour tous ses agents : leurs actions se suivent, et un numéro d'élément ne vaut que pour l'agent
+  qui a lu la page en dernier. Ni un agent en
+  lecture seule ni une session n'ont cet outil. Rien ne sépare un clic anodin d'un clic qui valide :
+  la garantie reste les droits du compte ouvert dans le navigateur.
+- **Une page du projet** (maquette) ne charge que du projet et d'une liste fermée de sites
+  (`SITES_DES_MAQUETTES`) ; ses scripts n'ont pas le réseau.
+- **Commiter, pousser, ouvrir et fusionner une PR** (`src/main/depot/`) se fait au clic de Damien,
+  jamais par un outil d'agent. Un jeton par site de dépôt, saisi dans les Réglages, chiffré comme les
+  mots de passe. Jamais de commit sur la branche principale ni de push en force, ni de push quand Git
+  enverrait ailleurs que vers le dépôt affiché (`pushurl`).
+- **Une automatisation est en lecture seule par défaut** (`src/main/automatisations/`), quelle que
+  soit la fiche de l'agent, et sans web sauf case cochée ; son fil le reste ensuite. Elle ne se règle que par Damien, tourne
+  application ouverte, une à la fois ; un passage manqué n'est pas rattrapé.
 - **Le dépôt est lisible par d'autres** : aucun nom de serveur, adresse, chemin réseau ni nom de
   produit de sécurité de la clinique dans un fichier suivi, y compris dans `equipe/`.
 - **`equipe/claude.md` est une fiche d'agent, pas un fichier d'instructions.** Sous Windows,
@@ -198,13 +223,14 @@ figé (`snapshot`).
 
 | Mode | Ce qui attend l'accord de Damien |
 |---|---|
-| `automatique` (par défaut) | rien, sauf une commande sur un serveur : supprimer, toucher à une base, modifier une interface, changer l'équipe et ce qu'une règle du poste soumettrait à accord partent sans question, comme le mode auto de Claude Code |
-| `tout_sauf_sensible` | supprimer, toucher à une base, modifier une interface sans qu'il l'ait demandé ; créer ou modifier un agent (motif `equipe`) ; une mission qui modifie l'interface, confirmée au départ ; une commande que les règles ne savent pas lire (`src/main/accords/regles.ts`), traitée comme une suppression possible ; un outil que les règles ne connaissent pas |
+| `automatique` (par défaut) | rien, sauf une commande sur un serveur : supprimer, toucher à une base, aller sur un site web, modifier une interface, changer l'équipe et ce qu'une règle du poste soumettrait à accord partent sans question, comme le mode auto de Claude Code |
+| `tout_sauf_sensible` | supprimer, toucher à une base, modifier une interface sans qu'il l'ait demandé ; aller sur un site avec le navigateur ; créer ou modifier un agent (motif `equipe`) ; une mission qui modifie l'interface, confirmée au départ ; une commande que les règles ne savent pas lire (`src/main/accords/regles.ts`), traitée comme une suppression possible ; un outil que les règles ne connaissent pas |
 | `demander` | chaque action |
 
 Toujours refusé, quel que soit le mode, sans demande : l'écriture dans le dossier de données de
-l'application, la lecture des fichiers des connexions et des serveurs, l'écriture dans la configuration de Claude
-Code, toute écriture par l'outil de base, ce que les garde-fous intégrés et les hooks du poste
+l'application, la lecture des fichiers des connexions, des serveurs, des jetons et des sessions du navigateur, un
+site interdit au navigateur des agents, l'écriture dans la
+configuration de Claude Code, toute écriture par l'outil de base, ce que les garde-fous intégrés et les hooks du poste
 bloquent. Accepter ou refuser une fiche de l'équipe de départ passe par l'interface, jamais par
 un outil d'agent.
 
@@ -231,8 +257,8 @@ un outil d'agent.
   et en rendu d'interface, pour moins de la moitié du coût. Les autres valeurs viennent d'un
   comparatif de séances seules du 07/12 (`docs/decisions.md`). Elles valent pour les agents de
   l'application, pas pour les sous-agents qui développent OfficeWorking.
-- Le fil « Tous les projets » (`src/main/transverse/`, ligne en tête des projets) est unique et
-  tenu par Pam : elle y lit les fils, les missions et l'état de tous les projets, et les fichiers des
+- Une session (`src/main/transverse/`, section « Sessions » de la colonne, avec un « + ») parle de
+  tous les projets. Pam la tient, ou le chef si elle n'est pas dans l'équipe : elle y lit les fils, les missions et l'état de tous les projets, et les fichiers des
   projets importés. Elle ne fait que discuter : elle n'écrit pas dans les autres fils. Son projet
   (`PROJET_TRANSVERSE_ID`) n'est pas dans la liste des projets, donc ni terminal ni Changes.
 - On parle au chef d'équipe par défaut : ouvrir un projet ou un nouveau fil ne demande pas avec
@@ -306,16 +332,32 @@ un outil d'agent.
   clinique : arrondis larges, boutons ronds, fil d'Ariane « Projet › Fil », bulle pour les
   messages de l'utilisateur, une phrase par tour d'agent (`pages/fil/resume-tour.ts`) et la
   carte des fichiers modifiés. Le panneau de droite d'un fil (`src/renderer/src/panneau/`),
-  toujours fermé à l'ouverture d'une discussion, a trois onglets : Changes (copies de travail Git du projet et leur diff, domaine
-  `changements` du moteur, lecture seule), Terminal (PowerShell de l'utilisateur, jamais
-  offert aux agents ; il reste en vie, masqué, panneau fermé ou dans un autre fil du même projet)
-  et Bureau. Partager = copier le lien de la branche ou ouvrir sa page de
+  fermé à l'ouverture d'une discussion sauf dans un espace qui a son outil, s'ouvre en outils, à la
+  manière de Paradev : Terminal (PowerShell de l'utilisateur, jamais offert aux agents, plus un
+  onglet par commande de Run ; il reste en vie, masqué), Navigateur, Mobile (le navigateur sur un
+  appareil à choisir), Changes (copies de travail Git, diff, commit, push et PR), Fichiers, Page
+  (maquettes du projet) et Bureau. « Montrer un élément » joint à la saisie l'élément cliqué dans une
+  page, avec sa photo. Partager = copier le lien de la branche ou ouvrir sa page de
   comparaison sur GitHub ou le Gitea (`src/main/changements/liens.ts`) : sans serveur, rien
   d'autre ne sort du poste. Le tableau de bord porte un calendrier de contributions.
   Ctrl+K ouvre la palette (fils, commandes, messages : `recherche/commandes.ts`) ; les
   raccourcis sont dans `coquille/raccourcis.ts`. Sous un fil, la colonne ne montre que les
   missions en cours et celle qu'on lit ; le menu du fil (`pages/fil/MenuFil.tsx`) mène à toutes,
   aux branches et au panneau.
+- Colonne de gauche : ni Accueil ni Bureau dans le menu (la route `/` reste l'écran d'ouverture) ;
+  Automatisations, Sessions, puis Projets avec une loupe pour chercher et trier. Une grille de
+  points animée devant un fil dit que l'agent travaille.
+- **Espaces d'un projet** (`src/main/espaces/`) : un groupe de fils avec sa couleur, en barre à
+  gauche de ses lignes, et l'outil que le panneau ouvre avec eux. Dans un espace « Page », l'agent
+  montre ses propositions de design à droite au lieu de les décrire (`consigneDeLEspace`) ; comme
+  toute consigne, elle ne vaut que pour un fil commencé dans l'espace.
+- **Bouton Run** dans l'en-tête d'un fil (`lancement`) : lance le projet en local, chaque commande
+  dans son terminal, puis ouvre le navigateur sur l'adresse annoncée. Une commande qui s'arrête
+  seule garde son onglet, avec ce qu'elle a écrit, jusqu'au prochain Run. Commandes trouvées dans le
+  projet, ou écrites par Damien.
+- **Titre d'un fil** : le sujet en quelques mots, demandé au modèle Haiku après le premier message
+  (`src/main/seance/titre.ts`, compté dans l'usage) ; le début du message en attendant, ou si l'appel
+  échoue. Un titre écrit par Damien n'est jamais remplacé.
 - Pas de barre de titre ni de boutons Windows : la fenêtre porte ses propres pastilles à la manière
   de macOS (`coquille/BoutonsFenetre.tsx`, domaine `fenetre` du contrat), à droite et dans l'ordre
   de Windows. Les cartes montent jusqu'en haut ; leur barre (`BarreDuHaut`, classe `zone-tirable`)

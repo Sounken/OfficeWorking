@@ -1,21 +1,20 @@
 import { NavLink } from 'react-router'
-import { Check, CircleAlert, CircleSlash, LoaderCircle, type LucideIcon } from 'lucide-react'
+import { Check, CircleAlert, CircleSlash, type LucideIcon } from 'lucide-react'
 import type { EtatMission, Mission } from '@shared/contrat'
+import { AnimationTravail } from '@renderer/components/AnimationTravail'
 import { AvatarAgent } from '@renderer/components/AvatarAgent'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
 import { agentParId } from '@renderer/moteur/selecteurs'
 
-const ETATS: Record<EtatMission, { icone: LucideIcon; libelle: string; classes: string }> = {
-  en_cours: {
-    icone: LoaderCircle,
-    libelle: 'en cours',
-    classes: 'text-vert motion-safe:animate-spin'
-  },
-  livree: { icone: Check, libelle: 'livrée', classes: 'text-texte-pale' },
-  echouee: { icone: CircleAlert, libelle: 'échouée', classes: 'text-danger-texte' },
-  interrompue: { icone: CircleSlash, libelle: 'interrompue', classes: 'text-attention-texte' }
-}
+/** Sans icône : la grille animée du travail en cours. */
+const ETATS: Record<EtatMission, { icone: LucideIcon | null; libelle: string; classes?: string }> =
+  {
+    en_cours: { icone: null, libelle: 'en cours' },
+    livree: { icone: Check, libelle: 'livrée', classes: 'text-texte-pale' },
+    echouee: { icone: CircleAlert, libelle: 'échouée', classes: 'text-danger-texte' },
+    interrompue: { icone: CircleSlash, libelle: 'interrompue', classes: 'text-attention-texte' }
+  }
 
 /** Les missions parties d'un fil, en arbre sous lui, comme les sous-tâches de Raycast Agents. Une
  *  ligne ouvre le fil où l'agent travaille. */
@@ -59,11 +58,15 @@ export function SousFils({
             >
               <span className="min-w-0 flex-1 truncate">{mission.titre}</span>
               <span className="sr-only">, {description}</span>
-              <Icone
-                aria-hidden="true"
-                className={cn('size-3.5 shrink-0', classes)}
-                strokeWidth={2}
-              />
+              {Icone ? (
+                <Icone
+                  aria-hidden="true"
+                  className={cn('size-3.5 shrink-0', classes)}
+                  strokeWidth={2}
+                />
+              ) : (
+                <AnimationTravail />
+              )}
               {agent && <AvatarAgent agent={agent} taille={16} />}
             </NavLink>
           </li>

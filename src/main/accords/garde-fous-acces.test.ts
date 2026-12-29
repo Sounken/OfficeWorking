@@ -13,7 +13,10 @@ vi.mock('../noyau/stockage', () => ({ cheminDonnees: () => '' }))
 // 08/12/2026). Les faux secrets sont assemblés à l'exécution, pour que ce fichier puisse être
 // commité sous le contrôle même qu'il teste.
 const MDP = ['pass', 'word = "Zr8!kq2Lw9"'].join('')
-const BASES: LectureGardeFous = { ok: true, valeur: { basesProtegees: ['ProduitA'] } }
+const BASES: LectureGardeFous = {
+  ok: true,
+  valeur: { basesProtegees: ['ProduitA'], sitesInterdits: [] }
+}
 
 /** Git pour préparer les dépôts, sans les hooks ni la signature du poste. */
 function g(dossier: string, ...args: string[]): string {

@@ -128,6 +128,14 @@ export function EnTeteFil({
         )}
       </nav>
 
+      {fil.lectureSeule && (
+        <span
+          className="flex shrink-0"
+          title="Ouvert par une automatisation en lecture seule : l'agent n'y modifie rien, même quand vous lui répondez. Pour un changement, ouvrez un autre fil."
+        >
+          <PastilleStatut ton="neutre">Lecture seule</PastilleStatut>
+        </span>
+      )}
       {/* Occupé ailleurs, l'agent ne répondra qu'après : l'en-tête le dit. */}
       {agent && etat.activite !== 'libre' && (
         <PastilleStatut ton={TON_ACTIVITE[etat.activite]} anime={etat.activite === 'travaille'}>

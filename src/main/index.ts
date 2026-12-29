@@ -4,6 +4,7 @@ import { join } from 'path'
 import { pathToFileURL } from 'url'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { api } from './api'
+import { demarrerAutomatisations } from './automatisations/automatisations'
 import { journalDesLectures } from './connexions/journal'
 import { synchroniserEquipeDeDepart } from './equipe/equipe'
 import { confirmerAvantDeFermer } from './fermeture'
@@ -189,6 +190,7 @@ app.whenReady().then(() => {
     console.error('Purge des journaux impossible :', erreur)
   }
   demarrerNotifications()
+  demarrerAutomatisations()
   appliquerTheme(lireReglages().theme)
   ouvrirFenetre()
   demarrerMisesAJour()

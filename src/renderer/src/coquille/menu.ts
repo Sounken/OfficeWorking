@@ -1,4 +1,12 @@
-import { Database, Gauge, Server, Settings, UsersRound, type LucideIcon } from 'lucide-react'
+import {
+  CalendarClock,
+  Database,
+  Gauge,
+  Server,
+  Settings,
+  UsersRound,
+  type LucideIcon
+} from 'lucide-react'
 
 export interface EntreeMenu {
   /** Route de la rubrique ; l'entrée reste allumée sur ses sous-pages. */
@@ -12,6 +20,7 @@ export interface EntreeMenu {
 export const MENU: EntreeMenu[] = [
   { chemin: '/equipe', libelle: 'Équipe', icone: UsersRound },
   { chemin: '/tableau-de-bord', libelle: 'Tableau de bord', icone: Gauge },
+  { chemin: '/automatisations', libelle: 'Automatisations', icone: CalendarClock },
   { chemin: '/connexions', libelle: 'Bases de données', icone: Database },
   { chemin: '/serveurs', libelle: 'Serveurs', icone: Server },
   { chemin: '/reglages', libelle: 'Réglages', icone: Settings }

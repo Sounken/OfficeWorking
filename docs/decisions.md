@@ -449,3 +449,8 @@ Réponses de Damien au questionnaire de fin de la 0.21.0.
   l'iPad raccourci.
 - **Voir ce que l'agent regarde** : Damien veut repérer un défaut sur une capture avant que l'agent
   continue. L'image est copiée au moment où l'agent la voit, car il réécrit souvent le même fichier.
+
+## Version 1 (29/12/2026)
+
+Damien fait de cette mise à jour la V1 de l'application : la 0.23.0 devient la 1.0.0, sans autre
+changement de code.

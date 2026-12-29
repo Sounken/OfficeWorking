@@ -1,8 +1,8 @@
 # OfficeWorking
 
 Application de bureau (Windows) pour piloter une équipe d'agents Claude Code sur les projets
-locaux du poste : projets, discussions avec chaque agent, salons entre agents, vue du bureau en
-pixel art, tableau de bord. Projet personnel de Damien, destiné à être confié plus tard à un
+locaux du poste : projets, discussions avec chaque agent, salons entre agents,
+automatisations, serveurs, tableau de bord. Projet personnel de Damien, destiné à être confié plus tard à un
 stagiaire ou un alternant. Le reste à faire est dans `docs/reste-a-faire.md` ; l'historique des
 décisions, dans `docs/decisions.md`. Ce fichier énonce les règles en vigueur.
 
@@ -19,7 +19,7 @@ décisions, dans `docs/decisions.md`. Ce fichier énonce les règles en vigueur.
 Pas de compte de test : l'application utilise la connexion Claude Code du poste.
 
 **Depuis PowerShell, pas Git Bash** : Git Bash fait échouer Vitest sur ce poste et transforme
-une route comme `/bureau` en chemin Windows.
+une route comme `/equipe` en chemin Windows.
 
 **Construire l'installeur demande l'accord de Damien, à chaque fois** (`npm run build:win`,
 `npm run publier`, même avec `-- --essai`) : le 22/12/2026, l'antivirus du poste a pris cette
@@ -38,7 +38,7 @@ Hors version installée, six variables d'environnement pilotent l'application
 | Variable | Effet |
 |---|---|
 | `OFFICEWORKING_DONNEES` | dossier de données de remplacement, pour ne pas toucher aux vraies |
-| `OFFICEWORKING_ROUTE` | écran ouvert au lancement, par exemple `/bureau` |
+| `OFFICEWORKING_ROUTE` | écran ouvert au lancement, par exemple `/equipe` |
 | `OFFICEWORKING_CAPTURE` | fichier PNG écrit après 4 s, puis l'application se ferme |
 | `OFFICEWORKING_SCENARIO` | script joué dans la fenêtre (il a `window.bureau`) ; `console.log('SCENARIO_FIN')` ferme l'application, après la capture si elle est demandée |
 | `OFFICEWORKING_DELAI_MAX` | délai de garde d'une capture ou d'un scénario, en secondes (60 par défaut) ; le banc de l'équipe l'allonge pour mener de vrais tours d'agents |
@@ -47,7 +47,7 @@ Hors version installée, six variables d'environnement pilotent l'application
 Après `npx electron-vite build`, lancer `npx electron .`. Un scénario qui appelle
 `fils.envoyer` lance un vrai tour d'agent : il consomme l'abonnement. Avec une capture ou un
 scénario, la fenêtre reste cachée et se dessine hors écran (`offscreen`) : environ 40 images/s,
-la simulation du bureau tourne à vitesse normale, `requestAnimationFrame` s'utilise tel quel.
+`requestAnimationFrame` s'utilise tel quel.
 
 La skill `verify` du projet (`.claude/skills/verify/`, script `lancer.ps1`) enchaîne ces
 étapes : construction, dossier de données d'essai, capture ou scénario, sortie à lire.
@@ -115,7 +115,7 @@ interface → passerelle → moteur.
   Une version refusée n'est plus proposée (la suivante l'est) ; un agent de départ refusé ou
   supprimé ne l'est plus du tout.
 - Tests : Vitest, à côté du code (`*.test.ts`), sur les règles seulement (accords, filtre de
-  lecture SQL, tour de parole, déplacements du bureau, synthèse de consommation).
+  lecture SQL, tour de parole, synthèse de consommation).
 ## Règles propres au projet
 
 - **Un agent ne voit jamais un mot de passe.** Les connexions aux bases sont chiffrées par
@@ -191,7 +191,7 @@ interface → passerelle → moteur.
   automatique (décision de Damien du 29/12/2026), une fois par fil et par site sinon. Restent
   interdits dans tous les modes (`interdits.ts`) les sites de `sitesInterdits` dans
   `<données>\garde-fous.json` et ceux dont l'adresse porte le nom d'une base protégée : **sans ce
-  fichier, aucun site n'est interdit**. Pendant et après une action d'agent, une garde (`vues.ts`)
+  fichier, aucun site n'est interdit**, et c'est le choix de Damien (29/12/2026). Pendant et après une action d'agent, une garde (`vues.ts`)
   arrête avant la visite toute page et tout cadre non permis ; elle se retire dès que Damien clique,
   tape ou navigue lui-même. L'agent n'écrit pas dans un champ de mot de passe. Un projet n'a qu'une page
   pour tous ses agents : leurs actions se suivent, et un numéro d'élément ne vaut que pour l'agent
@@ -204,6 +204,14 @@ interface → passerelle → moteur.
   jamais par un outil d'agent. Un jeton par site de dépôt, saisi dans les Réglages, chiffré comme les
   mots de passe. Jamais de commit sur la branche principale ni de push en force, ni de push quand Git
   enverrait ailleurs que vers le dépôt affiché (`pushurl`).
+- **Un terminal sur un serveur est à Damien seul** (`src/main/serveurs/terminaux.ts`,
+  `terminal-distant.ts`) : il l'ouvre depuis la page Serveurs, avec un compte enregistré, en onglets, à
+  la manière de MobaXterm ; il reste ouvert quand on change d'écran, et fermer l'application demande
+  confirmation. La clé du serveur est exigée comme pour une commande, le mot de passe ne va pas à la
+  fenêtre. Aucun outil d'agent n'y mène, n'en lit la sortie ni ne sait qu'il existe.
+- **Une automatisation a un seul fil**, qui garde ses dix derniers passages
+  (`src/main/automatisations/fil.ts`) ; chaque passage part d'une session neuve et reçoit les comptes
+  rendus précédents comme des données. Un passage attend si Damien discute dans le fil.
 - **Une automatisation est en lecture seule par défaut** (`src/main/automatisations/`), quelle que
   soit la fiche de l'agent, et sans web sauf case cochée ; son fil le reste ensuite. Elle ne se règle que par Damien, tourne
   application ouverte, une à la fois ; un passage manqué n'est pas rattrapé.
@@ -291,30 +299,10 @@ un outil d'agent.
   les missions qu'il a confiées ; le fil se reprend ensuite.
 - Bases (SQL Server) et serveurs (SSH) : comptes et mots de passe saisis dans l'application.
 
-## Bureau et interface
+## Interface
 
-- La vue du bureau en pixel art et ses personnages restent : c'est ce qui rend l'application
-  agréable pendant une session de code.
-- Le bureau vit sans dépenser l'usage : un agent marche jusqu'au poste d'un collègue pour lui
-  confier une mission ou lui dire qu'elle est finie, et de petites phrases sortent pendant les
-  pauses. Tout est écrit dans l'application (`bureau/echanges.ts`, `bureau/repliques.ts`) :
-  aucun appel à Claude pour animer le bureau.
-- Le plan reprend la disposition de l'open space de la série The Office (accueil, îlots de
-  bureaux, bureau du directeur, salle de réunion, cuisine, annexe, salle de pause) : des grappes
-  de trois bureaux et un comptoir d'accueil en quart de cercle. Ni le nom ni le logo de la série
-  ou de son entreprise dans l'application ; les plans montrés par Damien, qui ont des auteurs,
-  ne vont pas dans le dépôt.
-- Le bureau garde ses onze personnages : les six agents, et cinq figurants (Andy, Dwight, Kelly,
-  Kevin, Tom ; Pam aussi tant qu'elle n'est pas dans l'équipe : `bureau/figurants.ts`), anciens agents devenus décor. Un figurant bavarde et se
-  promène, sans pastille ni clic, et s'efface si un agent porte son prénom. Neuf prénoms de la série
-  ont leur personnage en pixel et leur place (`bureau/figures.ts`). Le personnage
-  de Damien lui ressemble : homme brun, coupe dégradée très courte.
-- Les personnages sont dessinés par le code ; le mobilier vient d'un pack d'images libre, en
-  licence CC0 puisque les fichiers sont dans le dépôt.
-- Les phrases du bureau sont originales, pas des répliques de la série. Exception : les
-  répliques du projet libre cubicle (licence MIT), adaptées en français
-  (`bureau/repliques-cubicle.ts`, mention de licence en tête, crédit dans
-  `bureau/planches/LICENCE.md`).
+- Pas de vue du bureau en pixel art ni de personnages : retirés le 29/12/2026 (« une distraction peu
+  utile »). `window.bureau` est le nom de la passerelle, sans rapport.
 - Un rendu d'après une image de Damien se fait dans la session qui voit l'image, pas par un
   sous-agent, et se montre en capture avant la mise à jour.
 - Mode sombre voulu ici, avec le choix clair, sombre ou comme Windows ; le sombre reprend la
@@ -341,7 +329,7 @@ un outil d'agent.
   manière de Paradev : Terminal (PowerShell de l'utilisateur, jamais offert aux agents, plus un
   onglet par commande de Run ; il reste en vie, masqué), Navigateur, Mobile (le navigateur sur un
   appareil à choisir), Changes (copies de travail Git, diff, commit, push et PR), Fichiers, Page
-  (maquettes du projet) et Bureau. « Montrer un élément » joint à la saisie l'élément cliqué dans une
+  (maquettes du projet). « Montrer un élément » joint à la saisie l'élément cliqué dans une
   page, avec sa photo. Partager = copier le lien de la branche ou ouvrir sa page de
   comparaison sur GitHub ou le Gitea (`src/main/changements/liens.ts`) : sans serveur, rien
   d'autre ne sort du poste. Le tableau de bord porte un calendrier de contributions.
@@ -349,7 +337,7 @@ un outil d'agent.
   raccourcis sont dans `coquille/raccourcis.ts`. Sous un fil, la colonne ne montre que les
   missions en cours et celle qu'on lit ; le menu du fil (`pages/fil/MenuFil.tsx`) mène à toutes,
   aux branches et au panneau.
-- Colonne de gauche : ni Accueil ni Bureau dans le menu (la route `/` reste l'écran d'ouverture) ;
+- Colonne de gauche : pas d'Accueil dans le menu (la route `/` reste l'écran d'ouverture) ;
   Automatisations, Sessions, puis Projets avec une loupe pour chercher et trier. Devant chaque
   fil, un signe dit son état (`moteur/fils-lus.ts`, `components/SigneFil.tsx`), à la manière de
   Paradev : rouge, il attend Damien (accord, questionnaire, « À décider », échec) jusqu'à sa réponse ;

@@ -323,6 +323,32 @@ function dossiersDesAppelsGit(commande: string, dossierCourant: string): string[
   return [...dossiers.values()]
 }
 
+/** Ce qui part d'un dépôt : un commit (avec ses nouveaux fichiers si `ajout`), un push. */
+export interface EnvoiGit {
+  commit: boolean
+  ajout: boolean
+  push: boolean
+}
+
+/** Les secrets probables de ce que Git enverrait, un par ligne (« jeton GitHub dans src/a.ts »).
+ *  Lève une exception si le contrôle ne peut pas s'exécuter : l'appelant refuse alors l'envoi. Sert
+ *  aux commandes des agents et aux boutons de l'utilisateur (`depot/depot.ts`). */
+export async function secretsDeLEnvoi(
+  dossiers: readonly string[],
+  { commit, ajout, push }: EnvoiGit,
+  acces: AccesGardeFous
+): Promise<string[]> {
+  const trouves: SecretTrouve[] = []
+  for (const dossier of dossiers) {
+    if (commit) {
+      trouves.push(...chercherSecretsDansDiff(await acces.diffDuCommit(dossier)))
+      if (ajout) trouves.push(...secretsDesNonSuivis(await acces.fichiersNonSuivis(dossier)))
+    }
+    if (push) trouves.push(...chercherSecretsDansDiff(await acces.diffDuPush(dossier)))
+  }
+  return [...new Set(trouves.map((t) => `${t.nom} dans ${t.fichier}`))]
+}
+
 async function refusSecrets(
   commande: string,
   dossierCourant: string,
@@ -348,15 +374,9 @@ async function refusSecrets(
   // prend l'index et toutes les modifications suivies, et les nouveaux fichiers si la commande
   // en ajoute.
   const ajout = commit && RE_MOT_AJOUT.test(commande)
-  const trouves: SecretTrouve[] = []
+  let trouves: string[]
   try {
-    for (const dossier of dossiers) {
-      if (commit) {
-        trouves.push(...chercherSecretsDansDiff(await acces.diffDuCommit(dossier)))
-        if (ajout) trouves.push(...secretsDesNonSuivis(await acces.fichiersNonSuivis(dossier)))
-      }
-      if (push) trouves.push(...chercherSecretsDansDiff(await acces.diffDuPush(dossier)))
-    }
+    trouves = await secretsDeLEnvoi(dossiers, { commit, ajout, push }, acces)
   } catch (erreur) {
     if (erreur instanceof LimiteDepassee) {
       return `${erreur.message} Le contrôle des secrets n'a pas pu tout lire : commit refusé. Ignorer ces fichiers (.gitignore) ou les ajouter par lots.`
@@ -364,8 +384,7 @@ async function refusSecrets(
     return `Le contrôle des secrets avant ce commit ou ce push n'a pas pu s'exécuter (${premiereLigne(erreur)}). Un contrôle non exécuté n'est pas un succès : commande refusée. Lancer git depuis le dossier du dépôt (ou avec -C et un chemin écrit en toutes lettres) ; si cela ne suffit pas, l'utilisateur le fait lui-même.`
   }
   if (trouves.length === 0) return null
-  const liste = [...new Set(trouves.map((t) => `${t.nom} dans ${t.fichier}`))].slice(0, 8)
-  return `Secret probable : ${liste.join(' ; ')}. Commit ou push refusé. Sortir le secret du code (fichier local ignoré par Git) ; si c'est un faux positif, remplacer la valeur par un exemple.`
+  return `Secret probable : ${trouves.slice(0, 8).join(' ; ')}. Commit ou push refusé. Sortir le secret du code (fichier local ignoré par Git) ; si c'est un faux positif, remplacer la valeur par un exemple.`
 }
 
 // ---------- Bases protégées ----------

@@ -16,8 +16,8 @@ import {
 
 // Le dossier de données de l'application (fiches de l'équipe, connexions aux bases, fils,
 // réglages) est protégé contre les agents. Ils peuvent le lire (`Read`, `Glob`, `Grep`), pièces
-// jointes comprises, sauf les fichiers des connexions aux bases et des serveurs. Ils ne peuvent rien y écrire ni
-// supprimer : une fiche réécrite ou un réglage changé leur donnerait des droits. Une commande
+// jointes comprises, sauf les fichiers des connexions aux bases, des serveurs et des jetons. Ils ne
+// peuvent rien y écrire ni supprimer : une fiche réécrite ou un réglage changé leur donnerait des droits. Une commande
 // (Bash, PowerShell) qui le cite est refusée, car elle peut écrire. Refus net, sans demande
 // d'accord. Fonctions pures : le moteur passe les dossiers en paramètre.
 // Pour les outils à chemin (`Read`, `Grep`, `Glob`, `Write`, `Edit`, `NotebookEdit`), le chemin est
@@ -54,12 +54,16 @@ export interface DossierDeDonnees {
 export const REFUS_DOSSIER_DE_DONNEES =
   "Le dossier de données d'OfficeWorking est interdit aux agents en écriture : tu peux le lire, pas le modifier."
 export const REFUS_CONNEXIONS =
-  "Les fichiers des connexions aux bases et des serveurs d'OfficeWorking sont interdits aux agents : passe par les outils de l'application."
+  "Les fichiers des connexions aux bases, des serveurs et des jetons d'OfficeWorking sont interdits aux agents : passe par les outils de l'application."
 
-/** Les fichiers qui portent un mot de passe chiffré, dans le dossier de données
- *  (`connexions/coffre.ts`, `serveurs/coffre.ts`). */
-const FICHIERS_CONNEXIONS = ['donnees/connexions.json', 'donnees/serveurs.json']
-const MOT_CONNEXIONS = /(?:connexions|serveurs)\.json/
+/** Les fichiers qui portent un mot de passe ou un jeton chiffré, dans le dossier de données
+ *  (`connexions/coffre.ts`, `serveurs/coffre.ts`, `depot/jetons.ts`). */
+const FICHIERS_CONNEXIONS = [
+  'donnees/connexions.json',
+  'donnees/serveurs.json',
+  'donnees/jetons.json'
+]
+const MOT_CONNEXIONS = /(?:connexions|serveurs|jetons)\.json/
 /** Texte qu'un outil d'écriture met dans un fichier : du contenu, pas un chemin. */
 const CLES_DE_CONTENU = new Set(['content', 'old_string', 'new_string', 'new_source', 'edits'])
 /** Racines de type AppData : avec le nom du dossier de l'application, une commande qui en cite une

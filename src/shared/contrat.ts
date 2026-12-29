@@ -857,6 +857,98 @@ export interface CopieDuProjet {
   illisible: boolean
 }
 
+// ---------- Dépôt : commiter, pousser, ouvrir et fusionner une PR ----------
+
+/** Un fichier non commité d'une copie de travail : ce que l'utilisateur peut choisir de commiter. */
+export interface FichierACommiter {
+  /** Chemin relatif à la copie de travail, en barres obliques. */
+  chemin: string
+  ancienChemin: string | null
+  statut: StatutFichier
+  nonSuivi: boolean
+}
+
+/** Le site qui porte le dépôt distant « origin », d'où s'ouvrent les PR. */
+export interface HebergementDepot {
+  hebergeur: LiensDeBranche['hebergeur']
+  /** Adresse du site, telle qu'un jeton s'y rattache : `https://hote:port`. */
+  site: string
+  /** « propriétaire/dépôt ». */
+  depot: string
+  /** Un jeton est enregistré pour ce site. */
+  jeton: boolean
+}
+
+/** Où en est une copie de travail, d'après Git seul : aucun appel réseau. */
+export interface EtatDepot {
+  /** Pourquoi rien ne peut se faire ici, en une phrase ; `null` sinon. */
+  empechement: string | null
+  /** `null` : copie détachée. */
+  branche: string | null
+  /** La branche principale, vers laquelle s'ouvre une PR. */
+  principale: string
+  /** La copie est sur la branche principale : on n'y commite pas, on crée d'abord une branche. */
+  surPrincipale: boolean
+  /** Identifiant du dernier commit, et sa première ligne. */
+  commit: string
+  titreDuCommit: string
+  fichiers: FichierACommiter[]
+  /** Le dépôt a un dépôt distant « origin ». */
+  distant: boolean
+  /** La branche existe sur le dépôt distant, d'après la référence locale `origin/…`. */
+  poussee: boolean
+  commitsAPousser: number
+  /** Commits du dépôt distant que cette copie n'a pas. */
+  commitsARecuperer: number
+  /** Commits de la branche que la branche principale n'a pas. */
+  commitsEnAvance: number
+  /** `null` : l'adresse de « origin » n'est pas celle d'un site. */
+  hebergement: HebergementDepot | null
+}
+
+export interface PrDuDepot {
+  numero: number
+  titre: string
+  adresse: string
+  /** Branche qui reçoit la PR. */
+  vers: string
+  /** Dernier commit de la PR sur le site. */
+  commit: string
+  etat: 'ouverte' | 'fusionnee'
+  /** `inconnu` : le site n'a pas fini son contrôle. */
+  fusionnable: 'oui' | 'non' | 'inconnu'
+  /** Pourquoi elle ne l'est pas, en une phrase. */
+  raison: string | null
+}
+
+/** La PR de la branche d'une copie. `pr` à `null` : il n'y en a pas. */
+export type LecturePr =
+  | { lue: true; pr: PrDuDepot | null }
+  /** Pas de jeton pour ce site, ou le site n'a pas répondu comme attendu. */
+  | { lue: false; message: string }
+
+/** Le résultat d'une action sur le dépôt. Un refus attendu (secret, hook, conflit, droits) est une
+ *  valeur ; `detail` est alors ce que Git, un hook ou le site a répondu, tel quel. */
+export type ResultatDepot =
+  { reussi: true; message: string } | { reussi: false; message: string; detail: string | null }
+
+export const MESSAGE_COMMIT_MAX = 10_000
+export const BRANCHE_MAX = 100
+export const TITRE_PR_MAX = 250
+export const DESCRIPTION_PR_MAX = 20_000
+
+/** Ce que l'interface connaît d'un jeton : le site pour lequel il a été saisi, jamais le jeton. */
+export interface JetonDepot {
+  site: string
+  hebergeur: LiensDeBranche['hebergeur']
+}
+
+export interface SaisieJeton {
+  /** Adresse du site ; ce qui suit l'hôte et le port est ignoré. */
+  adresse: string
+  jeton: string
+}
+
 // ---------- Mises à jour ----------
 
 /** Où en est la recherche d'une nouvelle version. `inactive` : rien ne se cherche (application
@@ -1336,6 +1428,45 @@ export interface Api {
      *  `copies` rend pour ce projet : tout autre dossier est refusé. Lecture seule. */
     lire(projetId: string, dossier: string): Promise<FichierModifie[]>
   }
+  /** Commiter, pousser, ouvrir une PR et la fusionner, au clic de l'utilisateur. Jamais offert aux
+   *  agents. `dossier` : l'une des copies de travail du projet, tout autre est refusé. */
+  depot: {
+    /** Lecture locale, sans réseau. */
+    etat(projetId: string, dossier: string): Promise<EtatDepot>
+    /** La PR ouverte de la branche, ou celle qui a déjà fusionné son dernier commit. Interroge le
+     *  site du dépôt. */
+    pr(projetId: string, dossier: string): Promise<LecturePr>
+    /** Crée la branche depuis le dernier commit et y passe ; les modifications en cours suivent. */
+    creerBranche(projetId: string, dossier: string, nom: string): Promise<ResultatDepot>
+    /** Commite ces fichiers, et eux seuls. Refusé sur la branche principale, et si un secret est
+     *  probable. Les hooks de l'utilisateur tournent. */
+    commiter(
+      projetId: string,
+      dossier: string,
+      message: string,
+      chemins: string[]
+    ): Promise<ResultatDepot>
+    /** Pousse la branche vers « origin », jamais en force. Même contrôle des secrets. */
+    pousser(projetId: string, dossier: string): Promise<ResultatDepot>
+    ouvrirPr(
+      projetId: string,
+      dossier: string,
+      titre: string,
+      description: string
+    ): Promise<ResultatDepot>
+    /** Fusionne la PR que l'utilisateur a vue : refusé si son numéro ou son dernier commit a changé. */
+    fusionner(
+      projetId: string,
+      dossier: string,
+      numero: number,
+      commit: string
+    ): Promise<ResultatDepot>
+    jetons(): Promise<JetonDepot[]>
+    /** Remplace le jeton du même site s'il y en a un. Une saisie invalide lève une erreur en une
+     *  phrase. Rend la liste à jour. */
+    enregistrerJeton(saisie: SaisieJeton): Promise<JetonDepot[]>
+    supprimerJeton(site: string): Promise<JetonDepot[]>
+  }
   miseAJour: {
     etat(): Promise<SituationMiseAJour>
     /** Lance une recherche tout de suite ; l'état suit par les événements. Sans effet si une
@@ -1461,6 +1592,18 @@ export const APPELS = {
   reglages: ['lire', 'ecrire'],
   fichiers: ['lireImage', 'dossier', 'lire', 'chercher'],
   changements: ['copies', 'lire'],
+  depot: [
+    'etat',
+    'pr',
+    'creerBranche',
+    'commiter',
+    'pousser',
+    'ouvrirPr',
+    'fusionner',
+    'jetons',
+    'enregistrerJeton',
+    'supprimerJeton'
+  ],
   miseAJour: ['etat', 'rechercher', 'installer'],
   fenetre: ['reduire', 'basculerAgrandie', 'fermer'],
   terminal: ['ouvrir', 'ecrire', 'redimensionner', 'fermer', 'rejoindre'],

@@ -4,6 +4,7 @@ import { DeltaLignes } from '@renderer/components/DeltaLignes'
 import { EtatVide } from '@renderer/components/EtatVide'
 import { compter } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
+import { ActionsDepot } from './ActionsDepot'
 import { changementDuFichier, copieDuFichier } from './copie-du-fichier'
 import { DiffFichier } from './DiffFichier'
 import { EnTeteCopie } from './EnTeteCopie'
@@ -18,7 +19,7 @@ interface ProprietesOngletChanges {
  *  pendant que l'agent travaille. */
 export function OngletChanges({ projetId }: ProprietesOngletChanges): React.JSX.Element {
   const { fichierCible, copieChoisie } = usePanneau()
-  const { copies, fichiers, erreur, relire } = useChangements(
+  const { copies, fichiers, erreur, demande, agentAuTravail, relire } = useChangements(
     projetId,
     copieChoisie,
     actionsPanneau.choisirCopie
@@ -131,6 +132,16 @@ export function OngletChanges({ projetId }: ProprietesOngletChanges): React.JSX.
         </div>
       )}
       {copie && <EnTeteCopie copie={copie} />}
+      {copie && (
+        <ActionsDepot
+          key={copie.dossier}
+          projetId={projetId}
+          dossier={copie.dossier}
+          demande={demande}
+          agentAuTravail={agentAuTravail}
+          onRelire={relire}
+        />
+      )}
       <div className="flex shrink-0 items-center justify-between px-3 py-1.5 text-petite text-texte-pale">
         <span aria-live="polite">
           {fichiers === null

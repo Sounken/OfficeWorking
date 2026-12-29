@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { CopieDuProjet, FichierModifie } from '@shared/contrat'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { useMoteur } from '@renderer/moteur/contexte'
@@ -7,11 +7,14 @@ import { useMoteur } from '@renderer/moteur/contexte'
 const RELECTURE_ACTIVE_MS = 4_000
 /** Sinon, seul l'utilisateur change les fichiers : une relecture de temps en temps suffit. */
 const RELECTURE_REPOS_MS = 20_000
+export function rythmeDeRelecture(agentAuTravail: boolean): number {
+  return agentAuTravail ? RELECTURE_ACTIVE_MS : RELECTURE_REPOS_MS
+}
 /** Les totaux de toutes les copies se relisent un passage sur trois. */
 const PASSAGES_ENTRE_COPIES = 3
 
 /** Garde l'ancienne valeur si la nouvelle dit la même chose : rien n'est redessiné. */
-function garder<T>(avant: T, apres: T): T {
+export function garder<T>(avant: T, apres: T): T {
   return JSON.stringify(avant) === JSON.stringify(apres) ? avant : apres
 }
 
@@ -20,6 +23,9 @@ interface Changements {
   /** Le diff de la copie choisie ; `null` tant qu'il n'est pas lu. */
   fichiers: FichierModifie[] | null
   erreur: string | null
+  /** Change à chaque relecture demandée : bouton, retour dans la fenêtre, action sur le dépôt. */
+  demande: number
+  agentAuTravail: boolean
   relire(): void
 }
 
@@ -44,11 +50,6 @@ export function useChangements(
       etat.activite !== 'libre' &&
       fils.some((fil) => fil.id === etat.filId && fil.projetId === projetId)
   )
-  const rythme = useRef(RELECTURE_REPOS_MS)
-  useEffect(() => {
-    rythme.current = agentAuTravail ? RELECTURE_ACTIVE_MS : RELECTURE_REPOS_MS
-  }, [agentAuTravail])
-
   useEffect(() => {
     let actif = true
     let minuterie: ReturnType<typeof setTimeout> | undefined
@@ -77,7 +78,7 @@ export function useChangements(
         const echec = (await Promise.allSettled(lectures)).find((l) => l.status === 'rejected')
         if (actif) setErreur(echec ? messageErreur(echec.reason) : null)
       }
-      if (actif) minuterie = setTimeout(() => void passer(), rythme.current)
+      if (actif) minuterie = setTimeout(() => void passer(), rythmeDeRelecture(agentAuTravail))
     }
     void passer()
     return () => {
@@ -95,5 +96,12 @@ export function useChangements(
 
   // Le diff d'une autre copie ne s'affiche pas sous celle qu'on vient de choisir.
   const affiche = lu?.dossier === (choisie ?? cheminDuProjet)
-  return { copies, fichiers: affiche && lu ? lu.fichiers : null, erreur, relire }
+  return {
+    copies,
+    fichiers: affiche && lu ? lu.fichiers : null,
+    erreur,
+    demande,
+    agentAuTravail,
+    relire
+  }
 }

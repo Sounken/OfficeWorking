@@ -9,6 +9,9 @@ Git et PR depuis l'onglet Changes, titres automatiques.
 
 Reste :
 
+- `garde-fous.json` à créer sur le poste de Damien, par lui : sans ce fichier, aucun site ni aucune base
+  n'est protégé par l'application.
+- Vérifier, sur la version installée, que les cookies du navigateur sont bien chiffrés.
 - Premier essai des PR sur un vrai dépôt, avec un vrai jeton, GitHub puis Gitea.
 - `ssh2` incomplet dans `node_modules` sur le poste de Damien : à réinstaller avec son accord.
 - Une session SSH de Damien dans l'espace Terminal, s'il le souhaite : aujourd'hui, PowerShell et Run.

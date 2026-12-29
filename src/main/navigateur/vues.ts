@@ -42,6 +42,12 @@ export interface VueVivante {
   erreursConsole: string[]
   /** L'agent utilisateur de l'ordinateur, rendu quand on quitte un appareil imité. */
   readonly agentUtilisateur: string
+  /** Où l'agent qui conduit la page peut aller ; `null` quand c'est l'utilisateur qui navigue. */
+  garde: ((adresse: string) => boolean) | null
+  /** Les actions d'agent en cours : leurs clics ne sont pas ceux de l'utilisateur. */
+  actionsDAgent: number
+  /** Ce que la garde a arrêté pendant la dernière action. */
+  arrets: { adresse: string; cadre: boolean }[]
 }
 
 const vues = new Map<string, VueVivante>()
@@ -164,7 +170,10 @@ export function ouvrirVue(projetId: string, vue: VueWeb): VueVivante {
     imitee: false,
     echelle: 1,
     erreursConsole: [],
-    agentUtilisateur: laSession.getUserAgent()
+    agentUtilisateur: laSession.getUserAgent(),
+    garde: null,
+    actionsDAgent: 0,
+    arrets: []
   }
   vues.set(cle(projetId, vue), vivante)
   view.setBounds(TAILLE_CACHEE)
@@ -174,15 +183,27 @@ export function ouvrirVue(projetId: string, vue: VueWeb): VueVivante {
   const { webContents } = view
   // Une maquette n'a pas le réseau par script : les règles de la page ne couvrent pas WebRTC.
   if (vue === 'page') webContents.setWebRTCIPHandlingPolicy('disable_non_proxied_udp')
-  const garder = (evenement: { preventDefault(): void; url: string }): void => {
-    if (!permise(vue, evenement.url)) evenement.preventDefault()
+  const garder = (evenement: {
+    preventDefault(): void
+    url: string
+    isMainFrame: boolean
+  }): void => {
+    const { url, isMainFrame } = evenement
+    if ((isMainFrame && !permise(vue, url)) || arreter(vivante, url, !isMainFrame)) {
+      evenement.preventDefault()
+    }
   }
-  webContents.on('will-navigate', garder)
+  // Tous les cadres : un site affiché dans la page d'un autre reçoit lui aussi la visite.
+  webContents.on('will-frame-navigate', garder)
   webContents.on('will-redirect', garder)
   // Une nouvelle fenêtre s'ouvre à la place de la page : le panneau n'en montre qu'une.
   webContents.setWindowOpenHandler(({ url }) => {
-    if (permise(vue, url)) void charger(vivante, url)
+    if (permise(vue, url) && !arreter(vivante, url, false)) void charger(vivante, url)
     return { action: 'deny' }
+  })
+  webContents.on('input-event', (_, { type }) => {
+    const geste = type === 'mouseDown' || type === 'rawKeyDown' || type === 'keyDown'
+    if (geste && vivante.actionsDAgent === 0) rendreLaMain(vivante)
   })
   webContents.on('did-start-navigation', (evenement) => {
     if (!evenement.isMainFrame || evenement.isSameDocument) return
@@ -212,6 +233,49 @@ export function ouvrirVue(projetId: string, vue: VueWeb): VueVivante {
   webContents.on('did-navigate-in-page', () => annoncer(vivante))
   webContents.on('page-title-updated', () => annoncer(vivante))
   return vivante
+}
+
+/** Le site web qu'ouvrirait cette adresse ; `null` pour une page vide ou écrite par une autre page. */
+function siteWeb(adresse: string): string | null {
+  if (!URL.canParse(adresse)) return null
+  const { origin } = new URL(adresse)
+  return estOuvrable(origin) ? origin : null
+}
+
+/** Avant la visite : un lien qui agit par sa seule ouverture ne doit pas être ouvert d'abord. */
+function arreter(vivante: VueVivante, adresse: string, cadre: boolean): boolean {
+  const site = siteWeb(adresse)
+  if (site === null || !vivante.garde || vivante.garde(adresse)) return false
+  vivante.arrets.push({ adresse, cadre })
+  return true
+}
+
+/** L'utilisateur navigue lui-même : ce qu'un agent n'ouvrirait pas lui reste ouvert. */
+export function rendreLaMain(vivante: VueVivante): void {
+  vivante.garde = null
+}
+
+/** Mène une action d'agent sous sa garde, qui reste ensuite : la page peut réagir plus tard. */
+export async function conduire<T>(
+  vivante: VueVivante,
+  garde: (adresse: string) => boolean,
+  action: () => Promise<T>
+): Promise<T> {
+  vivante.garde = garde
+  vivante.arrets = []
+  vivante.actionsDAgent++
+  try {
+    return await action()
+  } finally {
+    vivante.actionsDAgent--
+  }
+}
+
+/** Un cadre de la page que sa garde n'aurait pas laissé charger : l'utilisateur l'a ouvert avant. */
+export function cadreHorsGarde({ view, garde }: VueVivante): string | null {
+  if (!garde) return null
+  const adresses = view.webContents.mainFrame.framesInSubtree.map(({ url }) => url)
+  return adresses.find((adresse) => siteWeb(adresse) !== null && !garde(adresse)) ?? null
 }
 
 function raisonDeLEchec(code: number, description: string): string {

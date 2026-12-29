@@ -24,7 +24,10 @@ const CLE_PRIVEE = ['-----BEGIN RSA ', 'PRIVATE KEY-----'].join('')
 const AFFECTATION_MDP = ['pass', 'word = "Zq8!rTk2v"'].join('')
 
 const PROJET = 'C:\\Projets\\Appli'
-const BASES: LectureGardeFous = { ok: true, valeur: { basesProtegees: ['ProduitA', 'Logiciel B'] } }
+const BASES: LectureGardeFous = {
+  ok: true,
+  valeur: { basesProtegees: ['ProduitA', 'Logiciel B'], sitesInterdits: [] }
+}
 
 interface Faux {
   diffCommit?: string
@@ -71,7 +74,10 @@ describe('liste locale des garde-fous', () => {
   it('accepte une liste de noms et un commentaire', () => {
     expect(
       validerGardeFousLocaux({ commentaire: 'x', basesProtegees: [' ProduitA ', 'Logiciel B'] })
-    ).toEqual({ ok: true, valeur: { basesProtegees: ['ProduitA', 'Logiciel B'] } })
+    ).toEqual({
+      ok: true,
+      valeur: { basesProtegees: ['ProduitA', 'Logiciel B'], sitesInterdits: [] }
+    })
     expect(validerGardeFousLocaux({})).toEqual(SANS_GARDE_FOU_LOCAL)
   })
 
@@ -81,7 +87,10 @@ describe('liste locale des garde-fous', () => {
       [{ baseProtegees: ['ProduitA'] }, /clé inconnue/],
       [{ basesProtegees: 'ProduitA' }, /liste/],
       [{ basesProtegees: ['ab'] }, /3 à 100/],
-      [{ basesProtegees: [42] }, /3 à 100/]
+      [{ basesProtegees: [42] }, /3 à 100/],
+      [{ sitesInterdits: 'metier.exemple' }, /liste/],
+      [{ sitesInterdits: ['https://metier.exemple'] }, /hôte seul/],
+      [{ sitesInterdits: ['metier.exemple:8080'] }, /hôte seul/]
     ]
     const ecarts = cas.filter(([brut, motif]) => {
       const lecture = validerGardeFousLocaux(brut)

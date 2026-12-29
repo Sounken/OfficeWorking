@@ -54,7 +54,7 @@ function validerHoraire(recu: unknown): HoraireValide {
 
 export function validerSaisie(recu: unknown): SaisieValide {
   if (!estObjet(recu)) return refus("L'automatisation est illisible.")
-  const { id, nom, projetId, agentId, consigne, peutModifier } = recu
+  const { id, nom, projetId, agentId, consigne, peutModifier, accesWeb } = recu
   if (id !== undefined && typeof id !== 'string') return refus("L'automatisation est illisible.")
   const nomPropre = typeof nom === 'string' ? nom.replace(/\s+/g, ' ').trim() : ''
   if (nomPropre === '') return refus("Donnez un nom à l'automatisation.")
@@ -80,7 +80,8 @@ export function validerSaisie(recu: unknown): SaisieValide {
       consigne: consignePropre,
       horaire: horaire.horaire,
       // Seul un « oui » explicite donne le droit de modifier, et jamais sur tous les projets.
-      peutModifier: peutModifier === true && projetId !== PROJET_TRANSVERSE_ID
+      peutModifier: peutModifier === true && projetId !== PROJET_TRANSVERSE_ID,
+      accesWeb: accesWeb === true && projetId !== PROJET_TRANSVERSE_ID
     }
   }
 }

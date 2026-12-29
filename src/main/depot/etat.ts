@@ -128,6 +128,22 @@ export async function lireEtat(
   }
 }
 
+/** Git peut envoyer ailleurs qu'il ne lit (`pushurl`, `pushInsteadOf`) : l'adresse d'envoi si elle
+ *  n'est pas celle du dépôt affiché, sinon `null`. */
+export async function envoiAilleurs(dossier: string): Promise<string | null> {
+  // Lu en https et envoyé en SSH, c'est le même dépôt : le port et le protocole ne comptent pas.
+  const depotDe = (adresse: string): string => {
+    const page = adresseWebDuDepot(adresse)
+    if (page === null) return adresse
+    const { hostname, pathname } = new URL(page)
+    return hostname + pathname
+  }
+  const adresses = async (...options: string[]): Promise<string[]> =>
+    (await git(dossier, ['remote', 'get-url', ...options, 'origin'])).split(/\r?\n/).filter(Boolean)
+  const [[lecture], envois] = await Promise.all([adresses(), adresses('--push', '--all')])
+  return envois.find((envoi) => depotDe(envoi) !== depotDe(lecture)) ?? null
+}
+
 /** Vrai si la copie est encore sur la branche et le commit lus : un agent a pu commiter ou changer
  *  de branche pendant le contrôle des secrets. */
 export async function estInchangee(dossier: string, etat: EtatDepot): Promise<boolean> {

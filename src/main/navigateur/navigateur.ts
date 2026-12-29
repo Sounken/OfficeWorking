@@ -21,6 +21,7 @@ import {
   ouvrirVue,
   photographier,
   placerVue,
+  rendreLaMain,
   vueOuverte,
   type VueVivante
 } from './vues'
@@ -41,6 +42,13 @@ function verifier(projetId: unknown, vue: unknown = 'navigateur'): VueWeb {
 
 function vueDemandee(projetId: string, vue: VueWeb): VueVivante | undefined {
   return vueOuverte(projetId, verifier(projetId, vue))
+}
+
+/** La vue, quand c'est l'utilisateur qui la fait changer de page. */
+function vueReprise(projetId: string, vue: VueWeb): VueVivante | undefined {
+  const vivante = vueDemandee(projetId, vue)
+  if (vivante) rendreLaMain(vivante)
+  return vivante
 }
 
 function zoneValable(zone: ZoneVue): boolean {
@@ -133,7 +141,9 @@ export const serviceNavigateur: Api['navigateur'] = {
     verifier(projetId)
     const adresse = typeof saisie === 'string' ? adresseSaisie(saisie) : null
     if (!adresse) throw new Error("Cette adresse ne s'ouvre pas ici : il faut une page web.")
-    await charger(ouvrirVue(projetId, 'navigateur'), adresse)
+    const vivante = ouvrirVue(projetId, 'navigateur')
+    rendreLaMain(vivante)
+    await charger(vivante, adresse)
   },
 
   async ouvrirPage(projetId, chemin) {
@@ -143,15 +153,15 @@ export const serviceNavigateur: Api['navigateur'] = {
   },
 
   async reculer(projetId, vue) {
-    vueDemandee(projetId, vue)?.view.webContents.navigationHistory.goBack()
+    vueReprise(projetId, vue)?.view.webContents.navigationHistory.goBack()
   },
 
   async avancer(projetId, vue) {
-    vueDemandee(projetId, vue)?.view.webContents.navigationHistory.goForward()
+    vueReprise(projetId, vue)?.view.webContents.navigationHistory.goForward()
   },
 
   async recharger(projetId, vue) {
-    vueDemandee(projetId, vue)?.view.webContents.reload()
+    vueReprise(projetId, vue)?.view.webContents.reload()
   },
 
   async placer(projetId, vue, zone) {

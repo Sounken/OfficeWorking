@@ -23,10 +23,12 @@ import {
   type Cible
 } from './lecture'
 import { MONDE_ISOLE, montrerFichier } from './navigateur'
-import { siteAccorde, siteDe } from './sites'
+import { refusDuSite, siteDe, siteLibre } from './sites'
 import {
+  cadreHorsGarde,
   charger,
   choisirAppareil,
+  conduire,
   ordonner,
   ouvrirVue,
   photographier,
@@ -34,8 +36,9 @@ import {
   type VueVivante
 } from './vues'
 
-// Le navigateur du panneau, conduit par un agent : l'utilisateur voit la page changer. Chaque
-// outil revérifie le site où la page se trouve : un clic ou une redirection a pu en changer.
+// Le navigateur du panneau, conduit par un agent : l'utilisateur voit la page changer. Une action
+// se mène sous une garde (`vues.ts`), qui arrête avant la visite un site où l'agent ne peut pas
+// aller ; chaque outil revérifie en plus où la page se trouve, car l'utilisateur a pu en changer.
 
 /** Une demi-heure pour répondre à une demande d'accord, comme pour les serveurs. */
 const DELAI_OUTIL_MS = 31 * 60 * 1000
@@ -44,6 +47,7 @@ const DELAI_REACTION_MS = 400
 const LARGEUR_PHOTO_MAX = 1280
 const QUALITE_PHOTO = 80
 const ORDINATEUR = 'ordinateur'
+const ADRESSE_MAX = 2000
 
 const TOUCHES = {
   Entrée: { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: '\r' },
@@ -87,11 +91,11 @@ export function serveurNavigateur(
   }
 
   async function exigerLeSite(adresse: string, signal: AbortSignal): Promise<void> {
-    if (await siteAccorde(contexte, adresse, signal)) return
-    throw new RefusNavigateur(
-      `L'utilisateur n'a pas accordé ${new URL(adresse).host}. Continue sans ce site.`
-    )
+    const refus = await refusDuSite(contexte, adresse, signal)
+    if (refus) throw new RefusNavigateur(refus)
   }
+
+  const garde = (adresse: string): boolean => siteLibre(contexte, adresse)
 
   /** La page ouverte, si l'agent a le droit d'y être. */
   async function pageCourante(signal: AbortSignal): Promise<VueVivante> {
@@ -112,6 +116,17 @@ export function serveurNavigateur(
     throw new RefusNavigateur('La page a changé de site entre-temps : relis-la avant de continuer.')
   }
 
+  /** La page est toujours celle du site attendu, sans cadre d'un site où l'agent ne peut pas aller :
+   *  une photo le montrerait, un clic y agirait. */
+  function exigerPageTenue(vivante: VueVivante, site: string): void {
+    exigerMemeSite(vivante, site)
+    const cadre = cadreHorsGarde(vivante)
+    if (!cadre) return
+    throw new RefusNavigateur(
+      `La page contient un cadre de ${new URL(cadre).host}, où tu ne peux pas aller. Rouvre-la avec naviguer : elle se chargera sans lui.`
+    )
+  }
+
   async function lire(vivante: VueVivante, signal: AbortSignal): Promise<string> {
     // L'action a pu mener ailleurs : ce site-là s'accorde avant d'être lu.
     const adresse = vivante.view.webContents.getURL()
@@ -126,9 +141,12 @@ export function serveurNavigateur(
   async function photographierLeSite(signal: AbortSignal): Promise<NativeImage | null> {
     const vivante = await pageCourante(signal)
     const site = siteDe(vivante.view.webContents.getURL())
-    const image = await photographier(vivante)
-    exigerMemeSite(vivante, site)
-    return image
+    return conduire(vivante, garde, async () => {
+      exigerPageTenue(vivante, site)
+      const image = await photographier(vivante)
+      exigerPageTenue(vivante, site)
+      return image
+    })
   }
 
   /** Une page du projet, que l'agent peut lire de toute façon : pas de site à accorder. */
@@ -148,7 +166,7 @@ export function serveurNavigateur(
   async function cliquer(vivante: VueVivante, { x, y }: Cible, site: string): Promise<void> {
     const point = { x: x * vivante.echelle, y: y * vivante.echelle, button: 'left', clickCount: 1 }
     await ordonner(vivante, 'Input.dispatchMouseEvent', { ...point, type: 'mouseMoved' })
-    exigerMemeSite(vivante, site)
+    exigerPageTenue(vivante, site)
     await ordonner(vivante, 'Input.dispatchMouseEvent', { ...point, type: 'mousePressed' })
     await ordonner(vivante, 'Input.dispatchMouseEvent', { ...point, type: 'mouseReleased' })
   }
@@ -197,7 +215,7 @@ export function serveurNavigateur(
 
   const naviguer = tool(
     'naviguer',
-    "Ouvre une adresse dans le navigateur du panneau et rend ce que la page contient, avec ses éléments numérotés. Un serveur de ce poste (localhost) s'ouvre librement ; un autre site attend l'accord de l'utilisateur, une fois par fil. Sa session y reste ouverte : si un site demande un mot de passe, laisse l'utilisateur se connecter lui-même dans le panneau. N'ouvre pas la production pour y essayer quelque chose.",
+    "Ouvre une adresse dans le navigateur du panneau et rend ce que la page contient, avec ses éléments numérotés. La session de l'utilisateur y reste ouverte : si un site demande un mot de passe, laisse l'utilisateur se connecter lui-même dans le panneau. N'ouvre pas la production pour y essayer quelque chose.",
     {
       adresse: z.string().min(1).describe('Adresse complète, ou « localhost:5173 ».'),
       appareil: z
@@ -215,9 +233,14 @@ export function serveurNavigateur(
         await exigerLeSite(adresse, signal)
         const vivante = ouvrirVue(projetId, 'navigateur')
         if (appareil) choisirAppareil(vivante, appareil === ORDINATEUR ? null : appareil)
-        await Promise.race([charger(vivante, adresse), pause(DELAI_CHARGEMENT_MS)])
-        montrer('navigateur')
-        await laisserReagir(vivante)
+        await conduire(vivante, garde, async () => {
+          await Promise.race([charger(vivante, adresse), pause(DELAI_CHARGEMENT_MS)])
+          montrer('navigateur')
+          await laisserReagir(vivante)
+        })
+        const sortie = sortieArretee(vivante)
+        // Arrêtée en route, la vue montre encore la page d'avant : ce n'est pas celle demandée.
+        if (sortie) throw new RefusNavigateur(sortie)
         return [texte(await lire(vivante, signal))]
       })
   )
@@ -284,47 +307,52 @@ export function serveurNavigateur(
           if (demande.element) return demande.element
           throw new RefusNavigateur(`Pour ${demande.action}, il faut le numéro de l'élément.`)
         }
-        switch (demande.action) {
-          case 'cliquer':
-            await cliquer(vivante, await viser(vivante, numero()), site)
-            break
-          case 'ecrire': {
-            const cible = await viser(vivante, numero())
-            const valeur = demande.texte ?? ''
-            if (cible.secret) {
-              throw new RefusNavigateur(
-                "Un mot de passe ne s'écrit pas ici : demande à l'utilisateur de le taper dans le panneau."
-              )
-            }
-            if (cible.liste) {
-              if ((await executer(vivante, scriptChoisir(numero(), valeur))) !== true) {
-                throw new RefusNavigateur(`La liste n'a pas d'option « ${valeur} ».`)
+        await conduire(vivante, garde, async () => {
+          exigerPageTenue(vivante, site)
+          switch (demande.action) {
+            case 'cliquer':
+              await cliquer(vivante, await viser(vivante, numero()), site)
+              break
+            case 'ecrire': {
+              const cible = await viser(vivante, numero())
+              const valeur = demande.texte ?? ''
+              if (cible.secret) {
+                throw new RefusNavigateur(
+                  "Un mot de passe ne s'écrit pas ici : demande à l'utilisateur de le taper dans le panneau."
+                )
               }
+              if (cible.liste) {
+                if ((await executer(vivante, scriptChoisir(numero(), valeur))) !== true) {
+                  throw new RefusNavigateur(`La liste n'a pas d'option « ${valeur} ».`)
+                }
+                break
+              }
+              await cliquer(vivante, cible, site)
+              await executer(vivante, scriptPrendre(numero()))
+              exigerPageTenue(vivante, site)
+              // Vider un champ : un texte vide n'écrirait rien par-dessus la sélection.
+              if (valeur) await ordonner(vivante, 'Input.insertText', { text: valeur })
+              else await vivante.view.webContents.delete()
               break
             }
-            await cliquer(vivante, cible, site)
-            await executer(vivante, scriptPrendre(numero()))
-            exigerMemeSite(vivante, site)
-            // Vider un champ : un texte vide n'écrirait rien par-dessus la sélection.
-            if (valeur) await ordonner(vivante, 'Input.insertText', { text: valeur })
-            else await vivante.view.webContents.delete()
-            break
+            case 'touche': {
+              if (!demande.touche) throw new RefusNavigateur('Il faut dire quelle touche.')
+              const touche = TOUCHES[demande.touche]
+              await ordonner(vivante, 'Input.dispatchKeyEvent', { ...touche, type: 'keyDown' })
+              await ordonner(vivante, 'Input.dispatchKeyEvent', { ...touche, type: 'keyUp' })
+              break
+            }
+            case 'defiler':
+              await executer(
+                vivante,
+                `scrollBy({ top: innerHeight * ${demande.sens === 'haut' ? -0.85 : 0.85}, behavior: 'instant' })`
+              )
           }
-          case 'touche': {
-            if (!demande.touche) throw new RefusNavigateur('Il faut dire quelle touche.')
-            const touche = TOUCHES[demande.touche]
-            await ordonner(vivante, 'Input.dispatchKeyEvent', { ...touche, type: 'keyDown' })
-            await ordonner(vivante, 'Input.dispatchKeyEvent', { ...touche, type: 'keyUp' })
-            break
-          }
-          case 'defiler':
-            await executer(
-              vivante,
-              `scrollBy({ top: innerHeight * ${demande.sens === 'haut' ? -0.85 : 0.85}, behavior: 'instant' })`
-            )
-        }
-        await laisserReagir(vivante)
-        return [texte(await lire(vivante, signal))]
+          await laisserReagir(vivante)
+        })
+        const sortie = sortieArretee(vivante)
+        const page = await lire(vivante, signal)
+        return [texte(sortie ? `${sortie}\n\n${page}` : page)]
       }),
     { annotations: { destructiveHint: true } }
   )
@@ -335,6 +363,15 @@ export function serveurNavigateur(
     timeout: DELAI_OUTIL_MS,
     tools: [afficherPage, naviguer, lirePage, capturer, agir]
   })
+}
+
+/** Ce que l'agent apprend d'une page que sa garde n'a pas laissée s'ouvrir. */
+function sortieArretee({ arrets }: VueVivante): string | null {
+  const sortie = arrets.findLast(({ cadre }) => !cadre)
+  if (!sortie) return null
+  const adresse =
+    sortie.adresse.length > ADRESSE_MAX ? new URL(sortie.adresse).origin : sortie.adresse
+  return `La page menait vers un site où tu n'es pas encore autorisé, et rien n'y est parti. Pour y aller, si la tâche le demande, appelle naviguer avec cette adresse : ${adresse}`
 }
 
 function texte(contenu: string): Contenu {

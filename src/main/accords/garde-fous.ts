@@ -23,17 +23,24 @@ import { echapper } from './textes-chemins'
 export interface GardeFousLocaux {
   /** Noms des bases (ou des logiciels qui les portent) où seule la lecture part. */
   basesProtegees: string[]
+  /** Hôtes où le navigateur d'un agent ne va pas, sous-domaines compris (`navigateur/interdits.ts`). */
+  sitesInterdits: string[]
 }
 
 export type LectureGardeFous = { ok: true; valeur: GardeFousLocaux } | { ok: false; erreur: string }
 
 export const NOM_FICHIER_GARDE_FOUS = 'garde-fous.json'
-export const SANS_GARDE_FOU_LOCAL: LectureGardeFous = { ok: true, valeur: { basesProtegees: [] } }
+export const SANS_GARDE_FOU_LOCAL: LectureGardeFous = {
+  ok: true,
+  valeur: { basesProtegees: [], sitesInterdits: [] }
+}
 
-const CLES_PERMISES = new Set(['basesProtegees', 'commentaire'])
+const CLES_PERMISES = new Set(['basesProtegees', 'sitesInterdits', 'commentaire'])
 /** Un nom trop court se retrouverait dans n'importe quelle commande. */
 const LONGUEUR_MIN_NOM = 3
 const LONGUEUR_MAX_NOM = 100
+/** Un hôte seul : ni `https://`, ni port, ni chemin. */
+const HOTE = /^[\w-]+(?:\.[\w-]+)*$/
 
 /** Lit le contenu JSON de la liste locale. Une clé inconnue est une erreur : une faute de frappe
  *  ne doit pas désactiver la protection sans que personne le voie. */
@@ -43,7 +50,7 @@ export function validerGardeFousLocaux(brut: unknown): LectureGardeFous {
   }
   const inconnue = Object.keys(brut).find((cle) => !CLES_PERMISES.has(cle))
   if (inconnue !== undefined) return { ok: false, erreur: `clé inconnue « ${inconnue} »` }
-  const { basesProtegees = [] } = brut as Record<string, unknown>
+  const { basesProtegees = [], sitesInterdits = [] } = brut as Record<string, unknown>
   if (!Array.isArray(basesProtegees)) {
     return { ok: false, erreur: '« basesProtegees » doit être une liste de noms' }
   }
@@ -58,7 +65,21 @@ export function validerGardeFousLocaux(brut: unknown): LectureGardeFous {
     }
     noms.push(propre)
   }
-  return { ok: true, valeur: { basesProtegees: noms } }
+  if (!Array.isArray(sitesInterdits)) {
+    return { ok: false, erreur: '« sitesInterdits » doit être une liste de sites' }
+  }
+  const sites: string[] = []
+  for (const site of sitesInterdits) {
+    const propre = typeof site === 'string' ? site.trim().toLowerCase() : ''
+    if (!HOTE.test(propre)) {
+      return {
+        ok: false,
+        erreur: `chaque site de « sitesInterdits » est un nom d'hôte seul, sans « https:// », port ni chemin (${JSON.stringify(site)})`
+      }
+    }
+    sites.push(propre)
+  }
+  return { ok: true, valeur: { basesProtegees: noms, sitesInterdits: sites } }
 }
 
 // ---------- Accès au disque et à Git ----------
@@ -400,7 +421,7 @@ interface Cible {
 }
 
 /** `Produit B` reconnaît aussi `produit_b`, `produit-b` et `produitb`. */
-function motifDuNom(nom: string): string {
+export function motifDuNom(nom: string): string {
   return nom
     .split(/[\s_-]+/)
     .filter(Boolean)

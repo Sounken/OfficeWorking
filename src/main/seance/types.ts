@@ -1,4 +1,5 @@
 import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-sdk'
+import type { AgentDuTour } from './outils-integres'
 import type { Action, Agent, ContexteFil, DureeTour, Projet } from '@shared/contrat'
 import type { Boucle } from './boucle'
 import type { EntreeDuTour } from './entree'
@@ -13,7 +14,7 @@ import type { EntreeDuTour } from './entree'
 export type ProfilTour = 'travail' | 'discussion' | 'transverse' | 'moderation'
 
 export interface DemandeTour {
-  agent: Agent
+  agent: AgentDuTour
   /** L'équipe entière : chaque agent sait ainsi qui interpeller. */
   equipe: Agent[]
   projet: Projet

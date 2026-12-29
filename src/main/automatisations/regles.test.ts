@@ -33,6 +33,7 @@ const automatisation = (changement: Partial<Automatisation> = {}): Automatisatio
   consigne: 'Fais le point.',
   horaire: matin,
   peutModifier: false,
+  accesWeb: false,
   active: true,
   raisonPause: null,
   prochainLe: new Date(2026, 11, 29, 8, 0).toISOString(),

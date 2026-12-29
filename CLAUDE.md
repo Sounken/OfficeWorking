@@ -149,7 +149,8 @@ interface → passerelle → moteur.
   poste tourne aussi, le refus l'emporte.
 - **Le dossier de données de l'application est protégé** (`src/main/accords/dossier-donnees.ts`).
   Les agents lisent tout le poste ; restent refusées l'écriture dans le dossier de données et la
-  lecture des fichiers des connexions, des serveurs et des jetons de dépôt. Le dossier contient les fiches de l'équipe et les réglages
+  lecture des fichiers des connexions, des serveurs et des jetons de dépôt, et des sessions du
+  navigateur (`Partitions\`, chiffrées par `electronFuses` dans l'installeur). Le dossier contient les fiches de l'équipe et les réglages
   des accords ; une commande qui le cite est refusée, car elle peut écrire. Le refus est net,
   sans demande d'accord. Une commande est aussi refusée quand elle contient une racine de type
   AppData (`appdata`, `roaming`, `GetFolderPath`, `SpecialFolder`, ou un dossier courant sous
@@ -186,18 +187,23 @@ interface → passerelle → moteur.
   contenu distant. Le navigateur et les pages du panneau sont des vues à part (`WebContentsView`),
   sans passerelle, chacune dans sa propre session.
 - **Le navigateur conduit par un agent** (`src/main/navigateur/`) : un serveur de ce poste
-  (`localhost`) est libre ; tout autre site attend l'accord de Damien, une fois par fil et par site
-  (motif `site`), dans tous les modes. Le site est revérifié avant chaque clic ou saisie et après
-  chaque lecture. L'agent n'écrit pas dans un champ de mot de passe. Ni un agent en lecture seule ni
-  une session n'ont cet outil. Une fois le site accordé, rien ne sépare un clic anodin d'un clic qui
-  valide : la garantie reste l'accord et les droits du compte ouvert dans le navigateur.
+  (`localhost`) est libre ; un autre site suit le mode d'accord (motif `site`) : sans demande en
+  automatique (décision de Damien du 29/12/2026), une fois par fil et par site sinon. Restent
+  interdits dans tous les modes (`interdits.ts`) les sites de `sitesInterdits` dans
+  `<données>\garde-fous.json` et ceux dont l'adresse porte le nom d'une base protégée : **sans ce
+  fichier, aucun site n'est interdit**. Pendant et après une action d'agent, une garde (`vues.ts`)
+  arrête avant la visite toute page et tout cadre non permis ; elle se retire dès que Damien clique,
+  tape ou navigue lui-même. L'agent n'écrit pas dans un champ de mot de passe. Ni un agent en
+  lecture seule ni une session n'ont cet outil. Rien ne sépare un clic anodin d'un clic qui valide :
+  la garantie reste les droits du compte ouvert dans le navigateur.
 - **Une page du projet** (maquette) ne charge que du projet et d'une liste fermée de sites
   (`SITES_DES_MAQUETTES`) ; ses scripts n'ont pas le réseau.
 - **Commiter, pousser, ouvrir et fusionner une PR** (`src/main/depot/`) se fait au clic de Damien,
   jamais par un outil d'agent. Un jeton par site de dépôt, saisi dans les Réglages, chiffré comme les
-  mots de passe. Jamais de commit sur la branche principale ni de push en force.
+  mots de passe. Jamais de commit sur la branche principale ni de push en force, ni de push quand Git
+  enverrait ailleurs que vers le dépôt affiché (`pushurl`).
 - **Une automatisation est en lecture seule par défaut** (`src/main/automatisations/`), quelle que
-  soit la fiche de l'agent, et son fil le reste ensuite. Elle ne se règle que par Damien, tourne
+  soit la fiche de l'agent, et sans web sauf case cochée ; son fil le reste ensuite. Elle ne se règle que par Damien, tourne
   application ouverte, une à la fois ; un passage manqué n'est pas rattrapé.
 - **Le dépôt est lisible par d'autres** : aucun nom de serveur, adresse, chemin réseau ni nom de
   produit de sécurité de la clinique dans un fichier suivi, y compris dans `equipe/`.
@@ -215,12 +221,13 @@ figé (`snapshot`).
 
 | Mode | Ce qui attend l'accord de Damien |
 |---|---|
-| `automatique` (par défaut) | rien, sauf une commande sur un serveur et l'entrée d'un agent sur un site web avec le navigateur : supprimer, toucher à une base, modifier une interface, changer l'équipe et ce qu'une règle du poste soumettrait à accord partent sans question, comme le mode auto de Claude Code |
-| `tout_sauf_sensible` | supprimer, toucher à une base, modifier une interface sans qu'il l'ait demandé ; créer ou modifier un agent (motif `equipe`) ; une mission qui modifie l'interface, confirmée au départ ; une commande que les règles ne savent pas lire (`src/main/accords/regles.ts`), traitée comme une suppression possible ; un outil que les règles ne connaissent pas |
+| `automatique` (par défaut) | rien, sauf une commande sur un serveur : supprimer, toucher à une base, aller sur un site web, modifier une interface, changer l'équipe et ce qu'une règle du poste soumettrait à accord partent sans question, comme le mode auto de Claude Code |
+| `tout_sauf_sensible` | supprimer, toucher à une base, modifier une interface sans qu'il l'ait demandé ; aller sur un site avec le navigateur ; créer ou modifier un agent (motif `equipe`) ; une mission qui modifie l'interface, confirmée au départ ; une commande que les règles ne savent pas lire (`src/main/accords/regles.ts`), traitée comme une suppression possible ; un outil que les règles ne connaissent pas |
 | `demander` | chaque action |
 
 Toujours refusé, quel que soit le mode, sans demande : l'écriture dans le dossier de données de
-l'application, la lecture des fichiers des connexions, des serveurs et des jetons, l'écriture dans la
+l'application, la lecture des fichiers des connexions, des serveurs, des jetons et des sessions du navigateur, un
+site interdit au navigateur des agents, l'écriture dans la
 configuration de Claude Code, toute écriture par l'outil de base, ce que les garde-fous intégrés et les hooks du poste
 bloquent. Accepter ou refuser une fiche de l'équipe de départ passe par l'interface, jamais par
 un outil d'agent.

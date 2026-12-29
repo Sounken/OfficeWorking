@@ -1,6 +1,12 @@
 import type { Agent } from '@shared/contrat'
 import type { ProfilTour } from './types'
 
+/** Un agent tel qu'il travaille dans un fil (`agentPourLeFil`). */
+export type AgentDuTour = Agent & {
+  /** Rien ne sort du poste : ni recherche, ni page web, ni partage réseau. */
+  sansWeb?: boolean
+}
+
 /** Les outils de Claude Code qu'une séance offre à un agent. Chaque outil offert pèse dans le
  *  contexte de départ (descriptions comprises) : les autres, dont ceux du poste qui n'ont rien à
  *  voir avec un projet (notifications, tâches planifiées, worktrees, messagerie entre sessions),
@@ -46,7 +52,7 @@ export function aLesSousAgents(agent: Agent): boolean {
 
 /** Les outils de Claude Code d'un tour. Hors du travail, la fiche de l'agent ne compte pas : le fil
  *  transverse n'a rien qui sorte du poste, même tenu par un agent qui a tout ailleurs. */
-export function outilsDuProfil(profil: ProfilTour, agent: Agent): string[] {
+export function outilsDuProfil(profil: ProfilTour, agent: AgentDuTour): string[] {
   switch (profil) {
     case 'travail':
       return outilsDeTravailDe(agent)
@@ -60,7 +66,8 @@ export function outilsDuProfil(profil: ProfilTour, agent: Agent): string[] {
 
 /** Les outils d'un agent au travail. `Skill` s'ajoute pour le chef et pour qui a des skills : sans
  *  lui, l'option `skills` n'offrirait rien. */
-export function outilsDeTravailDe(agent: Agent): string[] {
-  const outils = agent.lectureSeule ? OUTILS_EN_LECTURE_SEULE : OUTILS_DE_TRAVAIL
+export function outilsDeTravailDe(agent: AgentDuTour): string[] {
+  const lecture = agent.sansWeb ? OUTILS_DE_LECTURE : OUTILS_EN_LECTURE_SEULE
+  const outils = agent.lectureSeule ? lecture : OUTILS_DE_TRAVAIL
   return agent.estChef || agent.skills.length > 0 ? [...outils, 'Skill'] : outils
 }

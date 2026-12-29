@@ -18,6 +18,8 @@ interface ProprietesModaleConnexion {
   ouverte: boolean
   /** La connexion à modifier ; `null` pour en créer une. */
   connexion: ConnexionBase | null
+  /** Ce qu'un agent a préparé pour une nouvelle connexion. */
+  amorce?: Partial<ConnexionBase>
   onEnregistree(connexion: ConnexionBase): void
   onFermer(): void
 }
@@ -26,6 +28,7 @@ interface ProprietesModaleConnexion {
 export function ModaleConnexion({
   ouverte,
   connexion,
+  amorce,
   onEnregistree,
   onFermer
 }: ProprietesModaleConnexion): React.JSX.Element {
@@ -35,6 +38,7 @@ export function ModaleConnexion({
         <ContenuConnexion
           key={connexion?.id ?? 'nouvelle-connexion'}
           connexion={connexion}
+          amorce={amorce}
           onEnregistree={onEnregistree}
         />
       </DialogContent>
@@ -58,9 +62,11 @@ const CHAMP_MOT_DE_PASSE = 'motDePasse'
 
 function ContenuConnexion({
   connexion,
+  amorce,
   onEnregistree
 }: {
   connexion: ConnexionBase | null
+  amorce: Partial<ConnexionBase> | undefined
   onEnregistree(connexion: ConnexionBase): void
 }): React.JSX.Element {
   const creation = connexion === null
@@ -74,7 +80,7 @@ function ContenuConnexion({
           chiffrerEchange: connexion.chiffrerEchange,
           accepterCertificatInconnu: connexion.accepterCertificatInconnu
         }
-      : NOUVELLE_CONNEXION
+      : { ...NOUVELLE_CONNEXION, ...amorce, base: amorce?.base ?? '' }
   )
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)

@@ -37,7 +37,7 @@ import { validerSaisie } from './saisie'
 
 // Les automatisations de l'utilisateur : une demande qui part toute seule à un agent. Chacune a son
 // fil, où ses passages se suivent ; la conduite des fils fait le reste. Un seul passage tourne à la
-// fois. Aucun outil d'agent ne mène ici.
+// fois. Un agent en propose une (`remplissage`), il n'en enregistre aucune.
 
 /** Écart entre deux relevés de l'heure : bien en deçà de la tolérance, un relevé manqué ne fait
  *  pas perdre un passage. */

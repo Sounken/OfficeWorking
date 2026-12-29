@@ -37,12 +37,18 @@ interface ProprietesModaleAutomatisation {
   ouverte: boolean
   /** L'automatisation à modifier ; `null` pour en créer une. */
   automatisation: Automatisation | null
+  /** Ce qu'un agent a préparé pour une nouvelle automatisation. */
+  amorce?: Partial<Automatisation>
+  /** Enregistrée ; sans lui, la modale se ferme. */
+  onEnregistree?(): void
   onFermer(): void
 }
 
 export function ModaleAutomatisation({
   ouverte,
   automatisation,
+  amorce,
+  onEnregistree,
   onFermer
 }: ProprietesModaleAutomatisation): React.JSX.Element {
   return (
@@ -51,7 +57,8 @@ export function ModaleAutomatisation({
         <Formulaire
           key={automatisation?.id ?? 'nouvelle'}
           automatisation={automatisation}
-          onEnregistree={onFermer}
+          amorce={amorce}
+          onEnregistree={onEnregistree ?? onFermer}
         />
       </DialogContent>
     </Dialog>
@@ -98,23 +105,26 @@ function horaireDe({ type, heure, jours, heures }: ChampsHoraire): HoraireAutoma
 
 function Formulaire({
   automatisation,
+  amorce,
   onEnregistree
 }: {
   automatisation: Automatisation | null
+  amorce: Partial<Automatisation> | undefined
   onEnregistree(): void
 }): React.JSX.Element {
   const { equipe, projets } = useMoteur()
   const agentTransverse = agentParId(equipe, AGENT_TRANSVERSE_ID)
   const agentsDeProjet = equipe.filter((agent) => agent.id !== AGENT_TRANSVERSE_ID)
+  const depart = automatisation ?? amorce
   const [champs, setChamps] = useState({
-    nom: automatisation?.nom ?? '',
-    projetId: automatisation?.projetId ?? projets[0]?.id ?? '',
-    agentId: automatisation?.agentId ?? agentsDeProjet.find((agent) => agent.estChef)?.id ?? '',
-    consigne: automatisation?.consigne ?? '',
+    nom: depart?.nom ?? '',
+    projetId: depart?.projetId ?? projets[0]?.id ?? '',
+    agentId: depart?.agentId ?? agentsDeProjet.find((agent) => agent.estChef)?.id ?? '',
+    consigne: depart?.consigne ?? '',
     peutModifier: automatisation?.peutModifier ?? false,
     accesWeb: automatisation?.accesWeb ?? false
   })
-  const [horaire, setHoraire] = useState(() => champsDe(automatisation?.horaire))
+  const [horaire, setHoraire] = useState(() => champsDe(depart?.horaire))
   const [enCours, setEnCours] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
   const id = useId()

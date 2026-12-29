@@ -6,9 +6,12 @@ vi.mock('../connexions/outil', () => ({ serveurBases: vi.fn(() => ({ name: 'base
 vi.mock('../serveurs/outil', () => ({ serveurServeurs: vi.fn(() => ({ name: 'serveurs' })) }))
 vi.mock('../equipe/outils-equipe', () => ({ serveurEquipe: vi.fn(() => ({ name: 'equipe' })) }))
 
-import { outilsDeDiscussion, outilsDeTravail } from './outils'
+vi.mock('../remplissage/outil', () => ({
+  serveurRemplissage: vi.fn(() => ({ name: 'remplissage' }))
+}))
+
+import { outilsDeDiscussion, outilsDeTravail, type ActionsDuTour } from './outils'
 import { serveurBases } from '../connexions/outil'
-import type { ActionsEquipe } from '../equipe/outils-equipe'
 
 const agent: Agent = {
   id: 'oscar',
@@ -25,12 +28,18 @@ const agent: Agent = {
   lectureSeule: false
 }
 const projet = { id: 'p1', nom: 'Appli', chemin: 'C:\\Projets\\Appli' } as unknown as Projet
-const actions = {} as unknown as ActionsEquipe
+const actions = {} as unknown as ActionsDuTour
 
 describe('serveurs d’outils d’un agent', () => {
-  it('un agent ordinaire reçoit les bases, les serveurs et le navigateur, mais les bases seules en discussion', () => {
+  it('un agent ordinaire reçoit les bases, les serveurs, le navigateur et le remplissage, mais les bases seules en discussion', () => {
     const travail = outilsDeTravail({ agent, projet, filId: 'f1', missionId: null }, actions)
-    expect(Object.keys(travail)).toEqual(['bases', 'serveurs', 'navigateur', 'equipe'])
+    expect(Object.keys(travail)).toEqual([
+      'bases',
+      'serveurs',
+      'navigateur',
+      'remplissage',
+      'equipe'
+    ])
     expect(Object.keys(outilsDeDiscussion(agent))).toEqual(['bases'])
   })
 

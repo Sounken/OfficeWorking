@@ -13,6 +13,7 @@ import { serviceMiseAJour } from './mise-a-jour/mise-a-jour'
 import { serviceLancement } from './lancement/lancement'
 import { serviceMissions } from './missions/missions'
 import { serviceNavigateur } from './navigateur/navigateur'
+import { serviceObsidian } from './obsidian/obsidian'
 import { servicePoste } from './poste/poste'
 import { serviceProjets } from './projets/projets'
 import { serviceReglages } from './reglages/reglages'
@@ -41,5 +42,6 @@ export const api: Api = {
   fenetre: serviceFenetre,
   terminal: serviceTerminal,
   lancement: serviceLancement,
+  obsidian: serviceObsidian,
   navigateur: serviceNavigateur
 }

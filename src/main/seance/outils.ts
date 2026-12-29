@@ -3,10 +3,18 @@ import type { Agent } from '@shared/contrat'
 import { serveurBases } from '../connexions/outil'
 import { serveurEquipe, type ActionsEquipe, type ContexteEquipe } from '../equipe/outils-equipe'
 import { serveurNavigateur } from '../navigateur/outil'
+import { serveurRemplissage, type ActionsRemplissage } from '../remplissage/outil'
 import { serveurServeurs } from '../serveurs/outil'
-import { aLeNavigateur, aLOutilDesBases, aLOutilDesServeurs } from './outils-integres'
+import {
+  aLeNavigateur,
+  aLeRemplissage,
+  aLOutilDesBases,
+  aLOutilDesServeurs
+} from './outils-integres'
 
 type Outils = Record<string, McpSdkServerConfigWithInstance>
+
+export type ActionsDuTour = ActionsEquipe & ActionsRemplissage
 
 /** Le serveur de lecture des bases, pour qui l'a (`aLOutilDesBases`) : la consigne qui en parle
  *  suit la même règle. */
@@ -28,14 +36,18 @@ function navigateurDe({ agent, projet, filId, missionId }: ContexteEquipe): Outi
 }
 
 /** Outils de l'application pour un tour de travail : lire une base et lancer une commande sur un
- *  serveur, conduire le navigateur du panneau (sauf en lecture seule), solliciter l'équipe.
+ *  serveur, conduire le navigateur du panneau, remplir l'application (sauf en lecture seule), solliciter
+ *  l'équipe.
  *  `actions` vient de celui qui mène le tour : confier une mission, c'est lancer un autre
  *  tour, et seul le meneur des tours sait le faire. */
-export function outilsDeTravail(contexte: ContexteEquipe, actions: ActionsEquipe): Outils {
+export function outilsDeTravail(contexte: ContexteEquipe, actions: ActionsDuTour): Outils {
   return {
     ...basesDe(contexte.agent),
     ...serveursDe(contexte),
     ...navigateurDe(contexte),
+    ...(aLeRemplissage(contexte.agent)
+      ? { remplissage: serveurRemplissage(contexte, actions) }
+      : {}),
     equipe: serveurEquipe(contexte, actions)
   }
 }

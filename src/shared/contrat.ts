@@ -278,6 +278,34 @@ export const QUESTIONNAIRE_OPTIONS_MAX = 8
 export const QUESTIONNAIRE_LIBELLE_MAX = 200
 export const QUESTIONNAIRE_COMMENTAIRE_MAX = 2000
 
+// ---------- Propositions d'un agent ----------
+
+/** Ce qu'un agent prépare et que l'utilisateur enregistre lui-même. Jamais de mot de passe, ni de
+ *  droit : il les donne dans le formulaire. */
+export type ContenuProposition =
+  | { type: 'projet'; chemin: string }
+  /** Remplace toutes les commandes du bouton « Run » du projet. */
+  | { type: 'lancement'; projetId: string; commandes: CommandeLancement[] }
+  | {
+      type: 'connexion'
+      champs: Pick<ConnexionBase, 'nom' | 'serveur' | 'base' | 'utilisateur'>
+    }
+  | {
+      type: 'serveur'
+      champs: Pick<Serveur, 'nom' | 'hote' | 'port'> & { utilisateurs: string[] }
+    }
+  | {
+      type: 'automatisation'
+      champs: Pick<Automatisation, 'nom' | 'projetId' | 'agentId' | 'consigne' | 'horaire'>
+    }
+
+export type EtatProposition = 'a_valider' | 'enregistree' | 'ecartee'
+
+export type Proposition = ContenuProposition & { id: string; etat: EtatProposition }
+
+/** Par message : au-delà, l'utilisateur ne les lirait plus. */
+export const PROPOSITIONS_MAX = 10
+
 export interface Message {
   id: string
   filId: string
@@ -296,6 +324,8 @@ export interface Message {
   questionnaire?: Questionnaire
   /** Message de l'utilisateur : ses réponses à un questionnaire du fil. */
   reponsesQuestionnaire?: ReponsesQuestionnaire
+  /** Message d'agent : ce qu'il a préparé et que l'utilisateur enregistre ou écarte. */
+  propositions?: Proposition[]
   /** Message de l'application : un passage d'automatisation commence ici. */
   debutDePassage?: boolean
 }
@@ -1254,6 +1284,47 @@ export interface Espace {
 /** Sans `id`, l'espace est créé. */
 export type SaisieEspace = Omit<Espace, 'id'> & { id?: string }
 
+// ---------- Coffre Obsidian ----------
+
+export interface CoffreObsidian {
+  dossier: string
+  /** Pourquoi le coffre ne se lit plus (déplacé, disque retiré), en une phrase. */
+  erreur: string | null
+  /** Noms des projets importés dont une note est la fiche, et des autres. */
+  reconnus: string[]
+  sansFiche: string[]
+}
+
+export interface ElementFiche {
+  texte: string
+  /** La note que l'élément désigne, relative au coffre. */
+  note: string | null
+  /** Ce que cette note en dit : rôle, système et adresse d'un serveur, moteur d'une base. */
+  details: string[]
+}
+
+export interface RubriqueFiche {
+  id: 'serveurs' | 'bases' | 'deploiement' | 'echanges' | 'technologies' | 'donnees_sante'
+  elements: ElementFiche[]
+}
+
+/** Ce que l'en-tête de la note d'un projet dit de lui. */
+export interface FicheProjet {
+  note: string
+  nom: string
+  /** Tels qu'écrits dans la note. */
+  statut: string | null
+  majLe: string | null
+  rubriques: RubriqueFiche[]
+}
+
+export type LectureFiche =
+  | { etat: 'sans_coffre' }
+  /** `coffre` : son dossier, où créer la fiche. */
+  | { etat: 'introuvable'; coffre: string }
+  | { etat: 'illisible'; message: string }
+  | { etat: 'trouvee'; fiche: FicheProjet }
+
 // ---------- Automatisations ----------
 
 /** Quand une automatisation part, à l'heure du poste. `heure` : « 08:00 ». `jours` : numéros de
@@ -1349,6 +1420,13 @@ export type Evenement =
       filId: string
       messageId: string
       questionnaire: Questionnaire
+    }
+  /** Un agent propose, ou l'utilisateur a classé une proposition : la liste du message en entier. */
+  | {
+      type: 'message_propositions'
+      filId: string
+      messageId: string
+      propositions: Proposition[]
     }
   | {
       type: 'message_termine'
@@ -1470,6 +1548,14 @@ export interface Api {
       questionnaireId: string,
       reponses: ReponseQuestion[]
     ): Promise<void>
+    /** Note ce que l'utilisateur a fait d'une proposition ; l'enregistrement passe par le domaine
+     *  concerné, avant. */
+    classerProposition(
+      filId: string,
+      messageId: string,
+      propositionId: string,
+      etat: Exclude<EtatProposition, 'a_valider'>
+    ): Promise<void>
     /** Les files d'attente non vides, par fil. */
     files(): Promise<Record<string, FileDAttente>>
     /** Retire un message de la file avant son départ. */
@@ -1539,7 +1625,7 @@ export interface Api {
     /** Ses fils restent, à la racine du projet. */
     supprimer(espaceId: string): Promise<void>
   }
-  /** Tâches planifiées. Aucun outil d'agent n'y donne accès : seul l'utilisateur les règle. */
+  /** Tâches planifiées. Un agent en propose une ; seul l'utilisateur l'enregistre et la règle. */
   automatisations: {
     lister(): Promise<SituationAutomatisations>
     /** Une saisie invalide lève une erreur en une phrase. Corriger une automatisation que
@@ -1669,7 +1755,7 @@ export interface Api {
     rejoindre(terminalId: string): Promise<TerminalRejoint | null>
   }
   /** Le bouton « Run » : lance le projet sur ce poste, au clic de l'utilisateur. Jamais offert aux
-   *  agents, qui ne choisissent pas non plus ses commandes. */
+   *  agents : ils proposent des commandes, l'utilisateur les lit et les garde. */
   lancement: {
     etat(projetId: string): Promise<EtatLancement>
     /** Garde les commandes choisies ; une liste vide revient à celles trouvées dans le projet. */
@@ -1677,6 +1763,19 @@ export interface Api {
     /** Lance les commandes qui ne tournent pas déjà ; la suite arrive par `lancement_modifie`. */
     demarrer(projetId: string, filId: string): Promise<EtatLancement>
     arreter(projetId: string): Promise<void>
+  }
+  /** Les notes de l'utilisateur, en lecture seule. */
+  obsidian: {
+    /** Le coffre relié ; `null` s'il n'y en a pas. */
+    coffre(): Promise<CoffreObsidian | null>
+    /** Ouvre le choix d'un dossier ; rend `null` si l'utilisateur annule. Un dossier qui n'est pas
+     *  un coffre lève une erreur en une phrase. */
+    choisir(): Promise<CoffreObsidian | null>
+    /** L'application oublie le coffre ; ses notes ne bougent pas. */
+    retirer(): Promise<void>
+    fiche(projetId: string): Promise<LectureFiche>
+    /** Ouvre dans Obsidian une note du coffre, par son chemin relatif. */
+    ouvrir(note: string): Promise<void>
   }
   /** Les pages affichées dans le panneau de droite. Elles vivent dans le moteur, à part de la
    *  fenêtre : sans passerelle, sans Node, dans leur propre session. */
@@ -1726,6 +1825,7 @@ export const APPELS = {
     'messages',
     'envoyer',
     'repondreQuestionnaire',
+    'classerProposition',
     'files',
     'retirerDeLaFile',
     'reprendreLaFile',
@@ -1792,6 +1892,7 @@ export const APPELS = {
   fenetre: ['reduire', 'basculerAgrandie', 'fermer'],
   terminal: ['ouvrir', 'ecrire', 'redimensionner', 'fermer', 'rejoindre'],
   lancement: ['etat', 'choisir', 'demarrer', 'arreter'],
+  obsidian: ['coffre', 'choisir', 'retirer', 'fiche', 'ouvrir'],
   navigateur: [
     'etat',
     'aller',

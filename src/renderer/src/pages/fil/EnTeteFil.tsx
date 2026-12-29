@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import {
+  ChevronDown,
   ChevronRight,
   Command,
   CornerLeftUp,
@@ -21,11 +22,13 @@ import { ChampTitreFil } from '@renderer/components/ChampTitreFil'
 import { PastilleStatut } from '@renderer/components/PastilleStatut'
 import { LIBELLES_ACTIVITE, TON_ACTIVITE } from '@renderer/components/statuts'
 import { Button } from '@renderer/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@renderer/components/ui/popover'
 import { LIBELLES_RACCOURCIS } from '@renderer/coquille/raccourcis'
 import { useModales } from '@renderer/coquille/useModales'
 import { BoutonRun } from '@renderer/lancement/BoutonRun'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { FicheDuProjet } from '@renderer/obsidian/FicheDuProjet'
 import { actionsPanneau, usePanneau } from '@renderer/panneau/etat-panneau'
 import { MenuFil } from './MenuFil'
 
@@ -65,16 +68,7 @@ export function EnTeteFil({
       <nav aria-label="Emplacement du fil" className="flex min-w-0 flex-1 items-center gap-2">
         {projet && (
           <>
-            <span
-              className="flex max-w-[180px] min-w-0 shrink-0 items-center gap-2 text-libelle text-texte-doux"
-              title={projet.chemin}
-            >
-              <FolderGit2 aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
-              <span className="truncate">
-                <span className="sr-only">Projet </span>
-                {projet.nom}
-              </span>
-            </span>
+            <NomDuProjet projet={projet} />
             <ChevronRight
               aria-hidden="true"
               className="size-3.5 shrink-0 text-texte-pale"
@@ -203,5 +197,39 @@ export function EnTeteFil({
         </button>
       </div>
     </header>
+  )
+}
+
+/** Le nom du projet, qui ouvre sa fiche : son serveur, ses bases, tirés du coffre Obsidian. */
+function NomDuProjet({ projet }: { projet: Projet }): React.JSX.Element {
+  const [ouverte, setOuverte] = useState(false)
+  return (
+    <Popover open={ouverte} onOpenChange={setOuverte}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          title={projet.chemin}
+          className="group -ml-1.5 flex max-w-[200px] min-w-0 shrink-0 items-center gap-2 rounded-sm px-1.5 py-1 text-libelle text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert data-[state=open]:bg-fond-survol data-[state=open]:text-texte"
+        >
+          <FolderGit2 aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+          <span className="truncate">
+            <span className="sr-only">Fiche du projet </span>
+            {projet.nom}
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className="size-3.5 shrink-0 text-texte-pale"
+            strokeWidth={1.75}
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label={`Fiche du projet ${projet.nom}`}
+        className="barre-fine max-h-(--radix-popover-content-available-height) w-[360px] overflow-y-auto"
+      >
+        <FicheDuProjet projet={projet} onQuitter={() => setOuverte(false)} />
+      </PopoverContent>
+    </Popover>
   )
 }

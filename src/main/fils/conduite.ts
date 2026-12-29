@@ -15,7 +15,7 @@ import {
   type ReponsesQuestionnaire
 } from '@shared/contrat'
 import { agentParId, listerEquipe } from '../equipe/equipe'
-import type { ActionsEquipe, DemandeMission } from '../equipe/outils-equipe'
+import type { DemandeMission } from '../equipe/outils-equipe'
 import { creerMission, listerMissions, mettreAJourMission } from '../missions/registre'
 import { fichiersTouchesParLaMission } from '../missions/fichiers-touches-acces'
 import { annonceDeRetour, etatFinalDeMission } from '../missions/regles'
@@ -25,7 +25,7 @@ import { attendUneReponse } from '../tableau-de-bord/point-du-jour'
 import { prevenirDesDurees } from '../tableau-de-bord/durees'
 import { consigneDeLEspace } from '../espaces/espaces'
 import { conduireSalon } from '../salons/salons'
-import { outilsDeDiscussion, outilsDeTravail } from '../seance/outils'
+import { outilsDeDiscussion, outilsDeTravail, type ActionsDuTour } from '../seance/outils'
 import { texteAlerteBoucle, type Boucle } from '../seance/boucle'
 import { EntreeDuTour } from '../seance/entree'
 import { agentPourLeFil, consignesDeLectureSeule } from '../seance/lecture-seule'
@@ -411,7 +411,7 @@ function actionsDuTour(
   tour: TourDeFil,
   signal: AbortSignal,
   redaction: () => RedactionMessage
-): ActionsEquipe {
+): ActionsDuTour {
   return {
     confierMission: (demande) => confierMission(tour, demande),
     demanderAUnCollegue: (agentId, question) =>
@@ -421,7 +421,8 @@ function actionsDuTour(
     poserQuestionnaire: (questionnaire) => {
       if (!tour.agent.estChef) throw new Error("Seul le chef d'équipe pose un questionnaire.")
       redaction().joindreQuestionnaire(questionnaire)
-    }
+    },
+    proposer: (contenu) => redaction().joindreProposition(contenu)
   }
 }
 

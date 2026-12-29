@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Fil, Message, Mission } from '@shared/contrat'
+import type { EtatProposition, Fil, Message, Mission } from '@shared/contrat'
 import {
   attendUneReponse,
   composerPointDuJour,
@@ -98,6 +98,15 @@ describe('tour qui laisse la main à l’utilisateur', () => {
     expect(attendUneReponse({ ...fini, questionnaire: { questions: [] } })).toBe(true)
     expect(attendUneReponse({ ...fini, texte: '**À décider** : fusionner ?' })).toBe(true)
     expect(attendUneReponse({ ...fini, etat: 'erreur' })).toBe(true)
+  })
+
+  it('attend tant qu’une proposition n’est ni enregistrée ni écartée', () => {
+    const proposition = { id: 'x', type: 'projet', chemin: 'C:\\Appli' } as const
+    const avec = (etat: EtatProposition): boolean =>
+      attendUneReponse({ ...fini, propositions: [{ ...proposition, etat }] })
+    expect(avec('a_valider')).toBe(true)
+    expect(avec('enregistree')).toBe(false)
+    expect(avec('ecartee')).toBe(false)
   })
 
   it('se tait sur un compte rendu sans décision, un tour arrêté ou un autre auteur', () => {

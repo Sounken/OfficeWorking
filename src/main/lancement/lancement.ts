@@ -18,8 +18,8 @@ import { lancerTerminal, oublierTerminal, serviceTerminal } from '../terminal/te
 import { adresseAnnoncee, commandesTrouvees, type DossierLu } from './detection'
 
 // Le bouton « Run » : lance le projet sur ce poste, chaque commande dans son terminal. Même
-// confiance que le terminal de l'utilisateur (`terminal.ts`) : c'est lui qui clique et qui règle
-// les commandes ; aucun outil d'agent ne mène ici.
+// confiance que le terminal de l'utilisateur (`terminal.ts`) : c'est lui qui clique et qui garde
+// les commandes. Un agent en propose, il ne les enregistre ni ne les lance.
 
 /** Jusqu'où chercher : `src/Api`, `apps/web`. Plus loin, l'utilisateur écrit la commande. */
 const PROFONDEUR_MAX = 2
@@ -122,7 +122,8 @@ function dossierDuProjet(projet: Projet, dossier: string): string {
   return absolu
 }
 
-function valider(projet: Projet, recues: unknown): CommandeLancement[] {
+/** Contrôle ce qui vient de la fenêtre ou d'un agent. */
+export function validerCommandes(projet: Projet, recues: unknown): CommandeLancement[] {
   if (!Array.isArray(recues)) throw new Error('Les commandes sont illisibles.')
   if (recues.length > COMMANDES_LANCEMENT_MAX) {
     throw new Error(`Un projet se lance par ${COMMANDES_LANCEMENT_MAX} commandes au plus.`)
@@ -203,7 +204,7 @@ export const serviceLancement: Api['lancement'] = {
 
   async choisir(projetId, commandes) {
     const projet = projetExistant(projetId)
-    const validees = valider(projet, commandes)
+    const validees = validerCommandes(projet, commandes)
     const choix = lireJson<Choix>(fichierChoix(), {})
     if (validees.length > 0) choix[projet.id] = validees
     else delete choix[projet.id]

@@ -16,6 +16,7 @@ import { dateComplete, horodatage } from '@renderer/lib/dates'
 import { formaterCout, formaterDuree } from '@renderer/lib/format'
 import { cn } from '@renderer/lib/utils'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { BlocPropositions } from './BlocPropositions'
 import { BlocQuestionnaire } from './BlocQuestionnaire'
 import { CarteChanges } from './CarteChanges'
 import { JournalActions } from './JournalActions'
@@ -187,6 +188,13 @@ export function MessageAgent({
             messageId={message.id}
             questionnaire={message.questionnaire}
             reponses={reponses}
+          />
+        )}
+        {message.propositions && (
+          <BlocPropositions
+            filId={message.filId}
+            messageId={message.id}
+            propositions={message.propositions}
           />
         )}
         {ligneDuree !== null && !enCours && (

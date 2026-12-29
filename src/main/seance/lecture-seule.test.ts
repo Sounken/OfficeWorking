@@ -6,9 +6,9 @@ vi.mock('../connexions/outil', () => ({ serveurBases: vi.fn(() => ({ name: 'base
 vi.mock('../serveurs/outil', () => ({ serveurServeurs: vi.fn(() => ({ name: 'serveurs' })) }))
 vi.mock('../equipe/outils-equipe', () => ({ serveurEquipe: vi.fn(() => ({ name: 'equipe' })) }))
 
-import { serveurEquipe, type ActionsEquipe } from '../equipe/outils-equipe'
+import { serveurEquipe } from '../equipe/outils-equipe'
 import { agentPourLeFil } from './lecture-seule'
-import { outilsDeDiscussion, outilsDeTravail } from './outils'
+import { outilsDeDiscussion, outilsDeTravail, type ActionsDuTour } from './outils'
 import { outilsDuProfil } from './outils-integres'
 
 const chef: Agent = {
@@ -40,7 +40,7 @@ describe('agent dans un fil en lecture seule', () => {
     const lecteur = agentPourLeFil(chef, { lectureSeule: true })
     const outils = outilsDeTravail(
       { agent: lecteur, projet, filId: 'f1', missionId: null },
-      {} as unknown as ActionsEquipe
+      {} as unknown as ActionsDuTour
     )
     expect(Object.keys(outils)).toEqual(['equipe'])
     // `serveurEquipe` donne les outils du chef d'après `estChef`.

@@ -1,14 +1,18 @@
 import { randomUUID } from 'crypto'
 import { rmSync } from 'fs'
-import type {
-  Action,
-  Auteur,
-  DureeTour,
-  EtatMessage,
-  Message,
-  PieceJointe,
-  Questionnaire,
-  ReponsesQuestionnaire
+import {
+  PROPOSITIONS_MAX,
+  type Action,
+  type Auteur,
+  type DureeTour,
+  type EtatMessage,
+  type Message,
+  type ContenuProposition,
+  type EtatProposition,
+  type PieceJointe,
+  type Proposition,
+  type Questionnaire,
+  type ReponsesQuestionnaire
 } from '@shared/contrat'
 import { diffuser } from '../noyau/diffusion'
 import {
@@ -116,6 +120,8 @@ export interface RedactionMessage {
   noterAction(action: Action): void
   /** Joint le questionnaire au message ; un seul par message (lève une erreur en une phrase). */
   joindreQuestionnaire(questionnaire: Questionnaire): void
+  /** Joint une proposition au message (lève une erreur en une phrase au-delà du nombre permis). */
+  joindreProposition(contenu: ContenuProposition): void
   terminer(
     etat: Exclude<EtatMessage, 'en_cours'>,
     texte: string,
@@ -176,6 +182,21 @@ export function ouvrirMessage(
       diffuser({ type: 'message_questionnaire', filId, messageId: message.id, questionnaire })
     },
 
+    joindreProposition(contenu) {
+      verifierOuvert()
+      const propositions = message.propositions ?? []
+      if (propositions.length >= PROPOSITIONS_MAX) {
+        throw new Error(
+          `Ce message porte déjà ${PROPOSITIONS_MAX} propositions : laisse l'utilisateur les lire.`
+        )
+      }
+      if (filSupprime()) return
+      changerPropositions(message, [
+        ...propositions,
+        { ...contenu, id: randomUUID(), etat: 'a_valider' }
+      ])
+    },
+
     terminer(etat, texte, coutUsd, duree) {
       verifierOuvert()
       termine = true
@@ -199,7 +220,8 @@ export function ouvrirMessage(
       const enCours = message.actions.filter((action) => action.etat === 'en_cours')
       if (filSupprime()) return enCours
       const faites = message.actions.filter((action) => action.etat !== 'en_cours')
-      if (!message.texte && faites.length === 0 && !message.questionnaire) {
+      const vide = !message.texte && faites.length === 0
+      if (vide && !message.questionnaire && !message.propositions) {
         enRedaction.delete(message.id)
         diffuser({ type: 'message_retire', filId, messageId: message.id })
         return enCours
@@ -212,6 +234,35 @@ export function ouvrirMessage(
       return enCours
     }
   }
+}
+
+function changerPropositions(message: Message, propositions: Proposition[]): void {
+  message.propositions = propositions
+  const { filId, id: messageId } = message
+  diffuser({ type: 'message_propositions', filId, messageId, propositions })
+}
+
+/** L'utilisateur a enregistré ou écarté la proposition. */
+export function classerProposition(
+  filId: string,
+  messageId: string,
+  propositionId: string,
+  etat: Exclude<EtatProposition, 'a_valider'>
+): void {
+  const enCours = enRedaction.get(messageId)
+  const termines = enCours ? [] : lireLignes<Message>(journalDuFil(filId))
+  const message = enCours ?? termines.find(({ id }) => id === messageId)
+  const propositions = message?.filId === filId ? (message.propositions ?? []) : []
+  if (!message || !propositions.some(({ id }) => id === propositionId)) {
+    throw new Error("Cette proposition n'existe plus dans ce fil.")
+  }
+  changerPropositions(
+    message,
+    propositions.map((proposition) =>
+      proposition.id === propositionId ? { ...proposition, etat } : proposition
+    )
+  )
+  if (!enCours) ecrireLignes(journalDuFil(filId), termines)
 }
 
 /** Messages du fil dans l'ordre : les terminés, puis ceux en cours de rédaction. */

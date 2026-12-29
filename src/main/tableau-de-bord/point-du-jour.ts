@@ -108,13 +108,14 @@ export function extraireFait(compteRendu: string | null | undefined): string | n
 }
 
 /** Vrai si l'agent a fini son tour en laissant la main à l'utilisateur : un questionnaire, une
- *  rubrique « À décider », ou un échec. Une question en texte libre n'est pas repérée. */
+ *  proposition à enregistrer, une rubrique « À décider », ou un échec. Une question en texte libre n'est pas repérée. */
 export function attendUneReponse(
-  message: Pick<Message, 'auteur' | 'etat' | 'texte' | 'questionnaire'>
+  message: Pick<Message, 'auteur' | 'etat' | 'texte' | 'questionnaire' | 'propositions'>
 ): boolean {
   if (message.auteur.type !== 'agent') return false
   if (message.etat === 'erreur') return true
   if (message.etat !== 'termine') return false
+  if (message.propositions?.some(({ etat }) => etat === 'a_valider')) return true
   return Boolean(message.questionnaire) || extraireRubriques(message.texte).aDecider !== null
 }
 

@@ -353,6 +353,8 @@ un outil d'agent.
   Paradev : rouge, il attend Damien (accord, questionnaire, « À décider », échec) jusqu'à sa réponse ;
   grille animée, un agent y travaille, missions comprises ; vert, fini et pas lu ; gris, lu et rien en
   cours. Le point devient une icône pour un fil dont le Run tourne, une automatisation ou une session.
+  L'agent n'est montré à droite que si ce n'est pas le chef. En bas, Usage et Équipe restent deux
+  encadrés plus clairs que la colonne.
 - **Espaces d'un projet** (`src/main/espaces/`) : un groupe de fils avec sa couleur, en barre à
   gauche de ses lignes, et l'outil que le panneau ouvre avec eux. Dans un espace « Page », l'agent
   montre ses propositions de design à droite au lieu de les décrire (`consigneDeLEspace`) ; comme

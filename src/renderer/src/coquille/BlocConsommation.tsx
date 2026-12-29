@@ -19,7 +19,7 @@ export function BlocConsommation(): React.JSX.Element | null {
   return (
     <section
       aria-labelledby="titre-usage"
-      className="mx-2 shrink-0 border-t border-bordure px-2 pt-3 pb-4"
+      className="mx-2 mt-2 shrink-0 rounded-lg border border-bordure bg-surface p-3"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 id="titre-usage" className="text-petite font-medium text-texte-doux">
@@ -28,7 +28,7 @@ export function BlocConsommation(): React.JSX.Element | null {
         <button
           type="button"
           onClick={ouvrirUsage}
-          className="-my-1 -mr-2 inline-flex h-6 items-center gap-1 rounded-md px-2 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol-page hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
+          className="-my-1 -mr-2 inline-flex h-6 items-center gap-1 rounded-md px-2 text-petite text-texte-doux transition-colors duration-(--duree-etat) hover:bg-fond-survol hover:text-texte focus-visible:outline-2 focus-visible:outline-vert"
         >
           Détail
           <ChartNoAxesColumn aria-hidden="true" className="size-3.5" strokeWidth={1.75} />

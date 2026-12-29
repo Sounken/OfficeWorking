@@ -101,8 +101,8 @@ export function LigneFil({
     .filter(Boolean)
     .join(' · ')
 
-  // Une ligne : le signe du fil, son titre, puis l'agent à droite. Ce qui attend l'utilisateur est
-  // aussi écrit en clair.
+  // Une ligne : le signe du fil, son titre, puis l'agent à droite quand ce n'est pas le chef, à qui
+  // l'on parle par défaut. Ce qui attend l'utilisateur est aussi écrit en clair.
   const contenu = (
     <>
       <SigneFil signal={signal} icone={nature?.icone} />
@@ -141,7 +141,7 @@ export function LigneFil({
           <span className="sr-only">Commande relancée en échec</span>
         </span>
       )}
-      {agent && (
+      {agent && !agent.estChef && (
         <span className="shrink-0 transition-opacity duration-(--duree-etat) group-hover/fil:opacity-0 group-focus-within/fil:opacity-0">
           <AvatarAgent agent={agent} taille={20} />
         </span>
@@ -150,6 +150,8 @@ export function LigneFil({
   )
   const classesLigne = cn(
     'flex min-h-8 items-center gap-2 rounded-md py-1 pr-2 transition-colors duration-(--duree-etat) focus-visible:outline-2 focus-visible:outline-vert',
+    // Au survol, le titre laisse la place au bouton du menu.
+    'group-focus-within/fil:pr-9 group-hover/fil:pr-9',
     // Une session n'est rangée sous aucun projet : elle reste au premier niveau.
     fil.projetId === PROJET_TRANSVERSE_ID ? 'pl-2' : 'pl-6',
     ouvert || renommage ? 'bg-vert-voile' : 'hover:bg-fond-survol-page'

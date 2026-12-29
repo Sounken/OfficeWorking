@@ -34,7 +34,7 @@ export function BlocEquipe(): React.JSX.Element | null {
   return (
     <section
       aria-labelledby="titre-equipe"
-      className="mx-2 shrink-0 border-t border-bordure px-2 pt-3 pb-4"
+      className="m-2 shrink-0 rounded-lg border border-bordure bg-surface p-3"
     >
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="titre-equipe" className="text-petite font-medium text-texte-doux">

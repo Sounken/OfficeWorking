@@ -87,6 +87,7 @@ describe('citer le dossier de données', () => {
 describe('protéger le dossier de données contre les agents', () => {
   const connexions = `${INSTALLE.chemin}\\donnees\\connexions.json`
   const serveurs = `${INSTALLE.chemin}\\donnees\\serveurs.json`
+  const jetons = `${INSTALLE.chemin}\\donnees\\jetons.json`
   const fiche = `${INSTALLE.chemin}\\donnees\\equipe\\jim.md`
   const piece = `${INSTALLE.chemin}\\pieces\\fil-a\\capture.png`
   const verdict = (outil: string, entree: Record<string, unknown>): string | null =>
@@ -137,6 +138,10 @@ describe('protéger le dossier de données contre les agents', () => {
           ['Read', { file_path: serveurs }],
           ['Grep', { pattern: 'hote', path: serveurs }],
           ['Glob', { pattern: '**/serveurs.json', path: 'C:\\Users' }],
+          ['Read', { file_path: jetons }],
+          ['Read', { file_path: `${jetons}.tmp` }],
+          ['Grep', { pattern: 'jetonChiffre', path: jetons }],
+          ['Glob', { pattern: '**/jetons.json', path: 'C:\\Users' }],
           ['Grep', { pattern: 'motDePasse', path: 'C:\\Users\\agent' }],
           ['Grep', { pattern: 'motDePasse', path: '..\\..\\..' }],
           ['Grep', { pattern: 'motDePasse', path: '~/AppData' }]

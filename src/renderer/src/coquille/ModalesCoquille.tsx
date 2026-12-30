@@ -12,7 +12,11 @@ export function ModalesCoquille(): React.JSX.Element {
 
   return (
     <>
-      <ModaleImportProjet ouverte={modales.ouverte === 'importer'} onFermer={modales.fermer} />
+      <ModaleImportProjet
+        ouverte={modales.ouverte === 'importer'}
+        onOuvrir={modales.ouvrirImport}
+        onFermer={modales.fermer}
+      />
       <ModaleNouveauFil
         ouverte={modales.ouverte === 'nouveau-fil'}
         projetImpose={modales.projetId}

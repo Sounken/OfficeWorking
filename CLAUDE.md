@@ -89,7 +89,7 @@ interface → passerelle → moteur.
   - `noyau` : stockage en fichiers JSON dans le dossier de l'utilisateur, diffusion des événements.
   - `seance` : un tour d'un agent, par le Claude Agent SDK. Seul endroit qui appelle le SDK.
   - `equipe`, `projets`, `espaces`, `fils`, `missions`, `salons`, `accords`, `automatisations`,
-    `connexions`, `serveurs`, `changements` (lecture de Git), `depot` (commit, push, PR), `fichiers`,
+    `connexions`, `serveurs`, `cles-api` (services appelés avec une clé), `changements` (lecture de Git), `depot` (commit, push, PR), `fichiers`,
     `lancement` (bouton Run), `navigateur` (vues web du panneau), `terminal`,
     `tableau-de-bord`, `transverse`, `reglages`, `poste` (vérification du poste : Claude Code installé et
     connecté, règles du poste ; lecture seule, la connexion n'est vue que par la présence de son
@@ -136,6 +136,24 @@ interface → passerelle → moteur.
   discussion. `ssh`, `scp`, `plink` et l'accès à distance de PowerShell lancés depuis un shell
   prennent le même motif (`regles.ts`) ; un script qui ouvre lui-même une session n'est pas vu. La
   vraie garantie reste les droits du compte saisi.
+- **Une clé API ne se montre jamais** (`src/main/cles-api/`, Réglages > Clés API) : chiffrée comme les mots
+  de passe, elle signe l'appel de l'agent (outils `mcp__api__lire` et `mcp__api__envoyer`) et ne part que
+  vers l'adresse pour laquelle Damien l'a donnée, sans suivre de redirection ; la réponse en est nettoyée.
+  L'agent choisit le chemin, jamais le site ; un chemin qui porte le nom d'une base protégée est refusé. Une clé est en lecture seule tant que Damien n'a pas coché
+  « Écriture » ; un envoi suit ensuite le mode d'accord (motif `api`). Les sites interdits du navigateur le
+  sont aussi ici. L'adresse de ce poste (`localhost`) est refusée : un programme lancé par un agent y
+  recevrait la clé. Ni un agent en lecture seule, ni une discussion, ni une session n'ont cet outil, et un
+  agent ne propose pas de clé. Les services connus sont dans `src/shared/services-api.ts`. Le jeton des
+  PR (Dépôts Git) reste à part : les agents n'y ont aucun accès.
+- **Récupérer un dépôt par son lien** (`src/main/projets/clonage.ts`, `lien.ts`) : au clic de Damien, avec
+  l'authentification du Git du poste. Seuls `http(s)` et `ssh` sont acceptés, sans identifiant dans le lien.
+  Un dépôt récupéré dont les réglages Claude Code agiraient sans accord (hooks, serveurs d'outils, droits, commandes d'une skill :
+  `reglages-du-depot.ts`) n'est importé qu'après que Damien les a lus.
+- **Modifier un fichier depuis le panneau** (`src/main/fichiers/arborescence.ts`) : au clic de Damien, dans
+  le projet seulement ; aucun outil d'agent n'y mène. Un fichier changé entre-temps par un agent n'est pas
+  écrasé : l'écran demande lequel garder. Les fins de ligne et l'encodage sont gardés ; un fichier qu'on ne
+  saurait pas réécrire à l'identique reste en lecture. Un brouillon vit en mémoire : fermer demande
+  confirmation.
 - **Les règles du poste restent actives** : chaque séance de travail charge les réglages
   utilisateur de Claude Code (`CLAUDE.md`, hooks, skills). L'application n'en copie aucune.
 - **Garde-fous intégrés à l'application** (`src/main/accords/garde-fous.ts`, appelé par le hook
@@ -150,7 +168,7 @@ interface → passerelle → moteur.
   poste tourne aussi, le refus l'emporte.
 - **Le dossier de données de l'application est protégé** (`src/main/accords/dossier-donnees.ts`).
   Les agents lisent tout le poste ; restent refusées l'écriture dans le dossier de données et la
-  lecture des fichiers des connexions, des serveurs et des jetons de dépôt, et des sessions du
+  lecture des fichiers des connexions, des serveurs, des jetons de dépôt et des clés API, et des sessions du
   navigateur (`Partitions\`, chiffrées par `electronFuses` dans l'installeur). Le dossier contient les fiches de l'équipe et les réglages
   des accords ; une commande qui le cite est refusée, car elle peut écrire. Le refus est net,
   sans demande d'accord. Une commande est aussi refusée quand elle contient une racine de type
@@ -248,11 +266,11 @@ figé (`snapshot`).
 | Mode | Ce qui attend l'accord de Damien |
 |---|---|
 | `automatique` (par défaut) | rien, sauf une commande sur un serveur : supprimer, toucher à une base, aller sur un site web, modifier une interface, changer l'équipe et ce qu'une règle du poste soumettrait à accord partent sans question, comme le mode auto de Claude Code |
-| `tout_sauf_sensible` | supprimer, toucher à une base, modifier une interface sans qu'il l'ait demandé ; aller sur un site avec le navigateur ; créer ou modifier un agent (motif `equipe`) ; une mission qui modifie l'interface, confirmée au départ ; une commande que les règles ne savent pas lire (`src/main/accords/regles.ts`), traitée comme une suppression possible ; un outil que les règles ne connaissent pas |
+| `tout_sauf_sensible` | supprimer, toucher à une base, modifier une interface sans qu'il l'ait demandé ; aller sur un site avec le navigateur ; envoyer à un service avec une clé API (motif `api`) ; créer ou modifier un agent (motif `equipe`) ; une mission qui modifie l'interface, confirmée au départ ; une commande que les règles ne savent pas lire (`src/main/accords/regles.ts`), traitée comme une suppression possible ; un outil que les règles ne connaissent pas |
 | `demander` | chaque action |
 
 Toujours refusé, quel que soit le mode, sans demande : l'écriture dans le dossier de données de
-l'application, la lecture des fichiers des connexions, des serveurs, des jetons et des sessions du navigateur, un
+l'application, la lecture des fichiers des connexions, des serveurs, des jetons, des clés API et des sessions du navigateur, un
 site interdit au navigateur des agents, l'écriture dans la
 configuration de Claude Code, toute écriture par l'outil de base, ce que les garde-fous intégrés et les hooks du poste
 bloquent. Accepter ou refuser une fiche de l'équipe de départ passe par l'interface, jamais par

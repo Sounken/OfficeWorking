@@ -3,6 +3,8 @@ import type { Agent, Projet } from '@shared/contrat'
 
 // Les serveurs d'outils touchent à Electron et au disque : seul leur nom compte ici.
 vi.mock('../connexions/outil', () => ({ serveurBases: vi.fn(() => ({ name: 'bases' })) }))
+vi.mock('../cles-api/outil', () => ({ serveurApi: vi.fn(() => ({ name: 'api' })) }))
+vi.mock('../cles-api/coffre', () => ({ listerCles: vi.fn(() => []) }))
 vi.mock('../serveurs/outil', () => ({ serveurServeurs: vi.fn(() => ({ name: 'serveurs' })) }))
 vi.mock('../equipe/outils-equipe', () => ({ serveurEquipe: vi.fn(() => ({ name: 'equipe' })) }))
 
@@ -11,6 +13,7 @@ vi.mock('../remplissage/outil', () => ({
 }))
 
 import { outilsDeDiscussion, outilsDeTravail, type ActionsDuTour } from './outils'
+import { listerCles } from '../cles-api/coffre'
 import { serveurBases } from '../connexions/outil'
 
 const agent: Agent = {
@@ -41,6 +44,16 @@ describe('serveurs d’outils d’un agent', () => {
       'equipe'
     ])
     expect(Object.keys(outilsDeDiscussion(agent))).toEqual(['bases'])
+  })
+
+  it('les services ne s’offrent qu’avec une clé, au travail, et jamais en lecture seule', () => {
+    vi.mocked(listerCles).mockReturnValue([{} as never])
+    const outils = (qui: Agent): string[] =>
+      Object.keys(outilsDeTravail({ agent: qui, projet, filId: 'f1', missionId: null }, actions))
+    expect(outils(agent)).toContain('api')
+    expect(outils({ ...agent, lectureSeule: true })).not.toContain('api')
+    expect(Object.keys(outilsDeDiscussion(agent))).not.toContain('api')
+    vi.mocked(listerCles).mockReturnValue([])
   })
 
   it('un agent en lecture seule ne reçoit ni les bases ni les serveurs', () => {

@@ -22,6 +22,18 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
 
+## 29/12/2026 — fichiers modifiables, dépôt par son lien, clés API (1.2.0)
+
+- Demandes de Damien : modifier et enregistrer depuis l'outil Fichiers, importer un projet Gitea en collant
+  son lien, ranger des clés API (Planka, OVH, Gitea, Discord…) chiffrées comme les mots de passe.
+- Une clé sert aux agents par un outil, comme une base : ils ne la voient pas. Lecture seule par défaut,
+  écriture cochée clé par clé, plutôt qu'un accord à chaque appel, que le mode automatique ne demande pas.
+- La phrase « Importer un dossier, c'est lui faire confiance » est retirée de la modale, à sa demande. Le
+  fait reste vrai : les réglages Claude Code d'un projet importé s'appliquent aux agents qui y travaillent.
+  Un dépôt récupéré par son lien vient d'ailleurs : si ses réglages lancent des commandes, ils se lisent
+  avant l'import (relecture de Ryan du 30/12/2026). Les autres dépôts s'importent sans question.
+- Le clonage laisse Git s'authentifier comme dans un terminal, sans se servir du jeton des PR.
+
 ## 29/12/2026 — coffre Obsidian et application remplie par les agents (1.1.0)
 
 Damien veut lire dans l'application, pour chaque projet, sur quel serveur et sur quelles bases il est

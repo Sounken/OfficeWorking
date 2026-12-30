@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import {
   Bell,
   GitPullRequestArrow,
+  KeyRound,
   MonitorCog,
   NotebookText,
   Palette,
@@ -13,6 +14,7 @@ import { EnTetePage } from '@renderer/components/EnTetePage'
 import { cn } from '@renderer/lib/utils'
 import { BlocAlertes } from './BlocAlertes'
 import { BlocApparence } from './BlocApparence'
+import { BlocClesApi } from './BlocClesApi'
 import { BlocIdentite } from './BlocIdentite'
 import { BlocJetons } from './BlocJetons'
 import { BlocMiseAJour } from './BlocMiseAJour'
@@ -69,6 +71,12 @@ const CATEGORIES: Categorie[] = [
     libelle: 'Dépôts Git',
     icone: GitPullRequestArrow,
     blocs: <BlocJetons rang={0} />
+  },
+  {
+    id: 'cles',
+    libelle: 'Clés API',
+    icone: KeyRound,
+    blocs: <BlocClesApi rang={0} />
   },
   {
     id: 'obsidian',

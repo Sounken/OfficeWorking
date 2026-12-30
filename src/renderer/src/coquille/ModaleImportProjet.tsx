@@ -14,28 +14,39 @@ import { dateRelative, useMaintenant } from '@renderer/lib/dates'
 import { messageErreur } from '@renderer/lib/erreurs'
 import { compter } from '@renderer/lib/format'
 import { useMoteur } from '@renderer/moteur/contexte'
+import { ClonerUnDepot } from './ClonerUnDepot'
+import { useClonage, type Clonage } from './useClonage'
 import { useFilDuChef } from './useFilDuChef'
 
 interface ProprietesModaleImportProjet {
   ouverte: boolean
+  onOuvrir(): void
   onFermer(): void
 }
 
 export function ModaleImportProjet({
   ouverte,
+  onOuvrir,
   onFermer
 }: ProprietesModaleImportProjet): React.JSX.Element {
+  const clonage = useClonage(ouverte, onOuvrir)
   return (
-    <Dialog open={ouverte} onOpenChange={(valeur) => !valeur && onFermer()}>
-      <DialogContent className="sm:max-w-[620px]">
+    <Dialog
+      open={ouverte}
+      onOpenChange={(valeur) => {
+        if (valeur) return
+        clonage.quitter()
+        onFermer()
+      }}
+    >
+      <DialogContent className="flex flex-col sm:max-w-[620px]">
         <DialogHeader>
           <DialogTitle>Importer un projet</DialogTitle>
           <DialogDescription>
-            Les dossiers où Claude Code a déjà travaillé sur ce poste. Le dossier reste où il est :
-            l&apos;application y travaille sur place.
+            Collez le lien d&apos;un dépôt, ou choisissez un dossier déjà sur ce poste.
           </DialogDescription>
         </DialogHeader>
-        <ContenuImport />
+        <ContenuImport clonage={clonage} />
       </DialogContent>
     </Dialog>
   )
@@ -47,7 +58,7 @@ type Detection =
   | { etat: 'erreur'; message: string }
 
 /** Monté à chaque ouverture : la détection repart de zéro. */
-function ContenuImport(): React.JSX.Element {
+function ContenuImport({ clonage }: { clonage: Clonage }): React.JSX.Element {
   const { actions } = useMoteur()
   const ouvrirFilDuChef = useFilDuChef()
   const maintenant = useMaintenant()
@@ -55,6 +66,8 @@ function ContenuImport(): React.JSX.Element {
   // Chemin du dossier en cours d'import ; chaîne vide pour le choix d'un autre dossier.
   const [importEnCours, setImportEnCours] = useState<string | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+
+  const occupe = importEnCours !== null || clonage.enCours
 
   useEffect(() => {
     let actif = true
@@ -83,8 +96,9 @@ function ContenuImport(): React.JSX.Element {
 
   return (
     <>
-      <div className="cascade-champs flex min-h-0 flex-col gap-3">
-        <div className="overflow-hidden rounded-lg border border-bordure">
+      <div className="cascade-champs flex min-h-0 flex-col gap-4">
+        <ClonerUnDepot clonage={clonage} occupe={importEnCours !== null} />
+        <div className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-bordure">
           {detection.etat === 'chargement' && (
             <ul aria-label="Recherche des dossiers…" className="divide-y divide-bordure-ligne">
               {[0, 1, 2].map((rang) => (
@@ -115,7 +129,7 @@ function ContenuImport(): React.JSX.Element {
           )}
           {detection.etat === 'pret' && detection.dossiers.length > 0 && (
             // Six lignes visibles, les suivantes défilent dans le bloc.
-            <ul className="max-h-[360px] divide-y divide-bordure-ligne overflow-y-auto">
+            <ul className="max-h-[360px] min-h-0 divide-y divide-bordure-ligne overflow-y-auto">
               {detection.dossiers.map((dossier) => (
                 <li
                   key={dossier.chemin}
@@ -148,7 +162,7 @@ function ContenuImport(): React.JSX.Element {
                     variant="outline"
                     size="sm"
                     aria-label={`Importer ${dossier.nom}`}
-                    disabled={importEnCours !== null}
+                    disabled={occupe}
                     onClick={() => importer(dossier.chemin)}
                   >
                     {importEnCours === dossier.chemin ? 'Import…' : 'Importer'}
@@ -164,14 +178,10 @@ function ContenuImport(): React.JSX.Element {
             {erreur}
           </p>
         )}
-        <p className="text-petite text-texte-doux">
-          Importer un dossier, c&apos;est lui faire confiance : ses réglages Claude Code (CLAUDE.md,
-          hooks) s&apos;appliquent aux agents qui y travaillent.
-        </p>
       </div>
       <DialogFooter className="justify-between">
         <p className="text-libelle text-texte-doux">Le dossier n&apos;est pas dans la liste ?</p>
-        <Button variant="outline" disabled={importEnCours !== null} onClick={() => importer()}>
+        <Button variant="outline" disabled={occupe} onClick={() => importer()}>
           <FolderOpen strokeWidth={1.75} />
           Choisir un dossier…
         </Button>

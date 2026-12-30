@@ -577,6 +577,17 @@ describe('outils MCP', () => {
     expect(motifMcp('mcp__serveurs__executer')).toBeNull()
   })
 
+  it('écrire dans un service demande l’accord avec tout ce qui part ; le lire, non', () => {
+    const entree = { cle: 'Planka', methode: 'POST', chemin: '/api/cards', corps: { name: 'a' } }
+    expect(motifSensible({ outil: 'mcp__api__envoyer', entree }, false)).toEqual({
+      motif: 'api',
+      resume: 'Envoyer à « Planka »',
+      detail: 'POST /api/cards\n{\n  "name": "a"\n}'
+    })
+    expect(motifMcp('mcp__api__lire')).toBeNull()
+    expect(motifMcp('mcp__api__lister')).toBeNull()
+  })
+
   it('le nom de l’outil dit s’il supprime ou parle à une base', () => {
     const cas: [string, string | null][] = [
       ['mcp__github__delete_file', 'suppression'],

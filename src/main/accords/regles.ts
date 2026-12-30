@@ -1,5 +1,6 @@
 import type { MotifAccord } from '@shared/contrat'
 import { decouper, type CommandeSimple, type Dialecte, type Mot } from './decoupage'
+import { rendreLisible } from '../serveurs/saisie'
 
 // Règles des actions soumises à l'accord de l'utilisateur : joindre un serveur, supprimer, toucher
 // à une base de données, modifier une interface hors mission. Le mode d'accord décide de la suite
@@ -51,6 +52,7 @@ const ORDRE_DES_MOTIFS: readonly Famille[] = [
   'serveur', // le seul qui attend l'utilisateur dans tous les modes : aucun autre ne le masque
   'suppression',
   'base_de_donnees',
+  'api',
   'interface_hors_mission'
 ]
 
@@ -93,6 +95,8 @@ export const OUTILS_HORS_APPLICATION: readonly string[] = [
 const PREFIXE_OUTIL_BASES = 'mcp__bases__'
 /** Outil des serveurs de l'application : il demande lui-même l'accord, à chaque commande. */
 const PREFIXE_OUTIL_SERVEURS = 'mcp__serveurs__'
+/** Écrire dans un service avec une clé de l'utilisateur ; ses lectures partent sans question. */
+const OUTIL_ENVOI_API = 'mcp__api__envoyer'
 /** Une commande imbriquée plus profondément n'a rien de courant : elle demande l'accord. */
 const PROFONDEUR_MAX = 6
 const LONGUEUR_MAX_DETAIL = 2000
@@ -127,6 +131,7 @@ export function motifSensible(
     return estFichierInterface(chemin) ? { ...constatInterface(chemin), detail: chemin } : null
   }
 
+  if (outil === OUTIL_ENVOI_API) return envoiApi(entree)
   if (outil.startsWith('mcp__')) return retenir(constatsOutilMcp(outil), detailBrut(outil, entree))
   if (OUTILS_SANS_EFFET.has(outil)) return null
   // Un outil intégré inconnu peut agir sans passer par un shell (`Monitor` lance une
@@ -245,6 +250,18 @@ function constatsOutilMcp(outil: string): Constat[] {
     })
   }
   return constats
+}
+
+/** Montré en entier : l'utilisateur accorde ce qu'il lit. */
+function envoiApi({ cle, methode, chemin, corps }: Record<string, unknown>): ActionSensible {
+  const verbe = methode === 'DELETE' ? 'Supprimer dans' : 'Envoyer à'
+  return {
+    motif: 'api',
+    resume: `${verbe} « ${rendreLisible(String(cle))} »`,
+    detail: rendreLisible(
+      `${String(methode)} ${String(chemin)}${corps === undefined ? '' : `\n${JSON.stringify(corps, null, 2)}`}`
+    )
+  }
 }
 
 // ---------- Commandes : parcours ----------

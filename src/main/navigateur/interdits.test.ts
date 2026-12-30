@@ -25,7 +25,11 @@ describe('sites interdits au navigateur des agents', () => {
       'http://srv-produita/',
       'https://logiciel-b.exemple/',
       'http://intranet/ProduitA/accueil',
-      'http://intranet/logiciel%20b/'
+      'http://intranet/logiciel%20b/',
+      'http://intranet/x%2FproduitA%2fapi',
+      'http://intranet/x%252Fproduita',
+      'http://intranet/x%5CProduitA;v=1/',
+      'http://intranet/x%ff%2Fproduita/%zz'
     ]) {
       expect(interdit(adresse), adresse).toBe(true)
     }

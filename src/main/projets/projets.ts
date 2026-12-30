@@ -11,14 +11,16 @@ import { oublierLancement } from '../lancement/lancement'
 import { fermerLesVuesDu } from '../navigateur/vues'
 import { cheminDonnees } from '../noyau/stockage'
 import { raisonEcarteeSurDisque } from './candidats'
+import { clonerDepot, dossierDesClones } from './clonage'
 import { cleDeDossier, enregistrerProjets, listerProjets, projetParId } from './registre'
+import { reglagesDuDepot } from './reglages-du-depot'
 
 export { listerProjets, projetParId }
 
 /** Rend `null` si l'utilisateur annule. */
-async function choisirDossier(): Promise<string | null> {
+async function choisirDossier(titre: string): Promise<string | null> {
   const options: OpenDialogOptions = {
-    title: 'Importer un projet',
+    title: titre,
     properties: ['openDirectory']
   }
   const fenetre = BrowserWindow.getFocusedWindow()
@@ -39,9 +41,11 @@ async function importer(chemin?: string): Promise<Projet | null> {
   if (chemin !== undefined && chemin.trim() === '') {
     throw new Error('Indiquez le dossier du projet à importer.')
   }
-  const choisi = chemin ?? (await choisirDossier())
-  if (choisi === null) return null
+  const choisi = chemin ?? (await choisirDossier('Importer un projet'))
+  return choisi === null ? null : importerDossier(choisi)
+}
 
+function importerDossier(choisi: string): Projet {
   const dossier = resolve(choisi)
   const erreur = erreurDeDossier(dossier)
   if (erreur) throw new Error(erreur)
@@ -116,6 +120,23 @@ export const serviceProjets: Api['projets'] = {
   },
   detecter,
   importer,
+  dossierDesClones: async () => dossierDesClones(),
+  choisirDossierDesClones: () => choisirDossier('Où ranger le projet ?'),
+  async cloner(lien, dossierParent) {
+    const clonage = await clonerDepot(lien, dossierParent)
+    if (!clonage.reussi) return clonage
+    const reglages = await reglagesDuDepot(clonage.dossier)
+    if (reglages !== null) {
+      return {
+        reussi: false,
+        message:
+          "Ce dépôt est récupéré, mais pas encore importé : ses réglages Claude Code peuvent lancer des commandes sur ce poste sans demander d'accord. Lisez-les d'abord.",
+        detail: reglages,
+        aImporter: clonage.dossier
+      }
+    }
+    return { reussi: true, projet: importerDossier(clonage.dossier) }
+  },
   /** Le dossier du projet n'est jamais touché : seules les données de l'application partent. */
   async retirer(projetId) {
     // Un identifiant inconnu ne doit jamais devenir un chemin de fichier à supprimer.

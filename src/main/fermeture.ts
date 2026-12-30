@@ -1,14 +1,19 @@
 import { dialog, type BrowserWindow } from 'electron'
+import { nombreDeBrouillons } from './fichiers/fichiers'
 import { travauxEnCours } from './fils/conduite'
 import { phraseDeFermeture } from './fermeture-regles'
 import { terminauxDistants } from './serveurs/terminaux'
 
 // Fermer l'application coupe les tours des agents et les terminaux ouverts sur un serveur, et perd
-// les messages en file, gardés en mémoire : l'utilisateur confirme quand il y en a.
+// les messages en file et les fichiers modifiés, gardés en mémoire : l'utilisateur confirme quand il y en a.
 
 function ceQuiSeraitPerdu(): string | null {
   const ouverts = terminauxDistants().filter(({ termine }) => !termine)
-  return phraseDeFermeture({ ...travauxEnCours(), terminauxDistants: ouverts.length })
+  return phraseDeFermeture({
+    ...travauxEnCours(),
+    terminauxDistants: ouverts.length,
+    brouillons: nombreDeBrouillons()
+  })
 }
 
 /** L'utilisateur a déjà dit oui : la fermeture en cours ne redemande rien. */

@@ -1,6 +1,8 @@
 // Contrat entre le moteur (processus principal) et l'interface (fenêtre).
 // Le modifier d'abord, puis le code des deux côtés.
 
+import type { ServiceApi } from './services-api'
+
 // ---------- Équipe ----------
 
 /** Modèles compris par Claude Code : une version précise, ou un alias de famille, qui suit la
@@ -95,6 +97,12 @@ export interface Projet {
 export const PROJET_TRANSVERSE_ID = 'tous-les-projets'
 /** L'agent de départ qui tient ces fils ; absent de l'équipe, le chef le remplace. */
 export const AGENT_TRANSVERSE_ID = 'accueil'
+
+export type ResultatClonage =
+  | { reussi: true; projet: Projet }
+  /** `detail` : ce que Git a répondu, ou les réglages du dépôt à lire. `aImporter` : le dossier du
+   *  dépôt récupéré, que l'utilisateur importe après les avoir lus. */
+  | { reussi: false; message: string; detail: string | null; aImporter?: string }
 
 /** Dossier où Claude Code a déjà travaillé, proposé à l'import. */
 export interface ProjetDetecte {
@@ -485,6 +493,8 @@ export type MotifAccord =
   | 'base_de_donnees'
   | 'interface_hors_mission'
   | 'serveur'
+  /** Un agent veut écrire dans un service, avec une clé de l'utilisateur. */
+  | 'api'
   /** Un agent veut lire un site et y agir, dans le navigateur du panneau. */
   | 'site'
   | 'equipe'
@@ -1013,6 +1023,33 @@ export interface SaisieJeton {
   jeton: string
 }
 
+// ---------- Clés des services (API) ----------
+
+/** Ce que l'interface connaît d'une clé : jamais sa valeur. */
+export interface CleApi {
+  id: string
+  /** Nom donné par l'utilisateur ; c'est le seul que les agents voient. */
+  nom: string
+  service: ServiceApi
+  adresse: string
+  /** Pour un service « Autre » : l'en-tête qui porte la clé, comme `Authorization: Bearer`. */
+  entete: string | null
+  /** Faux : les agents lisent, sans rien envoyer. */
+  ecriture: boolean
+}
+
+export interface SaisieCleApi {
+  /** Vide : le nom du service. Une clé du même nom est remplacée. */
+  nom: string
+  service: ServiceApi
+  /** Ignorée quand le service impose la sienne. */
+  adresse: string
+  entete: string
+  ecriture: boolean
+  /** Par nom de champ (`SERVICES_API`). */
+  secrets: Record<string, string>
+}
+
 // ---------- Mises à jour ----------
 
 /** Où en est la recherche d'une nouvelle version. `inactive` : rien ne se cherche (application
@@ -1115,7 +1152,15 @@ export interface EntreeDossier {
 }
 
 export type ContenuFichier =
-  | { type: 'texte'; texte: string; tronque: boolean }
+  /** Fins de ligne en `\n`. `version` : l'état du fichier sur le disque, à rendre pour l'enregistrer ;
+   *  `null` : il ne se modifie pas ici, et `refus` dit pourquoi. */
+  | {
+      type: 'texte'
+      texte: string
+      tronque: boolean
+      version: string | null
+      refus: string | null
+    }
   | { type: 'image'; adresse: string }
   /** Binaire ou trop lourd : la raison en une phrase. */
   | { type: 'illisible'; raison: string }
@@ -1479,6 +1524,14 @@ export interface Api {
     detecter(): Promise<ProjetDetecte[]>
     /** Sans chemin, ouvre le choix d'un dossier ; rend `null` si l'utilisateur annule. */
     importer(chemin?: string): Promise<Projet | null>
+    /** Le dossier où un dépôt cloné se range, sauf autre choix. */
+    dossierDesClones(): Promise<string>
+    /** Ouvre le choix d'un autre emplacement ; `null` si l'utilisateur annule. */
+    choisirDossierDesClones(): Promise<string | null>
+    /** Clone le dépôt dans un nouveau dossier de `dossierParent`, puis l'importe. Un lien invalide
+     *  lève une erreur en une phrase ; un refus de Git est rendu, comme un dépôt dont les réglages
+     *  agiraient sans accord. */
+    cloner(lien: string, dossierParent: string): Promise<ResultatClonage>
     /** Retire le projet de l'application ; le dossier n'est pas touché. */
     retirer(projetId: string): Promise<void>
     sessionsClaude(projetId: string): Promise<SessionClaude[]>
@@ -1619,6 +1672,16 @@ export interface Api {
     /** Ferme la session si elle est ouverte, et oublie son affichage. */
     fermerTerminal(terminalId: string): Promise<void>
   }
+  /** Les clés des services que les agents appellent, sans jamais les voir. */
+  clesApi: {
+    lister(): Promise<CleApi[]>
+    /** Une saisie invalide lève une erreur en une phrase. Rend la liste à jour. */
+    enregistrer(saisie: SaisieCleApi): Promise<CleApi[]>
+    changerEcriture(cleId: string, ecriture: boolean): Promise<CleApi[]>
+    supprimer(cleId: string): Promise<CleApi[]>
+    /** Une lecture sans effet, pour savoir si le service accepte la clé. */
+    essayer(cleId: string): Promise<{ reussi: boolean; message: string }>
+  }
   espaces: {
     lister(): Promise<Espace[]>
     /** Une saisie invalide lève une erreur en une phrase. */
@@ -1674,6 +1737,18 @@ export interface Api {
      *  relatif au projet ; en sortir, par `..` ou par un lien, lève une erreur en une phrase. */
     dossier(projetId: string, chemin: string): Promise<EntreeDossier[]>
     lire(projetId: string, chemin: string): Promise<ContenuFichier>
+    /** Remplace le contenu d'un fichier, au clic de l'utilisateur ; encodage et fins de ligne restent
+     *  ceux du fichier. `version` : celle qui a été lue ; `null` : quel que soit son état. Rend la
+     *  nouvelle version, ou `null` sans rien écrire si le fichier a changé depuis. */
+    enregistrer(
+      projetId: string,
+      chemin: string,
+      texte: string,
+      version: string | null
+    ): Promise<{ version: string | null }>
+    /** Le nombre de fichiers modifiés et pas enregistrés : fermer l'application demande alors
+     *  confirmation. */
+    noterBrouillons(nombre: number): Promise<void>
     /** Les fichiers dont le chemin contient le texte, sans ceux que Git ignore. */
     chercher(projetId: string, texte: string): Promise<FichiersTrouves>
   }
@@ -1804,7 +1879,16 @@ export interface Api {
 /** Noms des appels, par domaine : la passerelle et le moteur se construisent à partir d'eux,
  *  si bien qu'un appel ajouté au contrat et oublié ici ne compile pas. */
 export const APPELS = {
-  projets: ['lister', 'detecter', 'importer', 'retirer', 'sessionsClaude'],
+  projets: [
+    'lister',
+    'detecter',
+    'importer',
+    'dossierDesClones',
+    'choisirDossierDesClones',
+    'cloner',
+    'retirer',
+    'sessionsClaude'
+  ],
   equipe: [
     'lister',
     'enregistrer',
@@ -1853,6 +1937,7 @@ export const APPELS = {
     'terminaux',
     'fermerTerminal'
   ],
+  clesApi: ['lister', 'enregistrer', 'changerEcriture', 'supprimer', 'essayer'],
   espaces: ['lister', 'enregistrer', 'supprimer'],
   automatisations: [
     'lister',
@@ -1875,7 +1960,7 @@ export const APPELS = {
   ],
   poste: ['verifier'],
   reglages: ['lire', 'ecrire'],
-  fichiers: ['lireImage', 'dossier', 'lire', 'chercher'],
+  fichiers: ['lireImage', 'dossier', 'lire', 'enregistrer', 'noterBrouillons', 'chercher'],
   changements: ['copies', 'lire'],
   depot: [
     'etat',

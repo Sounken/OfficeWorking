@@ -1,5 +1,7 @@
 import type { McpSdkServerConfigWithInstance } from '@anthropic-ai/claude-agent-sdk'
 import type { Agent } from '@shared/contrat'
+import { listerCles } from '../cles-api/coffre'
+import { serveurApi } from '../cles-api/outil'
 import { serveurBases } from '../connexions/outil'
 import { serveurEquipe, type ActionsEquipe, type ContexteEquipe } from '../equipe/outils-equipe'
 import { serveurNavigateur } from '../navigateur/outil'
@@ -9,6 +11,7 @@ import {
   aLeNavigateur,
   aLeRemplissage,
   aLOutilDesBases,
+  aLOutilDesClesApi,
   aLOutilDesServeurs
 } from './outils-integres'
 
@@ -28,6 +31,12 @@ function serveursDe({ agent, projet, filId, missionId }: ContexteEquipe): Outils
   return { serveurs: serveurServeurs({ agentId: agent.id, projetId: projet.id, filId, missionId }) }
 }
 
+/** Les services dont l'utilisateur a donné la clé, pour un tour de travail seulement. Sans clé, l'outil
+ *  ne ferait qu'alourdir la séance. */
+function clesApiDe(agent: Agent): Outils {
+  return aLOutilDesClesApi(agent) && listerCles().length > 0 ? { api: serveurApi() } : {}
+}
+
 /** Le navigateur et les pages du panneau, pour un tour de travail seulement. */
 function navigateurDe({ agent, projet, filId, missionId }: ContexteEquipe): Outils {
   if (!aLeNavigateur(agent)) return {}
@@ -36,7 +45,7 @@ function navigateurDe({ agent, projet, filId, missionId }: ContexteEquipe): Outi
 }
 
 /** Outils de l'application pour un tour de travail : lire une base et lancer une commande sur un
- *  serveur, conduire le navigateur du panneau, remplir l'application (sauf en lecture seule), solliciter
+ *  serveur, appeler un service, conduire le navigateur du panneau, remplir l'application (sauf en lecture seule), solliciter
  *  l'équipe.
  *  `actions` vient de celui qui mène le tour : confier une mission, c'est lancer un autre
  *  tour, et seul le meneur des tours sait le faire. */
@@ -44,6 +53,7 @@ export function outilsDeTravail(contexte: ContexteEquipe, actions: ActionsDuTour
   return {
     ...basesDe(contexte.agent),
     ...serveursDe(contexte),
+    ...clesApiDe(contexte.agent),
     ...navigateurDe(contexte),
     ...(aLeRemplissage(contexte.agent)
       ? { remplissage: serveurRemplissage(contexte, actions) }

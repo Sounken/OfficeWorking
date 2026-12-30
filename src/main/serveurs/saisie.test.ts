@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { estUneEmpreinte, LONGUEUR_MAX_COMMANDE, verifierAdresse, verifierCommande } from './saisie'
+import {
+  estUneEmpreinte,
+  LONGUEUR_MAX_COMMANDE,
+  rendreLisible,
+  verifierAdresse,
+  verifierCommande
+} from './saisie'
 
 describe('commande soumise à l’accord', () => {
   it('admet une commande ordinaire, sur plusieurs lignes et avec des accents', () => {
@@ -50,5 +56,13 @@ describe('adresse et empreinte', () => {
     expect(estUneEmpreinte(`SHA256:${'a'.repeat(43)}`)).toBe(true)
     expect(estUneEmpreinte(`SHA256:${'a'.repeat(42)}`)).toBe(false)
     expect(estUneEmpreinte(`MD5:${'a'.repeat(43)}`)).toBe(false)
+  })
+})
+
+describe('texte montré', () => {
+  it('écrit en clair ce qui ne se verrait pas', () => {
+    expect(rendreLisible('é à\n  « x »')).toBe('é à\n  « x »')
+    expect(rendreLisible('a\u202Eb\u200Bc')).toBe('a\\u{202e}b\\u{200b}c')
+    expect(rendreLisible(`a${' '.repeat(300)}b`)).toBe('a [300 blancs] b')
   })
 })

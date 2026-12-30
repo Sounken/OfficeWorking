@@ -4,11 +4,13 @@ import type {
   Fil,
   PieceAEnvoyer,
   Projet,
+  ResultatClonage,
   Reglages,
   ReponseAccord,
   ReponseQuestion
 } from '@shared/contrat'
 import { messageErreur } from '@renderer/lib/erreurs'
+import { oublierBrouillons } from '@renderer/panneau/brouillons'
 import type { ActionMoteur } from './etat'
 
 /** Les appels au moteur qui changent l'état partagé. Les lectures sans effet sur cet état
@@ -21,6 +23,7 @@ export interface ActionsMoteur {
   chargerMessages(filId: string): Promise<void>
   /** Sans chemin, ouvre le choix d'un dossier ; rend `null` si l'utilisateur annule. */
   importerProjet(chemin?: string): Promise<Projet | null>
+  clonerProjet(lien: string, dossierParent: string): Promise<ResultatClonage>
   retirerProjet(projetId: string): Promise<void>
   creerFilDirect(
     projetId: string,
@@ -99,8 +102,15 @@ export function creerActions(envoyer: Dispatch<ActionMoteur>): ActionsMoteur {
       return projet
     },
 
+    async clonerProjet(lien, dossierParent) {
+      const clonage = await window.bureau.projets.cloner(lien, dossierParent)
+      if (clonage.reussi) envoyer({ type: 'projet_ajoute', projet: clonage.projet })
+      return clonage
+    },
+
     async retirerProjet(projetId) {
       await window.bureau.projets.retirer(projetId)
+      oublierBrouillons(projetId)
       envoyer({ type: 'projet_retire', projetId })
     },
 

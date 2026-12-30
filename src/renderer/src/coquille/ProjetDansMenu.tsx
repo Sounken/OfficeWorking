@@ -24,6 +24,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui
 import { useMoteur } from '@renderer/moteur/contexte'
 import { signalDuFil, signalDuGroupe, useFilsLus } from '@renderer/moteur/fils-lus'
 import { FicheDuProjet } from '@renderer/obsidian/FicheDuProjet'
+import { useFichiersModifies } from '@renderer/panneau/brouillons'
+import { compter } from '@renderer/lib/format'
 import { EnTeteRepliable } from './EnTeteRepliable'
 import { EspaceDansMenu } from './EspaceDansMenu'
 import { ListeFils } from './ListeFils'
@@ -53,6 +55,7 @@ export function ProjetDansMenu({
   const [confirmation, setConfirmation] = useState(false)
   const [nouvelEspace, setNouvelEspace] = useState(false)
   const [fiche, setFiche] = useState(false)
+  const nonEnregistres = useFichiersModifies(projet.id).size
   const siens = espaces.filter((espace) => espace.projetId === projet.id)
   const horsEspace = fils.filter((fil) => !siens.some((espace) => espace.id === fil.espaceId))
   const idListe = `fils-${projet.id}`
@@ -169,7 +172,11 @@ export function ProjetDansMenu({
         ouverte={confirmation}
         onOuvertureChange={setConfirmation}
         titre={`Retirer le projet « ${projet.nom} » ?`}
-        description="Le projet et ses fils disparaissent de l'application. Le dossier et ses fichiers restent sur le disque, sans changement."
+        description={`Le projet et ses fils disparaissent de l'application. Le dossier et ses fichiers restent sur le disque, sans changement.${
+          nonEnregistres > 0
+            ? ` Vos modifications non enregistrées seront perdues (${compter(nonEnregistres, 'fichier', 'fichiers')}).`
+            : ''
+        }`}
         libelleAction="Retirer le projet"
         onConfirmer={retirer}
       />

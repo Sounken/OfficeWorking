@@ -19,6 +19,8 @@ Reste :
   projet replié revient déplié après une recherche ; le brouillon d'une PR se perd en changeant
   d'onglet ; Run relit le projet à chaque changement d'état tant que ses commandes ne sont pas
   choisies ; après un commit arrêté au bout de 10 min, un nouveau fichier peut rester annoncé à Git.
+- Clés API : premier essai avec de vraies clés (Planka, OVH, Discord), par Damien ; seuls les en-têtes et la
+  signature sont testés, sur un service local.
 - `history.back()` lancé par une page vers un site interdit : à essayer avec la garde du navigateur.
 - Terminal, avis de Ryan du 29/12, sans bloquer : freiner la sortie en rafale (`cat` d'un très gros
   fichier : la fenêtre rame, xterm abandonne au-delà de 50 Mo en attente) ; noter date, serveur et compte

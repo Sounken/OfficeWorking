@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { EntreeDossier, FichiersTrouves } from '@shared/contrat'
 import { messageErreur } from '@renderer/lib/erreurs'
+import { useFichiersModifies } from './brouillons'
 
 interface Memoire {
   ouverts: ReadonlySet<string>
@@ -15,6 +16,8 @@ const DELAI_RECHERCHE_MS = 150
 export interface Arborescence extends Memoire {
   contenus: ReadonlyMap<string, EntreeDossier[]>
   erreur: string | null
+  /** Les fichiers modifiés ici et pas encore enregistrés. */
+  modifies: ReadonlySet<string>
   /** Change à chaque relecture. */
   passe: number
   basculer(dossier: string): void
@@ -28,6 +31,7 @@ export function useArborescence(projetId: string): Arborescence {
   const [contenus, setContenus] = useState<ReadonlyMap<string, EntreeDossier[]>>(new Map())
   const [erreur, setErreur] = useState<string | null>(null)
   const [passe, setPasse] = useState(0)
+  const modifies = useFichiersModifies(projetId)
 
   const garder = (partiel: Partial<Memoire>): void => {
     const suivante = { ...memoire, ...partiel }
@@ -65,6 +69,7 @@ export function useArborescence(projetId: string): Arborescence {
     ...memoire,
     contenus,
     erreur,
+    modifies,
     passe,
     basculer(dossier) {
       const suivants = new Set(memoire.ouverts)

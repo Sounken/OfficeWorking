@@ -54,18 +54,19 @@ export interface DossierDeDonnees {
 export const REFUS_DOSSIER_DE_DONNEES =
   "Le dossier de données d'OfficeWorking est interdit aux agents en écriture : tu peux le lire, pas le modifier."
 export const REFUS_CONNEXIONS =
-  "Les fichiers des connexions aux bases, des serveurs, des jetons et du navigateur d'OfficeWorking sont interdits aux agents : passe par les outils de l'application."
+  "Les fichiers des connexions aux bases, des serveurs, des jetons, des clés API et du navigateur d'OfficeWorking sont interdits aux agents : passe par les outils de l'application."
 
 /** Ce qui porte un mot de passe, un jeton ou une session, dans le dossier de données
- *  (`connexions/coffre.ts`, `serveurs/coffre.ts`, `depot/jetons.ts`). */
+ *  (`connexions/coffre.ts`, `serveurs/coffre.ts`, `depot/jetons.ts`, `cles-api/coffre.ts`). */
 const FICHIERS_CONNEXIONS = [
   'donnees/connexions.json',
   'donnees/serveurs.json',
   'donnees/jetons.json',
+  'donnees/cles-api.json',
   // Les sessions ouvertes dans le navigateur du panneau (`navigateur/vues.ts`).
   'partitions'
 ]
-const MOT_CONNEXIONS = /(?:connexions|serveurs|jetons)\.json|[\\/]partitions(?:[\\/]|$)/
+const MOT_CONNEXIONS = /(?:connexions|serveurs|jetons|cles-api)\.json|[\\/]partitions(?:[\\/]|$)/
 /** Texte qu'un outil d'écriture met dans un fichier : du contenu, pas un chemin. */
 const CLES_DE_CONTENU = new Set(['content', 'old_string', 'new_string', 'new_source', 'edits'])
 /** Racines de type AppData : avec le nom du dossier de l'application, une commande qui en cite une

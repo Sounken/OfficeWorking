@@ -40,6 +40,11 @@ export function aLOutilDesServeurs(agent: Agent): boolean {
   return !agent.lectureSeule
 }
 
+/** Même raison : un service rend des données, et peut être modifié. */
+export function aLOutilDesClesApi(agent: Agent): boolean {
+  return !agent.lectureSeule
+}
+
 /** Même raison : cliquer dans une page peut y modifier quelque chose. */
 export function aLeNavigateur(agent: Agent): boolean {
   return !agent.lectureSeule

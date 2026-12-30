@@ -49,6 +49,17 @@ function IconeFichier({ nom }: { nom: string }): React.JSX.Element {
   return <Icone aria-hidden="true" className={cn('size-3.5 shrink-0', teinte)} strokeWidth={1.75} />
 }
 
+function Modifie(): React.JSX.Element {
+  return (
+    <span
+      role="img"
+      aria-label="Non enregistré"
+      title="Non enregistré"
+      className="ml-auto size-2 shrink-0 rounded-full bg-vert"
+    />
+  )
+}
+
 function Dossier({
   chemin,
   niveau,
@@ -92,6 +103,7 @@ function Entree({
         >
           <IconeFichier nom={nom} />
           <span className="truncate">{nom}</span>
+          {arbre.modifies.has(chemin) && <Modifie />}
         </button>
       </li>
     )
@@ -129,7 +141,7 @@ function Entree({
 }
 
 /** Onglet « Fichiers » : les dossiers du projet à droite, le fichier choisi à gauche ; à l'étroit,
- *  l'un ou l'autre. Lecture seule. */
+ *  l'un ou l'autre. */
 export function OngletFichiers({ projetId }: { projetId: string }): React.JSX.Element {
   const arbre = useArborescence(projetId)
   const [texte, setTexte] = useState('')
@@ -166,7 +178,10 @@ export function OngletFichiers({ projetId }: { projetId: string }): React.JSX.El
         />
       ) : (
         <div className="hidden min-w-0 flex-1 items-center justify-center @min-[600px]:flex">
-          <EtatVide icone={FileText} titre="Choisissez un fichier pour le lire ici." />
+          <EtatVide
+            icone={FileText}
+            titre="Choisissez un fichier pour le lire ou le modifier ici."
+          />
         </div>
       )}
       <div
@@ -220,7 +235,12 @@ export function OngletFichiers({ projetId }: { projetId: string }): React.JSX.El
         >
           {!cherche && <Dossier chemin="" niveau={0} arbre={arbre} />}
           {cherche && recherche.trouves && (
-            <Trouves {...recherche.trouves} choisi={choisi} onChoisir={arbre.choisir} />
+            <Trouves
+              {...recherche.trouves}
+              choisi={choisi}
+              modifies={arbre.modifies}
+              onChoisir={arbre.choisir}
+            />
           )}
         </nav>
       </div>
@@ -232,11 +252,13 @@ function Trouves({
   chemins,
   incomplet,
   choisi,
+  modifies,
   onChoisir
 }: {
   chemins: string[]
   incomplet: boolean
   choisi: string | null
+  modifies: ReadonlySet<string>
   onChoisir(chemin: string): void
 }): React.JSX.Element {
   if (chemins.length === 0) {
@@ -259,6 +281,7 @@ function Trouves({
                 <IconeFichier nom={nom} />
                 <span className="max-w-[70%] shrink-0 truncate">{nom}</span>
                 <span className="truncate text-texte-pale">{dossier}</span>
+                {modifies.has(chemin) && <Modifie />}
               </button>
             </li>
           )

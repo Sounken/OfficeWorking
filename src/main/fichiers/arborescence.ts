@@ -1,10 +1,13 @@
-import { open, readdir, realpath, stat } from 'fs/promises'
+import { createHash } from 'crypto'
+import { open, readdir, realpath, stat, writeFile, type FileHandle } from 'fs/promises'
 import { isAbsolute, join, relative, resolve } from 'path'
 import type { ContenuFichier, EntreeDossier, FichiersTrouves, ResultatImage } from '@shared/contrat'
 import { filtresDu, git } from '../missions/fichiers-touches-acces'
 import { typeSelonExtension } from './image'
+import { analyserTexte, remettreEnForme } from './texte'
 
-// L'onglet « Fichiers » : les dossiers du projet, lus au dépliage. Lecture seule.
+// L'onglet « Fichiers » : les dossiers du projet, lus au dépliage, et leurs fichiers, que
+// l'utilisateur peut modifier. Aucun outil d'agent n'y mène.
 
 const TEXTE_MAX_OCTETS = 512 * 1024
 const RESULTATS_MAX = 100
@@ -55,6 +58,44 @@ export async function listerDossier(racine: string, chemin: string): Promise<Ent
   )
 }
 
+const versionDe = (octets: Buffer): string => createHash('sha256').update(octets).digest('hex')
+
+async function lireOctets(ouvert: FileHandle): Promise<{ octets: Buffer; tronque: boolean }> {
+  const { size } = await ouvert.stat()
+  const tampon = Buffer.alloc(Math.min(size, TEXTE_MAX_OCTETS))
+  const { bytesRead } = await ouvert.read(tampon, 0, tampon.length, 0)
+  return { octets: tampon.subarray(0, bytesRead), tronque: size > bytesRead }
+}
+
+/** Rend la version écrite, ou `null` si le fichier n'est plus celui qui a été lu : un agent a pu le
+ *  modifier entre-temps. */
+export async function enregistrerFichier(
+  racine: string,
+  chemin: string,
+  texte: unknown,
+  version: string | null
+): Promise<string | null> {
+  if (typeof texte !== 'string') throw new Error('Le texte à enregistrer est illisible.')
+  const fichier = await cheminDansLeProjet(racine, chemin)
+  const ouvert = await open(fichier, 'r')
+  const { octets, tronque } = await lireOctets(ouvert).finally(() => ouvert.close())
+  const actuel = analyserTexte(octets)
+  if (tronque || octets.includes(0) || actuel.refus || typeSelonExtension(fichier)) {
+    throw new Error(actuel.refus ?? 'Ce fichier ne se modifie pas ici.')
+  }
+  if (version !== null && version !== versionDe(octets)) return null
+  const suivant = Buffer.from(remettreEnForme(texte, actuel), 'utf8')
+  if (suivant.length > TEXTE_MAX_OCTETS) {
+    throw new Error(
+      `Ce fichier dépasserait ${TEXTE_MAX_OCTETS / 1024} Ko : il n'est pas enregistré.`
+    )
+  }
+  await writeFile(fichier, suivant).catch((cause: unknown) => {
+    throw new Error(`« ${chemin} » est protégé, ou ouvert par un autre programme.`, { cause })
+  })
+  return versionDe(suivant)
+}
+
 /** `lireImage` : la lecture d'image de l'application, qui refuse le dossier de données. */
 export async function lireFichier(
   racine: string,
@@ -72,14 +113,14 @@ export async function lireFichier(
   try {
     const infos = await ouvert.stat()
     if (!infos.isFile()) return { type: 'illisible', raison: "Ce n'est pas un fichier." }
-    const tampon = Buffer.alloc(Math.min(infos.size, TEXTE_MAX_OCTETS))
-    const { bytesRead } = await ouvert.read(tampon, 0, tampon.length, 0)
-    const octets = tampon.subarray(0, bytesRead)
+    const { octets, tronque } = await lireOctets(ouvert)
     // Un octet nul : le signe d'un fichier binaire, celui que regarde aussi Git.
     if (octets.includes(0)) {
       return { type: 'illisible', raison: "Ce fichier n'est pas du texte." }
     }
-    return { type: 'texte', texte: octets.toString('utf8'), tronque: infos.size > bytesRead }
+    const { texte, refus: defaut } = analyserTexte(octets)
+    const refus = tronque ? 'Fichier trop long : seul son début est montré.' : defaut
+    return { type: 'texte', texte, tronque, version: refus ? null : versionDe(octets), refus }
   } finally {
     await ouvert.close()
   }

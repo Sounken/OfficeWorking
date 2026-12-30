@@ -58,6 +58,10 @@ export function resumerAction(
       return `Délègue : ${abreger(texte(entree['description']))}`
     case 'Skill':
       return `Suit la procédure ${abreger(texte(entree['skill']))}`
+    case 'mcp__api__lire':
+      return `Lit ${abreger(`${texte(entree['cle'])} : ${texte(entree['chemin'])}`)}`
+    case 'mcp__api__envoyer':
+      return `Envoie à ${abreger(`${texte(entree['cle'])} : ${texte(entree['methode'])} ${texte(entree['chemin'])}`)}`
     default: {
       // Outil d'un serveur : « mcp__bases__lire » se lit « bases : lire ».
       const [, serveur, nom] = /^mcp__(.+?)__(.+)$/.exec(outil) ?? []

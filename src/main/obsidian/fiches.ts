@@ -32,9 +32,11 @@ export function lireEntete(contenu: string): Record<string, unknown> | null {
 /** Les textes d'une valeur d'en-tête, seule ou en liste. `[[Note]]` sans guillemets est pour YAML
  *  une liste dans une liste : son texte reste. */
 function textesDe(valeur: unknown, profondeur = 0): string[] {
-  // Une ancre YAML peut faire une liste qui se contient elle-même.
+  // Une ancre YAML peut faire une liste qui se contient elle-même, ou qui se répète sans fin.
   if (Array.isArray(valeur)) {
-    return profondeur < 3 ? valeur.flatMap((element) => textesDe(element, profondeur + 1)) : []
+    return profondeur < 3
+      ? valeur.slice(0, 50).flatMap((element) => textesDe(element, profondeur + 1))
+      : []
   }
   if (typeof valeur !== 'string') return []
   const texte = valeur.trim()
@@ -103,7 +105,10 @@ function detailsDe({ entete }: NoteDuCoffre): string[] {
   return [...new Set(details.filter(Boolean))]
 }
 
-const REPONSES: Record<string, string> = { true: 'Oui', false: 'Non' }
+const REPONSES = new Map([
+  ['true', 'Oui'],
+  ['false', 'Non']
+])
 
 /** La note que désigne un lien : par son chemin s'il en donne un, sinon par son nom. */
 function noteDuLien(cible: string, notes: readonly NoteDuCoffre[]): NoteDuCoffre | undefined {
@@ -122,7 +127,7 @@ function elementDe(texte: string, notes: readonly NoteDuCoffre[]): ElementFiche 
   const cible = [...texte.matchAll(LIEN)][0]?.[1]?.trim() ?? texte
   const note = noteDuLien(cible, notes)
   return {
-    texte: estAConfirmer(texte) ? 'À confirmer' : (REPONSES[texte] ?? sansLiens(texte)),
+    texte: estAConfirmer(texte) ? 'À confirmer' : (REPONSES.get(texte) ?? sansLiens(texte)),
     note: note?.chemin ?? null,
     details: note ? detailsDe(note) : []
   }

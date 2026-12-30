@@ -139,6 +139,8 @@ describe('protéger le dossier de données contre les agents', () => {
           ['Grep', { pattern: 'hote', path: serveurs }],
           ['Glob', { pattern: '**/serveurs.json', path: 'C:\\Users' }],
           ['Read', { file_path: jetons }],
+          ['Read', { file_path: `${INSTALLE.chemin}\\donnees\\cles-api.json` }],
+          ['Glob', { pattern: '**/cles-api.json', path: 'C:\\Users' }],
           ['Read', { file_path: `${jetons}.tmp` }],
           ['Read', { file_path: `${INSTALLE.chemin}\\Partitions\\navigateur\\Network\\Cookies` }],
           ['Grep', { pattern: 'session', path: `${INSTALLE.chemin}\\Partitions` }],

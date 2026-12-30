@@ -1,6 +1,6 @@
 {
   "name": "officeworking",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Poste de pilotage d'une équipe d'agents Claude Code sur les projets locaux",
   "main": "./out/main/index.js",
   "private": true,

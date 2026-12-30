@@ -3,6 +3,7 @@ export function phraseDeFermeture(travaux: {
   tours: number
   messages: number
   terminauxDistants: number
+  brouillons: number
 }): string | null {
   const phrases: string[] = []
   if (travaux.tours === 1) {
@@ -22,6 +23,13 @@ export function phraseDeFermeture(travaux: {
   } else if (travaux.terminauxDistants > 1) {
     phrases.push(
       `${travaux.terminauxDistants} terminaux sont ouverts sur des serveurs : ce qui y tourne peut être coupé.`
+    )
+  }
+  if (travaux.brouillons === 1) {
+    phrases.push("Un fichier modifié n'est pas enregistré : ses changements seront perdus.")
+  } else if (travaux.brouillons > 1) {
+    phrases.push(
+      `${travaux.brouillons} fichiers modifiés ne sont pas enregistrés : leurs changements seront perdus.`
     )
   }
   return phrases.length > 0 ? phrases.join('\n') : null

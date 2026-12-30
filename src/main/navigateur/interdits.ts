@@ -5,14 +5,23 @@ import { motifDuNom, type LectureGardeFous } from '../accords/garde-fous'
 // logiciel métier écrit dans sa base. L'utilisateur, lui, y va comme il veut. Un filet : une adresse
 // qui ne dit pas ce qu'elle ouvre (une adresse IP) doit être dans la liste.
 
-function segments(chemin: string): string[] {
-  return chemin.split('/').map((segment) => {
-    try {
-      return decodeURIComponent(segment)
-    } catch {
-      return segment
-    }
-  })
+const CODES = /(?:%[0-9a-f]{2})+/gi
+
+function decoder(codes: string): string {
+  try {
+    return decodeURIComponent(codes)
+  } catch {
+    // Un code invalide n'en cache pas un valide à côté de lui.
+    return codes.replace(/%[0-7][0-9a-f]/gi, (code) => decodeURIComponent(code))
+  }
+}
+
+/** Les parties d'un chemin, comme un serveur peut les comprendre : « %2F » y sépare aussi, même
+ *  codé deux fois. */
+export function partiesDuChemin(chemin: string): string[] {
+  let lu = chemin
+  for (let passe = 0; passe < 3; passe++) lu = lu.replace(CODES, decoder)
+  return lu.split(/[/\\;]/)
 }
 
 /** Pourquoi un agent ne va pas sur ce site ; `null` si rien ne l'interdit. */
@@ -36,7 +45,7 @@ export function interdictionDuSite(adresse: string, gardeFous: LectureGardeFous)
     const entier = new RegExp(`^${motif}$`, 'i')
     return (
       new RegExp(motif, 'i').test(hote) ||
-      segments(pathname).some((segment) => entier.test(segment))
+      partiesDuChemin(pathname).some((partie) => entier.test(partie))
     )
   })
   if (!liste && !protege) return null

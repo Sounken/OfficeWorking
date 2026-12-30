@@ -40,6 +40,17 @@ export function defautDeLecture(texte: string): string | null {
   return null
 }
 
+/** Le même texte, avec ce qui tromperait l'œil écrit en clair : pour un contenu qu'on ne peut pas
+ *  refuser, car une espace insécable ou un émoji y sont légitimes. */
+export function rendreLisible(texte: string): string {
+  return texte
+    .replace(
+      new RegExp(CARACTERES_TROMPEURS, 'gu'),
+      (lu) => `\\u{${lu.codePointAt(0)?.toString(16)}}`
+    )
+    .replace(new RegExp(LONG_BLANC, 'g'), (blanc) => ` [${blanc.length} blancs] `)
+}
+
 /** La commande exacte part au serveur telle que l'utilisateur la lit dans la demande d'accord :
  *  ce qui ne se lirait pas est refusé avant de la lui montrer. */
 export function verifierCommande(commande: string): void {

@@ -22,6 +22,14 @@ Décisions remplacées, pour lire les entrées anciennes sans se tromper :
 - `conventions/design.md`, les hooks `custom-agent` et la règle « Opus pour écrire du code »
   viennent du poste de Damien à la clinique : ils ne sont pas sur tous les postes.
 
+## 30/12/2026 — chaque version aussi sur le Gitea
+
+Damien veut sur le Gitea la même version que sur GitHub, à chaque publication. Depuis que l'installeur se
+construit sur GitHub, le Gitea ne recevait plus rien (dernière copie : 0.19.0). GitHub ne peut pas le
+joindre : la copie part du poste, sans construire ni écrire l'installeur sur le disque, à cause de
+l'antivirus. Les versions 1.0.0 à 1.2.0 sont rattrapées ; les plus anciennes restent sur GitHub seulement
+(environ 260 Mo chacune).
+
 ## 29/12/2026 — fichiers modifiables, dépôt par son lien, clés API (1.2.0)
 
 - Demandes de Damien : modifier et enregistrer depuis l'outil Fichiers, importer un projet Gitea en collant
